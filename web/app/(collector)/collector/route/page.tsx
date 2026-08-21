@@ -35,7 +35,7 @@ export default function CollectorRoutePage() {
 
   if (isAuthLoading || isProfileLoading) {
     return (
-      <PageContainer className="flex min-h-[60vh] items-center justify-center py-16 bg-[#FAFAFA]">
+      <PageContainer className="flex min-h-[60vh] items-center justify-center py-16 bg-transparent">
         <p className="text-body-sm text-neutral-500 font-medium">Loading…</p>
       </PageContainer>
     );
@@ -67,7 +67,7 @@ export default function CollectorRoutePage() {
             <p className="text-sm text-neutral-500 mb-6 max-w-sm mx-auto">
               You must provide your vehicle and service area details before you can plan a route.
             </p>
-            <Button onClick={() => router.push("/collector/profile")} className="bg-[#EA580C] hover:bg-[#C2410C] text-white border-0">
+            <Button onClick={() => router.push("/collector/profile")} className="bg-role-collector-500 hover:bg-role-collector-700 text-white border-0">
               Complete my profile
             </Button>
           </div>

@@ -43,7 +43,7 @@ const sidebarFillClasses: Record<RoleAccent, string> = {
 const activePillFillClasses: Record<RoleAccent, string> = {
   user: "bg-role-user-700/50 shadow-sm ring-1 ring-white/5",
   business: "bg-role-business-500 shadow-md shadow-role-business-500/20 ring-1 ring-white/10",
-  collector: "bg-role-collector-500 shadow-md shadow-role-collector-500/20 ring-1 ring-white/10",
+  collector: "bg-[#243B5A] shadow-sm relative overflow-hidden before:absolute before:inset-y-0 before:left-0 before:w-1 before:bg-[#3B82F6]",
   recyclingCompany: "bg-role-recycler-500 shadow-md shadow-role-recycler-500/20 ring-1 ring-white/10",
   admin: "bg-role-admin-500 shadow-md shadow-role-admin-500/20 ring-1 ring-white/10",
 };
@@ -59,7 +59,7 @@ const ringOffsetClasses: Record<RoleAccent, string> = {
 const mobileActiveTextClasses: Record<RoleAccent, string> = {
   user: "text-role-user-500",
   business: "text-role-business-500",
-  collector: "text-role-collector-500",
+  collector: "text-[#60A5FA]",
   recyclingCompany: "text-role-recycler-500",
   admin: "text-role-admin-500",
 };
@@ -167,7 +167,7 @@ export function DashboardNav({
                       >
                         <div className={cn(
                           "flex items-center justify-center h-8 w-8 shrink-0 transition-colors", 
-                          isActive ? (accent === "user" ? "text-role-user-500" : "bg-white/20 rounded-full") : (accent === "user" ? "text-white/40 group-hover:text-white/80" : "bg-white/5 group-hover:bg-white/10 rounded-full")
+                          isActive ? (accent === "user" ? "text-role-user-500" : accent === "collector" ? "text-[#60A5FA]" : "bg-white/20 rounded-full") : (accent === "user" ? "text-white/40 group-hover:text-white/80" : accent === "collector" ? "text-white/40 group-hover:text-white/80" : "bg-white/5 group-hover:bg-white/10 rounded-full")
                         )}>
                           <Icon icon={item.icon} size="sm" />
                         </div>
@@ -247,7 +247,7 @@ export function DashboardNav({
                     darkSurfaceFocusRing,
                     ringOffsetClasses[accent],
                     isActive
-                      ? cn(activePillFillClasses[accent], "text-neutral-0")
+                      ? cn(activePillFillClasses[accent], accent === "collector" ? "text-[#60A5FA]" : "text-neutral-0")
                       : accent === "user"
                       ? "text-white/60 hover:text-white hover:bg-role-user-700/30"
                       : "text-neutral-0/80 hover:text-neutral-0 hover:bg-white/5"
@@ -317,13 +317,13 @@ export function DashboardNav({
                     "flex h-full w-full flex-col items-center justify-center gap-1 text-caption transition-colors overflow-hidden px-1",
                     lightSurfaceFocusRing,
                     isActive 
-                      ? (accent === "user" ? "text-white bg-role-user-700/50 border-t-2 border-role-user-500" : "text-white bg-white/10") 
+                      ? (accent === "user" ? "text-white bg-role-user-700/50 border-t-2 border-role-user-500" : accent === "collector" ? "text-white bg-[#243B5A] border-t-2 border-[#3B82F6]" : "text-white bg-white/10") 
                       : (accent === "user" ? "text-white/60 hover:text-white hover:bg-role-user-700/30" : "text-white/60 hover:text-white hover:bg-white/5")
                   )}
                 >
                   <div className={cn(
                     "flex items-center justify-center h-8 w-8 shrink-0 transition-colors", 
-                    isActive ? (accent === "user" ? "text-role-user-500" : "bg-white/20 rounded-full") : "bg-transparent"
+                    isActive ? (accent === "user" ? "text-role-user-500" : accent === "collector" ? "text-[#60A5FA]" : "bg-white/20 rounded-full") : "bg-transparent"
                   )}>
                     <Icon icon={item.icon} size="sm" className="shrink-0" />
                   </div>
