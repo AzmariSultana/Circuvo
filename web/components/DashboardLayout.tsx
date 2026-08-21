@@ -7,6 +7,7 @@ export interface DashboardLayoutProps {
   children: React.ReactNode;
   sidebar?: React.ReactNode;
   header?: React.ReactNode;
+  bgClassName?: string;
 }
 
 /**
@@ -14,9 +15,9 @@ export interface DashboardLayoutProps {
  * - Manages the global CSS grid/flex architecture.
  * - Ensures perfect horizontal and vertical alignment between sidebar, header, and content.
  */
-export function DashboardLayout({ children, sidebar, header }: DashboardLayoutProps) {
+export function DashboardLayout({ children, sidebar, header, bgClassName = "bg-neutral-50" }: DashboardLayoutProps) {
   return (
-    <div className="relative flex min-h-screen w-full bg-[#FAFAFA]">
+    <div className={cn("relative flex min-h-screen w-full", bgClassName)}>
       {/* Sidebar is rendered here. It is expected to use `fixed inset-y-0 left-0` internally. */}
       {sidebar}
       
