@@ -1,16 +1,7 @@
 "use client";
 
-// Client Component for the same reasons as ProfileView.tsx: holds local
-// upload/result state and uses useRequireRole. Gated to USER-role accounts
-// only, matching ProfileView's gate — this is a household/business feature,
-// not a collector or admin one.
-//
-// Unlike ProfileView's avatar upload (which reuses the dedicated
-// AvatarUpload component, tightly coupled to circular-preview avatar
-// semantics), this uses a plain file input + Card layout, since there's no
-// existing generic "upload any photo" component to reuse yet.
 import * as React from "react";
-import { Camera, CheckCircle, XCircle } from "lucide-react";
+import { Camera, CheckCircle, XCircle, Info, UploadCloud, FileImage, Trash2, ArrowRight } from "lucide-react";
 import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
 import { Icon } from "@/components/Icon";
@@ -20,17 +11,23 @@ import { PageContainer } from "@/components/PageContainer";
 import { PageHeader } from "@/components/PageHeader";
 import { useRequireRole } from "@/lib/auth/AuthContext";
 import { AuthApiError } from "@/lib/api/auth";
-import { scanWastePhoto, getMyWasteScans, correctWasteScan, type WasteScan } from "@/lib/api/wasteRecognition";
+import {
+  scanWastePhotos,
+  estimateWasteValue,
+  getMyWasteScans,
+  correctWasteScan,
+  type WasteScan,
+} from "@/lib/api/wasteRecognition";
 
-// Never surface a raw AuthApiError.message for an unmapped code — same
-// pattern as ProfileView's profileErrorMessages.
 const scanErrorMessages: Record<string, string> = {
-  UNSUPPORTED_FILE_TYPE: "Please upload a JPEG, PNG, or WEBP image.",
-  FILE_TOO_LARGE: "Image must be smaller than 5MB.",
-  FILE_REQUIRED: "Please choose a photo to upload.",
-  NO_LABELS_DETECTED: "Couldn't identify anything in that photo. Try a clearer, closer shot.",
-  VISION_NOT_CONFIGURED: "Waste recognition isn't available right now. Please try again later.",
+  UNSUPPORTED_FILE_TYPE: "Please upload JPEG, PNG, or WEBP images.",
+  FILE_TOO_LARGE: "Each image must be smaller than 5MB.",
+  FILE_REQUIRED: "Please choose at least one photo.",
+  TOO_MANY_FILES: "You can upload a maximum of 4 photos.",
+  NO_LABELS_DETECTED: "Couldn't identify anything. Try a clearer shot.",
+  VISION_NOT_CONFIGURED: "Waste recognition isn't available right now.",
   VISION_FAILED: "Couldn't analyze that photo right now. Please try again.",
+  ESTIMATION_FAILED: "Couldn't estimate value right now. Please try again.",
 };
 
 function resolveScanErrorMessage(err: unknown, fallback: string): string {
@@ -54,16 +51,18 @@ const CATEGORY_LABELS: Record<WasteScan["detectedCategory"], string> = {
 export default function WasteRecognitionView() {
   const { user, isLoading } = useRequireRole(["USER"], { allowedAccountTypes: ["HOUSEHOLD"] });
 
-  const [previewUrl, setPreviewUrl] = React.useState<string | null>(null);
-  const [isScanning, setIsScanning] = React.useState(false);
+  const [files, setFiles] = React.useState<File[]>([]);
+  const [previewUrls, setPreviewUrls] = React.useState<string[]>([]);
+  
+  type Step = "upload" | "scanning" | "questions" | "estimating" | "result";
+  const [step, setStep] = React.useState<Step>("upload");
   const [scanError, setScanError] = React.useState<string | null>(null);
+  
   const [result, setResult] = React.useState<WasteScan | null>(null);
+  const [userAnswers, setUserAnswers] = React.useState<Record<string, string>>({});
 
   const [history, setHistory] = React.useState<WasteScan[] | null>(null);
   const [historyError, setHistoryError] = React.useState<string | null>(null);
-  const [isCorrecting, setIsCorrecting] = React.useState(false);
-  const [correctionSaving, setCorrectionSaving] = React.useState(false);
-  const [correctionError, setCorrectionError] = React.useState<string | null>(null);
 
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
@@ -73,7 +72,7 @@ export default function WasteRecognitionView() {
       .then(({ scans }) => setHistory(scans))
       .catch((err: unknown) => {
         setHistoryError(
-          resolveScanErrorMessage(err, "Couldn't load your scan history. Try refreshing the page."),
+          resolveScanErrorMessage(err, "Couldn't load your scan history. Try refreshing."),
         );
       });
   }, []);
@@ -83,75 +82,93 @@ export default function WasteRecognitionView() {
     loadHistory();
   }, [user, loadHistory]);
 
-  // Revoke the object URL when it's replaced or the component unmounts, so
-  // repeated scans don't leak blob URLs.
+  // Cleanup object URLs
   React.useEffect(() => {
     return () => {
-      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      previewUrls.forEach((url) => URL.revokeObjectURL(url));
     };
-  }, [previewUrl]);
+  }, [previewUrls]);
 
-  function handleFileSelected(file: File) {
+  function handleFilesSelected(newFiles: FileList | null) {
+    if (!newFiles) return;
+    const array = Array.from(newFiles);
+    if (files.length + array.length > 4) {
+      setScanError("You can only select up to 4 images.");
+      return;
+    }
     setScanError(null);
-    setResult(null);
-    setIsCorrecting(false);
-    setCorrectionError(null);
-    setPreviewUrl((prev) => {
-      if (prev) URL.revokeObjectURL(prev);
-      return URL.createObjectURL(file);
-    });
-    void runScan(file);
+    setFiles((prev) => [...prev, ...array]);
+    
+    const newUrls = array.map((file) => URL.createObjectURL(file));
+    setPreviewUrls((prev) => [...prev, ...newUrls]);
   }
 
-  
+  function handleRemoveFile(index: number) {
+    setFiles((prev) => prev.filter((_, i) => i !== index));
+    setPreviewUrls((prev) => {
+      URL.revokeObjectURL(prev[index]);
+      return prev.filter((_, i) => i !== index);
+    });
+  }
 
-  async function runScan(file: File) {
-    setIsScanning(true);
+  async function handleStartScan() {
+    if (files.length === 0) return;
+    setStep("scanning");
     setScanError(null);
     try {
-      const { scan } = await scanWastePhoto(file);
+      const { scan } = await scanWastePhotos(files);
       setResult(scan);
-      setIsScanning(false);
-      loadHistory(); // refresh history in the background — fire and forget
+      
+      // If AI generated questions, go to questions step, else go straight to result
+      if (scan.additionalQuestions && scan.additionalQuestions.length > 0) {
+        setStep("questions");
+        const initialAnswers: Record<string, string> = {};
+        scan.additionalQuestions.forEach((q) => {
+          initialAnswers[q] = "";
+        });
+        setUserAnswers(initialAnswers);
+      } else {
+        setStep("result");
+      }
+      loadHistory();
     } catch (err) {
-      setIsScanning(false);
-      setScanError(resolveScanErrorMessage(err, "Couldn't analyze that photo. Try again."));
+      setStep("upload");
+      setScanError(resolveScanErrorMessage(err, "Couldn't analyze photos. Try again."));
     }
   }
 
-  function handleInputChange(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    if (file) handleFileSelected(file);
-    // Reset so selecting the same file again still fires onChange.
-    event.target.value = "";
+  async function handleAnswerSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!result) return;
+    
+    // Validate all answered
+    const unanswered = result.additionalQuestions?.find(q => !userAnswers[q]?.trim());
+    if (unanswered) {
+      setScanError("Please answer all questions before proceeding.");
+      return;
+    }
+
+    setStep("estimating");
+    setScanError(null);
+    try {
+      const { scan } = await estimateWasteValue(result.id, userAnswers);
+      setResult(scan);
+      setStep("result");
+      loadHistory();
+    } catch (err) {
+      setStep("questions");
+      setScanError(resolveScanErrorMessage(err, "Couldn't estimate value. Try again."));
+    }
   }
 
   function handleTryAnother() {
     setResult(null);
     setScanError(null);
-    setIsCorrecting(false);
-    setCorrectionError(null);
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
-    setPreviewUrl(null);
-    fileInputRef.current?.click();
-  }
-
-  
-
-  async function handleCorrectCategory(category: WasteScan["detectedCategory"]) {
-    if (!result) return;
-    setCorrectionSaving(true);
-    setCorrectionError(null);
-    try {
-      const { scan } = await correctWasteScan(result.id, category);
-      setResult(scan);
-      setIsCorrecting(false);
-      setCorrectionSaving(false);
-      loadHistory();
-    } catch {
-      setCorrectionSaving(false);
-      setCorrectionError("Couldn't save that correction. Try again.");
-    }
+    setStep("upload");
+    previewUrls.forEach((url) => URL.revokeObjectURL(url));
+    setFiles([]);
+    setPreviewUrls([]);
+    setUserAnswers({});
   }
 
   if (isLoading) {
@@ -162,210 +179,314 @@ export default function WasteRecognitionView() {
     );
   }
 
-  if (!user) {
-    // useRequireRole is already redirecting — render nothing rather than flash gated content.
-    return null;
-  }
+  if (!user) return null;
 
   return (
     <PageContainer className="py-8 lg:py-10 max-w-6xl">
       <PageHeader 
-        title="Waste Recognition" 
-        subtitle="Not sure if something can be recycled? Snap a photo and we'll identify it." 
+        title="Vision AI" 
+        subtitle="Upload photos of your waste items for deep analysis and value estimation." 
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        {/* Left Column: Image Upload & Scanning */}
-        <div className="lg:col-span-1">
-          <Card className="p-6 md:p-8 bg-white rounded-2xl shadow-sm border border-neutral-100 transition-all min-h-[400px] flex flex-col justify-center">
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              className="hidden"
-              onChange={handleInputChange}
-            />
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        {/* Left Column: Image Upload & Flow */}
+        <div className="lg:col-span-7">
+          <Card className="p-6 md:p-8 bg-white rounded-3xl shadow-sm border border-neutral-100 transition-all min-h-[500px] flex flex-col relative overflow-hidden">
+            
+            {(step === "upload" || step === "scanning") && (
+              <div className="flex-1 flex flex-col justify-center">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  multiple
+                  className="hidden"
+                  onChange={(e) => {
+                    handleFilesSelected(e.target.files);
+                    e.target.value = ""; // Reset
+                  }}
+                />
 
-            {!previewUrl && (
-              <div 
-                className="w-full flex flex-col items-center justify-center gap-5 py-16 px-4 text-center border-2 border-dashed border-primary-200 rounded-[2rem] bg-primary-50/30 hover:bg-primary-50/60 transition-all cursor-pointer group"
-                onClick={() => fileInputRef.current?.click()}
-              >
-                <div className="inline-flex h-20 w-20 items-center justify-center rounded-full bg-primary-100 text-primary-600 mb-2 shadow-sm group-hover:scale-110 transition-transform">
-                  <Icon icon={Camera} size="xl" aria-hidden />
+                {files.length === 0 ? (
+                  <div 
+                    className="w-full flex flex-col items-center justify-center gap-6 py-20 px-4 text-center border-2 border-dashed border-primary-200 rounded-[2rem] bg-primary-50/40 hover:bg-primary-50 transition-all cursor-pointer group"
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    <div className="inline-flex h-20 w-20 items-center justify-center rounded-full bg-white text-primary-600 shadow-sm group-hover:scale-110 transition-transform duration-300">
+                      <Icon icon={UploadCloud} size="xl" aria-hidden />
+                    </div>
+                    <div>
+                      <p className="font-heading text-h3 text-neutral-900">Upload Photos</p>
+                      <p className="mt-2 text-body text-neutral-500 max-w-xs mx-auto">
+                        Add up to 4 clear photos of the item from different angles.
+                      </p>
+                    </div>
+                    <Button className="px-8 mt-2 rounded-full shadow-sm">
+                      Choose photos
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-6">
+                    <div className="grid grid-cols-2 gap-4">
+                      {previewUrls.map((url, i) => (
+                        <div key={url} className="relative group overflow-hidden rounded-2xl border border-neutral-200 bg-neutral-100 aspect-[4/3]">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={url}
+                            alt={`Preview ${i + 1}`}
+                            className="w-full h-full object-cover"
+                          />
+                          {step === "upload" && (
+                            <button
+                              onClick={() => handleRemoveFile(i)}
+                              className="absolute top-3 right-3 bg-white/90 p-2 rounded-full text-red-500 shadow hover:bg-red-50 hover:text-red-600 transition-colors opacity-0 group-hover:opacity-100"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                      {files.length < 4 && step === "upload" && (
+                        <div 
+                          onClick={() => fileInputRef.current?.click()}
+                          className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-neutral-300 bg-neutral-50 text-neutral-500 aspect-[4/3] cursor-pointer hover:bg-neutral-100 hover:border-primary-300 hover:text-primary-600 transition-colors"
+                        >
+                          <Camera className="w-8 h-8 mb-2" />
+                          <span className="text-sm font-medium">Add more</span>
+                        </div>
+                      )}
+                    </div>
+                    
+                    {step === "scanning" && (
+                      <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-white/80 backdrop-blur-md rounded-3xl">
+                        <div className="relative flex flex-col items-center gap-6">
+                          <div className="relative w-24 h-24">
+                            <div className="absolute inset-0 rounded-full border-4 border-primary-100"></div>
+                            <div className="absolute inset-0 rounded-full border-4 border-primary-500 border-t-transparent animate-spin"></div>
+                            <div className="absolute inset-0 flex items-center justify-center text-primary-600">
+                              <Camera className="w-8 h-8 animate-pulse" />
+                            </div>
+                          </div>
+                          <div className="text-center">
+                            <p className="text-xl font-heading text-neutral-900 mb-2">AI is analyzing...</p>
+                            <p className="text-sm text-neutral-500">Detecting object, condition, and damage.</p>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+                
+                {scanError && (
+                  <div className="mt-4"><ErrorBanner>{scanError}</ErrorBanner></div>
+                )}
+                
+                {step === "upload" && files.length > 0 && (
+                  <div className="mt-8 flex justify-end">
+                    <Button onClick={handleStartScan} className="px-8 rounded-full text-lg h-12 shadow-md">
+                      Analyze Item <ArrowRight className="ml-2 w-5 h-5" />
+                    </Button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {(step === "questions" || step === "estimating") && result && (
+              <div className="flex-1 flex flex-col">
+                <div className="mb-6 pb-6 border-b border-neutral-100 flex items-center gap-4">
+                  <div className="w-16 h-16 rounded-xl overflow-hidden bg-neutral-100 flex-shrink-0 shadow-sm border border-neutral-200">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={result.imageUrls?.[0] || result.imageUrl} alt="Item" className="w-full h-full object-cover" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold text-primary-600 uppercase tracking-wider mb-1">Detected</p>
+                    <h3 className="text-xl font-bold text-neutral-900">{result.objectType || CATEGORY_LABELS[result.detectedCategory]}</h3>
+                  </div>
                 </div>
-                <div>
-                  <p className="font-heading text-h3 text-neutral-900">Scan an Item</p>
-                  <p className="mt-2 text-body text-neutral-500 max-w-xs mx-auto">
-                    Upload or snap a photo of any item to instantly check if it can be recycled.
-                  </p>
+
+                <h3 className="text-lg font-heading mb-4">We need a bit more info to estimate value</h3>
+                
+                <form onSubmit={handleAnswerSubmit} className="flex-1 flex flex-col relative">
+                  <div className="flex-1 space-y-6">
+                    {result.additionalQuestions?.map((q, idx) => (
+                      <div key={idx} className="space-y-2">
+                        <label className="block text-sm font-semibold text-neutral-900">{q}</label>
+                        <input
+                          type="text"
+                          required
+                          value={userAnswers[q] || ""}
+                          onChange={(e) => setUserAnswers(prev => ({ ...prev, [q]: e.target.value }))}
+                          className="w-full border border-neutral-300 rounded-xl px-4 py-3 bg-neutral-50 focus:bg-white focus:ring-2 focus:ring-primary-500 outline-none transition-all"
+                          placeholder="Type your answer here..."
+                          disabled={step === "estimating"}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                  
+                  {scanError && (
+                    <div className="mt-4"><ErrorBanner>{scanError}</ErrorBanner></div>
+                  )}
+
+                  <div className="mt-8 flex justify-end">
+                    <Button type="submit" disabled={step === "estimating"} className="px-8 rounded-full shadow-md">
+                      {step === "estimating" ? "Estimating..." : "Get Final Report"}
+                    </Button>
+                  </div>
+
+                  {step === "estimating" && (
+                    <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-white/80 backdrop-blur-md rounded-2xl">
+                      <div className="h-12 w-12 border-4 border-primary-200 border-t-primary-600 rounded-full animate-spin mb-4" />
+                      <p className="font-medium text-neutral-800">Calculating value...</p>
+                    </div>
+                  )}
+                </form>
+              </div>
+            )}
+
+            {step === "result" && result && (
+              <div className="flex-1 flex flex-col justify-center items-center text-center py-10 animate-in fade-in zoom-in duration-500">
+                <div className="w-24 h-24 bg-green-100 text-green-600 rounded-full flex items-center justify-center mb-6 shadow-sm">
+                  <CheckCircle className="w-12 h-12" />
                 </div>
-                <Button className="px-8 mt-2 bg-primary-600 hover:bg-primary-700 rounded-full shadow-md hover:shadow-lg transition-all" onClick={(e) => { e.stopPropagation(); fileInputRef.current?.click(); }}>
-                  Choose a photo
+                <h2 className="text-3xl font-bold font-heading text-neutral-900 mb-2">Analysis Complete</h2>
+                <p className="text-neutral-500 mb-8 max-w-md">
+                  We've successfully processed your item. Check the detailed report on the right.
+                </p>
+                <Button variant="secondary" onClick={handleTryAnother} className="px-8 rounded-full bg-neutral-100 hover:bg-neutral-200">
+                  Scan Another Item
                 </Button>
               </div>
             )}
 
-            {previewUrl && (
-              <div className="w-full flex flex-col gap-6">
-                <div className="relative overflow-hidden rounded-[2rem] border border-neutral-200 bg-neutral-100/50 shadow-inner group">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={previewUrl}
-                    alt="Selected waste item"
-                    className="max-h-[500px] w-full object-cover transition-transform duration-700 group-hover:scale-105"
-                  />
-                  
-                  {isScanning && (
-                    <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-black/60 backdrop-blur-sm">
-                      <div className="absolute left-0 top-0 h-1.5 w-full bg-primary-500 shadow-[0_0_20px_rgba(16,185,129,1)] animate-[scan_2s_ease-in-out_infinite]" />
-                      <div className="relative flex flex-col items-center gap-4">
-                        <div className="h-16 w-16 rounded-full bg-primary-500/20 flex items-center justify-center animate-pulse">
-                          <Icon icon={Camera} size="xl" className="text-primary-300" />
-                        </div>
-                        <p className="text-h4 font-heading text-white animate-pulse tracking-wide">Analyzing with AI…</p>
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                {scanError && <ErrorBanner>{scanError}</ErrorBanner>}
-
-                {!isScanning && (
-                  <Button variant="secondary" className="rounded-full self-center border-neutral-300 hover:bg-neutral-100 px-8" onClick={handleTryAnother}>
-                    <Icon icon={Camera} size="sm" className="mr-2" /> Try another photo
-                  </Button>
-                )}
-              </div>
-            )}
           </Card>
         </div>
 
         {/* Right Column: Results & History */}
-        <div className="lg:col-span-1 flex flex-col gap-8">
-          {result && (
-            <Card className="p-6 md:p-8 bg-white rounded-2xl shadow-sm border border-neutral-100 transition-all bg-gradient-to-br from-white to-neutral-50">
-              <div className="flex flex-col gap-6">
-                <div className="flex items-start justify-between gap-4">
+        <div className="lg:col-span-5 flex flex-col gap-6">
+          {result && (step === "questions" || step === "estimating" || step === "result") && (
+            <Card className="bg-gradient-to-br from-white to-neutral-50 rounded-3xl shadow-md border-0 overflow-hidden relative">
+              {/* Top Banner indicating status */}
+              <div className="bg-primary-600 px-6 py-4 flex justify-between items-center text-white">
+                <span className="font-semibold uppercase tracking-wider text-xs opacity-90">Analysis Report</span>
+                <span className="bg-white/20 px-3 py-1 rounded-full text-xs font-medium backdrop-blur-sm">
+                  {Math.round(result.confidence * 100)}% Match
+                </span>
+              </div>
+              
+              <div className="p-6">
+                <div className="flex justify-between items-start mb-6">
                   <div>
-                    <p className="text-caption font-semibold text-primary-600 uppercase tracking-wider mb-1">AI Analysis Complete</p>
-                    <h2 className="text-2xl font-bold text-neutral-900">{CATEGORY_LABELS[result.detectedCategory]}</h2>
-                  </div>
-                  <div className={
-                    result.isRecyclable 
-                      ? "flex items-center gap-2 px-4 py-2 rounded-xl font-bold text-body-sm shadow-sm border bg-green-100 text-green-700 border-green-200 flex-shrink-0" 
-                      : "flex items-center gap-2 px-4 py-2 rounded-xl font-bold text-body-sm shadow-sm border bg-red-100 text-red-700 border-red-200 flex-shrink-0"
-                  }>
-                    {result.isRecyclable ? (
-                      <><CheckCircle className="w-5 h-5" /> Recyclable</>
-                    ) : (
-                      <><XCircle className="w-5 h-5" /> Not recyclable</>
-                    )}
+                    <h3 className="text-2xl font-bold text-neutral-900 mb-1">{result.objectType || CATEGORY_LABELS[result.detectedCategory]}</h3>
+                    <p className="text-sm font-medium text-primary-600">{CATEGORY_LABELS[result.detectedCategory]}</p>
                   </div>
                 </div>
 
-                {result.preparationTip && (
-                  <div className="bg-white rounded-2xl p-4 shadow-sm border border-neutral-100">
-                    <p className="text-body-sm text-neutral-600 leading-relaxed">
-                      <span className="font-semibold text-neutral-900">Pro Tip: </span>
-                      {result.preparationTip}
-                    </p>
+                <div className="grid grid-cols-2 gap-4 mb-6">
+                  <div className="bg-white p-4 rounded-2xl border border-neutral-100 shadow-sm">
+                    <p className="text-xs text-neutral-500 mb-1">Visual Condition</p>
+                    <p className="font-semibold text-neutral-900 text-sm">{result.visualCondition || "Unknown"}</p>
                   </div>
-                )}
-
-                <Divider className="my-2" />
-
-                {!isCorrecting ? (
-                  <div className="flex items-center justify-between">
-                    <span className="text-body-sm text-neutral-500">Does this result look incorrect?</span>
-                    <Button variant="ghost" size="sm" className="text-primary-600 hover:text-primary-700 hover:bg-primary-50" onClick={() => setIsCorrecting(true)}>
-                      Suggest a fix
-                    </Button>
+                  <div className="bg-white p-4 rounded-2xl border border-neutral-100 shadow-sm">
+                    <p className="text-xs text-neutral-500 mb-1">Visible Damage</p>
+                    <p className="font-semibold text-neutral-900 text-sm line-clamp-2" title={result.visibleDamage || ""}>{result.visibleDamage || "None visible"}</p>
                   </div>
-                ) : (
-                  <div className="flex flex-col gap-3 bg-neutral-50 p-4 rounded-2xl border border-neutral-200">
-                    <label className="text-body-sm font-medium text-neutral-900" htmlFor="category-correction">
-                      Help us learn: what is it actually?
-                    </label>
-                    <select
-                      id="category-correction"
-                      className="rounded-xl border border-neutral-300 px-4 py-3 text-body-sm bg-white shadow-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all outline-none"
-                      disabled={correctionSaving}
-                      defaultValue=""
-                      onChange={(e) => {
-                        if (e.target.value) {
-                          void handleCorrectCategory(e.target.value as WasteScan["detectedCategory"]);
-                        }
-                      }}
-                    >
-                      <option value="" disabled>
-                        Choose the correct category…
-                      </option>
-                      {Object.entries(CATEGORY_LABELS).map(([value, label]) => (
-                        <option key={value} value={value}>
-                          {label}
-                        </option>
-                      ))}
-                    </select>
-                    {correctionSaving && (
-                      <span className="text-caption text-primary-600 animate-pulse">Saving your correction…</span>
-                    )}
-                    {correctionError && <ErrorBanner>{correctionError}</ErrorBanner>}
-                    <div className="flex justify-end mt-2">
-                      <Button variant="ghost" size="sm" className="text-neutral-500 hover:text-neutral-700" onClick={() => setIsCorrecting(false)}>
-                        Cancel
-                      </Button>
+                </div>
+
+                {step === "result" && result.estimatedValueBasis && (
+                  <div className="mb-6">
+                    <div className="bg-green-50 border border-green-100 rounded-2xl p-5 shadow-inner relative overflow-hidden">
+                      <div className="absolute -right-4 -top-4 w-24 h-24 bg-green-500/10 rounded-full blur-xl"></div>
+                      <p className="text-xs font-semibold text-green-700 uppercase tracking-wider mb-2">Estimated Value</p>
+                      
+                      {result.estimatedValueMin !== null && result.estimatedValueMax !== null ? (
+                        <div className="flex items-baseline gap-1">
+                          <span className="text-3xl font-bold text-green-800">৳{result.estimatedValueMin}</span>
+                          <span className="text-lg font-medium text-green-700 mx-1">–</span>
+                          <span className="text-3xl font-bold text-green-800">৳{result.estimatedValueMax}</span>
+                        </div>
+                      ) : (
+                        <p className="text-lg font-bold text-neutral-700">Unable to estimate</p>
+                      )}
+                      
+                      <p className="text-xs text-green-700/80 mt-3 flex items-start gap-1.5 leading-relaxed">
+                        <Info className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
+                        <span>{result.estimatedValueBasis}</span>
+                      </p>
                     </div>
                   </div>
                 )}
+
+                {(step === "result" || step === "estimating" || step === "questions") && (
+                  <div className="space-y-4">
+                    <div className="flex items-center gap-3">
+                      <div className={result.isRecyclable ? "bg-green-100 text-green-600 p-2 rounded-full" : "bg-red-100 text-red-600 p-2 rounded-full"}>
+                        {result.isRecyclable ? <CheckCircle className="w-5 h-5" /> : <XCircle className="w-5 h-5" />}
+                      </div>
+                      <div>
+                        <p className="font-semibold text-neutral-900 text-sm">{result.recyclabilityLevel || (result.isRecyclable ? "Recyclable" : "Not Recyclable")}</p>
+                        {result.recyclabilityReason && (
+                          <p className="text-xs text-neutral-500 line-clamp-1">{result.recyclabilityReason}</p>
+                        )}
+                      </div>
+                    </div>
+
+                    {result.preparationTip && (
+                      <div className="bg-neutral-50 p-4 rounded-xl border border-neutral-100 text-sm text-neutral-700">
+                        <span className="font-semibold text-neutral-900 block mb-1">Preparation Tip:</span>
+                        {result.preparationTip}
+                      </div>
+                    )}
+                  </div>
+                )}
+
               </div>
             </Card>
           )}
 
-          <Card className="p-6 md:p-8 bg-white rounded-2xl shadow-sm border border-neutral-100 transition-all flex-1">
-            <h2 className="text-xl font-bold text-neutral-900 mb-6">Recent Scans</h2>
+          {step === "upload" && (
+            <Card className="p-6 bg-white rounded-3xl shadow-sm border border-neutral-100 flex-1">
+              <h2 className="text-lg font-bold text-neutral-900 mb-4">Recent Scans</h2>
+              
+              {historyError && <ErrorBanner className="mb-4">{historyError}</ErrorBanner>}
 
-            {historyError && <ErrorBanner className="mb-4">{historyError}</ErrorBanner>}
+              {!history && !historyError && (
+                <div className="flex justify-center py-8">
+                  <div className="h-6 w-6 border-2 border-neutral-200 border-t-primary-500 rounded-full animate-spin" />
+                </div>
+              )}
 
-            {!history && !historyError && (
-              <div className="flex flex-col items-center justify-center py-12 text-neutral-400">
-                 <div className="h-8 w-8 border-4 border-neutral-200 border-t-primary-500 rounded-full animate-spin mb-4" />
-                 <p className="text-body-sm">Loading your scan history…</p>
-              </div>
-            )}
+              {history && history.length === 0 && (
+                <div className="text-center py-10 bg-neutral-50 rounded-2xl border border-dashed border-neutral-200">
+                  <p className="text-sm text-neutral-500">No scans yet.</p>
+                </div>
+              )}
 
-            {history && history.length === 0 && (
-              <div className="flex flex-col items-center justify-center py-12 text-center bg-neutral-50/50 rounded-2xl border border-dashed border-neutral-200">
-                <Icon icon={Camera} size="lg" className="text-neutral-300 mb-3" />
-                <p className="text-body-sm text-neutral-500 max-w-[200px]">
-                  No scans yet. Upload your first photo to get started!
-                </p>
-              </div>
-            )}
-
-            {history && history.length > 0 && (
-              <ul className="flex flex-col gap-3">
-                {history.map((scan) => (
-                  <li
-                    key={scan.id}
-                    className="flex items-center justify-between border border-neutral-100 bg-white/50 hover:bg-white p-4 rounded-2xl shadow-sm transition-all hover:shadow-md"
-                  >
-                    <div className="flex items-center gap-4">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary-50 text-primary-600 shadow-inner">
-                         <Icon icon={Camera} size="sm" />
+              {history && history.length > 0 && (
+                <ul className="flex flex-col gap-3">
+                  {history.slice(0, 5).map((scan) => (
+                    <li key={scan.id} className="flex items-center gap-3 p-3 rounded-2xl hover:bg-neutral-50 border border-transparent hover:border-neutral-100 transition-colors">
+                      <div className="w-12 h-12 rounded-xl overflow-hidden bg-neutral-100 border border-neutral-200 flex-shrink-0">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={scan.imageUrls?.[0] || scan.imageUrl} alt="Thumbnail" className="w-full h-full object-cover" />
                       </div>
-                      <span className="font-medium text-body text-neutral-900">
-                        {CATEGORY_LABELS[scan.detectedCategory]}
-                      </span>
-                    </div>
-                    <span className={scan.isRecyclable ? "text-caption font-bold text-green-700 bg-green-100 px-3 py-1.5 rounded-full" : "text-caption font-bold text-neutral-600 bg-neutral-200 px-3 py-1.5 rounded-full"}>
-                      {scan.isRecyclable ? "Recyclable" : "Not recyclable"}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Card>
+                      <div className="flex-1 min-w-0">
+                        <p className="font-semibold text-sm text-neutral-900 truncate">
+                          {scan.objectType || CATEGORY_LABELS[scan.detectedCategory]}
+                        </p>
+                        <p className="text-xs text-neutral-500">
+                          {scan.estimatedValueMax ? `Up to ৳${scan.estimatedValueMax}` : "Unpriced"}
+                        </p>
+                      </div>
+                      <div className={scan.isRecyclable ? "text-green-600" : "text-neutral-400"}>
+                        {scan.isRecyclable ? <CheckCircle className="w-4 h-4" /> : <XCircle className="w-4 h-4" />}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Card>
+          )}
         </div>
       </div>
     </PageContainer>

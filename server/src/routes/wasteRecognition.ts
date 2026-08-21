@@ -1,15 +1,22 @@
 import { Router, type Request, type Response } from "express";
 import multer, { MulterError } from "multer";
-import { Prisma } from "@prisma/client";
+import { Prisma, WasteCategory } from "@prisma/client";
 import { prisma } from "../lib/prisma";
 import { requireAuth } from "../lib/rbac";
 import { requireCsrf } from "../lib/csrf";
 import { asyncHandler } from "../lib/asyncHandler";
 import { sendData, sendError } from "../lib/apiResponse";
 import { logger } from "../lib/logger";
-import { detectLabels, isVisionConfigured, VisionApiError } from "../lib/visionClient";
-import { classifyLabels, getCategoryDefaults } from "../lib/wasteLabelMapping";
+import { isVisionConfigured } from "../lib/visionClient";
 import { uploadImage, isCloudinaryConfigured } from "../lib/cloudinary";
+import { getCategoryDefaults } from "../lib/wasteLabelMapping";
+import {
+  analyzeStandaloneWasteItemWithGemini,
+  estimateWasteValueWithGemini,
+  isGeminiConfigured,
+  GeminiApiError,
+  type GeminiImageInput,
+} from "../lib/geminiClient";
 
 export const wasteRecognitionRouter = Router();
 const PHOTO_MIME_EXTENSIONS: Record<string, string> = {
@@ -18,6 +25,8 @@ const PHOTO_MIME_EXTENSIONS: Record<string, string> = {
   "image/webp": "webp",
 };
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+const MAX_PHOTOS = 4;
+
 function detectImageSignature(buffer: Buffer): { ext: string } | null {
   if (buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
     return { ext: "jpg" };
@@ -59,7 +68,7 @@ const photoUpload = multer({
 
 function runPhotoUpload(req: Request, res: Response): Promise<void> {
   return new Promise((resolve, reject) => {
-    photoUpload.single("photo")(req, res, (err: unknown) => {
+    photoUpload.array("photos", MAX_PHOTOS)(req, res, (err: unknown) => {
       if (err) reject(err);
       else resolve();
     });
@@ -71,12 +80,12 @@ wasteRecognitionRouter.post(
   requireAuth,
   requireCsrf,
   asyncHandler(async (req, res) => {
-    if (!isVisionConfigured()) {
+    if (!isGeminiConfigured()) {
       sendError(
         res,
         503,
         "VISION_NOT_CONFIGURED",
-        "Waste recognition is currently unavailable. Please try again later.",
+        "AI Waste recognition is currently unavailable. Please try again later.",
       );
       return;
     }
@@ -95,87 +104,154 @@ wasteRecognitionRouter.post(
       await runPhotoUpload(req, res);
     } catch (err) {
       if (err instanceof MulterError && err.code === "LIMIT_FILE_SIZE") {
-        sendError(res, 400, "FILE_TOO_LARGE", "Photo must be 5MB or smaller.");
+        sendError(res, 400, "FILE_TOO_LARGE", "Each photo must be 5MB or smaller.");
+        return;
+      }
+      if (err instanceof MulterError && err.code === "LIMIT_UNEXPECTED_FILE") {
+        sendError(res, 400, "TOO_MANY_FILES", `You can upload a maximum of ${MAX_PHOTOS} photos.`);
         return;
       }
       if (err instanceof Error && err.message === "UNSUPPORTED_FILE_TYPE") {
-        sendError(res, 400, "UNSUPPORTED_FILE_TYPE", "Photo must be a JPEG, PNG, or WebP image.");
+        sendError(res, 400, "UNSUPPORTED_FILE_TYPE", "Photos must be JPEG, PNG, or WebP images.");
         return;
       }
       throw err;
     }
 
-    if (!req.file) {
+    const files = req.files as Express.Multer.File[];
+    if (!files || files.length === 0) {
       sendError(
         res,
         400,
         "FILE_REQUIRED",
-        "A photo file is required (multipart field name: photo).",
+        "At least one photo file is required (multipart field name: photos).",
       );
       return;
     }
 
-    const signature = detectImageSignature(req.file.buffer);
-    if (!signature) {
-      sendError(res, 400, "UNSUPPORTED_FILE_TYPE", "Photo must be a JPEG, PNG, or WebP image.");
-      return;
-    }
-
-    // Call Vision before writing anything to disk — no point keeping a file
-    // around if the classification step fails.
-    let classification;
-    let rawLabels;
-    try {
-      const labels = await detectLabels(req.file.buffer);
-      if (labels.length === 0) {
-        sendError(
-          res,
-          422,
-          "NO_LABELS_DETECTED",
-          "Couldn't identify anything in that photo. Try a clearer, closer shot.",
-        );
+    const geminiImages: GeminiImageInput[] = [];
+    for (const file of files) {
+      const signature = detectImageSignature(file.buffer);
+      if (!signature) {
+        sendError(res, 400, "UNSUPPORTED_FILE_TYPE", "Photos must be JPEG, PNG, or WebP images.");
         return;
       }
-      classification = classifyLabels(labels);
-      rawLabels = labels; // full label list, kept for debugging/future features
+      geminiImages.push({
+        mimeType: file.mimetype,
+        data: file.buffer.toString("base64"),
+      });
+    }
+
+    let analysis;
+    try {
+      analysis = await analyzeStandaloneWasteItemWithGemini(geminiImages, Object.values(WasteCategory));
     } catch (err) {
-      if (err instanceof VisionApiError) {
-        logger.error({ err: err.details }, "Vision API classification failed");
+      if (err instanceof GeminiApiError) {
+        logger.error({ err: err.details }, "Gemini API analysis failed");
         sendError(
           res,
           502,
           "VISION_FAILED",
-          "We couldn't analyze that photo right now. Please try again shortly.",
+          "We couldn't analyze the photos right now. Please try again shortly.",
         );
         return;
       }
       throw err;
     }
     
-    let imageUrl = "";
+    const imageUrls: string[] = [];
     try {
-      const result = await uploadImage(req.file.buffer, "circuvo/recognitions");
-      imageUrl = result.url;
+      for (const file of files) {
+        const result = await uploadImage(file.buffer, "circuvo/recognitions");
+        imageUrls.push(result.url);
+      }
     } catch (err) {
       logger.error({ err }, "Cloudinary waste recognition photo upload failed");
-      // We can either fail here, or proceed with empty imageUrl. Failing is safer.
-      sendError(res, 502, "PHOTO_UPLOAD_FAILED", "Couldn't upload photo. Please try again.");
+      sendError(res, 502, "PHOTO_UPLOAD_FAILED", "Couldn't upload photos. Please try again.");
       return;
     }
 
     const log = await prisma.wasteRecognitionLog.create({
       data: {
         userId: req.user!.id,
-        imageUrl,
-        detectedCategory: classification.detectedCategory,
-        isRecyclable: classification.isRecyclable,
-        confidence: classification.confidence,
-        rawLabels: rawLabels as unknown as Prisma.InputJsonValue,
-        preparationTip: classification.preparationTip,
+        imageUrl: imageUrls[0], // Keep for backward compatibility
+        imageUrls: imageUrls,
+        detectedCategory: analysis.category,
+        isRecyclable: analysis.recyclabilityLevel === "Highly Recyclable" || analysis.recyclabilityLevel === "Recyclable" || analysis.recyclabilityLevel === "Partially Recyclable",
+        confidence: analysis.confidence,
+        rawLabels: Prisma.JsonNull, // We are no longer using Vision API raw labels
+        preparationTip: analysis.preparationInstructions,
+        
+        objectType: analysis.objectType,
+        visualCondition: analysis.visualCondition,
+        visibleDamage: analysis.visibleDamage,
+        additionalQuestions: analysis.dynamicQuestions,
+        recyclabilityLevel: analysis.recyclabilityLevel,
+        recyclabilityReason: analysis.recyclabilityReason,
       },
     });
 
     sendData(res, 201, { scan: log });
+  }),
+);
+
+wasteRecognitionRouter.post(
+  "/:id/estimate",
+  requireAuth,
+  requireCsrf,
+  asyncHandler(async (req, res) => {
+    const { userAnswers } = req.body;
+    if (!userAnswers || typeof userAnswers !== 'object') {
+      sendError(res, 400, "VALIDATION_ERROR", "userAnswers object is required.");
+      return;
+    }
+
+    const existing = await prisma.wasteRecognitionLog.findUnique({
+      where: { id: req.params.id },
+    });
+    if (!existing || existing.userId !== req.user!.id) {
+      sendError(res, 404, "NOT_FOUND", "Scan not found.");
+      return;
+    }
+
+    if (!existing.objectType || !existing.visualCondition || !existing.visibleDamage) {
+      sendError(res, 400, "INVALID_STATE", "This scan does not have enough AI data to estimate value.");
+      return;
+    }
+
+    let estimate;
+    try {
+      estimate = await estimateWasteValueWithGemini({
+        category: existing.detectedCategory,
+        objectType: existing.objectType,
+        visualCondition: existing.visualCondition,
+        visibleDamage: existing.visibleDamage,
+      }, userAnswers);
+    } catch (err) {
+      if (err instanceof GeminiApiError) {
+        logger.error({ err: err.details }, "Gemini API estimation failed");
+        sendError(
+          res,
+          502,
+          "ESTIMATION_FAILED",
+          "We couldn't estimate the value right now. Please try again shortly.",
+        );
+        return;
+      }
+      throw err;
+    }
+
+    const updated = await prisma.wasteRecognitionLog.update({
+      where: { id: existing.id },
+      data: {
+        userAnswers,
+        estimatedValueMin: estimate.estimatedValueMin,
+        estimatedValueMax: estimate.estimatedValueMax,
+        estimatedValueBasis: estimate.estimatedValueBasis,
+      },
+    });
+
+    sendData(res, 200, { scan: updated });
   }),
 );
 

@@ -18,37 +18,62 @@ export type WasteCategory =
 export interface WasteScan {
   id: string;
   userId: string;
-  /** Root-relative — join against the backend origin before rendering, same
-   * as UserProfile's avatarUrl (see lib/api/users.ts's resolveAvatarUrl). */
   imageUrl: string;
+  imageUrls: string[];
   detectedCategory: WasteCategory;
   isRecyclable: boolean;
   confidence: number;
-  rawLabels: Array<{ description: string; score: number }>;
+  rawLabels: any; // Kept for legacy support
   preparationTip: string | null;
   createdAt: string;
+
+  // New Vision AI fields
+  objectType: string | null;
+  visualCondition: string | null;
+  visibleDamage: string | null;
+  additionalQuestions: string[] | null;
+  userAnswers: Record<string, string> | null;
+  estimatedValueMin: number | null;
+  estimatedValueMax: number | null;
+  estimatedValueBasis: string | null;
+  recyclabilityLevel: string | null;
+  recyclabilityReason: string | null;
 }
 
 /**
- * POST /api/v1/waste-recognition — uploads a photo for classification.
- * `multipart/form-data` with the file under the `photo` field name; relies
- * on `authFetch` to omit the JSON Content-Type header for FormData bodies,
- * same as uploadMyAvatar in lib/api/users.ts.
+ * POST /api/v1/waste-recognition — uploads photos for classification.
+ * `multipart/form-data` with files under the `photos` field name.
  */
-export function scanWastePhoto(file: File): Promise<{ scan: WasteScan }> {
+export function scanWastePhotos(files: File[]): Promise<{ scan: WasteScan }> {
   const formData = new FormData();
-  formData.append("photo", file);
+  for (const file of files) {
+    formData.append("photos", file);
+  }
   return authFetch<{ scan: WasteScan }>("/waste-recognition", {
     method: "POST",
     body: formData,
     headers: { "x-csrf-token": readCsrfToken() },
   });
 }
+
+/**
+ * POST /api/v1/waste-recognition/:id/estimate — user submits answers to
+ * dynamic questions for final value estimation.
+ */
+export function estimateWasteValue(
+  id: string,
+  userAnswers: Record<string, string>,
+): Promise<{ scan: WasteScan }> {
+  return authFetch<{ scan: WasteScan }>(`/waste-recognition/${id}/estimate`, {
+    method: "POST",
+    body: JSON.stringify({ userAnswers }),
+    headers: { "x-csrf-token": readCsrfToken() },
+  });
+}
+
 /**
  * PATCH /api/v1/waste-recognition/:id/correct — user manually corrects a
- * scan's category when Vision got it wrong (e.g. clear plastic misread as
- * glass). Recomputes isRecyclable/preparationTip server-side from the
- * corrected category.
+ * scan's category.
  */
 export function correctWasteScan(
   id: string,
@@ -60,6 +85,7 @@ export function correctWasteScan(
     headers: { "x-csrf-token": readCsrfToken() },
   });
 }
+
 /** GET /api/v1/waste-recognition — the current user's own scan history. */
 export function getMyWasteScans(): Promise<{ scans: WasteScan[] }> {
   return authFetch<{ scans: WasteScan[] }>("/waste-recognition", { method: "GET" });

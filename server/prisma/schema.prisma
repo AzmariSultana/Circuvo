@@ -363,16 +363,28 @@ model Notification {
 }
 
 model WasteRecognitionLog {
-  id               String        @id @default(cuid())
-  userId           String
-  imageUrl         String
-  detectedCategory WasteCategory
-  isRecyclable     Boolean
-  confidence       Float
-  rawLabels        Json
-  preparationTip   String?
-  createdAt        DateTime      @default(now())
-  user             User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id                  String        @id @default(cuid())
+  userId              String
+  imageUrl            String
+  imageUrls           String[]      @default([])
+  detectedCategory    WasteCategory
+  isRecyclable        Boolean
+  confidence          Float
+  rawLabels           Json
+  preparationTip      String?
+  createdAt           DateTime      @default(now())
+  user                User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  objectType          String?
+  visualCondition     String?
+  visibleDamage       String?
+  additionalQuestions Json?
+  userAnswers         Json?
+  estimatedValueMin   Float?
+  estimatedValueMax   Float?
+  estimatedValueBasis String?
+  recyclabilityLevel  String?
+  recyclabilityReason String?
 
   @@index([userId])
 }

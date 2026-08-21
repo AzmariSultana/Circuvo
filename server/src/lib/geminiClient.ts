@@ -176,3 +176,213 @@ export async function analyzeWasteWithGemini(
     reviewReason: parsed.data.reviewReason ?? null,
   };
 }
+
+// --- Standalone Vision AI Features ---
+
+export interface GeminiStandaloneAnalysis {
+  category: WasteCategory;
+  objectType: string;
+  visualCondition: string;
+  visibleDamage: string;
+  confidence: number;
+  dynamicQuestions: string[];
+  recyclabilityLevel: string;
+  recyclabilityReason: string;
+  preparationInstructions: string;
+}
+
+const standaloneAnalysisSchema = z.object({
+  category: z.string(),
+  objectType: z.string(),
+  visualCondition: z.string(),
+  visibleDamage: z.string(),
+  confidence: z.number().min(0).max(1),
+  dynamicQuestions: z.array(z.string()),
+  recyclabilityLevel: z.string(),
+  recyclabilityReason: z.string(),
+  preparationInstructions: z.string(),
+});
+
+export async function analyzeStandaloneWasteItemWithGemini(
+  images: GeminiImageInput[],
+  categories: WasteCategory[],
+): Promise<GeminiStandaloneAnalysis> {
+  if (!isGeminiConfigured()) {
+    throw new GeminiApiError("GEMINI_API_KEY is not configured", null);
+  }
+
+  const prompt = [
+    "You are an AI Waste Recognition and Analysis expert for Circuvo, a recycling platform in Bangladesh.",
+    "Analyze the provided image(s) to determine what the waste item is and its state.",
+    "",
+    `Predefined waste categories: ${categories.join(", ")}.`,
+    "",
+    "Determine:",
+    "1. category: Which single predefined category it best fits.",
+    "2. objectType: A short human-readable name of the object (e.g., 'Laptop', 'Plastic Bottle', 'Smartphone').",
+    "3. visualCondition: Its condition based ONLY on what is visible (e.g., 'New/almost new', 'Used', 'Heavily used', 'Damaged', 'Severely damaged', 'Unclear').",
+    "4. visibleDamage: Describe any visible damage (e.g., 'Cracked screen', 'Rust', 'None visible', 'Unable to determine').",
+    "5. confidence: A confidence score from 0 to 1 for this visual classification.",
+    "6. dynamicQuestions: An array of strings. If you need more info to estimate its value or recyclability (e.g., 'Is it working?', 'What is the model?', 'Is the battery included?'), list those questions here. Make them specific to the objectType. Limit to 1-3 questions.",
+    "7. recyclabilityLevel: 'Highly Recyclable', 'Recyclable', 'Partially Recyclable', 'Difficult to Recycle', 'Not Currently Recyclable', or 'Unknown'.",
+    "8. recyclabilityReason: A short explanation for the chosen recyclability level.",
+    "9. preparationInstructions: A short actionable tip on how the user should prepare this item for recycling/disposal.",
+    "",
+    "Respond ONLY with a valid JSON object matching the requested fields."
+  ].join("\n");
+
+  const parts: unknown[] = [{ text: prompt }];
+  for (const image of images) {
+    parts.push({ inlineData: { mimeType: image.mimeType, data: image.data } });
+  }
+
+  const response = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${env.GEMINI_MODEL}:generateContent?key=${env.GEMINI_API_KEY}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ role: "user", parts }],
+        generationConfig: {
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: "OBJECT",
+            properties: {
+              category: { type: "STRING", enum: categories },
+              objectType: { type: "STRING" },
+              visualCondition: { type: "STRING" },
+              visibleDamage: { type: "STRING" },
+              confidence: { type: "NUMBER" },
+              dynamicQuestions: { type: "ARRAY", items: { type: "STRING" } },
+              recyclabilityLevel: { type: "STRING" },
+              recyclabilityReason: { type: "STRING" },
+              preparationInstructions: { type: "STRING" },
+            },
+            required: ["category", "objectType", "visualCondition", "visibleDamage", "confidence", "dynamicQuestions", "recyclabilityLevel", "recyclabilityReason", "preparationInstructions"],
+          },
+        },
+      }),
+    },
+  );
+
+  if (!response.ok) {
+    const body = await response.text();
+    logger.error({ status: response.status, body }, "Gemini API request failed for standalone analysis");
+    throw new GeminiApiError("Gemini API request failed", { status: response.status, body });
+  }
+
+  const data = (await response.json()) as {
+    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+  };
+  const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+  if (!text) {
+    throw new GeminiApiError("Gemini returned no content", data);
+  }
+
+  const parsedJson = JSON.parse(text);
+  const parsed = standaloneAnalysisSchema.safeParse(parsedJson);
+  
+  if (!parsed.success) {
+    throw new GeminiApiError("Gemini response did not match the expected schema", parsed.error.issues);
+  }
+
+  return {
+    ...parsed.data,
+    category: parsed.data.category as WasteCategory,
+  };
+}
+
+export interface GeminiValueEstimation {
+  estimatedValueMin: number | null;
+  estimatedValueMax: number | null;
+  estimatedValueBasis: string;
+}
+
+const valueEstimationSchema = z.object({
+  estimatedValueMin: z.number().nullable(),
+  estimatedValueMax: z.number().nullable(),
+  estimatedValueBasis: z.string(),
+});
+
+export async function estimateWasteValueWithGemini(
+  scanContext: {
+    category: string;
+    objectType: string;
+    visualCondition: string;
+    visibleDamage: string;
+  },
+  userAnswers: Record<string, string>,
+): Promise<GeminiValueEstimation> {
+  if (!isGeminiConfigured()) {
+    throw new GeminiApiError("GEMINI_API_KEY is not configured", null);
+  }
+
+  const prompt = [
+    "You are an AI Value Estimation expert for Circuvo, a recycling platform in Bangladesh.",
+    "Calculate the estimated scrap/recycling or second-hand value of an item based on its visual properties and user-provided info.",
+    "IMPORTANT: Assume the local currency is Bangladeshi Taka (BDT / ৳). Apply current approximate scrap/second-hand prices in Bangladesh.",
+    "",
+    "Item Context:",
+    `- Category: ${scanContext.category}`,
+    `- Object Type: ${scanContext.objectType}`,
+    `- Visual Condition: ${scanContext.visualCondition}`,
+    `- Visible Damage: ${scanContext.visibleDamage}`,
+    "",
+    "User Provided Additional Info:",
+    JSON.stringify(userAnswers, null, 2),
+    "",
+    "Determine:",
+    "1. estimatedValueMin: The lowest estimated value in BDT (number). Use null if there is absolutely no way to determine even a rough baseline.",
+    "2. estimatedValueMax: The highest estimated value in BDT (number). Use null if not applicable.",
+    "3. estimatedValueBasis: A short string explaining what information this price range is based on (e.g., 'E-waste category, Laptop, Used condition, Working status: Unknown'). If value is unable to be estimated, state why.",
+    "",
+    "Respond ONLY with a valid JSON object matching the requested fields."
+  ].join("\n");
+
+  const response = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${env.GEMINI_MODEL}:generateContent?key=${env.GEMINI_API_KEY}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        generationConfig: {
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: "OBJECT",
+            properties: {
+              estimatedValueMin: { type: "NUMBER", nullable: true },
+              estimatedValueMax: { type: "NUMBER", nullable: true },
+              estimatedValueBasis: { type: "STRING" },
+            },
+            required: ["estimatedValueMin", "estimatedValueMax", "estimatedValueBasis"],
+          },
+        },
+      }),
+    },
+  );
+
+  if (!response.ok) {
+    const body = await response.text();
+    logger.error({ status: response.status, body }, "Gemini API request failed for value estimation");
+    throw new GeminiApiError("Gemini API request failed", { status: response.status, body });
+  }
+
+  const data = (await response.json()) as {
+    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+  };
+  const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+  if (!text) {
+    throw new GeminiApiError("Gemini returned no content", data);
+  }
+
+  const parsedJson = JSON.parse(text);
+  const parsed = valueEstimationSchema.safeParse(parsedJson);
+  
+  if (!parsed.success) {
+    throw new GeminiApiError("Gemini response did not match the expected schema", parsed.error.issues);
+  }
+
+  return parsed.data;
+}
+
