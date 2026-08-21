@@ -1,0 +1,319 @@
+"use client";
+
+import * as React from "react";
+import { Package, Truck, Calendar, MapPin, ChevronDown, ChevronUp } from "lucide-react";
+import { Card } from "@/components/Card";
+import { Button } from "@/components/Button";
+import { Icon } from "@/components/Icon";
+import { WasteCategoryChip } from "@/components/WasteCategoryChip";
+import { StatusPill } from "@/components/StatusPill";
+import { ErrorBanner } from "@/components/ErrorBanner";
+import { InlineConfirm } from "@/components/InlineConfirm";
+import { PickupOffersPanel } from "@/components/PickupOffersPanel";
+import { TrackPickupPanel } from "@/components/TrackPickupPanel";
+import {
+  formatEstimatedWeightRange,
+  cancelPickupRequest,
+  type PickupRequestSummary,
+} from "@/lib/api/pickups";
+import { AuthApiError } from "@/lib/api/auth";
+import { PICKUP_STATUS_TONE, PICKUP_STATUS_LABEL } from "@/lib/pickupStatus";
+import { cn } from "@/lib/utils";
+
+interface PickupCardProps {
+  pickup: PickupRequestSummary;
+  expandedView: "offers" | "track" | null;
+  onToggleView: (view: "offers" | "track" | null) => void;
+  onRate: (id: string) => void;
+  onReceipt: (id: string) => void;
+  onRefresh: () => void;
+  cancellingId?: string | null;
+  confirmingId?: string | null;
+  onCancelStart?: (id: string) => void;
+  onConfirmStart?: (id: string | null) => void;
+  cancelError?: string | null;
+}
+
+const cancelPickupErrorMessages: Record<string, string> = {
+  INVALID_STATUS_TRANSITION:
+    "This pickup can no longer be cancelled — its status changed (e.g. a collector may have already accepted it).",
+  FORBIDDEN: "You're not able to cancel this pickup.",
+  NOT_FOUND: "This pickup no longer exists.",
+};
+
+function resolveCancelPickupErrorMessage(err: unknown): string {
+  if (err instanceof AuthApiError) {
+    return cancelPickupErrorMessages[err.code] ?? "Couldn't cancel this pickup. Try again.";
+  }
+  return "Couldn't cancel this pickup. Try again.";
+}
+
+function formatPickupWindow(pickupDate: string): string {
+  const start = new Date(pickupDate);
+  return start.toLocaleDateString(undefined, {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+  });
+}
+
+function renderProgressTimeline(pickup: PickupRequestSummary) {
+  const isBulk = pickup.isBulk;
+  
+  // Status progressions
+  let step = 0;
+  if (pickup.status === "PENDING") step = 0; 
+  else if (pickup.status === "ASSIGNED") step = 1;
+  else if (pickup.status === "EN_ROUTE" || pickup.status === "ARRIVED" || pickup.status === "VERIFYING_WEIGHTS") step = 2;
+  else if (pickup.status === "COMPLETED") step = 3;
+  else if (pickup.status === "CANCELLED") step = -1;
+
+  const widthPercent = step === -1 ? "0%" : step === 0 ? "0%" : step === 1 ? "33%" : step === 2 ? "66%" : "100%";
+
+  return (
+    <div className="relative pt-1 pb-3 px-2 sm:px-6 mt-4 mb-2">
+      {/* Background track */}
+      <div className="absolute top-2.5 left-10 right-10 h-0.5 bg-neutral-200 rounded-full" />
+      
+      {/* Active track */}
+      <div 
+        className="absolute top-2.5 left-10 h-0.5 bg-emerald-500 rounded-full transition-all duration-500" 
+        style={{ width: widthPercent }}
+      />
+
+      <div className="relative flex justify-between text-center">
+        <div className="flex flex-col items-center gap-2 w-20 -ml-6">
+          <div className={cn("h-4 w-4 rounded-full border-4 border-white z-10", step >= 0 ? "bg-emerald-500" : "bg-neutral-300")} />
+          <span className={cn("text-[10px] uppercase font-bold tracking-wider", step >= 0 ? "text-emerald-700" : "text-neutral-400")}>Submitted</span>
+        </div>
+        <div className="flex flex-col items-center gap-2 w-20">
+          <div className={cn("h-4 w-4 rounded-full border-4 border-white z-10", step >= 1 ? "bg-emerald-500" : "bg-neutral-300")} />
+          <span className={cn("text-[10px] uppercase font-bold tracking-wider", step >= 1 ? "text-emerald-700" : "text-neutral-400")}>Assigned</span>
+        </div>
+        <div className="flex flex-col items-center gap-2 w-20">
+          <div className={cn("h-4 w-4 rounded-full border-4 border-white z-10", step >= 2 ? "bg-emerald-500" : "bg-neutral-300")} />
+          <span className={cn("text-[10px] uppercase font-bold tracking-wider", step >= 2 ? "text-emerald-700" : "text-neutral-400")}>In Progress</span>
+        </div>
+        <div className="flex flex-col items-center gap-2 w-20 -mr-6">
+          <div className={cn("h-4 w-4 rounded-full border-4 border-white z-10", step >= 3 ? "bg-emerald-500" : "bg-neutral-300")} />
+          <span className={cn("text-[10px] uppercase font-bold tracking-wider", step >= 3 ? "text-emerald-700" : "text-neutral-400")}>Completed</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function PickupCard({
+  pickup,
+  expandedView,
+  onToggleView,
+  onRate,
+  onReceipt,
+  onRefresh,
+}: PickupCardProps) {
+  const isExpanded = expandedView !== null;
+  const isOffersView = expandedView === "offers";
+  const isTrackView = expandedView === "track";
+  
+  const isBulk = pickup.isBulk;
+
+  const [localCancelling, setLocalCancelling] = React.useState(false);
+  const [localConfirming, setLocalConfirming] = React.useState(false);
+  const [localCancelError, setLocalCancelError] = React.useState<string | null>(null);
+
+  const triggerRef = React.useRef<HTMLButtonElement>(null);
+
+  async function handleCancelPickup() {
+    setLocalCancelError(null);
+    setLocalCancelling(true);
+    try {
+      await cancelPickupRequest(pickup.id);
+      setLocalCancelling(false);
+      onRefresh();
+    } catch (err) {
+      setLocalCancelling(false);
+      setLocalCancelError(resolveCancelPickupErrorMessage(err));
+      if (err instanceof AuthApiError && (err.code === "INVALID_STATUS_TRANSITION" || err.code === "NOT_FOUND")) {
+        onRefresh();
+      }
+    }
+  }
+  
+  return (
+    <Card className="relative flex flex-col border border-neutral-100 shadow-sm transition-shadow hover:shadow-md overflow-hidden rounded-2xl p-0 bg-white">
+      <div className="p-5 sm:p-6 flex flex-col gap-5">
+        {/* Header */}
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-neutral-100 pb-4">
+          <div className="flex items-center gap-4 min-w-0">
+            <div className={cn("flex h-12 w-12 items-center justify-center rounded-xl shrink-0", isBulk ? "bg-blue-50 text-blue-600" : "bg-emerald-50 text-emerald-600")}>
+              <Icon icon={isBulk ? Package : Truck} size="md" />
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <h3 className="text-lg font-bold text-neutral-900 leading-tight truncate">
+                  {isBulk ? "Bulk Waste Pickup" : "Smart Pickup"}
+                </h3>
+                <span className="text-xs font-data text-neutral-400 bg-neutral-100 px-2 py-0.5 rounded-full">#{pickup.id.slice(-6).toUpperCase()}</span>
+              </div>
+              <p className="text-sm font-medium text-neutral-500 mt-0.5">
+                {new Date(pickup.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-3">
+            <StatusPill tone={PICKUP_STATUS_TONE[pickup.status]} className="text-sm px-4 py-1.5 shadow-sm">
+              {PICKUP_STATUS_LABEL[pickup.status]}
+            </StatusPill>
+            <button 
+              onClick={() => onToggleView(isExpanded ? null : (pickup.status === "PENDING" ? "offers" : "track"))}
+              className="h-8 w-8 flex items-center justify-center rounded-full hover:bg-neutral-100 text-neutral-500 transition-colors"
+            >
+              <Icon icon={isExpanded ? ChevronUp : ChevronDown} size="sm" />
+            </button>
+          </div>
+        </div>
+
+        {/* Expanded Details */}
+        {isExpanded && (
+          <div className="flex flex-col gap-6 animate-fade-in-up">
+            {renderProgressTimeline(pickup)}
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* Items */}
+              <div className="flex flex-col gap-3 bg-neutral-50/50 border border-neutral-100 rounded-xl p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-caption text-neutral-500 uppercase tracking-wider">Materials & Weight</p>
+                  {!isBulk && formatEstimatedWeightRange(pickup.estimatedMinKg, pickup.estimatedMaxKg) && (
+                    <p className="text-caption text-neutral-500">
+                      Est. {formatEstimatedWeightRange(pickup.estimatedMinKg, pickup.estimatedMaxKg)}
+                    </p>
+                  )}
+                </div>
+                <div className="grid grid-cols-2 lg:grid-cols-3 gap-2">
+                  {pickup.items.map((item) => {
+                    const weighedLabel = item.exactWeightKg ? `${item.exactWeightKg} kg` : isBulk ? "Bulk Weight" : "Pending weigh-in";
+                    return (
+                      <div key={item.id} className="flex flex-col gap-1 items-start bg-white border border-neutral-100 p-2 rounded-lg shadow-sm">
+                        <WasteCategoryChip category={item.category} />
+                        <span className="text-caption text-neutral-500 font-medium px-1 truncate w-full" title={weighedLabel}>
+                          {weighedLabel}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Details */}
+              <div className="flex flex-col gap-3">
+                <div className="flex-1 flex items-center gap-4 bg-neutral-50/50 border border-neutral-100 rounded-xl p-4">
+                  <Icon icon={Calendar} size="sm" className="text-emerald-600 shrink-0" />
+                  <div>
+                    <p className="text-caption text-neutral-500 mb-0.5">Time window</p>
+                    <p className="text-body-sm font-semibold text-neutral-900">{formatPickupWindow(pickup.pickupDate)}</p>
+                  </div>
+                </div>
+                <div className="flex-1 flex items-center gap-4 bg-neutral-50/50 border border-neutral-100 rounded-xl p-4">
+                  <Icon icon={MapPin} size="sm" className="text-emerald-600 shrink-0" />
+                  <div className="min-w-0">
+                    <p className="text-caption text-neutral-500 mb-0.5">Address</p>
+                    <p className="text-body-sm font-semibold text-neutral-900 truncate" title={pickup.pickupFormattedAddress}>{pickup.pickupFormattedAddress}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Actions */}
+            <div className="flex flex-wrap items-center justify-end gap-3 pt-4 border-t border-neutral-100">
+              {pickup.status === "COMPLETED" && !pickup.hasRating && (
+                <Button
+                  onClick={() => onRate(pickup.id)}
+                  className="bg-emerald-600 hover:bg-emerald-700 text-white"
+                  size="sm"
+                >
+                  Rate collector
+                </Button>
+              )}
+              {pickup.status === "COMPLETED" && (
+                <Button
+                  onClick={() => onReceipt(pickup.id)}
+                  variant="secondary"
+                  size="sm"
+                >
+                  View receipt
+                </Button>
+              )}
+
+              {pickup.status === "PENDING" && (
+                <>
+                  {localCancelError && <ErrorBanner className="w-full mb-2">{localCancelError}</ErrorBanner>}
+                  <Button 
+                    onClick={() => onToggleView(expandedView === "offers" ? null : "offers")} 
+                    variant="secondary" 
+                    size="sm"
+                  >
+                    {expandedView === "offers" ? "Hide offers" : "View offers"}
+                  </Button>
+                  <InlineConfirm
+                    confirming={localConfirming}
+                    triggerRef={triggerRef}
+                    trigger={
+                      <Button
+                        ref={triggerRef}
+                        variant="destructive"
+                        size="sm"
+                        disabled={localCancelling}
+                        onClick={() => setLocalConfirming(true)}
+                      >
+                        {localCancelling ? "Cancelling…" : "Cancel request"}
+                      </Button>
+                    }
+                    message="Cancel this pickup request? This can't be undone."
+                    confirmLabel={localCancelling ? "Cancelling…" : "Yes, cancel"}
+                    cancelLabel="Never mind"
+                    isConfirmPending={localCancelling}
+                    onConfirm={() => {
+                      setLocalConfirming(false);
+                      void handleCancelPickup();
+                    }}
+                    onCancel={() => setLocalConfirming(false)}
+                  />
+                </>
+              )}
+
+              {(pickup.status === "ASSIGNED" || pickup.status === "EN_ROUTE" || pickup.status === "ARRIVED" || pickup.status === "VERIFYING_WEIGHTS") && (
+                <Button 
+                  onClick={() => onToggleView(expandedView === "track" ? null : "track")} 
+                  variant="secondary" 
+                  size="sm"
+                >
+                  {expandedView === "track" ? "Hide tracking" : "Track pickup"}
+                </Button>
+              )}
+            </div>
+          </div>
+        )}
+
+        {isOffersView && (
+          <PickupOffersPanel 
+            pickup={pickup} 
+            onOfferAccepted={() => {
+              onRefresh();
+              onToggleView("track");
+            }} 
+          />
+        )}
+
+        {isTrackView && (
+          <TrackPickupPanel 
+            pickupSummary={pickup}
+            onCompleted={() => {
+              onRefresh();
+              onToggleView(null);
+            }}
+          />
+        )}
+      </div>
+    </Card>
+  );
+}

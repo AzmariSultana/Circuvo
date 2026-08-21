@@ -1,0 +1,94 @@
+import express from "express";
+import cors from "cors";
+import cookieParser from "cookie-parser";
+import helmet from "helmet";
+import { env } from "./lib/env";
+import { helmetMiddleware, generalRateLimiter, noStoreMiddleware } from "./middleware/security";
+import { requestLogger } from "./middleware/requestLogger";
+import { logger } from "./lib/logger";
+import { sendError } from "./lib/apiResponse";
+import { authRouter } from "./routes/auth";
+import { usersRouter } from "./routes/users";
+import { wasteRecognitionRouter } from "./routes/wasteRecognition";
+import { wastePhotosRouter } from "./routes/wastePhotos";
+import { pickupsRouter } from "./routes/pickups";
+import { offersRouter } from "./routes/offers";
+import { routesRouter } from "./routes/routes";
+import { rewardsRouter } from "./routes/rewards";
+import { referralsRouter } from "./routes/referrals";
+import { notificationsRouter } from "./routes/notifications";
+import { adminRouter } from "./routes/admin";
+import { collectorsRouter } from "./routes/collectors";
+import { marketplaceRouter } from "./routes/marketplace";
+import { complaintsRouter } from "./routes/complaints";
+import { csrRouter } from "./routes/csr";
+import { messagesRouter } from "./routes/messages";
+import paymentsRouter from "./routes/payments";
+import { landingRouter } from "./routes/landing";
+
+export function createApp() {
+  const app = express();
+
+  if (env.NODE_ENV === "production") {
+    app.set("trust proxy", true);
+  }
+
+  app.set("etag", false);
+
+  app.use(helmetMiddleware);
+  app.use(requestLogger);
+  app.use(
+    cors({
+      origin: env.CLIENT_ORIGIN,
+      credentials: true,
+      maxAge: 86400, // cache preflight OPTIONS requests for 24 hours
+    }),
+  );
+  app.use(generalRateLimiter);
+  app.use(express.json());
+  app.use(express.urlencoded({ extended: true }));
+  app.use(cookieParser());
+
+  app.get("/health", (_req, res) => {
+    res.json({ data: { status: "ok" } });
+  });
+
+  app.use("/api/v1", noStoreMiddleware);
+
+  app.use("/api/v1/auth", authRouter);
+  app.use("/api/v1/users", usersRouter);
+  app.use("/api/v1/waste-recognition", wasteRecognitionRouter);
+  app.use("/api/v1/waste-photos", wastePhotosRouter);
+  app.use("/api/v1/pickups", pickupsRouter);
+  app.use("/api/v1/offers", offersRouter);
+  app.use("/api/v1/routes", routesRouter);
+  app.use("/api/v1/rewards", rewardsRouter);
+  app.use("/api/v1/referrals", referralsRouter);
+  app.use("/api/v1/notifications", notificationsRouter);
+  app.use("/api/v1/admin", adminRouter);
+  app.use("/api/v1/collectors", collectorsRouter);
+  app.use("/api/v1/marketplace", marketplaceRouter);
+  app.use("/api/v1/complaints", complaintsRouter);
+  app.use("/api/v1/csr", csrRouter);
+  app.use("/api/v1/messages", messagesRouter);
+  app.use("/api/v1/payments", paymentsRouter);
+  app.use("/api/v1/landing", landingRouter);
+
+
+  // 404 fallback — kept last so it never shadows a real route.
+  app.use((_req, res) => {
+    sendError(res, 404, "NOT_FOUND", "Resource not found.");
+  });
+
+  app.use(
+    (err: unknown, req: express.Request, res: express.Response, _next: express.NextFunction) => {
+      logger.error({ err, path: req.path }, "Unhandled error");
+      const message = err instanceof Error ? err.message : `Something went wrong on backend path ${req.path}. Please try again.`;
+      sendError(res, 500, "INTERNAL_ERROR", message);
+    },
+  );
+
+  return app;
+}
+
+export const app = createApp();

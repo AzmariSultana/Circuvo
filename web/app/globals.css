@@ -1,0 +1,47 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Base app-shell styles — see docs/design-system.md §1.2 (neutral scale) and §2 (typography).
+   Every value here resolves to a Tailwind utility class backed by web/lib/tokens.ts; nothing
+   below is a raw hex/px value. */
+@layer base {
+  body {
+    @apply bg-neutral-50 text-neutral-900 font-body text-body antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    @apply font-heading;
+  }
+}
+
+@layer components {
+  .glass-panel {
+    @apply bg-white/70 backdrop-blur-md border border-white/40 shadow-sm;
+  }
+  
+  .glass-panel-dark {
+    @apply bg-neutral-900/70 backdrop-blur-md border border-white/10 shadow-sm;
+  }
+
+  .gradient-primary {
+    @apply bg-gradient-to-br from-primary-400 to-primary-600;
+  }
+}
+
+/* Remove arrows/spinners from number inputs */
+input::-webkit-outer-spin-button,
+input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+input[type=number] {
+  -moz-appearance: textfield;
+}
+
