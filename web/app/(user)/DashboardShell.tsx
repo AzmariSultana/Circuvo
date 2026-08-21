@@ -45,13 +45,13 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           section: "Rewards",
           items: [
             { label: "Green Rewards", href: "/dashboard/rewards", icon: Gift },
+            { label: "Referral Program", href: "/referrals", icon: Users },
           ],
         },
         {
           section: "Support & More",
           items: [
             { label: "Complaints", href: "/dashboard/complaints", icon: MessageSquareWarning },
-            { label: "Referral Program", href: "/referrals", icon: Users },
           ],
         },
       ];
