@@ -690,7 +690,7 @@ usersRouter.delete(
       prisma.passwordResetCode.deleteMany({ where: { userId: existingUser.id } }),
       prisma.oAuthAccount.deleteMany({ where: { userId: existingUser.id } }),
       prisma.notification.deleteMany({ where: { userId: existingUser.id } }),
-      prisma.wasteRecognitionLog.deleteMany({ where: { userId: existingUser.id } }),
+      prisma.wasteAnalysisReport.deleteMany({ where: { requesterId: existingUser.id } }),
       prisma.mobileRechargeTransaction.deleteMany({ where: { userId: existingUser.id } }),
       prisma.greenPointsTransaction.deleteMany({ where: { userId: existingUser.id } }),
       prisma.collectorProfile.deleteMany({ where: { userId: existingUser.id } }),

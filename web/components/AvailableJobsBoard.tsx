@@ -195,8 +195,10 @@ export function AvailableJobsBoard() {
                     items: job.items.map((item) => ({
                       id: item.id,
                       category: item.category,
-                      quantityLabel: typeof item.exactWeightKg === "number" ? `${item.exactWeightKg} kg` : "To be weighed at pickup",
+                      quantityLabel: typeof item.exactWeightKg === "number" ? `${item.exactWeightKg} kg` : (item.quantity && item.quantityUnit ? `${item.quantity} ${item.quantityUnit}` : "To be weighed at pickup"),
                     })),
+                    photoUrls: job.photoUrls,
+                    wasteDescription: job.wasteDescription,
                     requester: job.requester,
                   }}
                   estimatedWeightRangeLabel={formatEstimatedWeightRange(job.estimatedMinKg, job.estimatedMaxKg) ?? "Not specified"}

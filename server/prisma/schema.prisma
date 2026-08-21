@@ -78,7 +78,6 @@ model User {
   referredBy                            User?                       @relation("Referrals", fields: [referredById], references: [id])
   referredUsers                         User[]                      @relation("Referrals")
   routePlans                            RoutePlan[]                 @relation("CollectorRoutePlans")
-  wasteRecognitionLogs                  WasteRecognitionLog[]
   weightRecordsLogged                   WeightRecord[]              @relation("WeightLogger")
   ignoredPickups                        PickupRequest[]             @relation("IgnoredPickups")
   csrContributions                      CsrContribution[]           @relation("BusinessCsrContributions")
@@ -217,6 +216,7 @@ model PickupRequest {
   id                      String                   @id @default(cuid())
   requesterId             String
   assignedCollectorId     String?
+  wasteAnalysisId         String?                  @unique
   pickupDate              DateTime                 @map("timeSlotStart")
   timeSlotEnd             DateTime?                @ignore
   status                  PickupStatus             @default(PENDING)
@@ -245,7 +245,7 @@ model PickupRequest {
   weightRecord            WeightRecord?
   payments                Payment[]
   ignoredByCollectors     User[]                   @relation("IgnoredPickups")
-  wasteAnalysisReports    WasteAnalysisReport[]
+  wasteAnalysisReport     WasteAnalysisReport?     @relation("PickupWasteAnalysis", fields: [wasteAnalysisId], references: [id], onDelete: SetNull)
   @@index([status])
   @@index([assignedCollectorId])
   @@index([requesterId, createdAt])
@@ -255,7 +255,9 @@ model PickupRequestItem {
   id              String        @id @default(cuid())
   pickupRequestId String
   category        WasteCategory
-  loadSize        LoadSize
+  loadSize        LoadSize?
+  quantity        Float?
+  quantityUnit    String?
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
   exactWeightKg   Float?
@@ -362,64 +364,57 @@ model Notification {
   @@index([userId, isRead])
 }
 
-model WasteRecognitionLog {
-  id                  String        @id @default(cuid())
-  userId              String
-  imageUrl            String
-  imageUrls           String[]      @default([])
-  detectedCategory    WasteCategory
-  isRecyclable        Boolean
-  confidence          Float
-  rawLabels           Json
-  preparationTip      String?
-  createdAt           DateTime      @default(now())
-  user                User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  objectType          String?
-  visualCondition     String?
-  visibleDamage       String?
-  additionalQuestions Json?
-  userAnswers         Json?
-  estimatedValueMin   Float?
-  estimatedValueMax   Float?
-  estimatedValueBasis String?
-  recyclabilityLevel  String?
-  recyclabilityReason String?
-
-  environmentalImpactStatement String?
-  estimatedLandfillDiversionKg Float?
-  estimatedCo2BenefitKg        Float?
-
-  @@index([userId])
-}
-
 model WasteAnalysisReport {
   id                   String                    @id @default(cuid())
-  pickupRequestId      String?
-  bulkRequestId        String?
   requesterId          String
   photoUrls            String[]                  @default([])
   description          String?
-  visionLabels         Json?
-  detectedCondition    WasteItemCondition?
-  estimatedUsagePeriod WasteUsagePeriod?
+  
+  // Basic classification
   suggestedCategory    WasteCategory?
+  objectType           String?
   confidence           Float?
+  
+  // AI-derived details
+  visionLabels         Json?
+  visualCondition      String?
+  visibleDamage        String?
   aiSummary            String?
-  needsAdminReview     Boolean                   @default(true)
+  
+  // User input via dynamic questions
+  additionalQuestions  Json?
+  userAnswers          Json?
+  
+  // Estimation & Eco metrics
+  estimatedValueMin            Float?
+  estimatedValueMax            Float?
+  estimatedValueBasis          String?
+  environmentalImpactStatement String?
+  estimatedLandfillDiversionKg Float?
+  estimatedCo2BenefitKg        Float?
+  isRecyclable                 Boolean?
+  recyclabilityLevel           String?
+  recyclabilityReason          String?
+  preparationTip               String?
+
+  // Review & Admin Fields
+  needsAdminReview     Boolean                   @default(false)
   reviewReason         String?
   reviewStatus         WasteAnalysisReviewStatus @default(PENDING)
   reviewedAt           DateTime?
   reviewedByAdminId    String?
   reviewNotes          String?
+
   createdAt            DateTime                  @default(now())
-  pickupRequest        PickupRequest?            @relation(fields: [pickupRequestId], references: [id], onDelete: Cascade)
+  
+  bulkRequestId        String?
   bulkRequest          BulkMarketplaceRequest?   @relation(fields: [bulkRequestId], references: [id], onDelete: Cascade)
+  
+  pickupRequest        PickupRequest?            @relation("PickupWasteAnalysis")
   requester            User                      @relation("WasteAnalysisRequester", fields: [requesterId], references: [id], onDelete: Cascade)
   reviewedByAdmin      User?                     @relation("WasteAnalysisReviewer", fields: [reviewedByAdminId], references: [id])
 
   @@index([reviewStatus])
-  @@index([pickupRequestId])
   @@index([bulkRequestId])
 }
 

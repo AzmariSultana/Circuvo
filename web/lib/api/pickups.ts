@@ -68,7 +68,9 @@ export function getPickupTracking(pickupRequestId: string): Promise<PickupTracki
 interface PickupRequestItem {
   id: string;
   category: WasteCategory;
-  loadSize: LoadSize;
+  loadSize?: LoadSize;
+  quantity?: number;
+  quantityUnit?: string;
   exactWeightKg: number | null;
 }
 
@@ -87,6 +89,8 @@ export interface PickupRequestSummary {
   preferredCollectorId: string | null;
   isExclusiveToPreferred: boolean;
   isBulk: boolean;
+  photoUrls: string[];
+  wasteDescription: string | null;
   bidAmountsPerKg: Record<string, number> | null;
   hasRating: boolean;
   /** The household's own entered weight estimate for the whole pickup — not broken down per item. */
@@ -139,7 +143,7 @@ export function ratePickup(pickupRequestId: string, score: number, comment?: str
 }
 
 export interface CreatePickupRequestInput {
-  items: { category: WasteCategory; loadSize: LoadSize }[];
+  items: { category: WasteCategory; loadSize?: LoadSize; quantity?: number; quantityUnit?: string }[];
   pickupDate: string;
   placeId: string;
   formattedAddress?: string;
@@ -149,7 +153,7 @@ export interface CreatePickupRequestInput {
   preferredCollectorId?: string;
   isExclusiveToPreferred?: boolean;
   isBulk?: boolean;
-  estimatedTotalWeight?: number;
+  wasteAnalysisId?: string;
   photoUrls?: string[];
   wasteDescription?: string;
 }

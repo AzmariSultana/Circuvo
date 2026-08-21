@@ -541,25 +541,31 @@ function ActiveJobCard({
               </div>
 
               <div className="flex flex-col gap-4 mb-8">
-                {job.items.map((item) => (
-                  <div key={item.category} className="flex flex-col sm:flex-row sm:items-center justify-between p-4 bg-neutral-50 border border-neutral-100 rounded-lg gap-4">
-                    <span className="font-bold text-[#1A1A1A]">{item.category}</span>
-                    <div className="w-full sm:w-48">
-                      <Input
-                        type="number"
-                        inputMode="decimal"
-                        min={0}
-                        step="any"
-                        placeholder="0.0"
-                        className="bg-white text-right font-bold text-lg"
-                        value={exactWeights[item.category] ?? ""}
-                        onChange={(e) => setExactWeights(prev => ({ ...prev, [item.category]: e.target.value }))}
-                        icon={<span className="text-neutral-400 font-bold">kg</span>}
-                        iconPosition="right"
-                      />
+                {job.items.map((item) => {
+                  const quantityLabel = item.exactWeightKg ? `${item.exactWeightKg} kg` : (job.isBulk ? "Bulk" : (item.quantity && item.quantityUnit ? `${item.quantity} ${item.quantityUnit}` : "Pending"));
+                  return (
+                    <div key={item.category} className="flex flex-col sm:flex-row sm:items-center justify-between p-4 bg-neutral-50 border border-neutral-100 rounded-lg gap-4">
+                      <div className="flex flex-col">
+                        <span className="font-bold text-[#1A1A1A]">{item.category}</span>
+                        <span className="text-sm text-neutral-500">{quantityLabel}</span>
+                      </div>
+                      <div className="w-full sm:w-48">
+                        <Input
+                          type="number"
+                          inputMode="decimal"
+                          min={0}
+                          step="any"
+                          placeholder="0.0"
+                          className="bg-white text-right font-bold text-lg"
+                          value={exactWeights[item.category] ?? ""}
+                          onChange={(e) => setExactWeights(prev => ({ ...prev, [item.category]: e.target.value }))}
+                          icon={<span className="text-neutral-400 font-bold">kg</span>}
+                          iconPosition="right"
+                        />
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
 
               <div className="flex flex-col sm:flex-row justify-between items-center gap-4">

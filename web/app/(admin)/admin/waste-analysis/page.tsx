@@ -25,7 +25,7 @@ const UPLOAD_BASE_URL = publicEnv.NEXT_PUBLIC_API_URL.replace("/api/v1", "");
 
 type RequesterTab = "HOUSEHOLD" | "BUSINESS";
 
-const EMPTY_BUCKET: WasteAnalysisSummaryBucket = { byCategory: {}, byCondition: {}, byUsagePeriod: {} };
+const EMPTY_BUCKET: WasteAnalysisSummaryBucket = { byCategory: {}, byCondition: {}, byObjectType: {} };
 const EMPTY_SUMMARY: WasteAnalysisSummary = { HOUSEHOLD: EMPTY_BUCKET, BUSINESS: EMPTY_BUCKET };
 const EMPTY_TOP_CLASSIFIED: WasteAnalysisTopClassified = { HOUSEHOLD: {}, BUSINESS: {} };
 
@@ -134,7 +134,7 @@ export default function AdminWasteAnalysisPage() {
   const visibleSummary = summary[activeTab];
   const categoryEntries = Object.entries(visibleSummary.byCategory).sort((a, b) => b[1] - a[1]);
   const conditionEntries = Object.entries(visibleSummary.byCondition).sort((a, b) => b[1] - a[1]);
-  const usagePeriodEntries = Object.entries(visibleSummary.byUsagePeriod).sort((a, b) => b[1] - a[1]);
+  const objectTypeEntries = Object.entries(visibleSummary.byObjectType).sort((a, b) => b[1] - a[1]);
   const totalClassified = categoryEntries.reduce((sum, [, count]) => sum + count, 0);
   const visibleTopClassified = topClassified[activeTab];
   const galleryCategories = Object.entries(visibleTopClassified).sort(
@@ -220,11 +220,11 @@ export default function AdminWasteAnalysisPage() {
                 </div>
               </div>
               <div>
-                <h3 className="text-xs font-semibold text-neutral-500 uppercase mb-2">By time-to-disposal</h3>
+                <h3 className="text-xs font-semibold text-neutral-500 uppercase mb-2">By Object Type</h3>
                 <div className="flex flex-col gap-2">
-                  {usagePeriodEntries.map(([period, count]) => (
-                    <div key={period} className="flex items-center justify-between bg-neutral-50 border border-neutral-100 rounded-lg px-3 py-2">
-                      <span className="text-body-sm font-medium text-neutral-700 capitalize">{formatLabel(period)}</span>
+                  {objectTypeEntries.map(([objType, count]) => (
+                    <div key={objType} className="flex items-center justify-between bg-neutral-50 border border-neutral-100 rounded-lg px-3 py-2">
+                      <span className="text-body-sm font-medium text-neutral-700 capitalize">{formatLabel(objType)}</span>
                       <span className="text-body-sm font-semibold text-primary-600">{count}</span>
                     </div>
                   ))}
@@ -264,12 +264,12 @@ export default function AdminWasteAnalysisPage() {
                                 <span className="text-xs font-semibold text-primary-700">
                                   {item.confidence !== null ? `${Math.round(item.confidence * 100)}%` : ""}
                                 </span>
-                                {item.detectedCondition && (
-                                  <span className="text-xs text-neutral-500 capitalize truncate ml-1">{formatLabel(item.detectedCondition)}</span>
+                                {item.visualCondition && (
+                                  <span className="text-xs text-neutral-500 capitalize truncate ml-1">{formatLabel(item.visualCondition)}</span>
                                 )}
                               </div>
-                              {item.estimatedUsagePeriod && (
-                                <p className="mt-1 text-xs text-neutral-400 capitalize truncate">{formatLabel(item.estimatedUsagePeriod)}</p>
+                              {item.objectType && (
+                                <p className="mt-1 text-xs text-neutral-400 capitalize truncate">{formatLabel(item.objectType)}</p>
                               )}
                             </div>
                           </button>
@@ -399,20 +399,29 @@ export default function AdminWasteAnalysisPage() {
                 </div>
               </div>
 
-              {(selectedReport.detectedCondition || selectedReport.estimatedUsagePeriod) && (
+              {(selectedReport.visualCondition || selectedReport.objectType) && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-body-sm">
-                  {selectedReport.detectedCondition && (
+                  {selectedReport.visualCondition && (
                     <div>
                       <span className="text-xs font-semibold text-neutral-500 uppercase block mb-1">Condition</span>
-                      <span className="text-neutral-700 capitalize">{formatLabel(selectedReport.detectedCondition)}</span>
+                      <span className="text-neutral-700 capitalize">{formatLabel(selectedReport.visualCondition)}</span>
                     </div>
                   )}
-                  {selectedReport.estimatedUsagePeriod && (
+                  {selectedReport.objectType && (
                     <div>
-                      <span className="text-xs font-semibold text-neutral-500 uppercase block mb-1">Time to disposal</span>
-                      <span className="text-neutral-700 capitalize">{formatLabel(selectedReport.estimatedUsagePeriod)}</span>
+                      <span className="text-xs font-semibold text-neutral-500 uppercase block mb-1">Object Type</span>
+                      <span className="text-neutral-700 capitalize">{formatLabel(selectedReport.objectType)}</span>
                     </div>
                   )}
+                </div>
+              )}
+
+              {selectedReport.visibleDamage && (
+                <div>
+                  <span className="text-xs font-semibold text-neutral-500 uppercase block mb-1">Visible Damage</span>
+                  <p className="text-body-sm text-neutral-700 bg-neutral-50 p-3 rounded-lg border border-neutral-100">
+                    {selectedReport.visibleDamage}
+                  </p>
                 </div>
               )}
 

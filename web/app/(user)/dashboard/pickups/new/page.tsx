@@ -8,6 +8,7 @@ import { Icon } from "@/components/Icon";
 import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
 import { WastePhotoUpload } from "@/components/WastePhotoUpload";
+import { getWasteScanById, type WasteAnalysisReport } from "@/lib/api/wasteAnalysis";
 
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { Input } from "@/components/Input";
@@ -75,15 +76,19 @@ export default function NewPickupRequestView() {
   const searchParams = useSearchParams();
   const preferredCollectorId = searchParams.get("preferredCollectorId");
   const preferredCollectorName = searchParams.get("collectorName");
+  const analysisId = searchParams.get("analysisId");
 
   const [validationMessage, setValidationMessage] = React.useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [submitError, setSubmitError] = React.useState<string | null>(null);
   const [isExclusiveToPreferred, setIsExclusiveToPreferred] = React.useState(true);
 
+  const [analysisReport, setAnalysisReport] = React.useState<WasteAnalysisReport | null>(null);
+  const [isLoadingAnalysis, setIsLoadingAnalysis] = React.useState(!!analysisId);
+
   const [categories, setCategories] = React.useState<WasteCategory[]>([]);
   const [estimatedTotalWeight, setEstimatedTotalWeight] = React.useState<number | "">("");
-  const [categoryWeights, setCategoryWeights] = React.useState<Record<string, string>>({});
+  const [categoryQuantities, setCategoryQuantities] = React.useState<Record<string, { value: string; unit: string }>>({});
   const [date, setDate] = React.useState("");
   const [photoUrls, setPhotoUrls] = React.useState<string[]>([]);
   const [wasteDescription, setWasteDescription] = React.useState("");
@@ -131,6 +136,38 @@ export default function NewPickupRequestView() {
       cancelled = true;
     };
   }, []);
+
+  React.useEffect(() => {
+    let cancelled = false;
+    if (analysisId) {
+      getWasteScanById(analysisId)
+        .then(({ scan }) => {
+          if (cancelled) return;
+          setAnalysisReport(scan);
+          if (scan.suggestedCategory) {
+            setCategories([scan.suggestedCategory]);
+          }
+          if (scan.description) {
+            setWasteDescription(scan.description);
+          }
+          if (scan.photoUrls && scan.photoUrls.length > 0) {
+            setPhotoUrls(scan.photoUrls);
+          }
+        })
+        .catch((err) => {
+          console.error("Failed to load waste analysis report", err);
+          // Non-fatal, just log and continue
+        })
+        .finally(() => {
+          if (!cancelled) {
+            setIsLoadingAnalysis(false);
+          }
+        });
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [analysisId]);
 
   React.useEffect(() => {
     if (!addressModeTouched && profile && !profile.placeId) {
@@ -288,23 +325,27 @@ export default function NewPickupRequestView() {
   const computedTotalWeight = React.useMemo(() => {
     let total = 0;
     for (const cat of categories) {
-      const weight = parseFloat(categoryWeights[cat] || "0");
-      if (!isNaN(weight)) total += weight;
+      if (categoryQuantities[cat]?.unit === "kg") {
+        const weight = parseFloat(categoryQuantities[cat]?.value || "0");
+        if (!isNaN(weight)) total += weight;
+      }
     }
     return total;
-  }, [categories, categoryWeights]);
+  }, [categories, categoryQuantities]);
+
+  const allCategoriesHaveQuantity = categories.every(cat => parseFloat(categoryQuantities[cat]?.value || "0") > 0);
 
   const canSubmit =
     !isSubmitting &&
     categories.length > 0 &&
-    computedTotalWeight > 0 &&
+    allCategoriesHaveQuantity &&
     date !== "" &&
     !isSlotInPast &&
     resolvedPlaceId !== null;
 
   function handleCategoriesChange(nextCategories: WasteCategory[]) {
     setCategories(nextCategories);
-    setCategoryWeights(prev => {
+    setCategoryQuantities(prev => {
       const next = { ...prev };
       for (const key of Object.keys(next)) {
         if (!nextCategories.includes(key as WasteCategory)) {
@@ -318,14 +359,10 @@ export default function NewPickupRequestView() {
 
 
   async function handleSubmitPickupRequest() {
-    if (!date || !resolvedPlaceId || categories.length === 0 || computedTotalWeight === 0) return;
+    if (!date || !resolvedPlaceId || categories.length === 0 || !allCategoriesHaveQuantity) return;
 
     if (computedTotalWeight >= 50) {
       setSubmitError("This request qualifies as a Bulk Waste Pickup. Please use the Bulk Waste Pickup feature instead.");
-      return;
-    }
-    if (computedTotalWeight < 1) {
-      setSubmitError("Please enter a valid weight of at least 1 kg.");
       return;
     }
 
@@ -333,11 +370,17 @@ export default function NewPickupRequestView() {
     setIsSubmitting(true);
     try {
       const payload = {
-        items: categories.map((category) => ({
-          category,
-          loadSize: "SMALL" as LoadSize, // Keeping enum for backward compatibility, although not really used for calculation anymore
-          exactWeightKg: categoryWeights[category] ? parseFloat(categoryWeights[category]) : undefined,
-        })),
+        items: categories.map((category) => {
+          const qty = categoryQuantities[category];
+          const val = qty?.value ? parseFloat(qty.value) : 0;
+          return {
+            category,
+            loadSize: "SMALL" as LoadSize, // Keeping enum for backward compatibility
+            exactWeightKg: qty?.unit === "kg" ? val : undefined,
+            quantity: qty?.unit !== "kg" ? val : undefined,
+            quantityUnit: qty?.unit !== "kg" ? qty?.unit : undefined,
+          };
+        }),
         pickupDate: buildTimeSlotIso(date),
         placeId: resolvedPlaceId,
         formattedAddress: resolvedLocation?.formattedAddress,
@@ -347,13 +390,13 @@ export default function NewPickupRequestView() {
           preferredCollectorId: selectedCollectorId,
           isExclusiveToPreferred
         } : {}),
-        estimatedTotalWeight: computedTotalWeight,
-        photoUrls,
-        wasteDescription: wasteDescription.trim() || undefined,
+        wasteAnalysisId: analysisId ?? undefined,
+        photoUrls: photoUrls.length > 0 ? photoUrls : undefined,
+        wasteDescription: wasteDescription.trim() ? wasteDescription.trim() : undefined,
       };
 
       await createPickupRequest(payload);
-      router.push("/dashboard/pickups");
+      router.push("/dashboard/active-pickups");
     } catch (err) {
       setSubmitError(resolveSubmitPickupErrorMessage(err));
       setIsSubmitting(false);
@@ -371,8 +414,13 @@ export default function NewPickupRequestView() {
 
       <form onSubmit={(e) => { e.preventDefault(); void handleSubmitPickupRequest(); }} className="flex flex-col gap-6">
 
+      {isLoadingAnalysis && (
+        <div className="flex justify-center py-8">
+          <p className="text-body-sm text-neutral-500">Loading your AI analysis details...</p>
+        </div>
+      )}
 
-
+      {!isLoadingAnalysis && (
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[2fr_1fr] animate-slide-up">
         <div className="flex flex-col gap-6">
           
@@ -402,8 +450,8 @@ export default function NewPickupRequestView() {
                 <Icon icon={Clock} size="lg" />
               </div>
               <div>
-                <h2 className="font-heading text-h3 text-neutral-900">Quantity & time</h2>
-                <p className="mt-1 text-body-sm text-neutral-500">Estimate how much you have of each category, and pick a pickup window.</p>
+                <h2 className="font-heading text-h3 text-neutral-900">Quantities & time</h2>
+                <p className="mt-1 text-body-sm text-neutral-500">Enter how much you have of each category, and pick a pickup window.</p>
               </div>
             </div>
             <div className="mt-8 flex flex-col gap-6">
@@ -419,24 +467,37 @@ export default function NewPickupRequestView() {
 
                 {categories.length === 0 ? (
                   <div className="rounded-xl border border-dashed border-neutral-200 bg-neutral-50 p-6 text-center">
-                    <p className="text-body-sm text-neutral-500">Select materials above to enter their weights.</p>
+                    <p className="text-body-sm text-neutral-500">Select materials above to enter their quantities.</p>
                   </div>
                 ) : (
                   <div className="flex flex-col gap-3 rounded-xl border border-neutral-100 bg-neutral-50/50 p-4">
                     {categories.map((cat) => (
                       <div key={cat} className="flex items-center justify-between gap-4">
                         <label className="text-body-sm font-medium text-neutral-700 capitalize">
-                          {cat.toLowerCase().replace(/_/g, " ")} Weight (kg)
+                          {cat.toLowerCase().replace(/_/g, " ")}
                         </label>
-                        <Input
-                          type="number"
-                          min="0.1"
-                          step="0.1"
-                          placeholder="e.g. 5"
-                          value={categoryWeights[cat] || ""}
-                          onChange={(e) => setCategoryWeights(prev => ({ ...prev, [cat]: e.target.value }))}
-                          className="bg-white w-32"
-                        />
+                        <div className="flex items-center gap-2">
+                          <Input
+                            type="number"
+                            min="0.1"
+                            step="0.1"
+                            placeholder="e.g. 5"
+                            value={categoryQuantities[cat]?.value || ""}
+                            onChange={(e) => setCategoryQuantities(prev => ({ ...prev, [cat]: { ...prev[cat], value: e.target.value, unit: prev[cat]?.unit || "pieces" } }))}
+                            className="bg-white w-24"
+                          />
+                          <Select
+                            value={categoryQuantities[cat]?.unit || "pieces"}
+                            onChange={(e) => setCategoryQuantities(prev => ({ ...prev, [cat]: { ...prev[cat], unit: e.target.value } }))}
+                            className="w-28 bg-white"
+                            options={[
+                              { value: "pieces", label: "pieces" },
+                              { value: "kg", label: "kg" },
+                              { value: "bags", label: "bags" },
+                              { value: "boxes", label: "boxes" }
+                            ]}
+                          />
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -459,33 +520,35 @@ export default function NewPickupRequestView() {
           </Card>
 
           {/* Section 3: Photos & description */}
-          <Card className="p-6 md:p-8 bg-white rounded-2xl shadow-sm border border-neutral-100 transition-all">
-            <div className="flex items-center gap-5 mb-8">
-              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-50 text-primary-600 shadow-inner">
-                <Icon icon={Camera} size="lg" />
+          {!analysisId && (
+            <Card className="p-6 md:p-8 bg-white rounded-2xl shadow-sm border border-neutral-100 transition-all">
+              <div className="flex items-center gap-5 mb-8">
+                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-50 text-primary-600 shadow-inner">
+                  <Icon icon={Camera} size="lg" />
+                </div>
+                <div>
+                  <h2 className="font-heading text-h3 text-neutral-900">Photos & details (optional)</h2>
+                  <p className="mt-1 text-body-sm text-neutral-500">Add photos and a short description of the item(s).</p>
+                </div>
               </div>
-              <div>
-                <h2 className="font-heading text-h3 text-neutral-900">Photos & details (optional)</h2>
-                <p className="mt-1 text-body-sm text-neutral-500">Add photos and a short description of the item(s).</p>
+              <WastePhotoUpload value={photoUrls} onChange={setPhotoUrls} disabled={isSubmitting} />
+              <div className="mt-6">
+                <label className="text-label text-neutral-800 mb-2 block">Description</label>
+                <textarea
+                  className="w-full rounded-xl border border-neutral-200 bg-white px-4 py-3 text-body text-neutral-900 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 transition-colors"
+                  rows={3}
+                  placeholder="e.g. an old office chair with a torn seat cushion..."
+                  value={wasteDescription}
+                  onChange={(e) => setWasteDescription(e.target.value)}
+                  disabled={isSubmitting}
+                  maxLength={1000}
+                />
               </div>
-            </div>
-            <WastePhotoUpload value={photoUrls} onChange={setPhotoUrls} disabled={isSubmitting} />
-            <div className="mt-6">
-              <label className="text-label text-neutral-800 mb-2 block">Description</label>
-              <textarea
-                className="w-full rounded-xl border border-neutral-200 bg-white px-4 py-3 text-body text-neutral-900 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 transition-colors"
-                rows={3}
-                placeholder="e.g. an old office chair with a torn seat cushion..."
-                value={wasteDescription}
-                onChange={(e) => setWasteDescription(e.target.value)}
-                disabled={isSubmitting}
-                maxLength={1000}
-              />
-            </div>
-            <p className="mt-4 text-body-sm text-neutral-500">
-              *Your uploaded photos and description could be used to analyze the waste more accurately.*
-            </p>
-          </Card>
+              <p className="mt-4 text-body-sm text-neutral-500">
+                *Your uploaded photos and description could be used to analyze the waste more accurately.*
+              </p>
+            </Card>
+          )}
         </div>
 
         <div className="flex flex-col gap-6 sticky top-24 h-fit">
@@ -730,6 +793,7 @@ export default function NewPickupRequestView() {
         </SummaryPanel>
       </div>
       </div>
+      )}
       </form>
     </PageContainer>
   );

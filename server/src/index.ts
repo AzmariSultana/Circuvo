@@ -12,6 +12,7 @@ import { startRecyclingReminderScheduler } from "./lib/reminderScheduler";
 import { startEmailVerificationReminderScheduler } from "./lib/emailVerificationReminders";
 import { startBiddingScheduler } from "./lib/biddingScheduler";
 
+
 const httpServer = http.createServer(app);
 
 async function ensureAdminUser() {

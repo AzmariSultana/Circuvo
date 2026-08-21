@@ -3,7 +3,7 @@ import { Recycle, Newspaper, Leaf, GlassWater, Magnet, Cpu, type LucideIcon } fr
 import { Icon } from "@/components/Icon";
 import { cn } from "@/lib/utils";
 
-export type WasteCategory = "PLASTIC" | "PAPER" | "ORGANIC" | "GLASS" | "METAL" | "ELECTRONIC";
+export type WasteCategory = "PLASTIC" | "PAPER" | "ORGANIC" | "GLASS" | "METAL" | "ELECTRONIC" | "MIXED" | "OTHER";
 
 export interface WasteCategoryMeta {
   value: WasteCategory;
@@ -19,6 +19,8 @@ export const WASTE_CATEGORIES: WasteCategoryMeta[] = [
   { value: "GLASS", label: "Glass", hint: "Bottles, jars", icon: GlassWater },
   { value: "METAL", label: "Metal", hint: "Cans, scrap", icon: Magnet },
   { value: "ELECTRONIC", label: "E-waste", hint: "Cables, devices", icon: Cpu },
+  { value: "MIXED", label: "Mixed", hint: "Mixed waste", icon: Recycle },
+  { value: "OTHER", label: "Other", hint: "Other waste", icon: Recycle },
 ];
 
 export interface WasteCategorySelectorProps {

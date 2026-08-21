@@ -9,7 +9,7 @@ import { logger } from "./lib/logger";
 import { sendError } from "./lib/apiResponse";
 import { authRouter } from "./routes/auth";
 import { usersRouter } from "./routes/users";
-import { wasteRecognitionRouter } from "./routes/wasteRecognition";
+import { wasteAnalysisRouter } from "./routes/wasteAnalysis";
 import { wastePhotosRouter } from "./routes/wastePhotos";
 import { pickupsRouter } from "./routes/pickups";
 import { offersRouter } from "./routes/offers";
@@ -57,7 +57,7 @@ export function createApp() {
 
   app.use("/api/v1/auth", authRouter);
   app.use("/api/v1/users", usersRouter);
-  app.use("/api/v1/waste-recognition", wasteRecognitionRouter);
+  app.use("/api/v1/waste-analysis", wasteAnalysisRouter);
   app.use("/api/v1/waste-photos", wastePhotosRouter);
   app.use("/api/v1/pickups", pickupsRouter);
   app.use("/api/v1/offers", offersRouter);

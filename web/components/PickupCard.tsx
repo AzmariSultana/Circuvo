@@ -19,6 +19,7 @@ import {
 import { AuthApiError } from "@/lib/api/auth";
 import { PICKUP_STATUS_TONE, PICKUP_STATUS_LABEL } from "@/lib/pickupStatus";
 import { cn } from "@/lib/utils";
+import { publicEnv } from "@/lib/env";
 
 interface PickupCardProps {
   pickup: PickupRequestSummary;
@@ -191,7 +192,7 @@ export function PickupCard({
                 </div>
                 <div className="grid grid-cols-2 lg:grid-cols-3 gap-2">
                   {pickup.items.map((item) => {
-                    const weighedLabel = item.exactWeightKg ? `${item.exactWeightKg} kg` : isBulk ? "Bulk Weight" : "Pending weigh-in";
+                    const weighedLabel = item.exactWeightKg ? `${item.exactWeightKg} kg` : (isBulk ? "Bulk Weight" : (item.quantity && item.quantityUnit ? `${item.quantity} ${item.quantityUnit}` : "Pending weigh-in"));
                     return (
                       <div key={item.id} className="flex flex-col gap-1 items-start bg-white border border-neutral-100 p-2 rounded-lg shadow-sm">
                         <WasteCategoryChip category={item.category} />
@@ -202,6 +203,23 @@ export function PickupCard({
                     );
                   })}
                 </div>
+                
+                {pickup.wasteDescription && (
+                  <div className="mt-2 text-body-sm text-neutral-600">
+                    <p className="font-semibold text-neutral-900 mb-1">Description / Notes</p>
+                    <p>{pickup.wasteDescription}</p>
+                  </div>
+                )}
+                
+                {pickup.photoUrls && pickup.photoUrls.length > 0 && (
+                  <div className="flex gap-2 mt-2 overflow-x-auto pb-2 scrollbar-hide">
+                    {pickup.photoUrls.map((url, i) => (
+                      <div key={i} className="w-20 h-20 flex-shrink-0 rounded-lg overflow-hidden border border-neutral-200">
+                        <img src={url.startsWith('http') ? url : `${publicEnv.NEXT_PUBLIC_API_URL.replace("/api/v1", "")}${url}`} alt="Waste item" className="w-full h-full object-cover" />
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
               {/* Details */}

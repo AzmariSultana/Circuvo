@@ -14,8 +14,9 @@ import {
   scanWastePhotos,
   estimateWasteValue,
   getMyWasteScans,
-  type WasteScan,
-} from "@/lib/api/wasteRecognition";
+  type WasteAnalysisReport,
+} from "@/lib/api/wasteAnalysis";
+import { useRouter } from "next/navigation";
 
 const scanErrorMessages: Record<string, string> = {
   UNSUPPORTED_FILE_TYPE: "Please upload JPEG, PNG, or WEBP images.",
@@ -35,7 +36,7 @@ function resolveScanErrorMessage(err: unknown, fallback: string): string {
   return fallback;
 }
 
-const CATEGORY_LABELS: Record<WasteScan["detectedCategory"], string> = {
+const CATEGORY_LABELS: Record<string, string> = {
   PLASTIC: "Plastic",
   PAPER: "Paper",
   METAL: "Metal",
@@ -48,6 +49,7 @@ const CATEGORY_LABELS: Record<WasteScan["detectedCategory"], string> = {
 
 export default function WasteRecognitionView() {
   const { user, isLoading } = useRequireRole(["USER"], { allowedAccountTypes: ["HOUSEHOLD"] });
+  const router = useRouter();
 
   const [files, setFiles] = React.useState<File[]>([]);
   const [previewUrls, setPreviewUrls] = React.useState<string[]>([]);
@@ -56,10 +58,10 @@ export default function WasteRecognitionView() {
   const [step, setStep] = React.useState<Step>("upload");
   const [scanError, setScanError] = React.useState<string | null>(null);
   
-  const [result, setResult] = React.useState<WasteScan | null>(null);
+  const [result, setResult] = React.useState<WasteAnalysisReport | null>(null);
   const [userAnswers, setUserAnswers] = React.useState<Record<string, string>>({});
 
-  const [history, setHistory] = React.useState<WasteScan[] | null>(null);
+  const [history, setHistory] = React.useState<WasteAnalysisReport[] | null>(null);
   const [historyError, setHistoryError] = React.useState<string | null>(null);
 
   const fileInputRef = React.useRef<HTMLInputElement>(null);
@@ -67,7 +69,7 @@ export default function WasteRecognitionView() {
   const loadHistory = React.useCallback(() => {
     setHistoryError(null);
     getMyWasteScans()
-      .then(({ scans }) => setHistory(scans))
+      .then(({ reports }) => setHistory(reports))
       .catch((err: unknown) => {
         setHistoryError(
           resolveScanErrorMessage(err, "Couldn't load your scan history. Try refreshing."),
@@ -113,13 +115,13 @@ export default function WasteRecognitionView() {
     setStep("scanning");
     setScanError(null);
     try {
-      const { scan } = await scanWastePhotos(files);
-      setResult(scan);
+      const { report } = await scanWastePhotos(files);
+      setResult(report);
       
-      if (scan.additionalQuestions && scan.additionalQuestions.length > 0) {
+      if (report.additionalQuestions && report.additionalQuestions.length > 0) {
         setStep("questions");
         const initialAnswers: Record<string, string> = {};
-        scan.additionalQuestions.forEach((q) => {
+        report.additionalQuestions.forEach((q: string) => {
           initialAnswers[q] = "";
         });
         setUserAnswers(initialAnswers);
@@ -146,8 +148,8 @@ export default function WasteRecognitionView() {
     setStep("estimating");
     setScanError(null);
     try {
-      const { scan } = await estimateWasteValue(result.id, userAnswers);
-      setResult(scan);
+      const { report } = await estimateWasteValue(result.id, userAnswers);
+      setResult(report);
       setStep("result");
       loadHistory();
     } catch (err) {
@@ -302,11 +304,11 @@ export default function WasteRecognitionView() {
                   <div className="mb-6 pb-6 border-b border-neutral-100 flex items-center gap-4">
                     <div className="w-16 h-16 rounded-xl overflow-hidden bg-neutral-100 flex-shrink-0 shadow-sm border border-neutral-200">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={result.imageUrls?.[0] || result.imageUrl} alt="Item" className="w-full h-full object-cover" />
+                      <img src={result.photoUrls[0]} alt="Item" className="w-full h-full object-cover" />
                     </div>
                     <div>
                       <p className="text-sm font-semibold text-primary-600 uppercase tracking-wider mb-1">Detected Object</p>
-                      <h3 className="text-xl font-bold text-neutral-900">{result.objectType || CATEGORY_LABELS[result.detectedCategory]}</h3>
+                      <h3 className="text-xl font-bold text-neutral-900">{result.objectType || (result.suggestedCategory ? CATEGORY_LABELS[result.suggestedCategory] : "Unknown")}</h3>
                     </div>
                   </div>
 
@@ -366,6 +368,15 @@ export default function WasteRecognitionView() {
                       <Button variant="secondary" onClick={handleTryAnother} className="px-8 rounded-full bg-neutral-100 hover:bg-neutral-200">
                         Scan Another Item
                       </Button>
+                      
+                      {!result.pickupRequestId && (
+                        <Button 
+                          onClick={() => router.push(`/dashboard/pickups/new?analysisId=${result.id}`)}
+                          className="px-8 rounded-full shadow-md mt-4 group"
+                        >
+                          Create Smart Pickup <ArrowRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />
+                        </Button>
+                      )}
                     </>
                   ) : (
                     <>
@@ -379,6 +390,15 @@ export default function WasteRecognitionView() {
                       <Button variant="secondary" onClick={handleTryAnother} className="px-8 rounded-full bg-neutral-100 hover:bg-neutral-200">
                         Back to Scanner
                       </Button>
+                      
+                      {!result.pickupRequestId && (
+                        <Button 
+                          onClick={() => router.push(`/dashboard/pickups/new?analysisId=${result.id}`)}
+                          className="px-8 rounded-full shadow-md mt-4 group"
+                        >
+                          Create Smart Pickup <ArrowRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />
+                        </Button>
+                      )}
                     </>
                   )}
                 </div>
@@ -400,8 +420,8 @@ export default function WasteRecognitionView() {
                 
                 <div className="p-6">
                   <div className="mb-6">
-                    <h3 className="text-2xl font-bold text-neutral-900 mb-1">{result.objectType || CATEGORY_LABELS[result.detectedCategory]}</h3>
-                    <p className="text-sm font-medium text-primary-600">{CATEGORY_LABELS[result.detectedCategory]}</p>
+                    <h3 className="text-2xl font-bold text-neutral-900 mb-1">{result.objectType || (result.suggestedCategory ? CATEGORY_LABELS[result.suggestedCategory] : "Unknown")}</h3>
+                    <p className="text-sm font-medium text-primary-600">{result.suggestedCategory ? CATEGORY_LABELS[result.suggestedCategory] : ""}</p>
                   </div>
 
                   <div className="grid grid-cols-2 gap-4 mb-6">
@@ -541,16 +561,16 @@ export default function WasteRecognitionView() {
                         >
                           <div className="absolute inset-0 bg-black/10 group-hover:bg-transparent transition-colors z-10"></div>
                           {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={scan.imageUrls?.[0] || scan.imageUrl} alt="Thumbnail" className="w-full h-full object-cover block" style={{ maxWidth: '100%', maxHeight: '100%' }} />
+                          <img src={scan.photoUrls[0]} alt="Thumbnail" className="w-full h-full object-cover block" style={{ maxWidth: '100%', maxHeight: '100%' }} />
                         </div>
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center justify-between mb-1">
                             <p className="font-bold text-neutral-900 truncate pr-2 group-hover:text-primary-600 transition-colors">
-                              {scan.objectType || CATEGORY_LABELS[scan.detectedCategory]}
+                              {scan.objectType || (scan.suggestedCategory ? CATEGORY_LABELS[scan.suggestedCategory] : "Unknown")}
                             </p>
-                            {scan.objectType && (
+                            {scan.objectType && scan.suggestedCategory && (
                               <span className="text-[10px] font-bold text-primary-600 bg-primary-50 border border-primary-100 px-2 py-0.5 rounded-full flex-shrink-0 uppercase tracking-wider">
-                                {CATEGORY_LABELS[scan.detectedCategory]}
+                                {CATEGORY_LABELS[scan.suggestedCategory]}
                               </span>
                             )}
                           </div>

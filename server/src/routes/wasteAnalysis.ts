@@ -7,18 +7,16 @@ import { requireCsrf } from "../lib/csrf";
 import { asyncHandler } from "../lib/asyncHandler";
 import { sendData, sendError } from "../lib/apiResponse";
 import { logger } from "../lib/logger";
-import { isVisionConfigured } from "../lib/visionClient";
 import { uploadImage, isCloudinaryConfigured } from "../lib/cloudinary";
-import { getCategoryDefaults } from "../lib/wasteLabelMapping";
 import {
-  analyzeStandaloneWasteItemWithGemini,
+  analyzeWasteWithGemini,
   estimateWasteValueWithGemini,
   isGeminiConfigured,
   GeminiApiError,
   type GeminiImageInput,
 } from "../lib/geminiClient";
 
-export const wasteRecognitionRouter = Router();
+export const wasteAnalysisRouter = Router();
 const PHOTO_MIME_EXTENSIONS: Record<string, string> = {
   "image/jpeg": "jpg",
   "image/png": "png",
@@ -75,7 +73,7 @@ function runPhotoUpload(req: Request, res: Response): Promise<void> {
   });
 }
 
-wasteRecognitionRouter.post(
+wasteAnalysisRouter.post(
   "/",
   requireAuth,
   requireCsrf,
@@ -119,6 +117,8 @@ wasteRecognitionRouter.post(
     }
 
     const files = req.files as Express.Multer.File[];
+    const description = req.body.description as string | undefined;
+
     if (!files || files.length === 0) {
       sendError(
         res,
@@ -144,7 +144,12 @@ wasteRecognitionRouter.post(
 
     let analysis;
     try {
-      analysis = await analyzeStandaloneWasteItemWithGemini(geminiImages, Object.values(WasteCategory));
+      analysis = await analyzeWasteWithGemini({
+        description: description || null,
+        images: geminiImages,
+        categories: Object.values(WasteCategory),
+        visionLabels: null,
+      });
     } catch (err) {
       if (err instanceof GeminiApiError) {
         logger.error({ err: err.details }, "Gemini API analysis failed");
@@ -171,31 +176,37 @@ wasteRecognitionRouter.post(
       return;
     }
 
-    const log = await prisma.wasteRecognitionLog.create({
+    const log = await prisma.wasteAnalysisReport.create({
       data: {
-        userId: req.user!.id,
-        imageUrl: imageUrls[0], // Keep for backward compatibility
-        imageUrls: imageUrls,
-        detectedCategory: analysis.category,
-        isRecyclable: analysis.recyclabilityLevel === "Highly Recyclable" || analysis.recyclabilityLevel === "Recyclable" || analysis.recyclabilityLevel === "Partially Recyclable",
-        confidence: analysis.confidence,
-        rawLabels: Prisma.JsonNull, // We are no longer using Vision API raw labels
-        preparationTip: analysis.preparationInstructions,
+        requesterId: req.user!.id,
+        photoUrls: imageUrls,
+        description: description || null,
         
+        suggestedCategory: analysis.suggestedCategory,
         objectType: analysis.objectType,
+        confidence: analysis.confidence,
+        
         visualCondition: analysis.visualCondition,
         visibleDamage: analysis.visibleDamage,
+        aiSummary: analysis.aiSummary,
+        
         additionalQuestions: analysis.dynamicQuestions,
+        
+        isRecyclable: analysis.recyclabilityLevel === "Highly Recyclable" || analysis.recyclabilityLevel === "Recyclable" || analysis.recyclabilityLevel === "Partially Recyclable",
         recyclabilityLevel: analysis.recyclabilityLevel,
         recyclabilityReason: analysis.recyclabilityReason,
+        preparationTip: analysis.preparationTip,
+
+        needsAdminReview: analysis.needsReview,
+        reviewReason: analysis.reviewReason,
       },
     });
 
-    sendData(res, 201, { scan: log });
+    sendData(res, 201, { report: log });
   }),
 );
 
-wasteRecognitionRouter.post(
+wasteAnalysisRouter.post(
   "/:id/estimate",
   requireAuth,
   requireCsrf,
@@ -206,15 +217,15 @@ wasteRecognitionRouter.post(
       return;
     }
 
-    const existing = await prisma.wasteRecognitionLog.findUnique({
+    const existing = await prisma.wasteAnalysisReport.findUnique({
       where: { id: req.params.id },
     });
-    if (!existing || existing.userId !== req.user!.id) {
+    if (!existing || existing.requesterId !== req.user!.id) {
       sendError(res, 404, "NOT_FOUND", "Scan not found.");
       return;
     }
 
-    if (!existing.objectType || !existing.visualCondition || !existing.visibleDamage) {
+    if (!existing.objectType || !existing.visualCondition || !existing.visibleDamage || !existing.suggestedCategory) {
       sendError(res, 400, "INVALID_STATE", "This scan does not have enough AI data to estimate value.");
       return;
     }
@@ -222,7 +233,7 @@ wasteRecognitionRouter.post(
     let estimate;
     try {
       estimate = await estimateWasteValueWithGemini({
-        category: existing.detectedCategory,
+        category: existing.suggestedCategory,
         objectType: existing.objectType,
         visualCondition: existing.visualCondition,
         visibleDamage: existing.visibleDamage,
@@ -241,7 +252,7 @@ wasteRecognitionRouter.post(
       throw err;
     }
 
-    const updated = await prisma.wasteRecognitionLog.update({
+    const updated = await prisma.wasteAnalysisReport.update({
       where: { id: existing.id },
       data: {
         userAnswers,
@@ -254,24 +265,39 @@ wasteRecognitionRouter.post(
       },
     });
 
-    sendData(res, 200, { scan: updated });
+    sendData(res, 200, { report: updated });
   }),
 );
 
-wasteRecognitionRouter.get(
+wasteAnalysisRouter.get(
+  "/:id",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const report = await prisma.wasteAnalysisReport.findUnique({
+      where: { id: req.params.id },
+    });
+    if (!report || report.requesterId !== req.user!.id) {
+      sendError(res, 404, "NOT_FOUND", "Scan not found.");
+      return;
+    }
+    sendData(res, 200, { scan: report });
+  }),
+);
+
+wasteAnalysisRouter.get(
   "/",
   requireAuth,
   asyncHandler(async (req, res) => {
-    const logs = await prisma.wasteRecognitionLog.findMany({
-      where: { userId: req.user!.id },
+    const logs = await prisma.wasteAnalysisReport.findMany({
+      where: { requesterId: req.user!.id, pickupRequest: null, bulkRequestId: null }, // Only standalone
       orderBy: { createdAt: "desc" },
       take: 50,
     });
-    sendData(res, 200, { scans: logs });
+    sendData(res, 200, { reports: logs });
   }),
 );
 
-wasteRecognitionRouter.patch(
+wasteAnalysisRouter.patch(
   "/:id/correct",
   requireAuth,
   requireCsrf,
@@ -285,24 +311,21 @@ wasteRecognitionRouter.patch(
       return;
     }
 
-    const existing = await prisma.wasteRecognitionLog.findUnique({
+    const existing = await prisma.wasteAnalysisReport.findUnique({
       where: { id: req.params.id },
     });
-    if (!existing || existing.userId !== req.user!.id) {
+    if (!existing || existing.requesterId !== req.user!.id) {
       sendError(res, 404, "NOT_FOUND", "Scan not found.");
       return;
     }
 
-    const defaults = getCategoryDefaults(category as never);
-    const updated = await prisma.wasteRecognitionLog.update({
+    const updated = await prisma.wasteAnalysisReport.update({
       where: { id: existing.id },
       data: {
-        detectedCategory: category as never,
-        isRecyclable: defaults.isRecyclable,
-        preparationTip: defaults.preparationTip,
+        suggestedCategory: category as WasteCategory,
       },
     });
 
-    sendData(res, 200, { scan: updated });
+    sendData(res, 200, { report: updated });
   }),
 );

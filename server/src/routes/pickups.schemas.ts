@@ -4,7 +4,9 @@ import { PickupStatus, WasteCategory, LoadSize } from "@prisma/client";
 const pickupRequestItemSchema = z
   .object({
     category: z.nativeEnum(WasteCategory, { required_error: "category is required" }),
-    loadSize: z.nativeEnum(LoadSize, { required_error: "loadSize is required" }),
+    loadSize: z.nativeEnum(LoadSize).optional(),
+    quantity: z.number().positive().optional(),
+    quantityUnit: z.string().optional(),
     exactWeightKg: z.number().positive().optional(),
   })
   .strict();
@@ -32,9 +34,9 @@ export const createPickupRequestSchema = z
     preferredCollectorId: z.string().cuid().optional(),
     isExclusiveToPreferred: z.boolean().default(false),
     isBulk: z.boolean().default(false),
-    estimatedTotalWeight: z.number().positive().optional(),
-    photoUrls: z.array(z.string()).max(4, "You can attach at most 4 photos").default([]),
-    wasteDescription: z.string().trim().max(1000).optional(),
+    wasteAnalysisId: z.string().cuid().optional(),
+    photoUrls: z.array(z.string()).optional(),
+    wasteDescription: z.string().optional(),
   })
   .strict()
   .superRefine((data, ctx) => {

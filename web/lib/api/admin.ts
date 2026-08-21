@@ -110,8 +110,9 @@ export interface WasteAnalysisReport {
   requesterId: string;
   photoUrls: string[];
   description: string | null;
-  detectedCondition: string | null;
-  estimatedUsagePeriod: string | null;
+  visualCondition: string | null;
+  visibleDamage: string | null;
+  objectType: string | null;
   suggestedCategory: string | null;
   confidence: number | null;
   aiSummary: string | null;
@@ -134,7 +135,7 @@ export function getWasteAnalysisReports(): Promise<{ reports: WasteAnalysisRepor
 export interface WasteAnalysisSummaryBucket {
   byCategory: Record<string, number>;
   byCondition: Record<string, number>;
-  byUsagePeriod: Record<string, number>;
+  byObjectType: Record<string, number>;
 }
 
 export interface WasteAnalysisSummary {

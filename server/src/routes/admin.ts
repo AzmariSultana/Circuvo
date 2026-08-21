@@ -387,8 +387,8 @@ adminRouter.get(
       orderBy: { confidence: "desc" },
     });
 
-    type Bucket = { byCategory: Record<string, number>; byCondition: Record<string, number>; byUsagePeriod: Record<string, number> };
-    const emptyBucket = (): Bucket => ({ byCategory: {}, byCondition: {}, byUsagePeriod: {} });
+    type Bucket = { byCategory: Record<string, number>; byCondition: Record<string, number>; byObjectType: Record<string, number> };
+    const emptyBucket = (): Bucket => ({ byCategory: {}, byCondition: {}, byObjectType: {} });
     const summary: Record<"HOUSEHOLD" | "BUSINESS", Bucket> = {
       HOUSEHOLD: emptyBucket(),
       BUSINESS: emptyBucket(),
@@ -406,8 +406,8 @@ adminRouter.get(
       const bucketKey = bucketOf(item.requester.accountType);
       const bucket = summary[bucketKey];
       bump(bucket.byCategory, item.suggestedCategory);
-      bump(bucket.byCondition, item.detectedCondition);
-      bump(bucket.byUsagePeriod, item.estimatedUsagePeriod);
+      bump(bucket.byCondition, item.visualCondition);
+      bump(bucket.byObjectType, item.objectType);
 
       if (!item.suggestedCategory || item.photoUrls.length === 0) continue;
       const perCategory = topClassified[bucketKey];

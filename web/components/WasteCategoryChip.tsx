@@ -9,6 +9,8 @@ const categoryChipClasses: Record<WasteCategory, string> = {
   GLASS: "bg-category-glass-bg text-category-glass-text border-category-glass-text",
   METAL: "bg-category-metal-bg text-category-metal-text border-category-metal-text",
   ELECTRONIC: "bg-category-ewaste-bg text-category-ewaste-text border-category-ewaste-text",
+  MIXED: "bg-neutral-100 text-neutral-800 border-neutral-300",
+  OTHER: "bg-neutral-100 text-neutral-800 border-neutral-300",
 };
 
 export interface WasteCategoryChipProps {

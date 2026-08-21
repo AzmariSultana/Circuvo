@@ -42,13 +42,16 @@ export const pickupsRouter = Router();
 
 const PICKUP_LIST_LIMIT = 50;
 
-export function toPickupSummary(pickup: PickupRequest & { items: PickupRequestItem[], offers?: { status: string; bidAmountsPerKg: unknown }[], rating?: unknown, weightRecord?: { estimatedMinKg: number; estimatedMaxKg: number } | null, requester?: { fullName: string; phone: string | null; avatarUrl: string | null } | null, payments?: unknown[] }) {
-  const acceptedOffer = pickup.offers?.find(o => o.status === "ACCEPTED");
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function toPickupSummary(pickup: any) {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const acceptedOffer = pickup.offers?.find((o: any) => o.status === "ACCEPTED");
   return {
     id: pickup.id,
     requesterId: pickup.requesterId,
     assignedCollectorId: pickup.assignedCollectorId,
-    items: pickup.items.map((item) => ({
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    items: pickup.items.map((item: any) => ({
       id: item.id,
       category: item.category,
       loadSize: item.loadSize,
@@ -71,6 +74,7 @@ export function toPickupSummary(pickup: PickupRequest & { items: PickupRequestIt
     hasPayment: pickup.payments ? pickup.payments.length > 0 : false,
     createdAt: pickup.createdAt,
     updatedAt: pickup.updatedAt,
+    photoUrls: pickup.wasteAnalysisReport?.photoUrls?.length ? pickup.wasteAnalysisReport.photoUrls : pickup.photoUrls || [],
     requester: pickup.requester
       ? {
           fullName: pickup.requester.fullName,
@@ -81,8 +85,9 @@ export function toPickupSummary(pickup: PickupRequest & { items: PickupRequestIt
   };
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 function toPickupDetail(
-  pickup: PickupRequest & { items: PickupRequestItem[], offers?: { status: string; bidAmountsPerKg: unknown }[], payments?: unknown[] },
+  pickup: any,
   weightRecord: WeightRecord | null,
   rating?: { score: number; comment: string | null; createdAt: Date } | null,
   pointsEarned?: number | null,
@@ -119,7 +124,7 @@ pickupsRouter.post(
       sendError(res, 400, "VALIDATION_ERROR", parsed.error.issues[0]?.message ?? "Invalid input");
       return;
     }
-    const { items, pickupDate, placeId, formattedAddress, latitude, longitude, serviceArea, preferredCollectorId, isExclusiveToPreferred, isBulk, estimatedTotalWeight, photoUrls, wasteDescription } = parsed.data;
+    const { items, pickupDate, placeId, formattedAddress, latitude, longitude, serviceArea, preferredCollectorId, isExclusiveToPreferred, isBulk, wasteAnalysisId, photoUrls, wasteDescription } = parsed.data;
 
     if (isBulk) {
       const user = await prisma.user.findUnique({ where: { id: req.user!.id } });
@@ -174,26 +179,30 @@ pickupsRouter.post(
     let minKg = 0;
     let maxKg = 0;
 
-    if (estimatedTotalWeight !== undefined) {
-      minKg = estimatedTotalWeight;
-      maxKg = estimatedTotalWeight;
-    } else {
-      const calc = items.reduce(
-        (sum, item) => {
-          const range = getLoadSizeKgRange(item.loadSize);
-          return { minKg: sum.minKg + range.minKg, maxKg: sum.maxKg + range.maxKg };
-        },
-        { minKg: 0, maxKg: 0 },
-      );
-      minKg = calc.minKg;
-      maxKg = calc.maxKg;
-    }
+    const calc = items.reduce(
+      (sum, item) => {
+        let min = 0, max = 0;
+        if (item.exactWeightKg) {
+          min = max = item.exactWeightKg;
+        } else if (item.loadSize) {
+          const range = getLoadSizeKgRange(item.loadSize as any);
+          min = range.minKg;
+          max = range.maxKg;
+        } else if (item.quantityUnit === 'kg' && item.quantity) {
+          min = max = item.quantity;
+        }
+        return { minKg: sum.minKg + min, maxKg: sum.maxKg + max };
+      },
+      { minKg: 0, maxKg: 0 },
+    );
+    minKg = calc.minKg;
+    maxKg = calc.maxKg;
 
     const pickup = await prisma.pickupRequest.create({
       data: {
         requesterId: req.user!.id,
         items: {
-          create: items.map((item) => ({ category: item.category, loadSize: item.loadSize })),
+          create: items.map((item) => ({ category: item.category, loadSize: item.loadSize, quantity: item.quantity, quantityUnit: item.quantityUnit, exactWeightKg: item.exactWeightKg })),
         },
         pickupDate: new Date(pickupDate),
         placeId,
@@ -204,7 +213,8 @@ pickupsRouter.post(
         preferredCollectorId,
         isExclusiveToPreferred,
         isBulk,
-        photoUrls,
+        wasteAnalysisId,
+        photoUrls: photoUrls || [],
         wasteDescription,
         weightRecord: {
           create: {
@@ -213,10 +223,10 @@ pickupsRouter.post(
           },
         },
       },
-      include: { items: true, weightRecord: true, offers: { where: { status: OfferStatus.ACCEPTED } } },
+      include: { items: true, weightRecord: true, offers: { where: { status: OfferStatus.ACCEPTED } }, wasteAnalysisReport: { select: { photoUrls: true } } },
     });
 
-    if (photoUrls.length > 0 || wasteDescription) {
+    if (photoUrls && photoUrls.length > 0 && !wasteAnalysisId) {
       void analyzeWasteSubmission({
         pickupRequestId: pickup.id,
         requesterId: req.user!.id,
@@ -271,7 +281,7 @@ pickupsRouter.get(
       where: { requesterId: req.user!.id },
       orderBy: { createdAt: "desc" },
       take: PICKUP_LIST_LIMIT,
-      include: { items: true, offers: { where: { status: OfferStatus.ACCEPTED } }, rating: true, weightRecord: true, requester: { select: { fullName: true, phone: true, avatarUrl: true } }, payments: { where: { status: "COMPLETED" }, select: { id: true } } },
+      include: { items: true, offers: { where: { status: OfferStatus.ACCEPTED } }, rating: true, weightRecord: true, requester: { select: { fullName: true, phone: true, avatarUrl: true } }, payments: { where: { status: "COMPLETED" }, select: { id: true } }, wasteAnalysisReport: { select: { photoUrls: true } } },
     });
 
     sendData(res, 200, { pickups: pickups.map(toPickupSummary) });
@@ -342,7 +352,7 @@ pickupsRouter.get(
           { preferredCollectorId: req.user!.id }
         ]
       },
-      include: { items: true, offers: { where: { status: OfferStatus.ACCEPTED } }, weightRecord: true, requester: { select: { fullName: true, phone: true, avatarUrl: true } } },
+      include: { items: true, offers: { where: { status: OfferStatus.ACCEPTED } }, weightRecord: true, requester: { select: { fullName: true, phone: true, avatarUrl: true } }, wasteAnalysisReport: { select: { photoUrls: true } } },
     });
     
     logger.debug(`[GET /open] Found ${pickups.length} PENDING pickups for collector ${req.user!.id}`);
@@ -398,7 +408,7 @@ pickupsRouter.get(
       },
       orderBy: { createdAt: "desc" },
       take: PICKUP_LIST_LIMIT,
-      include: { items: true, offers: { where: { status: OfferStatus.ACCEPTED } }, weightRecord: true, requester: { select: { fullName: true, phone: true, avatarUrl: true } } },
+      include: { items: true, offers: { where: { status: OfferStatus.ACCEPTED } }, weightRecord: true, requester: { select: { fullName: true, phone: true, avatarUrl: true } }, wasteAnalysisReport: { select: { photoUrls: true } } },
     });
 
     sendData(res, 200, { pickups: pickups.map(toPickupSummary) });
@@ -418,7 +428,7 @@ pickupsRouter.get(
       },
       orderBy: { createdAt: "desc" },
       take: 50,
-      include: { items: true, offers: { where: { status: OfferStatus.ACCEPTED } }, rating: true, weightRecord: true, requester: { select: { fullName: true, phone: true, avatarUrl: true } }, payments: { where: { status: "COMPLETED" }, select: { id: true } } },
+      include: { items: true, offers: { where: { status: OfferStatus.ACCEPTED } }, rating: true, weightRecord: true, requester: { select: { fullName: true, phone: true, avatarUrl: true } }, payments: { where: { status: "COMPLETED" }, select: { id: true } }, wasteAnalysisReport: { select: { photoUrls: true } } },
     });
 
     sendData(res, 200, { pickups: pickups.map(toPickupSummary) });
@@ -504,7 +514,7 @@ pickupsRouter.post(
       prisma.pickupRequest.update({
         where: { id },
         data: { status: PickupStatus.CANCELLED },
-        include: { items: true, offers: { where: { status: OfferStatus.ACCEPTED } } },
+        include: { items: true, offers: { where: { status: OfferStatus.ACCEPTED } }, wasteAnalysisReport: { select: { photoUrls: true } } },
       }),
       prisma.pickupTrackingEvent.create({
         data: { pickupRequestId: id, status: PickupStatus.CANCELLED },
