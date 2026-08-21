@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Camera, CheckCircle, XCircle, Info, UploadCloud, Trash2, ArrowRight, Sparkles, ScanLine, Tag, FileCheck, CircleAlert } from "lucide-react";
+import { Camera, CheckCircle, XCircle, Info, UploadCloud, Trash2, ArrowRight, Sparkles, ScanLine, Tag, FileCheck, CircleAlert, Search } from "lucide-react";
 import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
 import { Icon } from "@/components/Icon";
@@ -354,16 +354,33 @@ export default function WasteRecognitionView() {
 
               {step === "result" && result && (
                 <div className="flex-1 flex flex-col justify-center items-center text-center py-10 animate-in fade-in zoom-in duration-500">
-                  <div className="w-24 h-24 bg-green-100 text-green-600 rounded-full flex items-center justify-center mb-6 shadow-sm">
-                    <CheckCircle className="w-12 h-12" />
-                  </div>
-                  <h2 className="text-3xl font-bold font-heading text-neutral-900 mb-2">Analysis Complete</h2>
-                  <p className="text-neutral-500 mb-8 max-w-md">
-                    AI has successfully processed your item and prepared a comprehensive analysis.
-                  </p>
-                  <Button variant="secondary" onClick={handleTryAnother} className="px-8 rounded-full bg-neutral-100 hover:bg-neutral-200">
-                    Scan Another Item
-                  </Button>
+                  {files.length > 0 ? (
+                    <>
+                      <div className="w-24 h-24 bg-green-100 text-green-600 rounded-full flex items-center justify-center mb-6 shadow-sm">
+                        <CheckCircle className="w-12 h-12" />
+                      </div>
+                      <h2 className="text-3xl font-bold font-heading text-neutral-900 mb-2">Analysis Complete</h2>
+                      <p className="text-neutral-500 mb-8 max-w-md">
+                        AI has successfully processed your item and prepared a comprehensive analysis.
+                      </p>
+                      <Button variant="secondary" onClick={handleTryAnother} className="px-8 rounded-full bg-neutral-100 hover:bg-neutral-200">
+                        Scan Another Item
+                      </Button>
+                    </>
+                  ) : (
+                    <>
+                      <div className="w-24 h-24 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center mb-6 shadow-sm">
+                        <Search className="w-12 h-12" />
+                      </div>
+                      <h2 className="text-3xl font-bold font-heading text-neutral-900 mb-2">Past Analysis</h2>
+                      <p className="text-neutral-500 mb-8 max-w-md">
+                        You are viewing a previously saved report.
+                      </p>
+                      <Button variant="secondary" onClick={handleTryAnother} className="px-8 rounded-full bg-neutral-100 hover:bg-neutral-200">
+                        Back to Scanner
+                      </Button>
+                    </>
+                  )}
                 </div>
               )}
             </Card>
@@ -509,7 +526,15 @@ export default function WasteRecognitionView() {
                 {history && history.length > 0 && (
                   <ul className="flex flex-col gap-4">
                     {history.slice(0, 5).map((scan) => (
-                      <li key={scan.id} className="flex items-center gap-4 p-4 rounded-3xl bg-neutral-50 hover:bg-white hover:shadow-md border border-transparent hover:border-neutral-100 transition-all cursor-pointer group">
+                      <li 
+                        key={scan.id} 
+                        onClick={() => {
+                          setResult(scan);
+                          setStep("result");
+                          window.scrollTo({ top: 0, behavior: 'smooth' });
+                        }}
+                        className="flex items-center gap-4 p-4 rounded-3xl bg-neutral-50 hover:bg-white hover:shadow-md border border-transparent hover:border-neutral-100 transition-all cursor-pointer group"
+                      >
                         <div 
                           className="w-14 h-14 min-w-[3.5rem] rounded-2xl overflow-hidden bg-neutral-200 flex-shrink-0 shadow-inner relative flex items-center justify-center"
                           style={{ width: 56, height: 56 }}
@@ -520,7 +545,7 @@ export default function WasteRecognitionView() {
                         </div>
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center justify-between mb-1">
-                            <p className="font-bold text-neutral-900 truncate pr-2">
+                            <p className="font-bold text-neutral-900 truncate pr-2 group-hover:text-primary-600 transition-colors">
                               {scan.objectType || CATEGORY_LABELS[scan.detectedCategory]}
                             </p>
                             {scan.objectType && (
