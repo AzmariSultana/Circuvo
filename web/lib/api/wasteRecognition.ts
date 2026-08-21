@@ -36,6 +36,11 @@ export interface WasteScan {
   estimatedValueMin: number | null;
   estimatedValueMax: number | null;
   estimatedValueBasis: string | null;
+
+  environmentalImpactStatement: string | null;
+  estimatedLandfillDiversionKg: number | null;
+  estimatedCo2BenefitKg: number | null;
+
   recyclabilityLevel: string | null;
   recyclabilityReason: string | null;
 }

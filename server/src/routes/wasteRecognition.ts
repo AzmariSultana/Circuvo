@@ -248,6 +248,9 @@ wasteRecognitionRouter.post(
         estimatedValueMin: estimate.estimatedValueMin,
         estimatedValueMax: estimate.estimatedValueMax,
         estimatedValueBasis: estimate.estimatedValueBasis,
+        environmentalImpactStatement: estimate.environmentalImpactStatement,
+        estimatedLandfillDiversionKg: estimate.estimatedLandfillDiversionKg,
+        estimatedCo2BenefitKg: estimate.estimatedCo2BenefitKg,
       },
     });
 

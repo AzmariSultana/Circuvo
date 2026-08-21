@@ -223,7 +223,7 @@ export async function analyzeStandaloneWasteItemWithGemini(
     "3. visualCondition: Its condition based ONLY on what is visible (e.g., 'New/almost new', 'Used', 'Heavily used', 'Damaged', 'Severely damaged', 'Unclear').",
     "4. visibleDamage: Describe any visible damage (e.g., 'Cracked screen', 'Rust', 'None visible', 'Unable to determine').",
     "5. confidence: A confidence score from 0 to 1 for this visual classification.",
-    "6. dynamicQuestions: An array of strings. If you need more info to estimate its value or recyclability (e.g., 'Is it working?', 'What is the model?', 'Is the battery included?'), list those questions here. Make them specific to the objectType. Limit to 1-3 questions.",
+    "6. dynamicQuestions: An array of strings. If you need more info to estimate its value, recyclability, OR its total weight/quantity (for environmental impact estimation), list those questions here. Make them specific to the objectType. Limit to 1-3 questions. Examples: 'What is the approximate weight in kg?', 'How many units are there?'.",
     "7. recyclabilityLevel: 'Highly Recyclable', 'Recyclable', 'Partially Recyclable', 'Difficult to Recycle', 'Not Currently Recyclable', or 'Unknown'.",
     "8. recyclabilityReason: A short explanation for the chosen recyclability level.",
     "9. preparationInstructions: A short actionable tip on how the user should prepare this item for recycling/disposal.",
@@ -296,12 +296,18 @@ export interface GeminiValueEstimation {
   estimatedValueMin: number | null;
   estimatedValueMax: number | null;
   estimatedValueBasis: string;
+  environmentalImpactStatement: string | null;
+  estimatedLandfillDiversionKg: number | null;
+  estimatedCo2BenefitKg: number | null;
 }
 
 const valueEstimationSchema = z.object({
   estimatedValueMin: z.number().nullable(),
   estimatedValueMax: z.number().nullable(),
   estimatedValueBasis: z.string(),
+  environmentalImpactStatement: z.string().nullable(),
+  estimatedLandfillDiversionKg: z.number().nullable(),
+  estimatedCo2BenefitKg: z.number().nullable(),
 });
 
 export async function estimateWasteValueWithGemini(
@@ -334,7 +340,10 @@ export async function estimateWasteValueWithGemini(
     "Determine:",
     "1. estimatedValueMin: The lowest estimated value in BDT (number). Use null if there is absolutely no way to determine even a rough baseline.",
     "2. estimatedValueMax: The highest estimated value in BDT (number). Use null if not applicable.",
-    "3. estimatedValueBasis: A short string explaining what information this price range is based on (e.g., 'E-waste category, Laptop, Used condition, Working status: Unknown'). If value is unable to be estimated, state why.",
+    "3. estimatedValueBasis: A short string explaining what information this price range is based on.",
+    "4. environmentalImpactStatement: A qualitative statement explaining the environmental benefit (e.g. 'Potential resource recovery', 'Material recovery benefit') if exact weight is unknown. Or summarize the benefit if known.",
+    "5. estimatedLandfillDiversionKg: The estimated weight in kg diverted from landfill (number). Use null if quantity/weight cannot be reasonably estimated or wasn't provided.",
+    "6. estimatedCo2BenefitKg: The estimated CO2 equivalent savings in kg (number) based on standard material impact factors. Use null if quantity/weight is unknown.",
     "",
     "Respond ONLY with a valid JSON object matching the requested fields."
   ].join("\n");
@@ -354,8 +363,11 @@ export async function estimateWasteValueWithGemini(
               estimatedValueMin: { type: "NUMBER", nullable: true },
               estimatedValueMax: { type: "NUMBER", nullable: true },
               estimatedValueBasis: { type: "STRING" },
+              environmentalImpactStatement: { type: "STRING", nullable: true },
+              estimatedLandfillDiversionKg: { type: "NUMBER", nullable: true },
+              estimatedCo2BenefitKg: { type: "NUMBER", nullable: true },
             },
-            required: ["estimatedValueMin", "estimatedValueMax", "estimatedValueBasis"],
+            required: ["estimatedValueMin", "estimatedValueMax", "estimatedValueBasis", "environmentalImpactStatement", "estimatedLandfillDiversionKg", "estimatedCo2BenefitKg"],
           },
         },
       }),

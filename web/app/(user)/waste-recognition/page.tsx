@@ -423,6 +423,39 @@ export default function WasteRecognitionView() {
                     </div>
                   )}
 
+                  {step === "result" && (result.environmentalImpactStatement || result.estimatedLandfillDiversionKg !== null) && (
+                    <div className="mb-6 bg-white border border-neutral-100 rounded-2xl p-5 shadow-sm">
+                      <p className="text-xs font-semibold text-neutral-500 uppercase tracking-wider mb-4">Environmental Impact</p>
+                      
+                      {result.estimatedLandfillDiversionKg !== null ? (
+                        <div className="space-y-3">
+                          <div className="flex justify-between items-center">
+                            <span className="text-sm font-medium text-neutral-600">Estimated landfill diversion:</span>
+                            <span className="text-sm font-bold text-neutral-900">{result.estimatedLandfillDiversionKg} kg</span>
+                          </div>
+                          {result.estimatedCo2BenefitKg !== null && (
+                            <div className="flex justify-between items-center">
+                              <span className="text-sm font-medium text-neutral-600">Estimated CO₂ benefit:</span>
+                              <span className="text-sm font-bold text-green-600">Approximately {result.estimatedCo2BenefitKg} kg CO₂e*</span>
+                            </div>
+                          )}
+                          <div className="mt-4 pt-3 border-t border-neutral-100">
+                            <p className="text-[10px] text-neutral-400 leading-relaxed italic">
+                              *Estimate based on the identified material, estimated quantity, and Circuvo's environmental impact factors.
+                            </p>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="flex gap-3 items-start">
+                          <Info className="w-5 h-5 text-neutral-400 flex-shrink-0" />
+                          <p className="text-sm text-neutral-600 leading-relaxed">
+                            {result.environmentalImpactStatement}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
                   {(step === "result" || step === "estimating" || step === "questions") && (
                     <div className="space-y-4">
                       <div className={`p-4 rounded-3xl border flex items-start gap-4 ${result.isRecyclable ? "bg-green-50/50 border-green-100" : "bg-red-50/50 border-red-100"}`}>
@@ -486,9 +519,16 @@ export default function WasteRecognitionView() {
                           <img src={scan.imageUrls?.[0] || scan.imageUrl} alt="Thumbnail" className="w-full h-full object-cover block" style={{ maxWidth: '100%', maxHeight: '100%' }} />
                         </div>
                         <div className="flex-1 min-w-0">
-                          <p className="font-bold text-neutral-900 truncate mb-1">
-                            {scan.objectType || CATEGORY_LABELS[scan.detectedCategory]}
-                          </p>
+                          <div className="flex items-center justify-between mb-1">
+                            <p className="font-bold text-neutral-900 truncate pr-2">
+                              {scan.objectType || CATEGORY_LABELS[scan.detectedCategory]}
+                            </p>
+                            {scan.objectType && (
+                              <span className="text-[10px] font-bold text-primary-600 bg-primary-50 border border-primary-100 px-2 py-0.5 rounded-full flex-shrink-0 uppercase tracking-wider">
+                                {CATEGORY_LABELS[scan.detectedCategory]}
+                              </span>
+                            )}
+                          </div>
                           <div className="flex items-center gap-3 text-xs">
                             <span className="text-neutral-500 font-medium bg-neutral-200/50 px-2 py-0.5 rounded-md">
                               {scan.estimatedValueMax ? `Up to ৳${scan.estimatedValueMax}` : "Unpriced"}

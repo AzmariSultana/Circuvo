@@ -386,6 +386,10 @@ model WasteRecognitionLog {
   recyclabilityLevel  String?
   recyclabilityReason String?
 
+  environmentalImpactStatement String?
+  estimatedLandfillDiversionKg Float?
+  estimatedCo2BenefitKg        Float?
+
   @@index([userId])
 }
 
