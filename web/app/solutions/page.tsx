@@ -12,7 +12,6 @@ export default function SolutionsPage() {
   const navLinks = [
     { label: "Home", href: "/" },
     { label: "Solutions", href: "/solutions", active: true },
-    { label: "For Businesses", href: "/for-businesses" },
     { label: "About", href: "/about" },
   ];
 

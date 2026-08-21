@@ -7,7 +7,6 @@ export default function AboutPage() {
   const navLinks = [
     { label: "Home", href: "/" },
     { label: "Solutions", href: "/solutions" },
-    { label: "For Businesses", href: "/for-businesses" },
     { label: "About", href: "/about", active: true },
   ];
 
