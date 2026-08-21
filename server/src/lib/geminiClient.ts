@@ -80,7 +80,7 @@ function buildPrompt(input: AnalyzeWasteWithGeminiInput): string {
     "",
     "Determine:",
     "1. suggestedCategory: Which single predefined category it best fits, judged by the item's dominant/primary material. Almost every real-world object is technically made of more than one material (a chair has metal, foam, and fabric) — that alone is NOT a reason to avoid picking a category. Use OTHER for genuinely mixed-material items where no single material dominates. Only respond \"UNCERTAIN\" if you cannot tell what the item even is.",
-    "2. objectType: A short human-readable name of the object (e.g., 'Laptop', 'Plastic Bottle', 'Smartphone').",
+    "2. objectType: A precise, highly specific human-readable name of the exact object (e.g., 'Deodorant Spray Bottle' instead of just 'Aerosol Spray Bottle', 'Apple iPhone 12' instead of just 'Smartphone'). Do not be overly generic.",
     "3. visualCondition: Its condition based ONLY on what is visible (e.g., 'New/almost new', 'Used', 'Heavily used', 'Damaged', 'Severely damaged', 'Unclear').",
     "4. visibleDamage: Describe any visible damage (e.g., 'Cracked screen', 'Rust', 'None visible', 'Unable to determine').",
     "5. confidence: A confidence score from 0 to 1 for this visual classification.",
