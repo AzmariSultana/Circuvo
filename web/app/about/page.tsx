@@ -24,45 +24,53 @@ export default function AboutPage() {
 
       <main className="flex flex-col min-h-screen bg-stone-50 pb-24">
         {/* HEADER SECTION */}
-        <section className="relative bg-gradient-to-br from-[#EAF0E6] to-[#E2EEE8] py-12 md:py-16 lg:py-20 border-b border-neutral-200/50">
+        <section className="relative bg-gradient-to-b from-stone-50 to-white py-12 md:py-16 lg:py-20 border-b border-neutral-100 overflow-hidden">
+          <div className="absolute top-0 right-1/4 w-[500px] h-[500px] bg-emerald-400/5 rounded-full blur-[100px] pointer-events-none"></div>
+          <div className="absolute bottom-0 left-1/4 w-[400px] h-[400px] bg-blue-400/5 rounded-full blur-[100px] pointer-events-none"></div>
           <PageContainer className="flex flex-col items-center text-center max-w-3xl mx-auto px-6 md:px-12 lg:px-16">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-green-100 text-[#114E29] text-[13px] font-semibold mb-4 shadow-sm">
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 text-[13px] font-semibold mb-4 shadow-sm border border-emerald-100/50">
               Our Story
             </div>
-            <h1 className="text-[28px] md:text-[36px] lg:text-[40px] font-bold text-neutral-900 mb-4 tracking-tight leading-[1.2]">
-              Building a <span className="text-[#114E29]">Zero-Waste</span> Bangladesh
+            <h1 className="font-heading text-2xl md:text-3xl lg:text-4xl font-bold text-neutral-900 mb-3 tracking-tight leading-tight">
+              Building a <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-600 to-emerald-400">Zero-Waste</span> Bangladesh
             </h1>
-            <p className="text-[16px] md:text-[18px] text-neutral-600 leading-[1.6] max-w-xl mx-auto mb-2">
+            <p className="font-body text-[15px] md:text-base text-neutral-600 leading-relaxed max-w-xl mx-auto mb-2">
               Circuvo is transforming the way communities manage waste by bringing the entire recycling ecosystem onto one intelligent digital platform.
             </p>
           </PageContainer>
         </section>
 
         {/* MISSION & VISION */}
-        <section className="py-12 md:py-16 lg:py-20 bg-[#F4F0E6] border-b border-neutral-100">
+        <section className="py-12 md:py-16 lg:py-20 bg-stone-50 border-b border-neutral-100">
           <PageContainer className="px-6 md:px-12 lg:px-16 max-w-7xl mx-auto">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
               
               {/* Mission Card */}
-              <div className="bg-gradient-to-br from-[#F8FAF9] to-white rounded-[24px] p-6 md:p-8 shadow-[0_4px_20px_rgb(0,0,0,0.03)] hover:shadow-[0_12px_40px_rgb(0,0,0,0.06)] border border-[#114E29]/10 transition-all duration-300 group">
-                <div className="w-14 h-14 rounded-2xl bg-green-100 text-green-700 flex items-center justify-center mb-6 group-hover:scale-105 transition-transform">
-                  <Target size={28} />
+              <div className="bg-white/80 backdrop-blur-sm rounded-[24px] p-6 md:p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:shadow-[0_8px_30px_rgb(0,0,0,0.08)] border border-neutral-200/60 transition-all duration-300 group relative overflow-hidden">
+                <div className="absolute inset-0 bg-gradient-to-br from-emerald-500/[0.02] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+                <div className="relative z-10">
+                  <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-50 to-emerald-100/50 text-emerald-600 flex items-center justify-center mb-6 group-hover:scale-105 transition-transform border border-emerald-100/50 shadow-sm">
+                    <Target size={28} />
+                  </div>
+                  <h2 className="font-heading text-2xl md:text-3xl lg:text-4xl font-bold text-neutral-900 mb-3 tracking-tight leading-tight">Our Mission</h2>
+                  <p className="font-body text-[15px] md:text-base text-neutral-600 leading-relaxed">
+                    To formalize the scrap collection industry and empower individuals to seamlessly recycle their household and commercial waste. We connect individuals, local collectors, and massive recycling plants in a transparent digital marketplace.
+                  </p>
                 </div>
-                <h2 className="text-[24px] md:text-[28px] font-bold text-neutral-900 mb-3 tracking-tight">Our Mission</h2>
-                <p className="text-neutral-600 text-[15px] md:text-[16px] leading-relaxed">
-                  To formalize the scrap collection industry and empower individuals to seamlessly recycle their household and commercial waste. We connect individuals, local collectors, and massive recycling plants in a transparent digital marketplace.
-                </p>
               </div>
 
               {/* Vision Card */}
-              <div className="bg-gradient-to-br from-[#F0FDF4] to-white rounded-[24px] p-6 md:p-8 shadow-[0_4px_20px_rgb(0,0,0,0.03)] hover:shadow-[0_12px_40px_rgb(16,185,129,0.06)] border border-emerald-500/20 transition-all duration-300 group">
-                <div className="w-14 h-14 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center mb-6 group-hover:scale-105 transition-transform">
-                  <Globe size={28} />
+              <div className="bg-white/80 backdrop-blur-sm rounded-[24px] p-6 md:p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:shadow-[0_8px_30px_rgb(0,0,0,0.08)] border border-neutral-200/60 transition-all duration-300 group relative overflow-hidden">
+                <div className="absolute inset-0 bg-gradient-to-br from-blue-500/[0.02] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+                <div className="relative z-10">
+                  <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-50 to-blue-100/50 text-blue-600 flex items-center justify-center mb-6 group-hover:scale-105 transition-transform border border-blue-100/50 shadow-sm">
+                    <Globe size={28} />
+                  </div>
+                  <h2 className="font-heading text-2xl md:text-3xl lg:text-4xl font-bold text-neutral-900 mb-3 tracking-tight leading-tight">Our Vision</h2>
+                  <p className="font-body text-[15px] md:text-base text-neutral-600 leading-relaxed">
+                    A sustainable future where waste is viewed as a valuable resource, not a burden. By establishing transparent logistics and smart tracking, we aim to prevent millions of tons of recyclable materials from ending up in landfills or polluting our ecosystems.
+                  </p>
                 </div>
-                <h2 className="text-[24px] md:text-[28px] font-bold text-neutral-900 mb-3 tracking-tight">Our Vision</h2>
-                <p className="text-neutral-600 text-[15px] md:text-[16px] leading-relaxed">
-                  A sustainable future where waste is viewed as a valuable resource, not a burden. By establishing transparent logistics and smart tracking, we aim to prevent millions of tons of recyclable materials from ending up in landfills or polluting our ecosystems.
-                </p>
               </div>
 
             </div>
@@ -70,49 +78,49 @@ export default function AboutPage() {
         </section>
 
         {/* GOALS & IMPACT */}
-        <section className="py-12 md:py-16 lg:py-20 bg-gradient-to-br from-[#EAF0E6] to-[#DFEBE3] relative overflow-hidden border-t border-[#114E29]/10">
+        <section className="py-12 md:py-16 lg:py-20 bg-gradient-to-b from-white to-stone-50 relative overflow-hidden border-t border-neutral-100">
           <div className="absolute inset-0 overflow-hidden pointer-events-none">
-            <div className="absolute top-[-50%] right-[-10%] w-[500px] h-[500px] bg-[#114E29]/5 blur-[100px] rounded-full" />
-            <div className="absolute bottom-[-50%] left-[-10%] w-[500px] h-[500px] bg-emerald-500/5 blur-[100px] rounded-full" />
+            <div className="absolute top-[-50%] right-[-10%] w-[500px] h-[500px] bg-blue-400/5 blur-[100px] rounded-full" />
+            <div className="absolute bottom-[-50%] left-[-10%] w-[500px] h-[500px] bg-emerald-400/5 blur-[100px] rounded-full" />
           </div>
           <PageContainer className="px-6 md:px-12 lg:px-16 relative z-10 max-w-7xl mx-auto">
             <div className="text-center mb-10 md:mb-12">
-              <h2 className="text-[28px] md:text-[36px] font-bold text-[#1A2E22] tracking-tight mb-3">
+              <h2 className="font-heading text-2xl md:text-3xl lg:text-4xl font-bold text-neutral-900 mb-3 tracking-tight leading-tight">
                 Environmental & Community Goals
               </h2>
-              <p className="text-[#4B6358] text-[15px] max-w-2xl mx-auto leading-relaxed">
+              <p className="font-body text-[15px] md:text-base text-neutral-600 max-w-2xl mx-auto leading-relaxed">
                 Technology is only a tool. Our ultimate metric for success is the positive impact we leave on the communities we serve.
               </p>
             </div>
             
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="bg-white rounded-[20px] p-6 border border-[#114E29]/10 shadow-[0_4px_20px_rgb(0,0,0,0.03)] hover:shadow-[0_12px_40px_rgb(17,78,41,0.06)] hover:-translate-y-1 transition-all group">
-                <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-5 group-hover:scale-105 transition-transform duration-300">
+              <div className="bg-stone-50 rounded-[20px] p-6 border border-neutral-200 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all group">
+                <div className="w-12 h-12 rounded-xl bg-white border border-neutral-100 text-emerald-600 flex items-center justify-center mb-5 group-hover:scale-105 transition-transform duration-300 shadow-sm">
                   <Leaf size={24} />
                 </div>
-                <h3 className="text-[18px] font-bold text-[#1A2E22] mb-2 group-hover:text-[#114E29] transition-colors">Reduce Carbon Emissions</h3>
-                <p className="text-[#4B6358] leading-relaxed text-[14px]">
+                <h3 className="font-heading text-lg md:text-xl font-bold text-neutral-900 mb-2 group-hover:text-emerald-700 transition-colors tracking-tight">Reduce Carbon Emissions</h3>
+                <p className="text-sm md:text-[15px] text-neutral-600 leading-relaxed">
                   By optimizing collection routes and maximizing the volume of materials sent to recycling plants, we heavily reduce the CO₂ emissions associated with raw material extraction and inefficient transport.
                 </p>
               </div>
               
-              <div className="bg-white rounded-[20px] p-6 border border-[#114E29]/10 shadow-[0_4px_20px_rgb(0,0,0,0.03)] hover:shadow-[0_12px_40px_rgb(17,78,41,0.06)] hover:-translate-y-1 transition-all group">
-                <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-5 group-hover:scale-105 transition-transform duration-300">
-                  <Heart size={24} />
+              <div className="bg-stone-50 rounded-[20px] p-6 border border-neutral-200 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all group">
+                <div className="w-12 h-12 rounded-xl bg-white border border-neutral-100 text-emerald-600 flex items-center justify-center mb-5 group-hover:scale-105 transition-transform duration-300 shadow-sm">
+                  <Users size={24} />
                 </div>
-                <h3 className="text-[18px] font-bold text-[#1A2E22] mb-2 group-hover:text-[#114E29] transition-colors">Dignity for Collectors</h3>
-                <p className="text-[#4B6358] leading-relaxed text-[14px]">
-                  We provide marginalized scrap collectors with a provable digital income history, scheduled guaranteed pickups, and the professional dignity they deserve as frontline environmental workers.
+                <h3 className="font-heading text-lg md:text-xl font-bold text-neutral-900 mb-2 group-hover:text-emerald-700 transition-colors tracking-tight">Empower Local Collectors</h3>
+                <p className="text-sm md:text-[15px] text-neutral-600 leading-relaxed">
+                  We integrate informal waste pickers into a structured, dignified digital economy. Circuvo provides them with reliable income streams, safety standards, and community recognition.
                 </p>
               </div>
-
-              <div className="bg-white rounded-[20px] p-6 border border-[#114E29]/10 shadow-[0_4px_20px_rgb(0,0,0,0.03)] hover:shadow-[0_12px_40px_rgb(17,78,41,0.06)] hover:-translate-y-1 transition-all group">
-                <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-5 group-hover:scale-105 transition-transform duration-300">
+              
+              <div className="bg-stone-50 rounded-[20px] p-6 border border-neutral-200 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all group">
+                <div className="w-12 h-12 rounded-xl bg-white border border-neutral-100 text-emerald-600 flex items-center justify-center mb-5 group-hover:scale-105 transition-transform duration-300 shadow-sm">
                   <ShieldCheck size={24} />
                 </div>
-                <h3 className="text-[18px] font-bold text-[#1A2E22] mb-2 group-hover:text-[#114E29] transition-colors">Transparent Compliance</h3>
-                <p className="text-[#4B6358] leading-relaxed text-[14px]">
-                  We enable massive enterprises to easily track their generated waste, ensure it is processed by vetted partners, and contribute directly to local CSR sustainability initiatives.
+                <h3 className="font-heading text-lg md:text-xl font-bold text-neutral-900 mb-2 group-hover:text-emerald-700 transition-colors tracking-tight">Data Transparency</h3>
+                <p className="text-sm md:text-[15px] text-neutral-600 leading-relaxed">
+                  For the first time, municipalities and NGOs can access real-time data on waste generation and recycling rates, enabling better environmental policies and resource allocation.
                 </p>
               </div>
             </div>

@@ -17,6 +17,7 @@ import {
   FileText,
   ThumbsUp,
   ArrowRight,
+  Leaf,
 } from "lucide-react";
 import { HowItWorks } from "@/components/HowItWorks";
 import { ScrollAnimation, ScrollAnimationChild } from "@/components/animations/ScrollAnimation";
@@ -64,16 +65,20 @@ export default async function Home() {
 
       <main className="flex flex-col">
         {/* HERO SECTION */}
-        <section id="home" className="relative bg-[#F4F5F0] py-4 md:py-6 lg:py-8 overflow-hidden">
-          {/* Subtle Ambient Gradients */}
-          <div className="absolute top-0 right-0 w-[800px] h-[800px] bg-gradient-to-b from-[#114E29]/10 to-transparent rounded-full blur-[120px] -translate-y-1/3 translate-x-1/3 pointer-events-none"></div>
-          <div className="absolute bottom-0 left-0 w-[600px] h-[600px] bg-gradient-to-tr from-emerald-600/5 to-transparent rounded-full blur-[100px] translate-y-1/3 -translate-x-1/4 pointer-events-none"></div>
+        <section id="home" className="relative bg-[#F4F8F5] py-4 md:py-6 lg:py-8 overflow-hidden border-b border-emerald-100/50">
+          {/* Subtle Ambient Gradients & Organic Shapes */}
+          <div className="absolute inset-0 bg-[url('/noise.png')] opacity-[0.03] mix-blend-overlay pointer-events-none"></div>
+          <div className="absolute top-0 right-0 w-full h-[800px] bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-emerald-100/50 via-transparent to-transparent pointer-events-none"></div>
+          <div className="absolute bottom-0 left-0 w-full h-[600px] bg-[radial-gradient(ellipse_at_bottom_left,_var(--tw-gradient-stops))] from-blue-100/40 via-transparent to-transparent pointer-events-none"></div>
+          
+          <div className="absolute top-1/4 right-1/4 w-[600px] h-[600px] bg-emerald-400/10 rounded-full blur-[120px] pointer-events-none"></div>
+          <div className="absolute bottom-1/4 left-1/4 w-[500px] h-[500px] bg-blue-400/10 rounded-full blur-[120px] pointer-events-none"></div>
           
           <ScrollAnimation type="fade-up">
             <PageContainer className="relative z-10 grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-8 items-center px-6 md:px-12 lg:px-16 max-w-7xl mx-auto">
               <div className="flex flex-col max-w-[540px]">
               {/* Pill Badge */}
-              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/60 backdrop-blur-md text-[#114E29] text-[13px] font-semibold mb-3 md:mb-4 w-max border border-[#114E29]/10 shadow-sm transition-all hover:bg-white/80">
+              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/80 backdrop-blur-md text-neutral-800 text-[13px] font-semibold mb-3 md:mb-4 w-max border border-neutral-200 shadow-sm transition-all hover:bg-white">
                 <span className="relative flex h-2 w-2">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                   <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
@@ -82,12 +87,12 @@ export default async function Home() {
               </div>
               
               {/* Headline */}
-              <h1 className="font-heading text-[40px] md:text-[48px] lg:text-[56px] font-extrabold text-[#0D1F16] mb-6 tracking-tight leading-[1.1] max-w-[560px]">
+              <h1 className="font-heading text-3xl md:text-4xl lg:text-5xl font-extrabold text-neutral-900 mb-6 tracking-tight leading-[1.1] max-w-[560px]">
                 Transforming Waste into <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#114E29] to-emerald-500 relative inline-block whitespace-nowrap">Value</span>
               </h1>
               
               {/* Description */}
-              <p className="font-body text-[17px] md:text-[19px] font-medium text-[#4B6358]/80 mb-8 leading-[1.7] max-w-[480px]">
+              <p className="font-body text-base md:text-lg font-medium text-neutral-600 mb-8 leading-relaxed max-w-[480px]">
                 Snap a photo. Know the value. Get it picked up. Circuvo makes recycling smart, transparent, and rewarding with AI-powered insights and a verified collector network.
               </p>
               
@@ -124,34 +129,119 @@ export default async function Home() {
               </div>
             </div>
 
-            <div className="relative lg:w-full lg:ml-auto flex justify-center mt-6 lg:mt-0">
-              <div className="relative w-[280px] h-[280px] md:w-[360px] md:h-[360px] lg:w-[400px] lg:h-[400px] flex items-center justify-center group animate-float z-10">
-                <Image
-                  src="/images/circuvo-bin.png"
-                  alt="Circuvo Mascot"
-                  fill
-                  className="object-contain transition-transform duration-700 group-hover:scale-[1.03]"
-                  priority
-                  sizes="(max-width: 1024px) 100vw, 50vw"
-                />
-              </div>
+            <div className="relative lg:w-full lg:ml-auto flex items-center justify-center mt-12 lg:mt-0 min-h-[350px] md:min-h-[450px] lg:min-h-[500px] w-full overflow-visible">
               
-              {/* Floating feature badges */}
-              <div className="absolute top-1/4 right-0 md:-right-8 bg-white/90 backdrop-blur-md px-4 py-3 rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.08)] border border-white/40 flex items-center gap-3 z-20 animate-fade-in-up" style={{ animationDelay: '0.2s' }}>
-                <div className="w-8 h-8 rounded-full bg-[#E8F5E9] flex items-center justify-center text-[#114E29]">
-                  <Camera size={16} />
+              <div className="relative flex items-center justify-center w-full h-full">
+                
+                {/* 
+                  SUBTLE ECO-TECH ENVIRONMENT (The Halo)
+                  - No hard geometry, no solid circles
+                  - Soft glowing depth and floating particles
+                */}
+                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[280px] h-[280px] md:w-[400px] md:h-[400px] pointer-events-none z-0">
+                  {/* Pale radial glow with subtle breathing/pulse */}
+                  <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[220px] h-[220px] md:w-[320px] md:h-[320px] bg-emerald-400/20 rounded-full blur-[60px] md:blur-[80px] animate-pulse"></div>
+
+                  {/* Translucent, broken SVG orbital arcs (Static) */}
+                  <svg className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[110%] h-[110%]" viewBox="0 0 100 100">
+                    <circle cx="50" cy="50" r="48" fill="none" stroke="currentColor" className="text-emerald-500/10" strokeWidth="0.5" strokeDasharray="60 40" strokeLinecap="round" />
+                  </svg>
+                  <svg className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[130%] h-[130%]" viewBox="0 0 100 100">
+                    <circle cx="50" cy="50" r="48" fill="none" stroke="currentColor" className="text-emerald-500/5" strokeWidth="0.3" strokeDasharray="30 70" strokeLinecap="round" />
+                  </svg>
+
+                  {/* Particles and Leaves (Static) */}
+                  <div className="absolute top-[15%] left-[20%] w-1.5 h-1.5 bg-emerald-400/60 rounded-full blur-[0.5px]"></div>
+                  <div className="absolute bottom-[25%] right-[15%] w-2 h-2 bg-emerald-300/40 rounded-full blur-[1px]"></div>
+                  <div className="absolute top-[35%] right-[10%] w-1 h-1 bg-emerald-400/50 rounded-full blur-[0.5px]"></div>
+                  
+                  <div className="absolute top-[20%] right-[25%] text-emerald-400/30"><Leaf size={12} className="md:w-4 md:h-4" /></div>
+                  <div className="absolute bottom-[15%] left-[22%] text-emerald-500/20"><Leaf size={10} className="md:w-3 md:h-3" /></div>
                 </div>
-                <div>
-                  <p className="text-[13px] font-bold text-[#1A2E22]">AI Recognition</p>
-                </div>
-              </div>
-              
-              <div className="absolute bottom-1/4 left-0 md:-left-8 bg-white/90 backdrop-blur-md px-4 py-3 rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.08)] border border-white/40 flex items-center gap-3 z-20 animate-fade-in-up" style={{ animationDelay: '0.4s' }}>
-                <div className="w-8 h-8 rounded-full bg-[#E8F5E9] flex items-center justify-center text-[#114E29]">
-                  <Truck size={16} />
-                </div>
-                <div>
-                  <p className="text-[13px] font-bold text-[#1A2E22]">Fast Pickup</p>
+
+                {/* 
+                  MASCOT (Clear Visual Centerpiece)
+                  - Subtle vertical float
+                */}
+                <div className="relative w-[220px] h-[220px] md:w-[320px] md:h-[320px] lg:w-[360px] lg:h-[360px] flex items-center justify-center group z-10 animate-float" style={{ animationDuration: '6s' }}>
+                  <Image
+                    src="/images/circuvo-bin.png"
+                    alt="Circuvo Mascot"
+                    fill
+                    className="object-contain transition-transform duration-700 group-hover:scale-[1.02]"
+                    priority
+                    sizes="(max-width: 1024px) 100vw, 50vw"
+                  />
+                  
+                  {/* 
+                    ASYMMETRIC, QUIET FEATURE CARDS
+                    - Positioned naturally around the mascot
+                    - Reduced in size and visual weight
+                  */}
+                  
+                  {/* 1. AI Recognition (Top Center) */}
+                  <div className="absolute top-[-5%] left-1/2 -translate-x-1/2 md:top-[-8%] pointer-events-auto bg-white/80 backdrop-blur-md pr-2 pl-1.5 py-1 md:pr-3 md:pl-2 md:py-1.5 rounded-full shadow-sm border border-white/60 flex items-center gap-1.5 md:gap-2 z-20 animate-float" style={{ animationDelay: '0.5s', animationDuration: '5s' }}>
+                    <div className="w-5 h-5 md:w-6 md:h-6 rounded-full bg-emerald-50/80 flex items-center justify-center text-emerald-600">
+                      <Camera size={10} className="md:w-3 md:h-3" />
+                    </div>
+                    <div className="flex flex-col">
+                      <span className="text-[7px] md:text-[8px] font-bold text-neutral-400 uppercase tracking-widest leading-none mb-0.5">AI Vision</span>
+                      <span className="text-[9px] md:text-[10px] font-medium text-[#1A2E22] leading-none whitespace-nowrap">Identify your waste</span>
+                    </div>
+                  </div>
+
+                  {/* 2. Estimate (Top Right) */}
+                  <div className="absolute top-[25%] right-[-10%] md:top-[25%] md:right-[-15%] pointer-events-auto bg-white/80 backdrop-blur-md pr-2 pl-1.5 py-1 md:pr-3 md:pl-2 md:py-1.5 rounded-full shadow-sm border border-white/60 flex items-center gap-1.5 md:gap-2 z-20 animate-float" style={{ animationDelay: '1.2s', animationDuration: '4.5s' }}>
+                    <div className="w-5 h-5 md:w-6 md:h-6 rounded-full bg-[#F4F5F0]/80 flex items-center justify-center text-emerald-700">
+                      <span className="font-bold text-[10px] md:text-[11px]">৳</span>
+                    </div>
+                    <div className="flex flex-col">
+                      <span className="text-[7px] md:text-[8px] font-bold text-neutral-400 uppercase tracking-widest leading-none mb-0.5">Estimate</span>
+                      <span className="text-[9px] md:text-[10px] font-medium text-[#1A2E22] leading-none whitespace-nowrap">Know its worth</span>
+                    </div>
+                  </div>
+
+                  {/* 3. Logistics (Bottom Right) */}
+                  <div className="absolute bottom-[10%] right-[0%] md:bottom-[10%] md:right-[-5%] pointer-events-auto bg-white/80 backdrop-blur-md pr-2 pl-1.5 py-1 md:pr-3 md:pl-2 md:py-1.5 rounded-full shadow-sm border border-white/60 flex items-center gap-1.5 md:gap-2 z-20 animate-float" style={{ animationDelay: '0.8s', animationDuration: '5.5s' }}>
+                    <div className="w-5 h-5 md:w-6 md:h-6 rounded-full bg-blue-50/80 flex items-center justify-center text-blue-500">
+                      <Truck size={10} className="md:w-3 md:h-3" />
+                    </div>
+                    <div className="flex flex-col">
+                      <span className="text-[7px] md:text-[8px] font-bold text-neutral-400 uppercase tracking-widest leading-none mb-0.5">Logistics</span>
+                      <span className="text-[9px] md:text-[10px] font-medium text-[#1A2E22] leading-none whitespace-nowrap">Get it collected</span>
+                    </div>
+                  </div>
+
+                  {/* 4. Impact Tracking (Bottom Left) */}
+                  <div className="absolute bottom-[10%] left-[0%] md:bottom-[10%] md:left-[-5%] pointer-events-auto bg-white/80 backdrop-blur-md pr-2 pl-1.5 py-1 md:pr-3 md:pl-2 md:py-1.5 rounded-full shadow-sm border border-white/60 flex items-center gap-1.5 md:gap-2 z-20 animate-float" style={{ animationDelay: '1.5s', animationDuration: '5s' }}>
+                    <div className="w-5 h-5 md:w-6 md:h-6 rounded-full bg-emerald-50/80 flex items-center justify-center text-emerald-600">
+                      <Leaf size={10} className="md:w-3 md:h-3" />
+                    </div>
+                    <div className="flex flex-col">
+                      <span className="text-[7px] md:text-[8px] font-bold text-neutral-400 uppercase tracking-widest leading-none mb-0.5">Impact</span>
+                      <span className="text-[9px] md:text-[10px] font-medium text-[#1A2E22] leading-none whitespace-nowrap">See your impact</span>
+                    </div>
+                  </div>
+                  
+                  {/* 5. AI VISUAL REINFORCEMENT CARD (Top Left) */}
+                  <div className="absolute top-[25%] left-[-10%] md:top-[25%] md:left-[-15%] pointer-events-auto bg-white/90 backdrop-blur-xl p-1 md:p-1.5 rounded-[12px] shadow-[0_4px_15px_-2px_rgba(0,0,0,0.06)] border border-white/60 flex flex-col items-center z-30 animate-float" style={{ animationDelay: '2s', animationDuration: '6s' }}>
+                     <div className="w-10 h-10 md:w-12 md:h-12 bg-stone-50 rounded-[6px] overflow-hidden relative mb-1 flex items-center justify-center border border-stone-100">
+                        <Image 
+                          src="/images/plastic-bottle.jpg"
+                          alt="Plastic Bottle"
+                          fill
+                          className="object-cover opacity-[0.9] scale-110"
+                          sizes="(max-width: 768px) 40px, 48px"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-emerald-500/10 to-transparent z-10 pointer-events-none"></div>
+                        <div className="w-full h-[1px] bg-emerald-400 absolute top-1/2 -translate-y-1/2 shadow-[0_0_6px_rgba(52,211,153,0.6)] animate-scan z-20 pointer-events-none"></div>
+                     </div>
+                     <div className="flex flex-col w-full px-0.5 text-center pb-0.5">
+                       <span className="text-[7px] md:text-[8px] font-bold text-[#1A2E22] leading-tight">Plastic Bottle</span>
+                       <span className="text-[6px] md:text-[7px] font-bold text-emerald-600 leading-tight mt-0.5">92% Match</span>
+                     </div>
+                  </div>
+
                 </div>
               </div>
             </div>
@@ -169,13 +259,17 @@ export default async function Home() {
         </div>
       </main>
 
-      {/* FINAL CTA */}
-      <section className="py-6 md:py-8 bg-gradient-to-br from-[#EAF0E6] to-[#DFEBE3] border-t border-[#114E29]/10">
-        <PageContainer className="px-6 md:px-12 lg:px-16 max-w-4xl mx-auto text-center">
+      {/* FINAL CTA SECTION */}
+      <section className="py-16 md:py-24 bg-[#F2F6F9] border-t border-blue-100/50 relative overflow-hidden">
+        <div className="absolute inset-0 pointer-events-none">
+          <div className="absolute top-0 left-0 w-full h-full bg-[url('/noise.png')] opacity-[0.02] mix-blend-overlay"></div>
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-emerald-300/10 via-blue-300/10 to-transparent rounded-full blur-[80px]"></div>
+        </div>
+        <PageContainer className="px-6 md:px-12 lg:px-16 max-w-4xl mx-auto text-center relative z-10">
           <ScrollAnimation type="fade-up">
-            <h2 className="text-[28px] md:text-[36px] font-bold text-neutral-900 mb-2">Ready to make an impact?</h2>
-            <p className="text-neutral-600 mb-4 text-[16px] md:text-[18px]">
-              Join the Circuvo ecosystem today and help us build a cleaner, greener Bangladesh.
+            <h2 className="font-heading text-2xl md:text-3xl lg:text-4xl font-bold text-neutral-900 mb-3 tracking-tight leading-tight">Ready to make an impact?</h2>
+            <p className="font-body text-[15px] md:text-base text-neutral-600 max-w-lg mx-auto mb-8 leading-relaxed">
+              Join thousands of users and companies who are transforming waste into a valuable resource.
             </p>
             <div className="flex flex-col sm:flex-row justify-center gap-4">
               <Button href="/signup" className="bg-[#114E29] hover:bg-green-800 text-white rounded-full px-8 h-[52px]">
