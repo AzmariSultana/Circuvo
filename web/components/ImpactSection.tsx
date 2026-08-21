@@ -121,40 +121,39 @@ export function ImpactSection() {
   ];
 
   return (
-    <section className="py-8 md:py-12 lg:py-16 bg-gradient-to-br from-[#F4F5F0] to-[#EAF0E6] relative overflow-hidden border-y border-neutral-100">
-      {/* Decorative background */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-[-50%] right-[-10%] w-[500px] h-[500px] bg-[#114E29]/5 blur-[100px] rounded-full" />
-        <div className="absolute bottom-[-50%] left-[-10%] w-[500px] h-[500px] bg-emerald-500/5 blur-[100px] rounded-full" />
-      </div>
+    <section id="impact" className="py-16 md:py-24 bg-gradient-to-b from-stone-50 to-white relative overflow-hidden border-t border-neutral-100">
+      <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-gradient-to-bl from-blue-400/5 to-transparent rounded-bl-full pointer-events-none -translate-y-1/4 translate-x-1/4"></div>
+      <div className="absolute bottom-0 left-0 w-[400px] h-[400px] bg-gradient-to-tr from-emerald-400/5 to-transparent rounded-tr-full pointer-events-none translate-y-1/4 -translate-x-1/4"></div>
 
       <PageContainer className="px-6 md:px-12 lg:px-16 max-w-7xl mx-auto relative z-10">
         <div className="text-center mb-10 md:mb-12">
-          <h2 className="text-[28px] md:text-[36px] font-bold text-[#1A2E22] mb-3 tracking-tight">Our Measurable Impact</h2>
-          <p className="text-[#4B6358] text-[15px] max-w-2xl mx-auto leading-relaxed">
-            Together, we are transforming waste management in Bangladesh through a verified, transparent, and rapidly growing ecosystem.
+          <h2 className="font-heading text-2xl md:text-3xl lg:text-4xl font-bold text-neutral-900 mb-3 tracking-tight leading-tight">Our Measurable Impact</h2>
+          <p className="font-body text-[15px] md:text-base text-neutral-600 max-w-xl mx-auto leading-relaxed">
+            We track exactly how much waste our community diverts from landfills and oceans, 
+            translating your daily actions into real-world environmental progress.
           </p>
         </div>
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6 lg:gap-8">
           {statCards.map((stat, idx) => (
             <motion.div
-              key={stat.title}
+              key={idx}
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "-50px" }}
               transition={{ duration: 0.5, delay: idx * 0.1 }}
-              className="bg-white rounded-[20px] p-6 border border-[#114E29]/10 flex flex-col items-center text-center shadow-[0_4px_20px_rgb(0,0,0,0.03)] hover:shadow-[0_12px_40px_rgb(17,78,41,0.06)] hover:-translate-y-1 transition-all group"
+              className="bg-white/80 backdrop-blur-sm rounded-[24px] p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:shadow-[0_8px_30px_rgb(0,0,0,0.08)] border border-neutral-200/60 transition-all group flex flex-col items-center justify-center text-center relative overflow-hidden"
             >
-              <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-4 group-hover:scale-105 transition-transform duration-300">
-                {stat.icon}
-              </div>
-              <div className="text-[32px] md:text-[40px] font-bold text-[#1A2E22] mb-1 flex items-center justify-center tracking-tight leading-none group-hover:text-[#114E29] transition-colors">
-                <AnimatedCounter value={stat.value} />
-                <span className="text-emerald-500 text-[24px] md:text-[28px] ml-1">{stat.suffix}</span>
-              </div>
-              <div className="text-[13px] md:text-[14px] font-bold text-[#4B6358] tracking-wide uppercase">
-                {stat.title}
+              <div className="absolute inset-0 bg-gradient-to-br from-emerald-500/[0.02] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+              <div className="relative z-10 flex flex-col items-center">
+                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-neutral-50 to-neutral-100 text-neutral-600 flex items-center justify-center mb-6 group-hover:scale-110 group-hover:text-emerald-600 group-hover:from-emerald-50 group-hover:to-emerald-100/50 transition-all duration-300 shadow-sm border border-neutral-200/50 group-hover:border-emerald-200/50 [&>svg]:w-7 [&>svg]:h-7">
+                  {stat.icon}
+                </div>
+                <div className="text-[32px] md:text-[40px] font-bold text-neutral-900 mb-1 flex items-center justify-center tracking-tight leading-none group-hover:text-emerald-600 transition-colors">
+                  <AnimatedCounter value={stat.value} />
+                  <span className="text-neutral-400 text-[24px] md:text-[28px] ml-1">{stat.suffix}</span>
+                </div>
+                <h3 className="font-heading text-xs md:text-sm font-bold text-neutral-500 tracking-wide uppercase">{stat.title}</h3>
               </div>
             </motion.div>
           ))}

@@ -115,22 +115,23 @@ export function HowItWorks() {
   };
 
   return (
-    <section id="how-it-works" className="py-12 md:py-16 lg:py-20 bg-[#E8EDE9] relative overflow-hidden border-t border-neutral-100">
-      {/* Decorative Background Elements */}
-      <div className="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none">
-        <div className="absolute top-[5%] right-[-5%] w-[250px] h-[250px] rounded-full bg-[#114E29] opacity-[0.04] blur-[80px]" />
-        <div className="absolute bottom-[10%] left-[-5%] w-[350px] h-[350px] rounded-full bg-[#114E29] opacity-[0.04] blur-[100px]" />
+    <section id="how-it-works" className="py-16 md:py-24 bg-[#F4F7F9] relative overflow-hidden border-t border-blue-50">
+      <div className="absolute inset-0 bg-[url('/noise.png')] opacity-[0.02] mix-blend-overlay pointer-events-none"></div>
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        {/* Soft Ambient Orbs */}
+        <div className="absolute top-[10%] left-[-10%] w-[800px] h-[800px] bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-blue-300/10 via-transparent to-transparent blur-[80px] rounded-full" />
+        <div className="absolute bottom-[10%] right-[-10%] w-[800px] h-[800px] bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-emerald-300/10 via-transparent to-transparent blur-[80px] rounded-full" />
       </div>
 
       <PageContainer className="px-4 md:px-8 max-w-[1000px] relative z-10 mx-auto">
         
         {/* Heading & Subtitle */}
         <div className="text-center max-w-2xl mx-auto mb-4">
-          <h2 className="text-[24px] md:text-[30px] font-[800] text-neutral-900 leading-[1.2] mb-1.5">
-            From <span className="text-[#114E29]">Waste</span> to <span className="text-[#114E29]">Value</span> <br className="hidden md:block"/> in just a few simple steps
+          <h2 className="font-heading text-2xl md:text-3xl lg:text-4xl font-bold text-neutral-900 mb-3 tracking-tight leading-tight">
+            How Circuvo Works
           </h2>
-          <p className="text-[14px] md:text-[15px] text-[#6B7280] max-w-[550px] mx-auto text-center leading-[1.6]">
-            See how Circuvo transforms waste collection into a simple, transparent, and rewarding experience.
+          <p className="font-body text-[15px] md:text-base text-neutral-600 max-w-xl mx-auto leading-relaxed">
+            A seamless digital experience connecting you with the recycling ecosystem
           </p>
         </div>
 
@@ -156,15 +157,15 @@ export function HowItWorks() {
         </div>
 
         {/* Carousel Container */}
-        <div className="relative min-h-[300px] md:min-h-[260px] max-w-[680px] mx-auto overflow-hidden rounded-[20px] bg-white border border-[#114E29]/10 shadow-[0_12px_40px_rgb(0,0,0,0.06)] hover:shadow-[0_16px_50px_rgb(17,78,41,0.08)] transition-shadow duration-500 flex flex-col w-full">
-          {steps.map((step) => {
+        <div className="relative min-h-[300px] md:min-h-[260px] max-w-[680px] mx-auto overflow-hidden rounded-[24px] bg-white/95 backdrop-blur-xl border border-blue-100/50 shadow-[0_20px_60px_-15px_rgba(59,130,246,0.1)] hover:shadow-[0_20px_60px_-10px_rgba(59,130,246,0.15)] transition-shadow duration-500 flex flex-col w-full">
+          {steps.map((step, index) => {
             const isActive = step.id === activeStep;
             const isPast = step.id < activeStep;
 
             return (
               <div
                 key={step.id}
-                className={`absolute inset-0 flex flex-col md:flex-row items-stretch transition-all duration-[350ms] ease-out bg-white ${
+                className={`absolute inset-0 flex flex-col md:flex-row items-stretch transition-all duration-[350ms] ease-out bg-transparent ${
                   isActive
                     ? "opacity-100 translate-x-0 scale-100 z-10"
                     : `opacity-0 scale-[0.98] -z-10 pointer-events-none ${isPast ? "-translate-x-4" : "translate-x-4"}`
@@ -178,17 +179,17 @@ export function HowItWorks() {
                 {/* RIGHT: Content & Controls (60%) */}
                 <div className="flex-1 flex flex-col justify-center p-4 md:p-6 text-left relative">
                   <div 
-                    className="w-[48px] h-[48px] rounded-full shadow-[0_0_8px_rgba(17,78,41,0.06)] text-[#114E29] flex items-center justify-center mb-2"
-                    style={{ background: "linear-gradient(135deg, #DFF7EA, #F5FFF9)" }}
+                    className="w-[48px] h-[48px] rounded-full shadow-[0_0_8px_rgba(0,0,0,0.06)] text-neutral-800 flex items-center justify-center mb-2"
+                    style={{ background: "linear-gradient(135deg, #F5F5F5, #E5E5E5)" }}
                   >
                     <step.icon size={20} strokeWidth={1.5} />
                   </div>
                   
-                  <h3 className="text-[20px] md:text-[24px] font-bold text-neutral-900 mb-1.5 tracking-tight leading-[1.2]">
+                  <h3 className="font-heading text-lg md:text-xl font-bold text-neutral-900 mb-2 tracking-tight">
                     {step.title}
                   </h3>
                   
-                  <p className="text-[13px] md:text-[14px] text-[#6B7280] leading-[1.6] max-w-[500px] mb-4">
+                  <p className="text-sm md:text-[15px] text-neutral-600 leading-relaxed max-w-[500px] mb-4">
                     {step.description}
                   </p>
                   
