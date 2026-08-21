@@ -136,13 +136,13 @@ export function NavBar({ brand, links = [], actions, accent = "user", className,
                       className={cn(
                         "text-[16px] text-neutral-600 transition-all duration-300 relative group py-1",
                         accentHoverTextClasses[accent],
-                        isActive && ["text-[#166534] font-semibold"]
+                        isActive && [accentActiveTextClasses[accent], "font-semibold"]
                       )}
                     >
                       {link.label}
                       <span className={cn(
                         "absolute bottom-0 left-0 w-full h-0.5 transform origin-left transition-transform duration-300",
-                        isActive ? "scale-x-100 bg-[#166534]" : "scale-x-0 group-hover:scale-x-100 bg-current",
+                        isActive ? "scale-x-100 bg-current" : "scale-x-0 group-hover:scale-x-100 bg-current",
                       )} />
                     </a>
                   </li>
@@ -197,7 +197,7 @@ export function NavBar({ brand, links = [], actions, accent = "user", className,
                     className={cn(
                       "block rounded-md px-3 py-2 text-body-sm text-neutral-600 transition-colors",
                       accentHoverTextClasses[accent],
-                      isActive && ["bg-green-50 text-[#166534] font-semibold"]
+                      isActive && [accentActiveTextClasses[accent], accent === "user" ? "bg-role-user-50 font-semibold" : "bg-neutral-50 font-semibold"]
                     )}
                   >
                     {link.label}

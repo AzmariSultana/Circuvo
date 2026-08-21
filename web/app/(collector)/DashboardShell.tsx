@@ -67,6 +67,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 
   return (
     <DashboardLayout
+      bgClassName="bg-[#F5F9FF]"
       sidebar={<DashboardNav accent="collector" roleLabel="COLLECTOR PORTAL" sections={navSections} />}
       header={
         <NavBar

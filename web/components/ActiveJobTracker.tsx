@@ -460,7 +460,7 @@ function ActiveJobCard({
             <p className="text-sm text-neutral-500 mt-1">{job.pickupFormattedAddress}</p>
             <div className="flex items-center gap-3 mt-3">
               <span className={`text-xs font-bold px-2 py-1 rounded-md uppercase tracking-wide ${
-                status === "EN_ROUTE" ? "bg-[#EA580C]/10 text-[#EA580C]" :
+                status === "EN_ROUTE" ? "bg-role-collector-500/10 text-role-collector-700" :
                 status === "ARRIVED" || status === "VERIFYING_WEIGHTS" ? "bg-[#16A34A]/10 text-[#16A34A]" :
                 "bg-neutral-100 text-neutral-600"
               }`}>
@@ -533,7 +533,7 @@ function ActiveJobCard({
           <div className="p-6 md:p-8 bg-[#FAFAFA] flex flex-col items-center">
             <div className="w-full max-w-2xl bg-white border border-neutral-200 p-6 md:p-8 rounded-2xl shadow-sm">
               <div className="flex flex-col items-center text-center mb-8">
-                <div className="w-16 h-16 bg-[#EA580C]/10 text-[#EA580C] rounded-full flex items-center justify-center mb-4">
+                <div className="w-16 h-16 bg-role-collector-500/10 text-role-collector-700 rounded-full flex items-center justify-center mb-4">
                   <Scale className="w-8 h-8" />
                 </div>
                 <h2 className="text-2xl font-bold text-[#1A1A1A]">Record collected weight</h2>
@@ -609,7 +609,7 @@ function ActiveJobCard({
               size="lg" 
               disabled={advancing} 
               onClick={handleAdvanceStatus}
-              className="bg-[#EA580C] hover:bg-[#C2410C] text-white font-bold px-12 border-0 shadow-md"
+              className="bg-role-collector-500 hover:bg-role-collector-700 text-white font-bold px-12 border-0 shadow-md"
             >
               {advancing ? "Starting..." : "Start driving"}
             </Button>
