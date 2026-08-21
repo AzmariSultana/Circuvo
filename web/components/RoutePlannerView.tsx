@@ -154,7 +154,7 @@ export function RoutePlannerView() {
         title="Set your location to build your route"
         description="The system needs your location to calculate the optimal starting point."
       >
-        <Button href="/collector/profile" className="px-8 bg-role-collector-500 hover:bg-role-collector-700 text-white border-0">Go to profile</Button>
+        <Button href="/collector/profile" className="px-8 bg-[#EA580C] hover:bg-[#C2410C] text-white border-0">Go to profile</Button>
       </CollectorEmptyState>
     );
   }
@@ -201,7 +201,7 @@ export function RoutePlannerView() {
           size="lg" 
           disabled={starting || includedCount === 0} 
           onClick={handleStart}
-          className="w-full sm:w-auto bg-role-collector-500 hover:bg-role-collector-700 text-white font-bold px-8 shadow-sm border-0"
+          className="w-full sm:w-auto bg-[#EA580C] hover:bg-[#C2410C] text-white font-bold px-8 shadow-sm border-0"
         >
           {starting ? "Starting…" : "Start Route"}
         </Button>
