@@ -62,7 +62,7 @@ export const colors = {
   role: {
     user: { 50: "#E8F8F2", 500: "#00B87A", 700: "#064E3B", 900: "#073F32" } satisfies AccentRamp,
     business: { 50: "#E0F2FE", 500: "#0EA5E9", 700: "#0369A1", 900: "#082F49" } satisfies AccentRamp,
-    collector: { 50: "#FFF7ED", 500: "#F97316", 700: "#C2410C", 900: "#431407" } satisfies AccentRamp,
+    collector: { 50: "#EFF6FF", 500: "#2563EB", 700: "#1E3A8A", 900: "#0F172A" } satisfies AccentRamp,
     recyclingCompany: { 50: "#CCFBF1", 500: "#14B8A6", 700: "#0F766E", 900: "#134E4A" } satisfies AccentRamp,
     admin: { 50: "#F3E8FF", 500: "#A855F7", 700: "#7E22CE", 900: "#3B0764" } satisfies AccentRamp,
   },
