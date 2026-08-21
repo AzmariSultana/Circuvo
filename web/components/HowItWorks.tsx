@@ -46,7 +46,7 @@ const steps = [
   {
     id: 5,
     title: "Earn Rewards & Create Impact",
-    description: "Receive payment, earn Green Points, unlock Business Membership rewards, download sustainability certificates, and optionally make a CSR contribution.",
+    description: "Receive payment, earn Green Points, download sustainability certificates, and optionally make a CSR contribution.",
     icon: Gift,
   },
 ];
