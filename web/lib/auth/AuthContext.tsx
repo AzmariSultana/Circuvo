@@ -100,7 +100,10 @@ function useRequireAuth(redirectTo = "/login"): AuthContextValue {
 
   useEffect(() => {
     if (!auth.isLoading && !auth.user) {
-      router.replace(redirectTo);
+      const timeoutId = setTimeout(() => {
+        router.replace(redirectTo);
+      }, 0);
+      return () => clearTimeout(timeoutId);
     }
   }, [auth.isLoading, auth.user, redirectTo, router]);
 
@@ -116,17 +119,21 @@ export function useRequireRole(
   const forbiddenRedirectTo = options?.forbiddenRedirectTo ?? "/";
 
   useEffect(() => {
+    let timeoutId: NodeJS.Timeout;
     if (!auth.isLoading && auth.user) {
       if (!allowedRoles.includes(auth.user.role)) {
-        router.replace(forbiddenRedirectTo);
+        timeoutId = setTimeout(() => router.replace(forbiddenRedirectTo), 0);
       } else if (
         options?.allowedAccountTypes &&
         auth.user.accountType &&
         !options.allowedAccountTypes.includes(auth.user.accountType)
       ) {
-        router.replace(forbiddenRedirectTo);
+        timeoutId = setTimeout(() => router.replace(forbiddenRedirectTo), 0);
       }
     }
+    return () => {
+      if (timeoutId) clearTimeout(timeoutId);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [auth.isLoading, auth.user, forbiddenRedirectTo, router]);
 

@@ -321,6 +321,9 @@ export default function CollectorProfileView() {
     details.vehicleType !== savedDetails.vehicleType ||
     details.vehicleNumber !== savedDetails.vehicleNumber ||
     details.licenseNumber !== savedDetails.licenseNumber ||
+    details.nidNumber !== savedDetails.nidNumber ||
+    details.presentAddress !== savedDetails.presentAddress ||
+    details.permanentAddress !== savedDetails.permanentAddress ||
     details.serviceArea !== savedDetails.serviceArea ||
     serviceAreaLocation?.placeId !== savedServiceAreaLocation?.placeId ||
     (serviceAreaLocation !== null && serviceAreaRadiusKm !== savedServiceAreaRadiusKm);
@@ -328,6 +331,9 @@ export default function CollectorProfileView() {
   const hasRequiredDetails =
     details.vehicleNumber.trim().length > 0 &&
     details.licenseNumber.trim().length > 0 &&
+    details.nidNumber.trim().length === 10 &&
+    details.presentAddress.trim().length >= 5 &&
+    details.permanentAddress.trim().length >= 5 &&
     details.serviceArea.trim().length > 0;
 
   async function handleToggleNotification(kind: keyof typeof notificationPreferenceKeys, checked: boolean) {
@@ -409,6 +415,9 @@ export default function CollectorProfileView() {
         vehicleType: details.vehicleType,
         vehicleNumber: details.vehicleNumber,
         licenseNumber: details.licenseNumber,
+        nidNumber: details.nidNumber,
+        presentAddress: details.presentAddress,
+        permanentAddress: details.permanentAddress,
         serviceArea: details.serviceArea,
         ...(serviceAreaLocation
           ? {
@@ -674,7 +683,12 @@ export default function CollectorProfileView() {
           <div className="p-6 bg-neutral-50 flex justify-end items-center">
             <Button
               size="md"
-              disabled={!extras || !detailsChanged || !hasRequiredDetails || detailsSave.isSaving}
+              disabled={
+                !extras ||
+                (!detailsChanged && extras.collectorProfile?.verificationStatus !== "REJECTED") ||
+                !hasRequiredDetails ||
+                detailsSave.isSaving
+              }
               onClick={() => void handleSaveDetails()}
             >
               {detailsSave.isSaving ? "Saving…" : "Save Collector Details"}

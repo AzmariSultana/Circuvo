@@ -4,13 +4,7 @@ import * as React from "react";
 import {
   getCollectors,
   verifyCollector,
-  getRecyclingCompanies,
-  verifyRecyclingCompany,
-  getBusinesses,
-  verifyBusiness,
   type CollectorWithUser,
-  type RecyclingCompanyWithUser,
-  type BusinessWithUser,
 } from "@/lib/api/admin";
 import { Card } from "@/components/Card";
 import { Button } from "@/components/Button";
@@ -20,14 +14,18 @@ import { ErrorBanner } from "@/components/ErrorBanner";
 import { StatusPill } from "@/components/StatusPill";
 import { VEHICLE_TYPE_LABELS } from "@/lib/vehicleType";
 import { PageContainer } from "@/components/PageContainer";
-import type { VerificationStatus } from "@/lib/api/users";
+import { Modal } from "@/components/Modal";
+import { Input } from "@/components/Input";
+import { Avatar } from "@/components/Avatar";
+import { resolveAvatarUrl, type VerificationStatus } from "@/lib/api/users";
 import { cn } from "@/lib/utils";
+import { useRequireRole } from "@/lib/auth/AuthContext";
 
-type EntityKind = "COLLECTOR" | "RECYCLING_COMPANY" | "BUSINESS";
+type EntityKind = "COLLECTOR";
 
 interface VerifiableUser {
   verificationStatus: VerificationStatus;
-  user: { id: string; email: string; phone: string | null; fullName: string };
+  user: { id: string; email: string; phone: string | null; fullName: string; avatarUrl: string | null };
 }
 
 function VerificationSection<T extends VerifiableUser>({
@@ -66,6 +64,11 @@ function VerificationSection<T extends VerifiableUser>({
               >
                 <div className="flex flex-col gap-2">
                   <div className="flex items-center gap-3">
+                    <Avatar 
+                      src={resolveAvatarUrl(item.user.avatarUrl)} 
+                      name={item.user.fullName} 
+                      size="md" 
+                    />
                     <h3 className="text-body font-medium text-neutral-900">{item.user.fullName}</h3>
                     <StatusPill tone="warning">Pending Verification</StatusPill>
                   </div>
@@ -109,6 +112,12 @@ function VerificationSection<T extends VerifiableUser>({
               >
                 <div className="flex flex-col gap-2">
                   <div className="flex items-center gap-3">
+                    <Avatar 
+                      src={resolveAvatarUrl(item.user.avatarUrl)} 
+                      name={item.user.fullName} 
+                      size="md" 
+                       
+                    />
                     <h3 className="text-body font-medium text-neutral-900">{item.user.fullName}</h3>
                     <StatusPill tone={item.verificationStatus === "APPROVED" ? "success" : "error"}>
                       {item.verificationStatus === "APPROVED" ? "Approved" : "Rejected"}
@@ -144,92 +153,88 @@ function VerificationSection<T extends VerifiableUser>({
 
 const TABS: { key: EntityKind; label: string }[] = [
   { key: "COLLECTOR", label: "Collectors" },
-  { key: "RECYCLING_COMPANY", label: "Recycling Companies" },
-  { key: "BUSINESS", label: "Businesses" },
 ];
 
 export default function AdminDashboardPage() {
+  const { user, isLoading: isAuthLoading } = useRequireRole(["ADMIN"], { 
+    loginRedirectTo: "/admin/login", 
+    forbiddenRedirectTo: "/admin/login" 
+  });
+  
   const [activeTab, setActiveTab] = React.useState<EntityKind>("COLLECTOR");
   const [collectors, setCollectors] = React.useState<CollectorWithUser[]>([]);
-  const [recyclingCompanies, setRecyclingCompanies] = React.useState<RecyclingCompanyWithUser[]>([]);
-  const [businesses, setBusinesses] = React.useState<BusinessWithUser[]>([]);
-  const [isLoading, setIsLoading] = React.useState(true);
+  const [isDataLoading, setIsDataLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [successMsg, setSuccessMsg] = React.useState<string | null>(null);
+  
+  const [rejectCollectorId, setRejectCollectorId] = React.useState<string | null>(null);
+  const [rejectReason, setRejectReason] = React.useState("");
 
   const fetchAll = React.useCallback(async () => {
     try {
-      const [collectorsRes, recyclingRes, businessesRes] = await Promise.all([
-        getCollectors(),
-        getRecyclingCompanies(),
-        getBusinesses(),
-      ]);
+      const collectorsRes = await getCollectors();
       setCollectors(collectorsRes.collectors);
-      setRecyclingCompanies(recyclingRes.recyclingCompanies);
-      setBusinesses(businessesRes.businesses);
       setError(null);
     } catch (err: any) {
       setError(err.message || "Failed to load pending verifications.");
     } finally {
-      setIsLoading(false);
+      setIsDataLoading(false);
     }
   }, []);
 
   React.useEffect(() => {
-    fetchAll();
-  }, [fetchAll]);
+    if (!isAuthLoading && user) {
+      fetchAll();
+    }
+  }, [fetchAll, isAuthLoading, user]);
 
   const handleCollectorAction = async (id: string, action: "APPROVE" | "REJECT") => {
+    if (action === "REJECT") {
+      setRejectCollectorId(id);
+      setRejectReason("");
+      return;
+    }
+
     try {
-      let reason: string | undefined;
-      if (action === "REJECT") {
-        const input = window.prompt("Reason for rejection:");
-        if (input === null) return; // cancelled
-        reason = input;
-      }
-      await verifyCollector(id, action, reason);
-      setSuccessMsg(`Collector ${action === "APPROVE" ? "approved" : "rejected"}.`);
+      await verifyCollector(id, action);
+      setSuccessMsg(`Collector approved.`);
       fetchAll();
     } catch (err: any) {
       setError(err.message || "Failed to update collector.");
     }
   };
 
-  const handleRecyclingAction = async (id: string, action: "APPROVE" | "REJECT") => {
+  const submitRejection = async () => {
+    if (!rejectCollectorId) return;
     try {
-      await verifyRecyclingCompany(id, action);
-      setSuccessMsg(`Recycling company ${action === "APPROVE" ? "approved" : "rejected"}.`);
+      await verifyCollector(rejectCollectorId, "REJECT", rejectReason.trim() || undefined);
+      setSuccessMsg("Collector rejected.");
       fetchAll();
     } catch (err: any) {
-      setError(err.message || "Failed to update recycling company.");
+      setError(err.message || "Failed to reject collector.");
+    } finally {
+      setRejectCollectorId(null);
+      setRejectReason("");
     }
   };
 
-  const handleBusinessAction = async (id: string, action: "APPROVE" | "REJECT") => {
-    try {
-      await verifyBusiness(id, action);
-      setSuccessMsg(`Business ${action === "APPROVE" ? "approved" : "rejected"}.`);
-      fetchAll();
-    } catch (err: any) {
-      setError(err.message || "Failed to update business.");
-    }
-  };
-
-  if (isLoading) {
-    return <div className="text-neutral-500">Loading pending verifications...</div>;
+  if (isAuthLoading || isDataLoading || !user) {
+    return (
+      <PageContainer className="flex min-h-[60vh] items-center justify-center py-16">
+        <p className="text-body-sm text-neutral-500">Loading admin dashboard…</p>
+      </PageContainer>
+    );
   }
 
   const pendingCounts: Record<EntityKind, number> = {
     COLLECTOR: collectors.filter((c) => c.verificationStatus === "PENDING").length,
-    RECYCLING_COMPANY: recyclingCompanies.filter((c) => c.verificationStatus === "PENDING").length,
-    BUSINESS: businesses.filter((c) => c.verificationStatus === "PENDING").length,
   };
 
   return (
     <PageContainer className="py-8 lg:py-10 max-w-6xl">
       <PageHeader 
         title="Admin Dashboard" 
-        subtitle="Review and verify new collector, recycling company, and business registrations." 
+        subtitle="Review and verify new collector registrations." 
       />
 
       {successMsg && (
@@ -264,7 +269,7 @@ export default function AdminDashboardPage() {
 
       {activeTab === "COLLECTOR" && (
         <VerificationSection
-          title="Verified Collectors"
+          title="Collectors"
           items={collectors}
           emptyPendingLabel="All caught up!"
           emptyVerifiedLabel="No verified collectors yet"
@@ -282,39 +287,27 @@ export default function AdminDashboardPage() {
         />
       )}
 
-      {activeTab === "RECYCLING_COMPANY" && (
-        <VerificationSection
-          title="Verified Recycling Companies"
-          items={recyclingCompanies}
-          emptyPendingLabel="All caught up!"
-          emptyVerifiedLabel="No verified recycling companies yet"
-          onAction={handleRecyclingAction}
-          renderDetails={(c) => (
-            <>
-              <span><strong className="font-medium">Company:</strong> {c.companyName}</span>
-              <span><strong className="font-medium">Trade License:</strong> {c.tradeLicenseNumber || "N/A"}</span>
-              <span><strong className="font-medium">District:</strong> {c.district}</span>
-              <span><strong className="font-medium">Service Areas:</strong> {c.serviceAreas.length ? c.serviceAreas.join(", ") : "N/A"}</span>
-            </>
-          )}
-        />
-      )}
-
-      {activeTab === "BUSINESS" && (
-        <VerificationSection
-          title="Verified Businesses"
-          items={businesses}
-          emptyPendingLabel="All caught up!"
-          emptyVerifiedLabel="No verified businesses yet"
-          onAction={handleBusinessAction}
-          renderDetails={(b) => (
-            <>
-              <span><strong className="font-medium">Business:</strong> {b.businessName}</span>
-              <span><strong className="font-medium">Trade License:</strong> {b.tradeLicenseNumber || "N/A"}</span>
-            </>
-          )}
-        />
-      )}
+      <Modal 
+        isOpen={rejectCollectorId !== null} 
+        onClose={() => setRejectCollectorId(null)}
+        title="Reject Collector"
+      >
+        <div className="flex flex-col gap-4">
+          <p className="text-body-sm text-neutral-600">
+            Please provide a reason for rejecting this collector's verification. This will be shown to the user.
+          </p>
+          <Input 
+            label="Rejection Reason (Optional)"
+            placeholder="e.g., ID is blurry, License expired..."
+            value={rejectReason}
+            onChange={(e) => setRejectReason(e.target.value)}
+          />
+          <div className="flex gap-3 justify-end mt-4">
+            <Button variant="secondary" onClick={() => setRejectCollectorId(null)}>Cancel</Button>
+            <Button variant="destructive" onClick={submitRejection}>Reject Collector</Button>
+          </div>
+        </div>
+      </Modal>
     </PageContainer>
   );
 }

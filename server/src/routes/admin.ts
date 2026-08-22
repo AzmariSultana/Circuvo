@@ -38,6 +38,7 @@ adminRouter.get(
         email: c.user.email,
         phone: c.user.phone,
         fullName: c.user.fullName,
+        avatarUrl: c.user.avatarUrl,
       },
     }));
 
@@ -89,6 +90,7 @@ adminRouter.patch(
         email: updated.user.email,
         phone: updated.user.phone,
         fullName: updated.user.fullName,
+        avatarUrl: updated.user.avatarUrl,
       }
     };
 
@@ -106,7 +108,43 @@ adminRouter.patch(
   }),
 );
 
+adminRouter.get(
+  "/recycling-companies",
+  requireAuth,
+  requireRole("ADMIN"),
+  asyncHandler(async (_req: Request, res: Response) => {
+    sendData(res, 200, { recyclingCompanies: [] });
+  }),
+);
 
+adminRouter.patch(
+  "/recycling-companies/:id/verify",
+  requireAuth,
+  requireRole("ADMIN"),
+  requireCsrf,
+  asyncHandler(async (_req: Request, res: Response) => {
+    sendError(res, 404, "NOT_FOUND", "Not implemented yet.");
+  }),
+);
+
+adminRouter.get(
+  "/businesses",
+  requireAuth,
+  requireRole("ADMIN"),
+  asyncHandler(async (_req: Request, res: Response) => {
+    sendData(res, 200, { businesses: [] });
+  }),
+);
+
+adminRouter.patch(
+  "/businesses/:id/verify",
+  requireAuth,
+  requireRole("ADMIN"),
+  requireCsrf,
+  asyncHandler(async (_req: Request, res: Response) => {
+    sendError(res, 404, "NOT_FOUND", "Not implemented yet.");
+  }),
+);
 
 adminRouter.get(
   "/complaints",

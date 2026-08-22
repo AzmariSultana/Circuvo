@@ -17,7 +17,7 @@ export interface PublicCollectorProfile {
 }
 
 export interface CollectorWithUser extends PublicCollectorProfile {
-  user: Pick<AuthUser, "id" | "email" | "phone" | "fullName">;
+  user: Pick<AuthUser, "id" | "email" | "phone" | "fullName" | "avatarUrl">;
 }
 
 export function getCollectors(): Promise<{ collectors: CollectorWithUser[] }> {
