@@ -4,6 +4,7 @@ import * as React from "react";
 import { Menu, X } from "lucide-react";
 import { Icon } from "@/components/Icon";
 import { cn } from "@/lib/utils";
+import { usePathname } from "next/navigation";
 
 export type RoleAccent = "user" | "business" | "collector" | "recyclingCompany" | "admin";
 
@@ -57,6 +58,7 @@ export function NavBar({ brand, links = [], actions, accent = "user", className,
   const hasLinks = links.length > 0;
   const [scrolled, setScrolled] = React.useState(false);
   const [activeSection, setActiveSection] = React.useState<string>("");
+  const pathname = usePathname();
 
   React.useEffect(() => {
     // Hysteresis (enter at 24px, exit at 8px) so a 1-2px scroll-anchoring
@@ -74,8 +76,8 @@ export function NavBar({ brand, links = [], actions, accent = "user", className,
   React.useEffect(() => {
     const sectionIds = links
       .map(link => link.href)
-      .filter(href => href.startsWith("#"))
-      .map(href => href.substring(1));
+      .filter(href => href.includes("#"))
+      .map(href => href.split("#")[1]);
 
     if (sectionIds.length === 0) return;
 
@@ -115,8 +117,10 @@ export function NavBar({ brand, links = [], actions, accent = "user", className,
             <nav aria-label="Primary" className="hidden md:block">
               <ul className="flex items-center gap-6">
               {links.map((link) => {
-                const isHashLink = link.href.startsWith("#");
-                const isActive = link.active || (isHashLink && activeSection === link.href.substring(1));
+                const hash = link.href.includes("#") ? link.href.split("#")[1] : null;
+                const isHashMatch = hash && activeSection === hash;
+                const isPathMatch = pathname === link.href;
+                const isActive = link.active || isHashMatch || isPathMatch;
                 
                 return (
                   <li key={link.href}>
@@ -124,12 +128,12 @@ export function NavBar({ brand, links = [], actions, accent = "user", className,
                       href={link.href}
                       aria-current={isActive ? "page" : undefined}
                       onClick={(e) => {
-                        if (isHashLink) {
-                          e.preventDefault();
-                          const el = document.getElementById(link.href.substring(1));
+                        if (hash) {
+                          const el = document.getElementById(hash);
                           if (el) {
+                            e.preventDefault();
                             el.scrollIntoView({ behavior: "smooth" });
-                            setActiveSection(link.href.substring(1));
+                            setActiveSection(hash);
                           }
                         }
                       }}
@@ -175,8 +179,10 @@ export function NavBar({ brand, links = [], actions, accent = "user", className,
         <nav id={mobileMenuId} aria-label="Primary" className="border-t border-neutral-200 bg-neutral-0 md:hidden absolute w-full left-0 top-16 shadow-lg">
           <ul className="flex flex-col gap-1 px-4 py-3">
             {links.map((link) => {
-              const isHashLink = link.href.startsWith("#");
-              const isActive = link.active || (isHashLink && activeSection === link.href.substring(1));
+              const hash = link.href.includes("#") ? link.href.split("#")[1] : null;
+              const isHashMatch = hash && activeSection === hash;
+              const isPathMatch = pathname === link.href;
+              const isActive = link.active || isHashMatch || isPathMatch;
               
               return (
                 <li key={link.href}>
@@ -184,12 +190,12 @@ export function NavBar({ brand, links = [], actions, accent = "user", className,
                     href={link.href}
                     aria-current={isActive ? "page" : undefined}
                     onClick={(e) => {
-                      if (isHashLink) {
-                        e.preventDefault();
-                        const el = document.getElementById(link.href.substring(1));
+                      if (hash) {
+                        const el = document.getElementById(hash);
                         if (el) {
+                          e.preventDefault();
                           el.scrollIntoView({ behavior: "smooth" });
-                          setActiveSection(link.href.substring(1));
+                          setActiveSection(hash);
                         }
                       }
                       setMobileOpen(false);

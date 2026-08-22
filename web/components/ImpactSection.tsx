@@ -14,12 +14,12 @@ interface LandingStats {
   co2Reduced: number;
 }
 
-const BASELINE_STATS: LandingStats = {
-  totalWasteRecycled: 15400,
-  completedPickups: 850,
-  verifiedCollectors: 42,
-  recyclingCompanies: 12,
-  co2Reduced: 18480,
+const DEFAULT_STATS: LandingStats = {
+  totalWasteRecycled: 0,
+  completedPickups: 0,
+  verifiedCollectors: 0,
+  recyclingCompanies: 0,
+  co2Reduced: 0,
 };
 
 function AnimatedCounter({ value, duration = 2 }: { value: number; duration?: number }) {
@@ -54,17 +54,17 @@ export function ImpactSection() {
         if (!res.ok) throw new Error("Failed to fetch stats");
         const json = await res.json();
         
-        // Ensure values are numbers and fallback if missing
+        // Ensure values are numbers and fallback to 0 if missing
         setStats({
-          totalWasteRecycled: Number(json.data.totalWasteRecycled) || BASELINE_STATS.totalWasteRecycled,
-          completedPickups: Number(json.data.completedPickups) || BASELINE_STATS.completedPickups,
-          verifiedCollectors: Number(json.data.verifiedCollectors) || BASELINE_STATS.verifiedCollectors,
-          recyclingCompanies: Number(json.data.recyclingCompanies) || BASELINE_STATS.recyclingCompanies,
-          co2Reduced: Number(json.data.co2Reduced) || BASELINE_STATS.co2Reduced,
+          totalWasteRecycled: typeof json.data.totalWasteRecycled === 'number' ? json.data.totalWasteRecycled : 0,
+          completedPickups: typeof json.data.completedPickups === 'number' ? json.data.completedPickups : 0,
+          verifiedCollectors: typeof json.data.verifiedCollectors === 'number' ? json.data.verifiedCollectors : 0,
+          recyclingCompanies: typeof json.data.recyclingCompanies === 'number' ? json.data.recyclingCompanies : 0,
+          co2Reduced: typeof json.data.co2Reduced === 'number' ? json.data.co2Reduced : 0,
         });
       } catch (err) {
         console.error("Failed to load impact stats:", err);
-        setStats(BASELINE_STATS);
+        setStats(DEFAULT_STATS);
       } finally {
         setLoading(false);
       }
@@ -121,16 +121,15 @@ export function ImpactSection() {
   ];
 
   return (
-    <section id="impact" className="py-16 md:py-24 bg-gradient-to-b from-stone-50 to-white relative overflow-hidden border-t border-neutral-100">
+    <section id="impact" className="py-12 md:py-16 lg:py-20 bg-gradient-to-b from-stone-50 to-white relative overflow-hidden border-t border-neutral-100">
       <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-gradient-to-bl from-blue-400/5 to-transparent rounded-bl-full pointer-events-none -translate-y-1/4 translate-x-1/4"></div>
       <div className="absolute bottom-0 left-0 w-[400px] h-[400px] bg-gradient-to-tr from-emerald-400/5 to-transparent rounded-tr-full pointer-events-none translate-y-1/4 -translate-x-1/4"></div>
 
       <PageContainer className="px-6 md:px-12 lg:px-16 max-w-7xl mx-auto relative z-10">
         <div className="text-center mb-10 md:mb-12">
-          <h2 className="font-heading text-2xl md:text-3xl lg:text-4xl font-bold text-neutral-900 mb-3 tracking-tight leading-tight">Our Measurable Impact</h2>
+          <h2 className="font-heading text-2xl md:text-3xl lg:text-4xl font-bold text-neutral-900 mb-3 tracking-tight leading-tight">Circuvo by the Numbers</h2>
           <p className="font-body text-[15px] md:text-base text-neutral-600 max-w-xl mx-auto leading-relaxed">
-            We track exactly how much waste our community diverts from landfills and oceans, 
-            translating your daily actions into real-world environmental progress.
+            Turning everyday activity into measurable progress.
           </p>
         </div>
 

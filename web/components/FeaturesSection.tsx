@@ -7,7 +7,7 @@ import { PageContainer } from "@/components/PageContainer";
 
 export function FeaturesSection() {
   return (
-    <section id="features" className="py-16 md:py-20 lg:py-24 bg-[#F8FAF9] relative overflow-hidden border-t border-emerald-50">
+    <section id="features" className="py-12 md:py-16 lg:py-20 bg-[#F8FAF9] relative overflow-hidden border-t border-emerald-50">
       <div className="absolute inset-0 bg-[url('/noise.png')] opacity-[0.02] mix-blend-overlay pointer-events-none"></div>
       
       {/* Decorative Gradients */}
@@ -23,11 +23,10 @@ export function FeaturesSection() {
             Powered by Circuvo Vision AI
           </div>
           <h2 className="font-heading text-2xl md:text-3xl lg:text-4xl font-bold text-neutral-900 mb-3 tracking-tight max-w-2xl mx-auto leading-tight">
-            Advanced technology. <br className="hidden md:block" />
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-600 to-emerald-400">Simpler recycling.</span>
+            Technology That <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-600 to-emerald-400">Understands Waste</span>
           </h2>
           <p className="font-body text-[15px] md:text-base text-neutral-600 max-w-xl mx-auto leading-relaxed">
-            We've combined artificial intelligence with real-time logistics to create the most seamless waste management experience.
+            Circuvo Vision AI analyzes waste from a simple image, helping turn what you see into useful, actionable information.
           </p>
         </ScrollAnimation>
 
@@ -83,7 +82,7 @@ export function FeaturesSection() {
                       <TrendingUp size={16} className="text-emerald-300" />
                       <span className="font-medium text-sm">Estimated Value</span>
                     </div>
-                    <span className="font-bold text-base tracking-tight">৳4,000 – ৳7,000</span>
+                    <span className="font-bold text-base tracking-tight">৳18,000 – ৳20,000</span>
                   </div>
                 </div>
               </div>
@@ -95,23 +94,23 @@ export function FeaturesSection() {
             </div>
           </ScrollAnimation>
 
-          <ScrollAnimation type="fade-in" className="order-1 lg:order-2 flex flex-col justify-center">
-            <h3 className="font-heading text-xl md:text-2xl font-bold text-neutral-900 mb-3 tracking-tight">Know the value of your waste instantly.</h3>
+          <ScrollAnimation type="fade-left" className="order-1 lg:order-2 flex flex-col justify-center">
+            <h3 className="font-heading text-xl md:text-2xl font-bold text-neutral-900 mb-3 tracking-tight">Turn Images into Useful Insights</h3>
             <p className="text-sm md:text-base text-neutral-600 mb-6 leading-relaxed">
-              No more guessing. Circuvo's proprietary AI vision model identifies the exact type of waste you're recycling and instantly cross-references local market rates to provide an accurate estimate.
+              Circuvo Vision AI analyzes uploaded waste images to recognize materials and provide relevant information about what they are worth.
             </p>
             <ul className="space-y-1.5">
               <li className="flex items-start gap-2">
                 <CheckCircle2 size={14} className="text-neutral-400 shrink-0 mt-0.5" />
-                <span className="text-neutral-600 text-[13px] md:text-sm">Identify 50+ categories of recyclable materials instantly</span>
+                <span className="text-neutral-600 text-[13px] md:text-sm">Identify 50+ categories of recyclable materials</span>
               </li>
               <li className="flex items-start gap-2">
                 <CheckCircle2 size={14} className="text-neutral-400 shrink-0 mt-0.5" />
-                <span className="text-neutral-600 text-[13px] md:text-sm">Get real-time market value estimates before you sell</span>
+                <span className="text-neutral-600 text-[13px] md:text-sm">Get estimated values based on current market data</span>
               </li>
               <li className="flex items-start gap-2">
                 <CheckCircle2 size={14} className="text-neutral-400 shrink-0 mt-0.5" />
-                <span className="text-neutral-600 text-[13px] md:text-sm">Receive guidance on how to properly prepare waste for pickup</span>
+                <span className="text-neutral-600 text-[13px] md:text-sm">Understand how identified materials can be prepared for collection</span>
               </li>
             </ul>
           </ScrollAnimation>
@@ -123,22 +122,22 @@ export function FeaturesSection() {
             <div className="w-8 h-8 rounded-lg bg-neutral-100 flex items-center justify-center text-neutral-600 mb-3 shadow-sm border border-neutral-200">
               <Shield size={16} strokeWidth={1.5} />
             </div>
-            <h3 className="font-heading text-xl md:text-2xl font-bold text-neutral-900 mb-3 tracking-tight">Verified Network & Smart Tracking</h3>
+            <h3 className="font-heading text-xl md:text-2xl font-bold text-neutral-900 mb-3 tracking-tight">Built for Trust and Visibility</h3>
             <p className="text-sm md:text-base text-neutral-600 mb-6 leading-relaxed">
-              Experience total peace of mind. Every collector on our platform is strictly verified, and you can track their exact location from the moment a pickup is scheduled.
+              Keep every collection interaction clear and accountable with verified collectors, location visibility, and a complete record of transactions.
             </p>
             <ul className="space-y-1.5">
               <li className="flex items-start gap-2">
                 <CheckCircle2 size={14} className="text-neutral-400 shrink-0 mt-0.5" />
-                <span className="text-neutral-600 text-[13px] md:text-sm">100% ID and background-checked collector network</span>
+                <span className="text-neutral-600 text-[13px] md:text-sm">Verified collector profiles</span>
               </li>
               <li className="flex items-start gap-2">
                 <CheckCircle2 size={14} className="text-neutral-400 shrink-0 mt-0.5" />
-                <span className="text-neutral-600 text-[13px] md:text-sm">Live GPS tracking directly on your dashboard</span>
+                <span className="text-neutral-600 text-[13px] md:text-sm">Live pickup location tracking</span>
               </li>
               <li className="flex items-start gap-2">
                 <CheckCircle2 size={14} className="text-neutral-400 shrink-0 mt-0.5" />
-                <span className="text-neutral-600 text-[13px] md:text-sm">Secure digital payments and transparent history</span>
+                <span className="text-neutral-600 text-[13px] md:text-sm">Secure payments with a transparent transaction history</span>
               </li>
             </ul>
           </ScrollAnimation>
@@ -180,7 +179,7 @@ export function FeaturesSection() {
                     </div>
                     <div>
                       <div className="flex items-center gap-1.5">
-                        <h4 className="font-bold text-[#1A2E22] text-sm">Mohammad Ali</h4>
+                        <h4 className="font-bold text-[#1A2E22] text-sm">Alif Hossain</h4>
                         <ShieldCheck size={12} className="text-emerald-500" />
                       </div>
                       <p className="text-xs text-neutral-500">Verified Collector • 4.9 ★</p>
