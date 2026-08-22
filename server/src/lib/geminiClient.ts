@@ -97,6 +97,44 @@ function buildPrompt(input: AnalyzeWasteWithGeminiInput): string {
   return lines.join("\n");
 }
 
+async function fetchWithModelFallback(
+  payload: any,
+  loggerContext: string
+): Promise<Response> {
+  const modelsToTry = [...new Set([
+    env.GEMINI_MODEL,
+    "gemini-1.5-flash",
+    "gemini-1.5-pro",
+    "gemini-1.0-pro"
+  ])];
+  
+  let response: Response | undefined;
+  let lastErrorBody = "";
+  let lastStatus = 500;
+
+  for (const model of modelsToTry) {
+    response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${env.GEMINI_API_KEY}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      }
+    );
+
+    if (response.ok) {
+      return response;
+    }
+    
+    lastStatus = response.status;
+    lastErrorBody = await response.text();
+    logger.warn({ status: lastStatus, body: lastErrorBody, model }, `${loggerContext}: request failed, trying next model...`);
+  }
+
+  logger.error({ status: lastStatus, body: lastErrorBody }, `${loggerContext}: all models failed`);
+  throw new GeminiApiError(`${loggerContext}: all models failed`, { status: lastStatus, body: lastErrorBody });
+}
+
 export async function analyzeWasteWithGemini(
   input: AnalyzeWasteWithGeminiInput,
 ): Promise<GeminiWasteAnalysis> {
@@ -109,43 +147,33 @@ export async function analyzeWasteWithGemini(
     parts.push({ inlineData: { mimeType: image.mimeType, data: image.data } });
   }
 
-  const response = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${env.GEMINI_MODEL}:generateContent?key=${env.GEMINI_API_KEY}`,
+  const response = await fetchWithModelFallback(
     {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [{ role: "user", parts }],
-        generationConfig: {
-          responseMimeType: "application/json",
-          responseSchema: {
-            type: "OBJECT",
-            properties: {
-              suggestedCategory: { type: "STRING", enum: [...input.categories, "UNCERTAIN"] },
-              objectType: { type: "STRING" },
-              visualCondition: { type: "STRING" },
-              visibleDamage: { type: "STRING" },
-              confidence: { type: "NUMBER" },
-              aiSummary: { type: "STRING" },
-              dynamicQuestions: { type: "ARRAY", items: { type: "STRING" } },
-              recyclabilityLevel: { type: "STRING" },
-              recyclabilityReason: { type: "STRING" },
-              preparationTip: { type: "STRING" },
-              needsReview: { type: "BOOLEAN" },
-              reviewReason: { type: "STRING", nullable: true },
-            },
-            required: ["suggestedCategory", "objectType", "visualCondition", "visibleDamage", "confidence", "aiSummary", "dynamicQuestions", "recyclabilityLevel", "recyclabilityReason", "preparationTip", "needsReview"],
+      contents: [{ role: "user", parts }],
+      generationConfig: {
+        responseMimeType: "application/json",
+        responseSchema: {
+          type: "OBJECT",
+          properties: {
+            suggestedCategory: { type: "STRING", enum: [...input.categories, "UNCERTAIN"] },
+            objectType: { type: "STRING" },
+            visualCondition: { type: "STRING" },
+            visibleDamage: { type: "STRING" },
+            confidence: { type: "NUMBER" },
+            aiSummary: { type: "STRING" },
+            dynamicQuestions: { type: "ARRAY", items: { type: "STRING" } },
+            recyclabilityLevel: { type: "STRING" },
+            recyclabilityReason: { type: "STRING" },
+            preparationTip: { type: "STRING" },
+            needsReview: { type: "BOOLEAN" },
+            reviewReason: { type: "STRING", nullable: true },
           },
+          required: ["suggestedCategory", "objectType", "visualCondition", "visibleDamage", "confidence", "aiSummary", "dynamicQuestions", "recyclabilityLevel", "recyclabilityReason", "preparationTip", "needsReview"],
         },
-      }),
+      },
     },
+    "Gemini API request (waste analysis)"
   );
-
-  if (!response.ok) {
-    const body = await response.text();
-    logger.error({ status: response.status, body }, "Gemini API request failed");
-    throw new GeminiApiError("Gemini API request failed", { status: response.status, body });
-  }
 
   const data = (await response.json()) as {
     candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
@@ -244,37 +272,27 @@ export async function estimateWasteValueWithGemini(
     "Respond ONLY with a valid JSON object matching the requested fields."
   ].join("\n");
 
-  const response = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${env.GEMINI_MODEL}:generateContent?key=${env.GEMINI_API_KEY}`,
+  const response = await fetchWithModelFallback(
     {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: {
-          responseMimeType: "application/json",
-          responseSchema: {
-            type: "OBJECT",
-            properties: {
-              estimatedValueMin: { type: "NUMBER", nullable: true },
-              estimatedValueMax: { type: "NUMBER", nullable: true },
-              estimatedValueBasis: { type: "STRING" },
-              environmentalImpactStatement: { type: "STRING", nullable: true },
-              estimatedLandfillDiversionKg: { type: "NUMBER", nullable: true },
-              estimatedCo2BenefitKg: { type: "NUMBER", nullable: true },
-            },
-            required: ["estimatedValueMin", "estimatedValueMax", "estimatedValueBasis", "environmentalImpactStatement", "estimatedLandfillDiversionKg", "estimatedCo2BenefitKg"],
+      contents: [{ role: "user", parts: [{ text: prompt }] }],
+      generationConfig: {
+        responseMimeType: "application/json",
+        responseSchema: {
+          type: "OBJECT",
+          properties: {
+            estimatedValueMin: { type: "NUMBER", nullable: true },
+            estimatedValueMax: { type: "NUMBER", nullable: true },
+            estimatedValueBasis: { type: "STRING" },
+            environmentalImpactStatement: { type: "STRING", nullable: true },
+            estimatedLandfillDiversionKg: { type: "NUMBER", nullable: true },
+            estimatedCo2BenefitKg: { type: "NUMBER", nullable: true },
           },
+          required: ["estimatedValueMin", "estimatedValueMax", "estimatedValueBasis", "environmentalImpactStatement", "estimatedLandfillDiversionKg", "estimatedCo2BenefitKg"],
         },
-      }),
+      },
     },
+    "Gemini API request (value estimation)"
   );
-
-  if (!response.ok) {
-    const body = await response.text();
-    logger.error({ status: response.status, body }, "Gemini API request failed for value estimation");
-    throw new GeminiApiError("Gemini API request failed", { status: response.status, body });
-  }
 
   const data = (await response.json()) as {
     candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
