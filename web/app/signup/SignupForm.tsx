@@ -140,8 +140,7 @@ export function SignupForm({ defaultRoleChoice, defaultReferralCode }: SignupFor
       {errorMessage && <ErrorBanner>{errorMessage}</ErrorBanner>}
 
       <div className="flex flex-col gap-1">
-        <span className="text-label text-neutral-800">I&apos;m signing up as</span>
-        <div role="radiogroup" aria-label="I'm signing up as" className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <div role="radiogroup" aria-label="Account type" className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           {roleChoiceCards.map((card) => {
             const isSelected = roleChoice === card.value;
             const accent = roleAccentClasses[card.accent];
