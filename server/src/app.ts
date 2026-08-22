@@ -28,8 +28,10 @@ import { mobileUploadsRouter } from "./routes/mobileUploads";
 export function createApp() {
   const app = express();
 
+  // Trust all proxy hops — Render uses multiple reverse proxy layers.
+  // This ensures req.ip reflects the real client IP for rate limiting.
   if (env.NODE_ENV === "production") {
-    app.set("trust proxy", 1);
+    app.set("trust proxy", true);
   }
 
   app.set("etag", false);
@@ -43,7 +45,12 @@ export function createApp() {
       maxAge: 86400, // cache preflight OPTIONS requests for 24 hours
     }),
   );
-  app.use(generalRateLimiter);
+  // Skip the general rate limiter for endpoints called on every page load.
+  app.use((req, res, next) => {
+    const skip = req.path === "/health" || req.path === "/api/v1/auth/me";
+    if (skip) return next();
+    return generalRateLimiter(req, res, next);
+  });
   app.use(express.json());
   app.use(express.urlencoded({ extended: true }));
   app.use(cookieParser());
