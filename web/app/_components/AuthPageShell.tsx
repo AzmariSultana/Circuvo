@@ -34,32 +34,14 @@ export function AuthPageShell({ title, subtitle, banner, children, footerNote }:
         {/* Middle: Value Proposition */}
         <div className="relative z-10 my-auto py-12">
           <h1 className="text-4xl xl:text-5xl font-bold text-white leading-[1.15] tracking-tight mb-6">
-            Join the movement towards a <span className="text-primary-400">circular economy.</span>
+            Give Your Waste a <span className="text-primary-400">Second Life.</span>
           </h1>
-          <p className="text-lg text-neutral-400 max-w-lg mb-10">
-            Circuvo bridges the gap between waste generators and recyclers, creating a transparent, rewarding, and highly efficient ecosystem for sustainable materials.
+          <p className="text-lg text-neutral-400 max-w-lg mb-8">
+            Every piece of recyclable waste has potential. Circuvo makes it easier to turn that potential into value.
           </p>
-          
-          <div className="space-y-5">
-            <div className="flex items-center gap-4 text-neutral-300">
-              <div className="flex-shrink-0 flex h-8 w-8 items-center justify-center rounded-full bg-primary-900/50 text-primary-400">
-                <Icon icon={CheckCircle2} size="sm" />
-              </div>
-              <span className="text-sm font-medium">Smart AI waste recognition and sorting</span>
-            </div>
-            <div className="flex items-center gap-4 text-neutral-300">
-              <div className="flex-shrink-0 flex h-8 w-8 items-center justify-center rounded-full bg-primary-900/50 text-primary-400">
-                <Icon icon={CheckCircle2} size="sm" />
-              </div>
-              <span className="text-sm font-medium">Earn green points and cash rewards</span>
-            </div>
-            <div className="flex items-center gap-4 text-neutral-300">
-              <div className="flex-shrink-0 flex h-8 w-8 items-center justify-center rounded-full bg-primary-900/50 text-primary-400">
-                <Icon icon={CheckCircle2} size="sm" />
-              </div>
-              <span className="text-sm font-medium">Seamless connection to verified collectors</span>
-            </div>
-          </div>
+          <p className="text-lg font-medium text-white max-w-lg">
+            Waste less. Recover more. Start with Circuvo.
+          </p>
         </div>
 
         {/* Bottom: Environmental impact or footer */}

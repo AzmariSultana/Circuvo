@@ -69,7 +69,7 @@ export default async function Home() {
 
       <main className="flex flex-col">
         {/* HERO SECTION */}
-        <section id="home" className="relative bg-[#F4F8F5] py-4 md:py-6 lg:py-8 overflow-hidden border-b border-emerald-100/50">
+        <section id="home" className="relative bg-[#F4F8F5] py-4 md:py-6 lg:py-8 lg:min-h-[90vh] flex flex-col justify-center overflow-hidden border-b border-emerald-100/50">
           {/* Subtle Ambient Gradients & Organic Shapes */}
           <div className="absolute inset-0 bg-[url('/noise.png')] opacity-[0.03] mix-blend-overlay pointer-events-none"></div>
           <div className="absolute top-0 right-0 w-full h-[800px] bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-emerald-100/50 via-transparent to-transparent pointer-events-none"></div>
@@ -229,16 +229,30 @@ export default async function Home() {
                   
                   {/* 5. AI VISUAL REINFORCEMENT CARD (Top Left) */}
                   <div className="absolute top-[25%] left-[-10%] md:top-[25%] md:left-[-15%] pointer-events-auto bg-white/90 backdrop-blur-xl p-1 md:p-1.5 rounded-[12px] shadow-[0_4px_15px_-2px_rgba(0,0,0,0.06)] border border-white/60 flex flex-col items-center z-30 animate-float" style={{ animationDelay: '2s', animationDuration: '6s' }}>
-                     <div className="w-10 h-10 md:w-12 md:h-12 bg-stone-50 rounded-[6px] overflow-hidden relative mb-1 flex items-center justify-center border border-stone-100">
+                     <div className="w-10 h-10 md:w-12 md:h-12 relative mb-1 flex items-center justify-center">
                         <Image 
-                          src="/images/plastic-bottle.jpg"
+                          src="/images/plastic-bottle.png"
                           alt="Plastic Bottle"
                           fill
-                          className="object-cover opacity-[0.9] scale-110"
+                          className="object-contain"
                           sizes="(max-width: 768px) 40px, 48px"
                         />
-                        <div className="absolute inset-0 bg-gradient-to-t from-emerald-500/10 to-transparent z-10 pointer-events-none"></div>
-                        <div className="w-full h-[1px] bg-emerald-400 absolute top-1/2 -translate-y-1/2 shadow-[0_0_6px_rgba(52,211,153,0.6)] animate-scan z-20 pointer-events-none"></div>
+                        <div 
+                          className="absolute inset-0 z-20 pointer-events-none" 
+                          style={{ 
+                            WebkitMaskImage: 'url(/images/plastic-bottle.png)', 
+                            WebkitMaskSize: 'contain', 
+                            WebkitMaskPosition: 'center', 
+                            WebkitMaskRepeat: 'no-repeat',
+                            maskImage: 'url(/images/plastic-bottle.png)', 
+                            maskSize: 'contain', 
+                            maskPosition: 'center', 
+                            maskRepeat: 'no-repeat' 
+                          }}
+                        >
+                          <div className="absolute inset-0 bg-gradient-to-t from-emerald-500/10 to-transparent"></div>
+                          <div className="w-full h-[2px] bg-emerald-400/90 absolute shadow-[0_0_8px_rgba(52,211,153,0.8)] animate-scan-bottle"></div>
+                        </div>
                      </div>
                      <div className="flex flex-col w-full px-0.5 text-center pb-0.5">
                        <span className="text-[7px] md:text-[8px] font-bold text-[#1A2E22] leading-tight">Plastic Bottle</span>
@@ -264,16 +278,16 @@ export default async function Home() {
       </main>
 
       {/* FINAL CTA SECTION */}
-      <section className="py-12 md:py-16 lg:py-20 bg-[#F2F6F9] border-t border-blue-100/50 relative overflow-hidden">
+      <section className="py-10 md:py-12 lg:py-16 bg-[#F2F6F9] border-t border-blue-100/50 relative overflow-hidden flex flex-col justify-center">
         <div className="absolute inset-0 pointer-events-none">
           <div className="absolute top-0 left-0 w-full h-full bg-[url('/noise.png')] opacity-[0.02] mix-blend-overlay"></div>
           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-emerald-300/10 via-blue-300/10 to-transparent rounded-full blur-[80px]"></div>
         </div>
         <PageContainer className="px-6 md:px-12 lg:px-16 max-w-4xl mx-auto text-center relative z-10">
           <ScrollAnimation type="fade-up">
-            <h2 className="font-heading text-2xl md:text-3xl lg:text-4xl font-bold text-neutral-900 mb-3 tracking-tight leading-tight">Ready to make an impact?</h2>
+            <h2 className="font-heading text-2xl md:text-3xl lg:text-4xl font-bold text-neutral-900 mb-3 tracking-tight leading-tight">Ready to Get Started?</h2>
             <p className="font-body text-[15px] md:text-base text-neutral-600 max-w-lg mx-auto mb-8 leading-relaxed">
-              Join thousands of users and companies who are transforming waste into a valuable resource.
+              Take the first step toward making your waste more valuable with Circuvo.
             </p>
             <div className="flex flex-col sm:flex-row justify-center gap-4">
               <Button href="/signup" className="bg-[#114E29] hover:bg-green-800 text-white rounded-full px-8 h-[52px]">
