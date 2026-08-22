@@ -72,6 +72,21 @@ export const Button = React.forwardRef<HTMLButtonElement | HTMLAnchorElement, Bu
         );
       }
 
+      const isExternal = href.startsWith("http://") || href.startsWith("https://");
+
+      if (isExternal) {
+        return (
+          <a
+            ref={ref as React.Ref<HTMLAnchorElement>}
+            href={href}
+            className={classes}
+            {...anchorRest}
+          >
+            {children}
+          </a>
+        );
+      }
+
       return (
         <Link
           ref={ref as React.Ref<HTMLAnchorElement>}

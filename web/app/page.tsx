@@ -31,22 +31,26 @@ export default async function Home() {
   const cookieStore = await cookies();
   const token = cookieStore.get("access_token")?.value;
   if (token) {
+    let dest: string | undefined;
     try {
       const payloadBase64 = token.split(".")[1];
       if (payloadBase64) {
         const payload = JSON.parse(Buffer.from(payloadBase64, "base64").toString());
         if (payload.role === "COLLECTOR") {
-          redirect("/collector");
+          dest = "/collector";
         } else if (payload.role === "ADMIN") {
-          redirect("/admin");
+          dest = "/admin";
         } else if (payload.role === "RECYCLING_COMPANY") {
-          redirect("/recycling/dashboard");
+          dest = "/recycling/dashboard";
         } else {
-          redirect("/dashboard");
+          dest = "/dashboard";
         }
       }
     } catch {
       // Ignore parse errors, just show the landing page
+    }
+    if (dest) {
+      redirect(dest);
     }
   }
 
