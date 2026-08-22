@@ -7,6 +7,7 @@ import { Button } from "./Button";
 import { Icon } from "./Icon";
 import { Modal } from "./Modal";
 import { publicEnv } from "../lib/env";
+import { readCsrfToken } from "../lib/api/auth";
 
 interface MobileUploadModalProps {
   isOpen: boolean;
@@ -30,9 +31,9 @@ export function MobileUploadModal({ isOpen, onClose, onComplete }: MobileUploadM
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          // CSRF and auth handled by fetch with credentials
+          "x-csrf-token": readCsrfToken(),
         },
-        credentials: "include", // Ensure auth cookies are sent
+        credentials: "include",
       })
         .then(async (res) => {
           if (!res.ok) {

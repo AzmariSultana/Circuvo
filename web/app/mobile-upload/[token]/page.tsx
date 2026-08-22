@@ -20,6 +20,7 @@ export default function MobileUploadPage() {
   const [sessionError, setSessionError] = React.useState<string | null>(null);
   
   const [photos, setPhotos] = React.useState<File[]>([]);
+  const [previewUrls, setPreviewUrls] = React.useState<string[]>([]);
   const [description, setDescription] = React.useState("");
   
   const [uploadError, setUploadError] = React.useState<string | null>(null);
@@ -28,6 +29,14 @@ export default function MobileUploadPage() {
   
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const cameraInputRef = React.useRef<HTMLInputElement>(null);
+
+  // Cleanup object URLs on unmount to avoid memory leaks
+  React.useEffect(() => {
+    return () => {
+      previewUrls.forEach((url) => URL.revokeObjectURL(url));
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   React.useEffect(() => {
     if (!token) return;
@@ -60,12 +69,21 @@ export default function MobileUploadPage() {
     }
 
     setUploadError(null);
-    setPhotos((prev) => [...prev, ...Array.from(files).slice(0, remaining)]);
+    const added = Array.from(files).slice(0, remaining);
+    setPhotos((prev) => [...prev, ...added]);
+    const newUrls = added.map((f) => URL.createObjectURL(f));
+    setPreviewUrls((prev) => [...prev, ...newUrls]);
+    // Reset inputs so the same file can be selected again
     if (fileInputRef.current) fileInputRef.current.value = "";
+    if (cameraInputRef.current) cameraInputRef.current.value = "";
   }
 
   function handleRemovePhoto(index: number) {
     setPhotos((prev) => prev.filter((_, i) => i !== index));
+    setPreviewUrls((prev) => {
+      URL.revokeObjectURL(prev[index]);
+      return prev.filter((_, i) => i !== index);
+    });
   }
 
   async function handleSubmit() {
@@ -178,10 +196,9 @@ export default function MobileUploadPage() {
             {photos.map((file, i) => (
               <div key={i} className="relative aspect-square group overflow-hidden rounded-2xl border border-neutral-200 bg-neutral-100">
                 <img
-                  src={URL.createObjectURL(file)}
+                  src={previewUrls[i]}
                   alt={`Photo ${i + 1}`}
                   className="w-full h-full object-cover"
-                  onLoad={(e) => URL.revokeObjectURL((e.target as HTMLImageElement).src)}
                 />
                 <button
                   type="button"
