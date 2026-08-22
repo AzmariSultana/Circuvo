@@ -153,8 +153,7 @@ export default function MobileUploadPage() {
         <input
           ref={fileInputRef}
           type="file"
-          accept="image/jpeg,image/png,image/webp"
-          capture="environment"
+          accept="image/*"
           multiple
           className="hidden"
           onChange={(e) => void handleFilesSelected(e.target.files)}
