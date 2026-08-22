@@ -12,17 +12,21 @@ import { MobileUploadStatus } from "@prisma/client";
 
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 const MAX_PHOTOS = 4;
-const PHOTO_MIME_EXTENSIONS: Record<string, string> = {
-  "image/jpeg": "jpg",
-  "image/png": "png",
-  "image/webp": "webp",
-};
+const ALLOWED_PHOTO_MIMETYPES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/heic",   // iPhone default format
+  "image/heif",   // iPhone HEIF variant
+  "image/gif",
+  "image/bmp",
+]);
 
 const photoUpload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: MAX_PHOTO_BYTES },
   fileFilter: (_req, file, cb) => {
-    if (!PHOTO_MIME_EXTENSIONS[file.mimetype]) {
+    if (!ALLOWED_PHOTO_MIMETYPES.has(file.mimetype)) {
       cb(new Error("UNSUPPORTED_FILE_TYPE"));
       return;
     }
@@ -157,7 +161,7 @@ mobileUploadsRouter.post(
         return;
       }
       if (err instanceof Error && err.message === "UNSUPPORTED_FILE_TYPE") {
-        sendError(res, 400, "UNSUPPORTED_FILE_TYPE", "Photos must be JPEG, PNG, or WebP images.");
+        sendError(res, 400, "UNSUPPORTED_FILE_TYPE", "Photos must be JPEG, PNG, WebP, or HEIC images.");
         return;
       }
       if (err instanceof MulterError && err.code === "LIMIT_UNEXPECTED_FILE") {

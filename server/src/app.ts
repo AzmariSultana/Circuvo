@@ -38,6 +38,10 @@ export function createApp() {
 
   app.use(helmetMiddleware);
   app.use(requestLogger);
+  // Mobile upload endpoints are opened by phones via QR code — any origin is valid.
+  // Apply open CORS to these before the restrictive global CORS middleware.
+  app.use("/api/v1/mobile-uploads/session", cors({ origin: true, credentials: false }));
+
   app.use(
     cors({
       origin: env.CLIENT_ORIGIN,
