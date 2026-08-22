@@ -30,7 +30,7 @@ export default async function SignupPage({
   return (
     <AuthPageShell
       title="Create your account"
-      subtitle="Post pickups, offer collection routes, or source verified bulk waste — pick what fits below."
+      subtitle="Select your role below to get started."
       footerNote={
         <>
           Already have an account?{" "}

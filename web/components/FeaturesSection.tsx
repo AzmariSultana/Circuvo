@@ -7,7 +7,7 @@ import { PageContainer } from "@/components/PageContainer";
 
 export function FeaturesSection() {
   return (
-    <section id="features" className="py-12 md:py-16 lg:py-20 bg-[#F8FAF9] relative overflow-hidden border-t border-emerald-50">
+    <section id="features" className="py-10 md:py-12 lg:py-16 lg:min-h-[90vh] flex flex-col justify-center bg-[#F8FAF9] relative overflow-hidden border-t border-emerald-50">
       <div className="absolute inset-0 bg-[url('/noise.png')] opacity-[0.02] mix-blend-overlay pointer-events-none"></div>
       
       {/* Decorative Gradients */}
@@ -117,7 +117,7 @@ export function FeaturesSection() {
         </div>
 
         {/* Feature 2: Smart Logistics & Verified Network */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 items-center mb-16 lg:mb-24">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 items-center mb-10 lg:mb-16">
           <ScrollAnimation type="fade-in" className="flex flex-col justify-center">
             <div className="w-8 h-8 rounded-lg bg-neutral-100 flex items-center justify-center text-neutral-600 mb-3 shadow-sm border border-neutral-200">
               <Shield size={16} strokeWidth={1.5} />
@@ -163,11 +163,13 @@ export function FeaturesSection() {
                   </svg>
 
                   {/* Location Pins */}
-                  <div className="absolute top-[20%] right-[20%] w-6 h-6 bg-white rounded-full shadow-lg flex items-center justify-center text-emerald-600 border border-emerald-100 z-10">
-                    <MapPin size={12} fill="currentColor" />
+                  <div className="absolute top-[20%] right-[20%] w-6 h-6 bg-white rounded-full shadow-lg flex items-center justify-center text-emerald-600 border border-emerald-100 z-10 group">
+                    <span className="absolute w-full h-full rounded-full bg-emerald-400/50 animate-ping" style={{ animationDuration: '3s' }}></span>
+                    <MapPin size={12} fill="currentColor" className="relative z-10" />
                   </div>
                   <div className="absolute bottom-[20%] left-[20%] w-6 h-6 bg-[#114E29] rounded-full shadow-lg flex items-center justify-center text-white z-10">
-                    <Truck size={12} />
+                    <span className="absolute w-full h-full rounded-full border border-[#114E29]/40 scale-[1.5] animate-pulse"></span>
+                    <Truck size={12} className="relative z-10" />
                   </div>
                 </div>
 

@@ -75,8 +75,8 @@ export function ImpactSection() {
   if (loading || !stats) {
     // Show skeleton/loading state
     return (
-      <section className="py-8 md:py-12 lg:py-16 bg-gradient-to-br from-[#F4F5F0] to-[#EAF0E6] relative overflow-hidden border-y border-neutral-100">
-        <PageContainer className="px-6 md:px-12 lg:px-16 max-w-7xl mx-auto relative z-10">
+      <section className="py-10 md:py-12 lg:py-16 lg:min-h-[85vh] flex flex-col justify-center bg-gradient-to-br from-[#F4F5F0] to-[#EAF0E6] relative overflow-hidden border-y border-neutral-100">
+        <PageContainer className="px-6 md:px-12 lg:px-16 max-w-7xl mx-auto relative z-10 w-full">
           <div className="text-center mb-10 md:mb-12 opacity-50 animate-pulse">
             <div className="h-10 w-64 bg-neutral-200 rounded-lg mx-auto mb-4" />
             <div className="h-4 w-96 bg-neutral-200 rounded mx-auto" />
@@ -121,7 +121,7 @@ export function ImpactSection() {
   ];
 
   return (
-    <section id="impact" className="py-12 md:py-16 lg:py-20 bg-gradient-to-b from-stone-50 to-white relative overflow-hidden border-t border-neutral-100">
+    <section id="impact" className="py-10 md:py-12 lg:py-16 lg:min-h-[85vh] flex flex-col justify-center bg-gradient-to-b from-stone-50 to-white relative overflow-hidden border-t border-neutral-100">
       <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-gradient-to-bl from-blue-400/5 to-transparent rounded-bl-full pointer-events-none -translate-y-1/4 translate-x-1/4"></div>
       <div className="absolute bottom-0 left-0 w-[400px] h-[400px] bg-gradient-to-tr from-emerald-400/5 to-transparent rounded-tr-full pointer-events-none translate-y-1/4 -translate-x-1/4"></div>
 

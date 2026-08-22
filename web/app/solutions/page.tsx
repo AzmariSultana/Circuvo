@@ -138,9 +138,9 @@ export default function SolutionsPage() {
           <div className="absolute inset-0 bg-[radial-gradient(#e5e5e5_1px,transparent_1px)] [background-size:20px_20px] opacity-[0.4]"></div>
           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-gradient-to-r from-emerald-400/5 to-blue-400/5 rounded-full blur-[100px] pointer-events-none"></div>
           <PageContainer className="px-6 md:px-12 lg:px-16 max-w-3xl mx-auto text-center relative z-10">
-            <h2 className="font-heading text-2xl md:text-3xl lg:text-4xl font-bold text-neutral-900 mb-3 tracking-tight leading-tight">Ready to formalize your operations?</h2>
+            <h2 className="font-heading text-2xl md:text-3xl lg:text-4xl font-bold text-neutral-900 mb-3 tracking-tight leading-tight">Ready to Simplify Your Waste Operations?</h2>
             <p className="font-body text-[15px] md:text-base text-neutral-600 max-w-xl mx-auto mb-8 leading-relaxed">
-              Join thousands of individuals and companies transforming waste into value.
+              Bring your waste activities into one clear, organized system with Circuvo.
             </p>
             <div className="flex flex-col sm:flex-row justify-center gap-4">
               <Button size="lg" href="/signup?role=user" className="bg-[#114E29] hover:bg-green-800 text-white rounded-full px-8 h-[48px] shadow-[0_8px_20px_rgb(17,78,41,0.15)] transition-transform hover:-translate-y-0.5 border-none">
