@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState, useRef } from "react";
-import { motion, useInView, animate } from "framer-motion";
+import { motion, useInView, animate, useMotionValue, useTransform } from "framer-motion";
 import { PageContainer } from "@/components/PageContainer";
 import { Recycle, Truck, Users, Leaf } from "lucide-react";
 
@@ -22,28 +22,26 @@ const DEFAULT_STATS: LandingStats = {
 };
 
 function AnimatedCounter({ value, duration = 2 }: { value: number; duration?: number }) {
-  const [count, setCount] = useState(0);
-  const nodeRef = useRef<HTMLSpanElement>(null);
-  const inView = useInView(nodeRef, { once: true, margin: "-50px" });
+  const count = useMotionValue(0);
+  const rounded = useTransform(count, (latest) => Math.floor(latest).toLocaleString());
+  const ref = useRef<HTMLSpanElement>(null);
+  const inView = useInView(ref, { once: true, margin: "0px 0px -50px 0px" });
 
   useEffect(() => {
     if (inView) {
-      const controls = animate(0, value, {
-        duration,
-        ease: "easeOut",
-        onUpdate(v) {
-          setCount(Math.floor(v));
-        },
+      const controls = animate(count, value, { 
+        duration, 
+        ease: "easeOut" 
       });
-      return () => controls.stop();
+      return controls.stop;
     }
-  }, [value, inView, duration]);
+  }, [value, inView, duration, count]);
 
-  return <span ref={nodeRef}>{count.toLocaleString()}</span>;
+  return <motion.span ref={ref}>{rounded}</motion.span>;
 }
 
 export function ImpactSection({ initialStats }: { initialStats?: LandingStats | null }) {
-  const [stats, setStats] = useState<LandingStats>(initialStats || DEFAULT_STATS);
+  const [clientStats, setClientStats] = useState<LandingStats | null>(null);
 
   useEffect(() => {
     // Only fetch on client if we didn't get stats from the server
@@ -55,7 +53,7 @@ export function ImpactSection({ initialStats }: { initialStats?: LandingStats | 
           if (!res.ok) throw new Error("Failed to fetch stats");
           const json = await res.json();
 
-          setStats({
+          setClientStats({
             totalWasteRecycled: typeof json.data?.totalWasteRecycled === 'number' ? json.data.totalWasteRecycled : 0,
             completedPickups: typeof json.data?.completedPickups === 'number' ? json.data.completedPickups : 0,
             verifiedCollectors: typeof json.data?.verifiedCollectors === 'number' ? json.data.verifiedCollectors : 0,
@@ -64,14 +62,14 @@ export function ImpactSection({ initialStats }: { initialStats?: LandingStats | 
           });
         } catch (err) {
           console.error("Failed to load impact stats:", err);
-          setStats(DEFAULT_STATS);
+          setClientStats(DEFAULT_STATS);
         }
       }
       fetchStats();
     }
   }, [initialStats]);
 
-  // Remove skeleton state — always render with either real stats or DEFAULT_STATS
+  const stats = initialStats || clientStats || DEFAULT_STATS;
 
   const partners = stats.verifiedCollectors + stats.recyclingCompanies;
 

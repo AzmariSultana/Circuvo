@@ -1,8 +1,10 @@
 import Image from "next/image";
+import Link from "next/link";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { Button } from "@/components/Button";
 import { NavBar } from "@/components/NavBar";
+import { BrandLogo } from "@/components/BrandLogo";
 import { NavAuthActions } from "@/components/NavAuthActions";
 import { PageContainer } from "@/components/PageContainer";
 import {
@@ -23,6 +25,7 @@ import { HowItWorks } from "@/components/HowItWorks";
 import { ScrollAnimation, ScrollAnimationChild } from "@/components/animations/ScrollAnimation";
 import { FeaturesSection } from "@/components/FeaturesSection";
 import { ImpactSection } from "@/components/ImpactSection";
+import { publicEnv } from "@/lib/env";
 
 export default async function Home() {
   const cookieStore = await cookies();
@@ -47,17 +50,29 @@ export default async function Home() {
     }
   }
 
+  let initialStats = null;
+  try {
+    const res = await fetch(`${publicEnv.NEXT_PUBLIC_API_URL}/landing/stats`, {
+      next: { revalidate: 60 },
+    });
+    if (res.ok) {
+      const json = await res.json();
+      initialStats = {
+        totalWasteRecycled: typeof json.data?.totalWasteRecycled === 'number' ? json.data.totalWasteRecycled : 0,
+        completedPickups: typeof json.data?.completedPickups === 'number' ? json.data.completedPickups : 0,
+        verifiedCollectors: typeof json.data?.verifiedCollectors === 'number' ? json.data.verifiedCollectors : 0,
+        recyclingCompanies: typeof json.data?.recyclingCompanies === 'number' ? json.data.recyclingCompanies : 0,
+        co2Reduced: typeof json.data?.co2Reduced === 'number' ? json.data.co2Reduced : 0,
+      };
+    }
+  } catch (err) {
+    // Ignore fetch errors, will fallback on client or DEFAULT_STATS
+  }
+
   return (
     <>
       <NavBar
-        brand={
-          <div className="flex flex-col">
-            <span className="font-heading text-h4 text-neutral-900 leading-none flex items-center">
-              <img src="/images/circuvo.png" alt="Circuvo Logo" className="h-6 w-auto rounded-sm mr-2" />
-              Circuvo
-            </span>
-          </div>
-        }
+        brand={<BrandLogo />}
         links={[
           { label: "How It Works", href: "/#how-it-works" },
           { label: "Impact", href: "/#impact" },
@@ -273,7 +288,7 @@ export default async function Home() {
 
         {/* IMPACT STATISTICS */}
         <div id="impact">
-          <ImpactSection />
+          <ImpactSection initialStats={initialStats} />
         </div>
       </main>
 
@@ -301,10 +316,7 @@ export default async function Home() {
       {/* FOOTER */}
       <footer className="bg-white py-4 md:py-6 border-t border-neutral-200">
         <PageContainer className="px-6 md:px-12 lg:px-16 max-w-[800px] mx-auto flex flex-col items-center justify-center text-center gap-1.5">
-          <span className="font-heading text-[18px] font-bold text-neutral-900 tracking-tight leading-none mb-1 flex items-center">
-              <img src="/images/circuvo.png" alt="Circuvo Logo" className="h-6 w-auto rounded-sm mr-2" />
-              Circuvo
-            </span>
+          <BrandLogo footer />
           <p className="text-[13px] text-neutral-500 leading-tight">
             Building a cleaner, greener, and smarter Bangladesh.
           </p>
