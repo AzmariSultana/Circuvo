@@ -10,8 +10,9 @@ import {
 
 export default function SolutionsPage() {
   const navLinks = [
-    { label: "Home", href: "/" },
-    { label: "Solutions", href: "/solutions", active: true },
+    { label: "How It Works", href: "/#how-it-works" },
+    { label: "Impact", href: "/#impact" },
+    { label: "Solution", href: "/solutions" },
     { label: "About", href: "/about" },
   ];
 
@@ -29,7 +30,7 @@ export default function SolutionsPage() {
 
       <main className="flex flex-col min-h-screen bg-stone-50 pb-24">
         {/* HEADER SECTION */}
-        <section className="relative bg-gradient-to-b from-stone-50 to-white py-12 md:py-16 lg:py-20 border-b border-neutral-100 overflow-hidden">
+        <section className="relative bg-gradient-to-b from-stone-50 to-white py-10 md:py-12 lg:py-16 border-b border-neutral-100 overflow-hidden">
           <div className="absolute top-0 left-1/4 w-[500px] h-[500px] bg-emerald-400/5 rounded-full blur-[100px] pointer-events-none"></div>
           <div className="absolute bottom-0 right-1/4 w-[400px] h-[400px] bg-blue-400/5 rounded-full blur-[100px] pointer-events-none"></div>
           <PageContainer className="flex flex-col items-center text-center max-w-3xl mx-auto px-6 md:px-12 lg:px-16">
@@ -37,16 +38,16 @@ export default function SolutionsPage() {
               Platform Solutions
             </div>
             <h1 className="font-heading text-2xl md:text-3xl lg:text-4xl font-bold text-neutral-900 mb-3 tracking-tight leading-tight">
-              A complete ecosystem for <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-600 to-emerald-400">sustainability</span>.
+              Tools Built for <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-600 to-emerald-400">Smarter Waste Management</span>
             </h1>
             <p className="font-body text-[15px] md:text-base text-neutral-600 leading-relaxed max-w-[600px] mb-2">
-              Whether you are recycling at home, managing daily scrap collections, or running a large-scale recycling facility—Circuvo has built specialized tools just for you.
+              From AI-powered waste identification to collection management and material valuation, Circuvo provides purpose-built tools for every stage of waste handling.
             </p>
           </PageContainer>
         </section>
 
         {/* SOLUTIONS GRID */}
-        <section className="py-16 md:py-24 bg-gradient-to-b from-white to-stone-50 border-b border-neutral-100 relative overflow-hidden">
+        <section className="py-12 md:py-16 lg:py-20 bg-gradient-to-b from-white to-stone-50 border-b border-neutral-100 relative overflow-hidden">
           <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-gradient-to-bl from-blue-400/5 to-transparent rounded-bl-full pointer-events-none" />
           <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-gradient-to-tr from-emerald-400/5 to-transparent rounded-tr-full pointer-events-none" />
           <PageContainer className="px-6 md:px-12 lg:px-16 max-w-7xl mx-auto relative z-10">
@@ -130,7 +131,7 @@ export default function SolutionsPage() {
         </section>
 
         {/* CTA SECTION */}
-        <section className="py-12 md:py-16 lg:py-20 bg-gradient-to-b from-stone-50 to-white border-t border-neutral-100 relative overflow-hidden">
+        <section className="py-10 md:py-12 lg:py-16 bg-gradient-to-b from-stone-50 to-white border-t border-neutral-100 relative overflow-hidden">
           <div className="absolute inset-0 bg-[radial-gradient(#e5e5e5_1px,transparent_1px)] [background-size:20px_20px] opacity-[0.4]"></div>
           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-gradient-to-r from-emerald-400/5 to-blue-400/5 rounded-full blur-[100px] pointer-events-none"></div>
           <PageContainer className="px-6 md:px-12 lg:px-16 max-w-3xl mx-auto text-center relative z-10">

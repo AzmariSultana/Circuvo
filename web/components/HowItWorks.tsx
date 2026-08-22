@@ -22,31 +22,31 @@ const steps = [
   {
     id: 1,
     title: "Create a Pickup Request",
-    description: "Select waste type, estimated weight, pickup location, and preferred collection date.",
+    description: "Select the waste type, estimated weight, pickup location, and preferred collection date.",
     icon: FilePlus,
   },
   {
     id: 2,
     title: "Receive Quotations",
-    description: "Verified Recycling Companies submit competitive quotations for your bulk waste.",
+    description: "Available collectors review your request and submit quotations based on the waste and pickup details.",
     icon: FileText,
   },
   {
     id: 3,
-    title: "Accept the Best Offer",
-    description: "Compare quotations, prices, schedules, and company ratings before selecting one.",
+    title: "Choose the Best Offer",
+    description: "Compare available quotations, prices, schedules, and relevant collector information before selecting an offer.",
     icon: ThumbsUp,
   },
   {
     id: 4,
     title: "Collection & Verification",
-    description: "The selected Recycling Company collects the waste, verifies the weight, and completes the pickup.",
+    description: "The selected collector picks up the waste, verifies the collected weight, and completes the pickup.",
     icon: Truck,
   },
   {
     id: 5,
-    title: "Earn Rewards & Create Impact",
-    description: "Receive payment, earn Green Points, download sustainability certificates, and optionally make a CSR contribution.",
+    title: "Get Paid & Track Your Impact",
+    description: "Receive your payment and track the value and environmental impact generated through your recovered waste.",
     icon: Gift,
   },
 ];
@@ -115,7 +115,7 @@ export function HowItWorks() {
   };
 
   return (
-    <section id="how-it-works" className="py-16 md:py-24 bg-[#F4F7F9] relative overflow-hidden border-t border-blue-50">
+    <section id="how-it-works" className="py-12 md:py-16 lg:py-20 bg-[#F4F7F9] relative overflow-hidden border-t border-blue-50">
       <div className="absolute inset-0 bg-[url('/noise.png')] opacity-[0.02] mix-blend-overlay pointer-events-none"></div>
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         {/* Soft Ambient Orbs */}
@@ -131,7 +131,7 @@ export function HowItWorks() {
             How Circuvo Works
           </h2>
           <p className="font-body text-[15px] md:text-base text-neutral-600 max-w-xl mx-auto leading-relaxed">
-            A seamless digital experience connecting you with the recycling ecosystem
+            From waste identification to collection, everything happens in a few simple steps.
           </p>
         </div>
 

@@ -56,8 +56,9 @@ export default async function Home() {
           </div>
         }
         links={[
-          { label: "How It Works", href: "#how-it-works" },
-          { label: "Impact", href: "#impact" },
+          { label: "How It Works", href: "/#how-it-works" },
+          { label: "Impact", href: "/#impact" },
+          { label: "Solution", href: "/solutions" },
           { label: "About", href: "/about" },
         ]}
         actions={<NavAuthActions />}
@@ -93,7 +94,7 @@ export default async function Home() {
               
               {/* Description */}
               <p className="font-body text-base md:text-lg font-medium text-neutral-600 mb-8 leading-relaxed max-w-[480px]">
-                Snap a photo. Know the value. Get it picked up. Circuvo makes recycling smart, transparent, and rewarding with AI-powered insights and a verified collector network.
+                What you throw away could be worth more than you think.
               </p>
               
               {/* CTA Buttons */}
@@ -260,7 +261,7 @@ export default async function Home() {
       </main>
 
       {/* FINAL CTA SECTION */}
-      <section className="py-16 md:py-24 bg-[#F2F6F9] border-t border-blue-100/50 relative overflow-hidden">
+      <section className="py-12 md:py-16 lg:py-20 bg-[#F2F6F9] border-t border-blue-100/50 relative overflow-hidden">
         <div className="absolute inset-0 pointer-events-none">
           <div className="absolute top-0 left-0 w-full h-full bg-[url('/noise.png')] opacity-[0.02] mix-blend-overlay"></div>
           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-emerald-300/10 via-blue-300/10 to-transparent rounded-full blur-[80px]"></div>
