@@ -28,9 +28,33 @@ export const authRateLimiter = rateLimit({
   },
 });
 
+/**
+ * In production the frontend (circuvo.bmrauf.me) and the API
+ * (api.circuvo.bmrauf.me) are on different subdomains.
+ * Setting the cookie domain to the shared parent (e.g. .bmrauf.me)
+ * lets the browser send auth cookies to both.
+ * In development we leave domain undefined so cookies bind to localhost.
+ */
+function getCookieDomain(): string | undefined {
+  if (env.NODE_ENV !== "production") return undefined;
+  try {
+    const origin = env.CLIENT_ORIGIN[0];
+    const hostname = new URL(origin).hostname; // e.g. "circuvo.bmrauf.me"
+    const parts = hostname.split(".");
+    // Return the top-two labels as the shared domain: "bmrauf.me"
+    if (parts.length >= 2) {
+      return "." + parts.slice(-2).join(".");
+    }
+    return "." + hostname;
+  } catch {
+    return undefined;
+  }
+}
+
 export const secureCookieOptions = {
   httpOnly: true,
   secure: env.NODE_ENV === "production",
   sameSite: "lax" as const,
   path: "/",
+  domain: getCookieDomain(),
 };
