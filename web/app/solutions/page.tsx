@@ -21,7 +21,10 @@ export default function SolutionsPage() {
       <NavBar
         brand={
           <a href="/" className="flex flex-col">
-            <span className="font-heading text-h4 text-neutral-900 leading-none">Circuvo</span>
+            <span className="font-heading text-h4 text-neutral-900 leading-none flex items-center">
+              <img src="/images/circuvo.png" alt="Circuvo Logo" className="h-6 w-auto rounded-sm mr-2" />
+              Circuvo
+            </span>
           </a>
         }
         links={navLinks}
@@ -152,7 +155,10 @@ export default function SolutionsPage() {
       {/* FOOTER */}
       <footer className="bg-white py-6 md:py-8 border-t border-neutral-200">
         <PageContainer className="px-6 md:px-12 lg:px-16 max-w-[800px] mx-auto flex flex-col items-center justify-center text-center gap-1.5">
-          <span className="font-heading text-[18px] font-bold text-neutral-900 tracking-tight leading-none mb-1">Circuvo</span>
+          <span className="font-heading text-[18px] font-bold text-neutral-900 tracking-tight leading-none mb-1 flex items-center">
+              <img src="/images/circuvo.png" alt="Circuvo Logo" className="h-6 w-auto rounded-sm mr-2" />
+              Circuvo
+            </span>
           <p className="text-[13px] text-neutral-500 leading-tight">
             Building a cleaner, greener, and smarter Bangladesh.
           </p>

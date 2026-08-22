@@ -6,7 +6,10 @@ import { PageContainer } from "@/components/PageContainer";
 export default function NotFound() {
   return (
     <>
-      <NavBar brand={<span className="font-heading text-h4 text-neutral-900">Circuvo</span>} />
+      <NavBar brand={<span className="font-heading text-h4 text-neutral-900 flex items-center">
+              <img src="/images/circuvo.png" alt="Circuvo Logo" className="h-6 w-auto rounded-sm mr-2" />
+              Circuvo
+            </span>} />
       <PageContainer as="main" className="flex min-h-[60vh] items-center justify-center py-16">
         <Card className="max-w-md text-center">
           <p className="font-heading text-overline text-primary-600">404</p>

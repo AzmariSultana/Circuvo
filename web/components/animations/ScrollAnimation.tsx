@@ -7,7 +7,7 @@ interface Props extends HTMLMotionProps<"div"> {
   children: ReactNode;
   className?: string;
   delay?: number;
-  type?: "fade-up" | "fade-in" | "slide-up";
+  type?: "fade-up" | "fade-in" | "slide-up" | "fade-left" | "fade-right";
   staggerChildren?: boolean;
 }
 
@@ -17,11 +17,13 @@ export function ScrollAnimation({ children, className, delay = 0, type = "fade-u
   const baseVariants: Variants = {
     hidden: { 
       opacity: 0, 
-      y: shouldReduceMotion ? 0 : type === "fade-up" ? 30 : type === "slide-up" ? 50 : 0 
+      y: shouldReduceMotion ? 0 : type === "fade-up" ? 30 : type === "slide-up" ? 50 : 0,
+      x: shouldReduceMotion ? 0 : type === "fade-left" ? 30 : type === "fade-right" ? -30 : 0
     },
     visible: { 
       opacity: 1, 
       y: 0, 
+      x: 0,
       transition: { 
         duration: 0.6, 
         ease: "easeOut", 
@@ -51,11 +53,13 @@ export function ScrollAnimationChild({ children, className, type = "fade-up", ..
   const childVariants: Variants = {
     hidden: { 
       opacity: 0, 
-      y: shouldReduceMotion ? 0 : type === "fade-up" ? 30 : type === "slide-up" ? 50 : 0 
+      y: shouldReduceMotion ? 0 : type === "fade-up" ? 30 : type === "slide-up" ? 50 : 0,
+      x: shouldReduceMotion ? 0 : type === "fade-left" ? 30 : type === "fade-right" ? -30 : 0
     },
     visible: { 
       opacity: 1, 
       y: 0, 
+      x: 0,
       transition: { 
         duration: 0.6, 
         ease: "easeOut" 

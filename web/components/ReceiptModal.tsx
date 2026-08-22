@@ -89,7 +89,10 @@ export function ReceiptModal({ pickupId, onClose, onRateCollector }: { pickupId:
                 <div className="flex h-12 w-12 items-center justify-center rounded-full bg-role-user-100 text-role-user-600">
                   <Icon icon={Receipt} size="lg" />
                 </div>
-                <h2 className="text-h3 font-heading text-neutral-900">Circuvo</h2>
+                <h2 className="text-h3 font-heading text-neutral-900 flex items-center">
+              <img src="/images/circuvo.png" alt="Circuvo Logo" className="h-6 w-auto rounded-sm mr-2" />
+              Circuvo
+            </h2>
                 <p className="text-caption text-neutral-500">Transaction Receipt</p>
                 <div className="mt-2 flex items-center gap-1 text-success-600 bg-success-50 px-2 py-1 rounded-full text-caption font-medium">
                   <Icon icon={CheckCircle2} size="sm" />

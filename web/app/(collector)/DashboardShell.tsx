@@ -73,8 +73,9 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
         <NavBar
           edgeToEdge
           brand={
-            <a href="/">
-              Circuvo
+            <a href="/" className="flex items-center">
+              <img src="/images/circuvo.png" alt="Circuvo Logo" className="h-6 w-auto rounded-sm mr-2" />
+              <span>Circuvo</span>
             </a>
           }
           accent="collector"

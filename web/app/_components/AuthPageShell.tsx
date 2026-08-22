@@ -23,10 +23,11 @@ export function AuthPageShell({ title, subtitle, banner, children, footerNote }:
         {/* Top: Logo */}
         <div className="relative z-10">
           <Link href="/" className="flex items-center gap-2 text-white hover:opacity-90 transition-opacity">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-600 text-white">
-              <Icon icon={Recycle} size="md" />
-            </div>
-            <span className="font-heading text-2xl font-bold tracking-tight">Circuvo</span>
+
+            <span className="font-heading text-2xl font-bold tracking-tight flex items-center">
+              <img src="/images/circuvo.png" alt="Circuvo Logo" className="h-6 w-auto rounded-sm mr-2" />
+              Circuvo
+            </span>
           </Link>
         </div>
 
@@ -73,10 +74,11 @@ export function AuthPageShell({ title, subtitle, banner, children, footerNote }:
         {/* Mobile Logo */}
         <div className="absolute top-8 left-6 sm:left-12 lg:hidden">
           <Link href="/" className="flex items-center gap-2 text-neutral-900">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-600 text-white">
-              <Icon icon={Recycle} size="sm" />
-            </div>
-            <span className="font-heading text-xl font-bold tracking-tight">Circuvo</span>
+
+            <span className="font-heading text-xl font-bold tracking-tight flex items-center">
+              <img src="/images/circuvo.png" alt="Circuvo Logo" className="h-6 w-auto rounded-sm mr-2" />
+              Circuvo
+            </span>
           </Link>
         </div>
 
