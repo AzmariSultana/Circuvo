@@ -112,10 +112,16 @@ export function correctWasteScan(
 
 /** GET /api/v1/waste-analysis/:id — gets a specific scan report. */
 export function getWasteScanById(id: string): Promise<{ scan: WasteAnalysisReport }> {
-  return authFetch<{ scan: WasteAnalysisReport }>(`/waste-analysis/${id}`, { method: "GET" });
+  return authFetch<{ scan: WasteAnalysisReport }>(`/waste-analysis/${id}`, { 
+    method: "GET",
+    cache: "no-store"
+  });
 }
 
 /** GET /api/v1/waste-analysis — the current user's own scan history. */
 export function getMyWasteScans(): Promise<{ reports: WasteAnalysisReport[] }> {
-  return authFetch<{ reports: WasteAnalysisReport[] }>("/waste-analysis", { method: "GET" });
+  return authFetch<{ reports: WasteAnalysisReport[] }>("/waste-analysis", { 
+    method: "GET",
+    cache: "no-store" 
+  });
 }
