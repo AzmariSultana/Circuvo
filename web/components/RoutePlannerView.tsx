@@ -12,6 +12,7 @@ import { formatDate } from "@/components/AvailableJobListItem";
 import { ActiveJobTracker } from "@/components/ActiveJobTracker";
 import { AuthApiError } from "@/lib/api/auth";
 import { formatEstimatedWeightRange } from "@/lib/api/pickups";
+import { formatAddressParts } from "@/lib/utils";
 import { getActiveRoute, getSuggestedRoute, startRoute, type SuggestedRoute } from "@/lib/api/routes";
 
 type LoadState = "loading" | "ready" | "error" | "already_active" | "no_origin";
@@ -251,8 +252,10 @@ export function RoutePlannerView() {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-start justify-between">
                         <div className="truncate pr-4">
-                          <p className="text-sm font-bold text-[#1A1A1A] truncate">{stop.pickup.pickupFormattedAddress.split(',')[0]}</p>
-                          <p className="text-xs text-neutral-500 truncate">{stop.pickup.pickupFormattedAddress}</p>
+                          <p className="text-sm font-bold text-[#1A1A1A] truncate">{formatAddressParts(stop.pickup.pickupFormattedAddress).title}</p>
+                          {formatAddressParts(stop.pickup.pickupFormattedAddress).subtitle && (
+                            <p className="text-xs text-neutral-500 truncate">{formatAddressParts(stop.pickup.pickupFormattedAddress).subtitle}</p>
+                          )}
                         </div>
                         <label className="flex items-center cursor-pointer shrink-0 mt-1">
                           <input
@@ -269,10 +272,10 @@ export function RoutePlannerView() {
                           {stop.pickup.items.map(i => i.category).join(" · ")}
                         </span>
                         
-                        {formatEstimatedWeightRange(stop.pickup.estimatedMinKg, stop.pickup.estimatedMaxKg) && (
+                        {formatEstimatedWeightRange(stop.pickup.estimatedMinKg, stop.pickup.estimatedMaxKg, stop.pickup.items) && (
                           <span className="flex items-center text-neutral-500">
                             <Package className="w-3 h-3 mr-1" />
-                            {formatEstimatedWeightRange(stop.pickup.estimatedMinKg, stop.pickup.estimatedMaxKg)}
+                            {formatEstimatedWeightRange(stop.pickup.estimatedMinKg, stop.pickup.estimatedMaxKg, stop.pickup.items)}
                           </span>
                         )}
                       </div>
@@ -310,9 +313,9 @@ export function RoutePlannerView() {
                       {route.nearbyOpenPickups.map((pickup) => (
                         <div key={pickup.id} className="flex flex-col gap-1 p-2 border border-neutral-100 rounded bg-neutral-50">
                           <div className="flex items-center justify-between">
-                            <span className="text-xs font-bold text-[#1A1A1A] truncate">{pickup.pickupFormattedAddress.split(',')[0]}</span>
-                            {formatEstimatedWeightRange(pickup.estimatedMinKg, pickup.estimatedMaxKg) && (
-                              <span className="text-xs text-neutral-500 font-medium">{formatEstimatedWeightRange(pickup.estimatedMinKg, pickup.estimatedMaxKg)}</span>
+                            <span className="text-xs font-bold text-[#1A1A1A] truncate">{formatAddressParts(pickup.pickupFormattedAddress).title}</span>
+                            {formatEstimatedWeightRange(pickup.estimatedMinKg, pickup.estimatedMaxKg, pickup.items) && (
+                              <span className="text-xs text-neutral-500 font-medium">{formatEstimatedWeightRange(pickup.estimatedMinKg, pickup.estimatedMaxKg, pickup.items)}</span>
                             )}
                           </div>
                           <div className="flex items-center justify-between mt-1">

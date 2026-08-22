@@ -33,7 +33,7 @@ export function FeaturesSection() {
 
         {/* Feature 1: AI Vision */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 items-center mb-6 md:mb-10">
-          <ScrollAnimation type="fade-right" className="order-2 lg:order-1">
+          <ScrollAnimation type="fade-in" className="order-2 lg:order-1">
             <div className="relative w-full max-w-sm mx-auto lg:mx-0">
               {/* Dashboard Mockup Card */}
               <div className="bg-white/95 backdrop-blur-xl rounded-[24px] shadow-[0_20px_60px_-15px_rgba(16,185,129,0.1)] border border-emerald-100/50 p-5 relative z-10">
@@ -95,7 +95,7 @@ export function FeaturesSection() {
             </div>
           </ScrollAnimation>
 
-          <ScrollAnimation type="fade-left" className="order-1 lg:order-2 flex flex-col justify-center">
+          <ScrollAnimation type="fade-in" className="order-1 lg:order-2 flex flex-col justify-center">
             <h3 className="font-heading text-xl md:text-2xl font-bold text-neutral-900 mb-3 tracking-tight">Know the value of your waste instantly.</h3>
             <p className="text-sm md:text-base text-neutral-600 mb-6 leading-relaxed">
               No more guessing. Circuvo's proprietary AI vision model identifies the exact type of waste you're recycling and instantly cross-references local market rates to provide an accurate estimate.
@@ -118,8 +118,8 @@ export function FeaturesSection() {
         </div>
 
         {/* Feature 2: Smart Logistics & Verified Network */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 items-center">
-          <ScrollAnimation type="fade-right" className="flex flex-col justify-center">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 items-center mb-16 lg:mb-24">
+          <ScrollAnimation type="fade-in" className="flex flex-col justify-center">
             <div className="w-8 h-8 rounded-lg bg-neutral-100 flex items-center justify-center text-neutral-600 mb-3 shadow-sm border border-neutral-200">
               <Shield size={16} strokeWidth={1.5} />
             </div>
@@ -143,7 +143,7 @@ export function FeaturesSection() {
             </ul>
           </ScrollAnimation>
 
-          <ScrollAnimation type="fade-left">
+          <ScrollAnimation type="fade-in">
             <div className="relative w-full max-w-sm mx-auto lg:mx-0 lg:ml-auto">
               {/* Map/Logistics Mockup Card */}
               <div className="bg-white/95 backdrop-blur-xl rounded-[24px] shadow-[0_20px_60px_-15px_rgba(59,130,246,0.1)] border border-blue-100/50 p-5 relative z-10 overflow-hidden">

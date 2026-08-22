@@ -8,6 +8,7 @@ import type { WasteCategory } from "@/components/WasteCategorySelector";
 import { cn } from "@/lib/utils";
 import { Avatar } from "@/components/Avatar";
 import { resolveAvatarUrl } from "@/lib/api/users";
+import { formatAddressParts } from "@/lib/utils";
 import { publicEnv } from "@/lib/env";
 
 interface AvailableJobItem {
@@ -81,8 +82,8 @@ export function AvailableJobListItem({
           
           <div className="flex flex-col gap-1 mt-1">
             <div className="flex items-center gap-2 text-body-sm text-neutral-700">
-              <Icon icon={MapPin} size="sm" className="text-neutral-500" />
-              <span>{pickup.pickupFormattedAddress}</span>
+              <Icon icon={MapPin} size="sm" className="text-neutral-500 shrink-0" />
+              <span className="line-clamp-1">{formatAddressParts(pickup.pickupFormattedAddress).title}</span>
             </div>
             <div className="flex items-center gap-2 text-body-sm text-neutral-700">
               <Icon icon={Clock} size="sm" className="text-neutral-500" />
@@ -118,10 +119,7 @@ export function AvailableJobListItem({
       <div className="flex items-center justify-between gap-3 border-t border-neutral-200 pt-4">
         <div className="flex items-center gap-2 text-body-sm text-neutral-500">
           <Icon icon={Scale} size="sm" />
-          <span>
-            Estimated{" "}
-            <span className="font-data text-data-base text-neutral-900">{estimatedWeightRangeLabel}</span>
-          </span>
+          <span className="font-data text-data-base text-neutral-900">{estimatedWeightRangeLabel}</span>
         </div>
         <div className="flex items-center gap-2">
           {onIgnore && (

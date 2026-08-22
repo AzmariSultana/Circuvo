@@ -336,7 +336,6 @@ export default function NewPickupRequestView() {
       const payload = {
         items: categories.map((category) => ({
           category,
-          loadSize: "SMALL" as LoadSize,
           exactWeightKg: isBusiness && categoryWeights[category] ? parseFloat(categoryWeights[category]) : undefined,
         })),
         pickupDate: buildTimeSlotIso(date),

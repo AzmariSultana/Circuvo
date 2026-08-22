@@ -104,11 +104,61 @@ export interface PickupRequestSummary {
     phone: string | null;
     avatarUrl: string | null;
   } | null;
+  collector?: {
+    fullName: string;
+    avatarUrl: string | null;
+  } | null;
 }
 
-export function formatEstimatedWeightRange(minKg: number | null, maxKg: number | null): string | null {
-  if (minKg == null || maxKg == null) return null;
-  return minKg === maxKg ? `${minKg} kg` : `${minKg}-${maxKg} kg`;
+export function formatEstimatedWeightRange(
+  minKg: number | null, 
+  maxKg: number | null, 
+  items?: { quantity?: number | null; quantityUnit?: string | null; exactWeightKg?: number | null }[]
+): string | null {
+  const parts: string[] = [];
+  let hasNonKg = false;
+  const unitCounts: Record<string, number> = {};
+  let totalCalculatedKg = 0;
+  let hasCalculatedKg = false;
+  
+  if (items && items.length > 0) {
+    for (const item of items) {
+      if (typeof item.exactWeightKg === "number") {
+        totalCalculatedKg += item.exactWeightKg;
+        hasCalculatedKg = true;
+      } else if (item.quantityUnit === "kg" && typeof item.quantity === "number") {
+        totalCalculatedKg += item.quantity;
+        hasCalculatedKg = true;
+      } else if (typeof item.exactWeightKg !== "number" && item.quantityUnit && item.quantityUnit !== "kg") {
+        hasNonKg = true;
+        if (item.quantity) {
+          unitCounts[item.quantityUnit] = (unitCounts[item.quantityUnit] || 0) + item.quantity;
+        }
+      }
+    }
+  }
+
+  if (hasCalculatedKg) {
+    parts.push(`${totalCalculatedKg} kg`);
+  } else if (!hasNonKg && minKg != null && maxKg != null && (minKg > 0 || maxKg > 0)) {
+    parts.push(minKg === maxKg ? `${minKg} kg` : `${minKg}-${maxKg} kg`);
+  }
+
+  if (hasNonKg) {
+    for (const [unit, qty] of Object.entries(unitCounts)) {
+      parts.push(`${qty} ${unit}`);
+    }
+  }
+
+  if (parts.length > 0) {
+    return parts.join(", ");
+  }
+  
+  if (!items && minKg != null && maxKg != null && (minKg > 0 || maxKg > 0)) {
+     return minKg === maxKg ? `${minKg} kg` : `${minKg}-${maxKg} kg`;
+  }
+  
+  return null;
 }
 
 export function listPickups(): Promise<{ pickups: PickupRequestSummary[] }> {

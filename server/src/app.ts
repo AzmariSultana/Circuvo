@@ -25,6 +25,7 @@ import { csrRouter } from "./routes/csr";
 import { messagesRouter } from "./routes/messages";
 import paymentsRouter from "./routes/payments";
 import { landingRouter } from "./routes/landing";
+import { mobileUploadsRouter } from "./routes/mobileUploads";
 
 export function createApp() {
   const app = express();
@@ -73,6 +74,7 @@ export function createApp() {
   app.use("/api/v1/messages", messagesRouter);
   app.use("/api/v1/payments", paymentsRouter);
   app.use("/api/v1/landing", landingRouter);
+  app.use("/api/v1/mobile-uploads", mobileUploadsRouter);
 
 
   // 404 fallback — kept last so it never shadows a real route.

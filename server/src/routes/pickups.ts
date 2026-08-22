@@ -56,6 +56,8 @@ export function toPickupSummary(pickup: any) {
       category: item.category,
       loadSize: item.loadSize,
       exactWeightKg: item.exactWeightKg,
+      quantity: item.quantity,
+      quantityUnit: item.quantityUnit,
     })),
     pickupDate: pickup.pickupDate,
     status: pickup.status,
@@ -80,6 +82,12 @@ export function toPickupSummary(pickup: any) {
           fullName: pickup.requester.fullName,
           phone: pickup.requester.phone,
           avatarUrl: pickup.requester.avatarUrl,
+        }
+      : null,
+    collector: pickup.assignedCollector
+      ? {
+          fullName: pickup.assignedCollector.fullName,
+          avatarUrl: pickup.assignedCollector.avatarUrl,
         }
       : null,
   };
@@ -281,7 +289,7 @@ pickupsRouter.get(
       where: { requesterId: req.user!.id },
       orderBy: { createdAt: "desc" },
       take: PICKUP_LIST_LIMIT,
-      include: { items: true, offers: { where: { status: OfferStatus.ACCEPTED } }, rating: true, weightRecord: true, requester: { select: { fullName: true, phone: true, avatarUrl: true } }, payments: { where: { status: "COMPLETED" }, select: { id: true } }, wasteAnalysisReport: { select: { photoUrls: true } } },
+      include: { items: true, offers: { where: { status: OfferStatus.ACCEPTED } }, rating: true, weightRecord: true, requester: { select: { fullName: true, phone: true, avatarUrl: true } }, assignedCollector: { select: { fullName: true, avatarUrl: true } }, payments: { where: { status: "COMPLETED" }, select: { id: true } }, wasteAnalysisReport: { select: { photoUrls: true } } },
     });
 
     sendData(res, 200, { pickups: pickups.map(toPickupSummary) });
@@ -386,8 +394,13 @@ pickupsRouter.get(
     nearbyPickups.sort((a, b) => {
       const dateA = a.pickup.pickupDate.getTime();
       const dateB = b.pickup.pickupDate.getTime();
-      if (dateA !== dateB) return dateA - dateB;
-      return a.dist - b.dist;
+      if (dateA !== dateB) return dateA - dateB; // Soonest first
+      
+      if (a.dist !== Infinity && b.dist !== Infinity && a.dist !== b.dist) {
+        return a.dist - b.dist; // Closest first
+      }
+      
+      return b.pickup.createdAt.getTime() - a.pickup.createdAt.getTime(); // Newest first fallback
     });
 
     sendData(res, 200, { pickups: nearbyPickups.map(p => toPickupSummary(p.pickup)).slice(0, PICKUP_LIST_LIMIT) });

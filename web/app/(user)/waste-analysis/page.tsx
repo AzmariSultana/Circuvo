@@ -5,6 +5,7 @@ import { Camera, CheckCircle, XCircle, Info, UploadCloud, Trash2, ArrowRight, Sp
 import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
 import { Icon } from "@/components/Icon";
+import { MobileUploadModal } from "@/components/MobileUploadModal";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { PageContainer } from "@/components/PageContainer";
 import { PageHeader } from "@/components/PageHeader";
@@ -57,6 +58,7 @@ export default function WasteRecognitionView() {
   type Step = "upload" | "scanning" | "questions" | "estimating" | "result";
   const [step, setStep] = React.useState<Step>("upload");
   const [scanError, setScanError] = React.useState<string | null>(null);
+  const [isMobileModalOpen, setIsMobileModalOpen] = React.useState(false);
   
   const [result, setResult] = React.useState<WasteAnalysisReport | null>(null);
   const [userAnswers, setUserAnswers] = React.useState<Record<string, string>>({});
@@ -135,6 +137,30 @@ export default function WasteRecognitionView() {
     }
   }
 
+  function handleMobileUploadComplete(urls: string[], description: string | null) {
+    setStep("scanning");
+    setScanError(null);
+    scanWastePhotos([], urls, description || undefined)
+      .then(({ report }) => {
+        setResult(report);
+        if (report.additionalQuestions && report.additionalQuestions.length > 0) {
+          setStep("questions");
+          const initialAnswers: Record<string, string> = {};
+          report.additionalQuestions.forEach((q: string) => {
+            initialAnswers[q] = "";
+          });
+          setUserAnswers(initialAnswers);
+        } else {
+          setStep("result");
+        }
+        loadHistory();
+      })
+      .catch((err) => {
+        setStep("upload");
+        setScanError(resolveScanErrorMessage(err, "Couldn't analyze photos. Try again."));
+      });
+  }
+
   async function handleAnswerSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!result) return;
@@ -179,7 +205,8 @@ export default function WasteRecognitionView() {
   if (!user) return null;
 
   return (
-    <PageContainer className="py-8 lg:py-10 max-w-6xl">
+    <>
+      <PageContainer className="py-8 lg:py-10 max-w-6xl">
       <PageHeader 
         title="Circuvo Vision AI" 
         subtitle="Upload photos of your waste items to get a deep, instant AI analysis, including recyclability tips and estimated scrap or second-hand value." 
@@ -217,9 +244,14 @@ export default function WasteRecognitionView() {
                           Add up to 4 clear photos of the item from different angles.
                         </p>
                       </div>
-                      <Button className="mt-4 px-8 rounded-full shadow-sm">
-                        Browse Files
-                      </Button>
+                      <div className="flex flex-col sm:flex-row gap-4 mt-4">
+                        <Button className="px-8 rounded-full shadow-sm" onClick={(e) => { e.stopPropagation(); fileInputRef.current?.click(); }}>
+                          Browse Files
+                        </Button>
+                        <Button variant="secondary" className="px-8 rounded-full shadow-sm bg-white" onClick={(e) => { e.stopPropagation(); setIsMobileModalOpen(true); }}>
+                          Upload from Phone
+                        </Button>
+                      </div>
                     </div>
                   ) : (
                     <div className="flex-1 flex flex-col">
@@ -593,5 +625,11 @@ export default function WasteRecognitionView() {
           </div>
         </div>
       </PageContainer>
+      <MobileUploadModal 
+        isOpen={isMobileModalOpen} 
+        onClose={() => setIsMobileModalOpen(false)} 
+        onComplete={handleMobileUploadComplete} 
+      />
+    </>
   );
 }

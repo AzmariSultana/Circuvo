@@ -1,0 +1,215 @@
+import { Router, type Request, type Response } from "express";
+import crypto from "crypto";
+import multer, { MulterError } from "multer";
+import { prisma } from "../lib/prisma";
+import { requireAuth } from "../lib/rbac";
+import { requireCsrf } from "../lib/csrf";
+import { asyncHandler } from "../lib/asyncHandler";
+import { sendData, sendError } from "../lib/apiResponse";
+import { uploadImage, isCloudinaryConfigured } from "../lib/cloudinary";
+import { logger } from "../lib/logger";
+import { MobileUploadStatus } from "@prisma/client";
+
+const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+const MAX_PHOTOS = 4;
+const PHOTO_MIME_EXTENSIONS: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+};
+
+const photoUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: MAX_PHOTO_BYTES },
+  fileFilter: (_req, file, cb) => {
+    if (!PHOTO_MIME_EXTENSIONS[file.mimetype]) {
+      cb(new Error("UNSUPPORTED_FILE_TYPE"));
+      return;
+    }
+    cb(null, true);
+  },
+});
+
+function runPhotoUpload(req: Request, res: Response): Promise<void> {
+  return new Promise((resolve, reject) => {
+    photoUpload.array("photos", MAX_PHOTOS)(req, res, (err: unknown) => {
+      if (err) reject(err);
+      else resolve();
+    });
+  });
+}
+
+function hashToken(token: string): string {
+  return crypto.createHash("sha256").update(token).digest("hex");
+}
+
+export const mobileUploadsRouter = Router();
+
+// Generate a new mobile upload session
+mobileUploadsRouter.post(
+  "/",
+  requireAuth,
+  requireCsrf,
+  asyncHandler(async (req: Request, res: Response) => {
+    // Generate a secure 32-byte token
+    const token = crypto.randomBytes(32).toString("hex");
+    const tokenHash = hashToken(token);
+    
+    // Expires in 30 minutes
+    const expiresAt = new Date(Date.now() + 30 * 60 * 1000);
+
+    const session = await prisma.mobileUploadSession.create({
+      data: {
+        tokenHash,
+        userId: req.user!.id,
+        expiresAt,
+        status: MobileUploadStatus.PENDING,
+      },
+    });
+
+    sendData(res, 201, { id: session.id, token });
+  })
+);
+
+// Check session status from desktop
+mobileUploadsRouter.get(
+  "/:id/status",
+  requireAuth,
+  asyncHandler(async (req: Request, res: Response) => {
+    const session = await prisma.mobileUploadSession.findUnique({
+      where: { id: req.params.id },
+    });
+
+    if (!session || session.userId !== req.user!.id) {
+      sendError(res, 404, "NOT_FOUND", "Session not found");
+      return;
+    }
+
+    if (session.status === MobileUploadStatus.PENDING && session.expiresAt < new Date()) {
+      await prisma.mobileUploadSession.update({
+        where: { id: session.id },
+        data: { status: MobileUploadStatus.EXPIRED },
+      });
+      session.status = MobileUploadStatus.EXPIRED;
+    }
+
+    sendData(res, 200, {
+      status: session.status,
+      photoUrls: session.photoUrls,
+      description: session.description,
+    });
+  })
+);
+
+// Verify token validity from mobile device
+mobileUploadsRouter.get(
+  "/session/:token",
+  asyncHandler(async (req: Request, res: Response) => {
+    const tokenHash = hashToken(req.params.token);
+    const session = await prisma.mobileUploadSession.findUnique({
+      where: { tokenHash },
+    });
+
+    if (!session) {
+      sendError(res, 404, "NOT_FOUND", "Invalid or expired session");
+      return;
+    }
+
+    if (session.status === MobileUploadStatus.PENDING && session.expiresAt < new Date()) {
+      await prisma.mobileUploadSession.update({
+        where: { id: session.id },
+        data: { status: MobileUploadStatus.EXPIRED },
+      });
+      session.status = MobileUploadStatus.EXPIRED;
+    }
+
+    sendData(res, 200, {
+      status: session.status,
+      expiresAt: session.expiresAt,
+    });
+  })
+);
+
+// Submit photos from mobile device
+mobileUploadsRouter.post(
+  "/session/:token/submit",
+  asyncHandler(async (req: Request, res: Response) => {
+    const tokenHash = hashToken(req.params.token);
+    const session = await prisma.mobileUploadSession.findUnique({
+      where: { tokenHash },
+    });
+
+    if (!session) {
+      sendError(res, 404, "NOT_FOUND", "Invalid or expired session");
+      return;
+    }
+
+    if (session.status !== MobileUploadStatus.PENDING || session.expiresAt < new Date()) {
+      sendError(res, 400, "SESSION_EXPIRED", "This upload link has expired or was already used.");
+      return;
+    }
+
+    try {
+      await runPhotoUpload(req, res);
+    } catch (err) {
+      if (err instanceof MulterError && err.code === "LIMIT_FILE_SIZE") {
+        sendError(res, 400, "FILE_TOO_LARGE", "Photos must be 5MB or smaller.");
+        return;
+      }
+      if (err instanceof Error && err.message === "UNSUPPORTED_FILE_TYPE") {
+        sendError(res, 400, "UNSUPPORTED_FILE_TYPE", "Photos must be JPEG, PNG, or WebP images.");
+        return;
+      }
+      if (err instanceof MulterError && err.code === "LIMIT_UNEXPECTED_FILE") {
+        sendError(res, 400, "TOO_MANY_FILES", `You can upload a maximum of ${MAX_PHOTOS} photos.`);
+        return;
+      }
+      throw err;
+    }
+
+    if (!req.files || !Array.isArray(req.files) || req.files.length === 0) {
+      sendError(
+        res,
+        400,
+        "FILE_REQUIRED",
+        "At least one photo file is required.",
+      );
+      return;
+    }
+
+    if (!isCloudinaryConfigured()) {
+      sendError(
+        res,
+        503,
+        "CLOUDINARY_NOT_CONFIGURED",
+        "Photo upload is currently unavailable. Please try again later.",
+      );
+      return;
+    }
+
+    const description = req.body.description as string | undefined;
+    const urls: string[] = [];
+
+    for (const file of req.files as Express.Multer.File[]) {
+      try {
+        const result = await uploadImage(file.buffer, "circuvo/pickups");
+        urls.push(result.url);
+      } catch (err) {
+        logger.error({ err }, "Cloudinary mobile photo upload failed");
+        sendError(res, 502, "PHOTO_UPLOAD_FAILED", "Couldn't upload photo. Please try again.");
+        return;
+      }
+    }
+
+    await prisma.mobileUploadSession.update({
+      where: { id: session.id },
+      data: {
+        status: MobileUploadStatus.COMPLETED,
+        photoUrls: urls,
+        description: description?.trim() || null,
+      },
+    });
+
+    sendData(res, 201, { success: true });
+  })
+);

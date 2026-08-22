@@ -1,11 +1,12 @@
 "use client";
 
 import * as React from "react";
-import { Camera, Loader2, X } from "lucide-react";
+import { Camera, Loader2, X, QrCode } from "lucide-react";
 import { uploadWastePhotos } from "@/lib/api/wastePhotos";
 import { publicEnv } from "@/lib/env";
 import { Icon } from "@/components/Icon";
 import { cn } from "@/lib/utils";
+import { MobileUploadModal } from "./MobileUploadModal";
 
 const MAX_PHOTOS = 4;
 const UPLOAD_BASE_URL = publicEnv.NEXT_PUBLIC_API_URL.replace("/api/v1", "");
@@ -13,13 +14,15 @@ const UPLOAD_BASE_URL = publicEnv.NEXT_PUBLIC_API_URL.replace("/api/v1", "");
 interface WastePhotoUploadProps {
   value: string[];
   onChange: (urls: string[]) => void;
+  onDescriptionChange?: (desc: string) => void;
   disabled?: boolean;
   className?: string;
 }
 
-export function WastePhotoUpload({ value, onChange, disabled, className }: WastePhotoUploadProps) {
+export function WastePhotoUpload({ value, onChange, onDescriptionChange, disabled, className }: WastePhotoUploadProps) {
   const [isUploading, setIsUploading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  const [isMobileModalOpen, setIsMobileModalOpen] = React.useState(false);
   const inputRef = React.useRef<HTMLInputElement>(null);
 
   async function handleFilesSelected(files: FileList | null) {
@@ -45,6 +48,15 @@ export function WastePhotoUpload({ value, onChange, disabled, className }: Waste
 
   function handleRemove(url: string) {
     onChange(value.filter((u) => u !== url));
+  }
+
+  function handleMobileUploadComplete(urls: string[], description: string | null) {
+    const remaining = MAX_PHOTOS - value.length;
+    const urlsToAdd = urls.slice(0, remaining);
+    onChange([...value, ...urlsToAdd]);
+    if (description && onDescriptionChange) {
+      onDescriptionChange(description);
+    }
   }
 
   return (
@@ -83,30 +95,50 @@ export function WastePhotoUpload({ value, onChange, disabled, className }: Waste
       )}
 
       {value.length < MAX_PHOTOS && (
-        <button
-          type="button"
-          onClick={() => inputRef.current?.click()}
-          disabled={disabled || isUploading}
-          className={cn(
-            "flex w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-neutral-200 bg-neutral-50/50 p-8 text-center transition-colors",
-            "hover:bg-neutral-50 hover:border-primary-300 disabled:cursor-not-allowed disabled:opacity-60",
-          )}
-        >
-          {isUploading ? (
-            <Icon icon={Loader2} className="animate-spin text-neutral-400" size="lg" />
-          ) : (
-            <Icon icon={Camera} className="text-neutral-400" size="lg" />
-          )}
-          <p className="text-body font-medium text-neutral-700">
-            {isUploading ? "Uploading…" : "Upload photos of the waste"}
-          </p>
-          <p className="text-caption text-neutral-400">
-            JPEG, PNG, or WebP · up to {MAX_PHOTOS} photos
-          </p>
-        </button>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <button
+            type="button"
+            onClick={() => inputRef.current?.click()}
+            disabled={disabled || isUploading}
+            className={cn(
+              "flex w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-neutral-200 bg-neutral-50/50 p-6 text-center transition-colors",
+              "hover:bg-neutral-50 hover:border-primary-300 disabled:cursor-not-allowed disabled:opacity-60",
+            )}
+          >
+            {isUploading ? (
+              <Icon icon={Loader2} className="animate-spin text-neutral-400" size="lg" />
+            ) : (
+              <Icon icon={Camera} className="text-neutral-400" size="lg" />
+            )}
+            <p className="text-body font-medium text-neutral-700">
+              {isUploading ? "Uploading…" : "Upload from this device"}
+            </p>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setIsMobileModalOpen(true)}
+            disabled={disabled || isUploading}
+            className={cn(
+              "flex w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-neutral-200 bg-neutral-50/50 p-6 text-center transition-colors",
+              "hover:bg-neutral-50 hover:border-primary-300 disabled:cursor-not-allowed disabled:opacity-60",
+            )}
+          >
+            <Icon icon={QrCode} className="text-neutral-400" size="lg" />
+            <p className="text-body font-medium text-neutral-700">
+              Upload from phone
+            </p>
+          </button>
+        </div>
       )}
 
       {error && <p className="mt-2 text-body-sm text-red-600">{error}</p>}
+      
+      <MobileUploadModal 
+        isOpen={isMobileModalOpen} 
+        onClose={() => setIsMobileModalOpen(false)} 
+        onComplete={handleMobileUploadComplete} 
+      />
     </div>
   );
 }
