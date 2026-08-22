@@ -14,11 +14,15 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const pathname = usePathname();
 
   React.useEffect(() => {
+    let rafId: number;
     if (!isLoading && pathname !== "/admin/login") {
       if (!user || user.role !== "ADMIN") {
-        router.replace("/admin/login");
+        rafId = requestAnimationFrame(() => router.replace("/admin/login"));
       }
     }
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+    };
   }, [user, isLoading, pathname, router]);
 
   if (isLoading) return null;

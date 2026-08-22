@@ -18,9 +18,13 @@ export default function AdminLoginPage() {
   const [isLoading, setIsLoading] = React.useState(false);
 
   React.useEffect(() => {
+    let rafId: number;
     if (user && user.role === "ADMIN") {
-      router.replace("/admin");
+      rafId = requestAnimationFrame(() => router.replace("/admin"));
     }
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+    };
   }, [user, router]);
 
   const handleSubmit = async (e: React.FormEvent) => {

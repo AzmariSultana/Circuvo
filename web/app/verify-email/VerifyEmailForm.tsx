@@ -38,14 +38,17 @@ export function VerifyEmailForm() {
   const [cooldown, setCooldown] = React.useState(0);
 
   React.useEffect(() => {
-    if (isLoading) return;
-    if (!user) {
-      router.replace("/login");
-      return;
+    let rafId: number;
+    if (!isLoading) {
+      if (!user) {
+        rafId = requestAnimationFrame(() => router.replace("/login"));
+      } else if (user.isEmailVerified) {
+        rafId = requestAnimationFrame(() => router.replace(redirectTarget));
+      }
     }
-    if (user.isEmailVerified) {
-      router.replace(redirectTarget);
-    }
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+    };
   }, [isLoading, user, redirectTarget, router]);
 
   React.useEffect(() => {

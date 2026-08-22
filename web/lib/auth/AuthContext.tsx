@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -94,18 +95,45 @@ export function useAuth(): AuthContextValue {
   return ctx;
 }
 
+/**
+ * Safe navigation helper: waits for the router to be fully mounted
+ * before dispatching any replace action.
+ */
+function useSafeRouter() {
+  const router = useRouter();
+  const isMounted = useRef(false);
+
+  useEffect(() => {
+    isMounted.current = true;
+    return () => {
+      isMounted.current = false;
+    };
+  }, []);
+
+  const safeReplace = useCallback(
+    (href: string) => {
+      // requestAnimationFrame fires after paint, guaranteeing router is initialized.
+      requestAnimationFrame(() => {
+        if (isMounted.current) {
+          router.replace(href);
+        }
+      });
+    },
+    [router],
+  );
+
+  return { router, safeReplace };
+}
+
 function useRequireAuth(redirectTo = "/login"): AuthContextValue {
   const auth = useAuth();
-  const router = useRouter();
+  const { safeReplace } = useSafeRouter();
 
   useEffect(() => {
     if (!auth.isLoading && !auth.user) {
-      const timeoutId = setTimeout(() => {
-        router.replace(redirectTo);
-      }, 0);
-      return () => clearTimeout(timeoutId);
+      safeReplace(redirectTo);
     }
-  }, [auth.isLoading, auth.user, redirectTo, router]);
+  }, [auth.isLoading, auth.user, redirectTo, safeReplace]);
 
   return auth;
 }
@@ -115,27 +143,23 @@ export function useRequireRole(
   options?: { loginRedirectTo?: string; forbiddenRedirectTo?: string; allowedAccountTypes?: AccountType[] },
 ): AuthContextValue {
   const auth = useRequireAuth(options?.loginRedirectTo ?? "/login");
-  const router = useRouter();
+  const { safeReplace } = useSafeRouter();
   const forbiddenRedirectTo = options?.forbiddenRedirectTo ?? "/";
 
   useEffect(() => {
-    let timeoutId: NodeJS.Timeout;
     if (!auth.isLoading && auth.user) {
       if (!allowedRoles.includes(auth.user.role)) {
-        timeoutId = setTimeout(() => router.replace(forbiddenRedirectTo), 0);
+        safeReplace(forbiddenRedirectTo);
       } else if (
         options?.allowedAccountTypes &&
         auth.user.accountType &&
         !options.allowedAccountTypes.includes(auth.user.accountType)
       ) {
-        timeoutId = setTimeout(() => router.replace(forbiddenRedirectTo), 0);
+        safeReplace(forbiddenRedirectTo);
       }
     }
-    return () => {
-      if (timeoutId) clearTimeout(timeoutId);
-    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [auth.isLoading, auth.user, forbiddenRedirectTo, router]);
+  }, [auth.isLoading, auth.user, forbiddenRedirectTo, safeReplace]);
 
   return auth;
 }

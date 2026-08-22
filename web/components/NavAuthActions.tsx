@@ -22,13 +22,17 @@ export function NavAuthActions() {
   const pathname = usePathname();
 
   useEffect(() => {
+    let rafId: number;
     if (user && !isLoading && pathname === "/") {
       let dashboardHomeHref = DASHBOARD_HOME_BY_ROLE[user.role] ?? "/dashboard";
       if (user.role === "USER" && user.accountType === "BUSINESS") {
         dashboardHomeHref = "/business/dashboard";
       }
-      router.replace(dashboardHomeHref);
+      rafId = requestAnimationFrame(() => router.replace(dashboardHomeHref));
     }
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+    };
   }, [user, isLoading, pathname, router]);
 
   if (isLoading) {

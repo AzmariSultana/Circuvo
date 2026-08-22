@@ -78,7 +78,7 @@ export default async function Home() {
           <div className="absolute top-1/4 right-1/4 w-[600px] h-[600px] bg-emerald-400/10 rounded-full blur-[120px] pointer-events-none"></div>
           <div className="absolute bottom-1/4 left-1/4 w-[500px] h-[500px] bg-blue-400/10 rounded-full blur-[120px] pointer-events-none"></div>
           
-          <ScrollAnimation type="fade-up">
+          <ScrollAnimation type="fade-up" triggerOnMount={true}>
             <PageContainer className="relative z-10 grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-8 items-center px-6 md:px-12 lg:px-16 max-w-7xl mx-auto">
               <div className="flex flex-col max-w-[540px]">
               {/* Pill Badge */}

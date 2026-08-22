@@ -9,9 +9,10 @@ interface Props extends HTMLMotionProps<"div"> {
   delay?: number;
   type?: "fade-up" | "fade-in" | "slide-up" | "fade-left" | "fade-right";
   staggerChildren?: boolean;
+  triggerOnMount?: boolean;
 }
 
-export function ScrollAnimation({ children, className, delay = 0, type = "fade-up", staggerChildren = false, ...rest }: Props) {
+export function ScrollAnimation({ children, className, delay = 0, type = "fade-up", staggerChildren = false, triggerOnMount = false, ...rest }: Props) {
   const shouldReduceMotion = useReducedMotion();
 
   const baseVariants: Variants = {
@@ -37,8 +38,7 @@ export function ScrollAnimation({ children, className, delay = 0, type = "fade-u
     <motion.div
       className={className}
       initial="hidden"
-      whileInView="visible"
-      viewport={{ once: true, margin: "-50px" }}
+      {...(triggerOnMount ? { animate: "visible" } : { whileInView: "visible", viewport: { once: true, margin: "-10px" } })}
       variants={baseVariants}
       {...rest}
     >
