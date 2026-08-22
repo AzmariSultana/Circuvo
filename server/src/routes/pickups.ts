@@ -134,13 +134,7 @@ pickupsRouter.post(
     }
     const { items, pickupDate, placeId, formattedAddress, latitude, longitude, serviceArea, preferredCollectorId, isExclusiveToPreferred, isBulk, wasteAnalysisId, photoUrls, wasteDescription } = parsed.data;
 
-    if (isBulk) {
-      const user = await prisma.user.findUnique({ where: { id: req.user!.id } });
-      if (!user || user.accountType !== "BUSINESS") {
-        sendError(res, 403, "FORBIDDEN", "Only Business accounts can create Bulk Pickups.");
-        return;
-      }
-    }
+
 
     let resolvedAddress: { formattedAddress: string; latitude: number | null; longitude: number | null };
 

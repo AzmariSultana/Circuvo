@@ -6,6 +6,9 @@ export interface PublicCollectorProfile {
   vehicleType: string;
   vehicleNumber: string;
   licenseNumber: string;
+  nidNumber: string;
+  presentAddress: string;
+  permanentAddress: string;
   serviceArea: string;
   verificationStatus: VerificationStatus;
   verificationRejectionReason: string | null;

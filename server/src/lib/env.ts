@@ -31,10 +31,6 @@ const envSchema = z.object({
   GOOGLE_CLIENT_SECRET: z.string().optional().default(""),
   GOOGLE_CALLBACK_URL: z.string().optional().default(""),
 
-  FACEBOOK_APP_ID: z.string().optional().default(""),
-  FACEBOOK_APP_SECRET: z.string().optional().default(""),
-  FACEBOOK_CALLBACK_URL: z.string().optional().default(""),
-
   GOOGLE_MAPS_SERVER_API_KEY: z.string().optional().default(""),
   // --- AI Vision (Waste Recognition, optional — feature disabled if blank) ---
   GOOGLE_VISION_API_KEY: z.string().transform(s => s.replace(/^["']|["']$/g, '').trim()).optional().default(""),

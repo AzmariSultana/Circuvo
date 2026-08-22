@@ -75,7 +75,7 @@ export async function analyzeWasteSubmission(input: AnalyzeWasteSubmissionInput)
       result.needsReview || !result.suggestedCategory || result.confidence < REVIEW_CONFIDENCE_THRESHOLD;
     await prisma.wasteAnalysisReport.create({
       data: {
-        bulkRequestId: input.bulkRequestId ?? null,
+
         ...(input.pickupRequestId ? { pickupRequest: { connect: { id: input.pickupRequestId } } } : {}),
         requesterId: input.requesterId,
         photoUrls: input.photoUrls,

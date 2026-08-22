@@ -61,9 +61,7 @@ export async function processGreenPointsForPickup(pickupRequestId: string) {
         pickupRequestId,
         points: basePoints,
         basePoints,
-        rewardReason: userToUpdate.accountType === "BUSINESS"
-          ? (rewardReason as unknown as Prisma.InputJsonValue)
-          : { materials: rewardReason.materials, bonuses: [] },
+        rewardReason: { materials: rewardReason.materials, bonuses: [] },
         type: GreenPointsTransactionType.EARNED,
         category: "PICKUP",
         description: "Pickup completed",
@@ -72,9 +70,7 @@ export async function processGreenPointsForPickup(pickupRequestId: string) {
 
     for (const bonus of rewardReason.bonuses) {
       let category: TransactionCategory = "BONUS";
-      if (userToUpdate.accountType === "BUSINESS" && bonus.name.includes("Member Bonus")) {
-        category = "LOYALTY";
-      }
+
 
       await tx.greenPointsTransaction.create({
         data: {

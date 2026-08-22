@@ -10,6 +10,7 @@ import { Divider } from "@/components/Divider";
 import { EditableField } from "@/components/EditableField";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { FieldDisplayRow } from "@/components/FieldDisplayRow";
+import { Icon } from "@/components/Icon";
 import { Input } from "@/components/Input";
 import { PageContainer } from "@/components/PageContainer";
 import { PageHeader } from "@/components/PageHeader";
@@ -21,6 +22,7 @@ import { Map } from "@/components/Map";
 import { fetchAddressSuggestions, fetchPlaceDetails, fetchReverseGeocode, PlacesConfigError } from "@/lib/api/places";
 import { useRequireRole } from "@/lib/auth/AuthContext";
 import { AuthApiError } from "@/lib/api/auth";
+import { User, ShieldCheck, Truck, MapPin, Bell, X, Check } from "lucide-react";
 import {
   getMyProfile,
   updateMyProfile,
@@ -79,6 +81,9 @@ interface CollectorDetailsDraft {
   vehicleType: VehicleType;
   vehicleNumber: string;
   licenseNumber: string;
+  nidNumber: string;
+  presentAddress: string;
+  permanentAddress: string;
   serviceArea: string;
 }
 
@@ -87,6 +92,9 @@ function draftFromProfile(profile: CollectorProfileSummary | null): CollectorDet
     vehicleType: profile?.vehicleType ?? DEFAULT_VEHICLE_TYPE,
     vehicleNumber: profile?.vehicleNumber ?? "",
     licenseNumber: profile?.licenseNumber ?? "",
+    nidNumber: profile?.nidNumber ?? "",
+    presentAddress: profile?.presentAddress ?? "",
+    permanentAddress: profile?.permanentAddress ?? "",
     serviceArea: profile?.serviceArea ?? "",
   };
 }
@@ -123,11 +131,13 @@ export default function CollectorProfileView() {
   const { user, isLoading, refetchUser } = useRequireRole(["COLLECTOR"]);
 
   const [fullName, setFullName] = React.useState(user?.fullName ?? "");
+  const [email, setEmail] = React.useState(user?.email ?? "");
   const [phone, setPhone] = React.useState(user?.phone ?? "");
 
   React.useEffect(() => {
     if (user) {
       setFullName(user.fullName);
+      setEmail(user.email);
       setPhone(user.phone ?? "");
     }
   }, [user]);
@@ -173,6 +183,7 @@ export default function CollectorProfileView() {
   }, [user]);
 
   const [fullNameSave, setFullNameSave] = React.useState<FieldSaveState>(idleSaveState);
+  const [emailSave, setEmailSave] = React.useState<FieldSaveState>(idleSaveState);
   const [phoneSave, setPhoneSave] = React.useState<FieldSaveState>(idleSaveState);
   const [notificationError, setNotificationError] = React.useState<string | null>(null);
   const [avatarUploadState, setAvatarUploadState] = React.useState<{
@@ -348,6 +359,21 @@ export default function CollectorProfileView() {
     }
   }
 
+  async function handleSaveEmail(newValue: string) {
+    setEmailSave({ isSaving: true, error: null });
+    try {
+      const { user: updated } = await updateMyProfile({ email: newValue });
+      setEmail(updated.email);
+      setEmailSave({ isSaving: false, error: null });
+      void refetchUser();
+    } catch (err) {
+      setEmailSave({
+        isSaving: false,
+        error: resolveProfileErrorMessage(err, "Couldn't save your email. Try again."),
+      });
+    }
+  }
+
   async function handleSavePhone(newValue: string) {
     setPhoneSave({ isSaving: true, error: null });
     try {
@@ -420,62 +446,81 @@ export default function CollectorProfileView() {
   }
 
   return (
-    <PageContainer className="py-8 lg:py-10 max-w-5xl mx-auto">
+    <PageContainer className="py-8 lg:py-10 max-w-4xl mx-auto">
       <PageHeader 
         title="Your Profile" 
         subtitle="Manage your contact details, vehicle, and service area." 
       />
-      <div className="flex flex-col gap-8 w-full">
+
+      <div className="flex flex-col gap-8 mt-8">
+        
+        {/* PERSONAL INFO CARD */}
+        <Card className="p-0 bg-white rounded-2xl shadow-sm border border-neutral-100 transition-all hover:shadow-md overflow-hidden">
+          <div className="p-6 md:p-8 border-b border-neutral-100 flex items-center gap-3 bg-neutral-50/50">
+            <div className="p-2 bg-primary-50 text-primary-600 rounded-lg">
+              <User className="h-5 w-5" />
+            </div>
+            <h3 className="text-lg font-bold text-neutral-900">Personal Information</h3>
+          </div>
+          
+          <div className="p-6 md:p-8 grid grid-cols-1 md:grid-cols-12 gap-8">
+            <div className="md:col-span-4 flex flex-col items-center text-center">
+              <AvatarUpload
+                name={user.fullName}
+                currentSrc={extras?.avatarUrl ?? null}
+                accent="collector"
+                isUploading={avatarUploadState.isUploading}
+                error={avatarUploadState.error}
+                onFileSelected={handleAvatarFileSelected}
+                className="items-center text-center"
+              />
+              <span className="mt-3 text-label text-neutral-800 bg-neutral-100 px-3 py-1 rounded-full">🚚 Collector</span>
+            </div>
+
+            <div className="md:col-span-8 flex flex-col gap-5">
+              <EditableField
+                label="Full name"
+                value={fullName}
+                onSave={handleSaveFullName}
+                isSaving={fullNameSave.isSaving}
+                errorText={fullNameSave.error}
+              />
+              <EditableField
+                label="Phone"
+                value={phone}
+                type="tel"
+                placeholder="Not set"
+                onSave={handleSavePhone}
+                isSaving={phoneSave.isSaving}
+                errorText={phoneSave.error}
+              />
+              <EditableField
+                label="Email"
+                value={email}
+                type="email"
+                placeholder="Not set"
+                onSave={handleSaveEmail}
+                isSaving={emailSave.isSaving}
+                errorText={emailSave.error}
+              />
+            </div>
+          </div>
+        </Card>
 
         {extrasError && <ErrorBanner className="w-full">{extrasError}</ErrorBanner>}
+        {detailsSave.error && <ErrorBanner className="w-full">{detailsSave.error}</ErrorBanner>}
 
-        <Card className="p-6 md:p-8 bg-white rounded-2xl shadow-sm border border-neutral-100 transition-all w-full">
-          <div className="flex flex-col gap-8 sm:flex-row sm:items-start sm:justify-between">
-          <AvatarUpload
-            name={user.fullName}
-            currentSrc={extras?.avatarUrl ?? null}
-            accent="collector"
-            isUploading={avatarUploadState.isUploading}
-            error={avatarUploadState.error}
-            onFileSelected={handleAvatarFileSelected}
-          />
-
-          <div>
-            <FieldDisplayRow label="Email" value={user.email} />
-            <p className="mt-1 text-caption text-neutral-500">
-              Tied to your account — can&apos;t be changed here.
-            </p>
-          </div>
-
-          <FieldDisplayRow label="Account Type" value="🚚 Collector" />
-        </div>
-
-        <Divider label="Profile details" className="my-6" />
-
-        <div className="flex flex-col gap-5">
-          <EditableField
-            label="Full name"
-            value={fullName}
-            onSave={handleSaveFullName}
-            isSaving={fullNameSave.isSaving}
-            errorText={fullNameSave.error}
-          />
-          <EditableField
-            label="Phone"
-            value={phone}
-            type="tel"
-            placeholder="Not set"
-            onSave={handleSavePhone}
-            isSaving={phoneSave.isSaving}
-            errorText={phoneSave.error}
-          />
-        </div>
-
-        <Divider label="Collector details" className="my-6" />
-
-        <div className="flex flex-col gap-5">
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-label text-neutral-800">Verification status</span>
+        {/* COLLECTOR DETAILS CARD */}
+        <Card className="p-0 bg-white rounded-2xl shadow-sm border border-neutral-100 transition-all overflow-hidden hover:shadow-md">
+          
+          <div className="p-6 md:p-8 border-b border-neutral-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-neutral-50/50">
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-primary-50 text-primary-600 rounded-lg">
+                <ShieldCheck className="h-5 w-5" />
+              </div>
+              <h3 className="text-lg font-bold text-neutral-900">Collector Profile</h3>
+            </div>
+            
             {extras?.collectorProfile ? (
               <StatusPill tone={VERIFICATION_STATUS_TONE[extras.collectorProfile.verificationStatus]}>
                 {VERIFICATION_STATUS_LABEL[extras.collectorProfile.verificationStatus]}
@@ -486,144 +531,209 @@ export default function CollectorProfileView() {
               </span>
             )}
           </div>
-          {extras && !extras.collectorProfile ? (
-            <p className="-mt-2 text-caption text-neutral-500">
-              Save your vehicle details below to complete your collector profile — an admin
-              reviews it before you can browse available jobs.
-            </p>
-          ) : (
-            <p className="-mt-2 text-caption text-warning-600 bg-warning-50 p-3 rounded-lg border border-warning-200">
-              <strong>Note:</strong> Updating your vehicle or license details will instantly lock your account and require an admin to re-verify you.
-            </p>
-          )}
 
-          <Select
-            label="Vehicle type"
-            value={details.vehicleType}
-            disabled={!extras || detailsSave.isSaving}
-            onChange={(event) =>
-              setDetails((prev) => ({ ...prev, vehicleType: event.target.value as VehicleType }))
-            }
-            options={vehicleTypeOptions}
-          />
-          <Input
-            label="Vehicle number"
-            value={details.vehicleNumber}
-            placeholder="e.g. DHK-1234"
-            disabled={!extras || detailsSave.isSaving}
-            onChange={(event) => setDetails((prev) => ({ ...prev, vehicleNumber: event.target.value }))}
-          />
-          <Input
-            label="License number"
-            value={details.licenseNumber}
-            placeholder="e.g. LIC-987654321"
-            disabled={!extras || detailsSave.isSaving}
-            onChange={(event) => setDetails((prev) => ({ ...prev, licenseNumber: event.target.value }))}
-          />
-          <div>
-            <AddressAutocomplete
-              label="Service area base location"
-              value={details.serviceArea}
-              disabled={!extras || detailsSave.isSaving}
-              onChange={handleAddressQueryChange}
-              suggestions={addressSuggestions}
-              onSelectSuggestion={(suggestion) => void handleSelectAddressSuggestion(suggestion)}
-              isLoading={isLoadingAddressSuggestions}
-              error={addressSuggestionsError}
-            />
-            <p className="mt-1 text-label text-neutral-500">
-              Search for your base location to drop a pin, then click anywhere on the map to fine-tune it. Pickup requests within your radius will notify you automatically.
-            </p>
-            {serviceAreaLocation && (
-              <div className="mt-4 space-y-3">
-                <div className="relative h-48 w-full overflow-hidden rounded-lg sm:h-64 border border-neutral-200 shadow-inner">
-                  <Map
-                    center={{ lat: serviceAreaLocation.lat, lng: serviceAreaLocation.lng }}
-                    zoom={12}
-                    marker={{ lat: serviceAreaLocation.lat, lng: serviceAreaLocation.lng }}
-                    circleRadiusMeters={serviceAreaRadiusKm * 1000}
-                    onMapClick={handleServiceAreaMapClick}
+          <div className="p-6 md:p-8 border-b border-neutral-100">
+            {extras && !extras.collectorProfile ? (
+              <p className="text-body text-neutral-600 mb-6 bg-neutral-50 p-4 rounded-xl">
+                Save your vehicle details below to complete your collector profile — an admin reviews it before you can browse available jobs.
+              </p>
+            ) : (
+              <div className="mb-8">
+                <p className="text-body-sm text-warning-700 bg-warning-50 p-4 rounded-xl border border-warning-200">
+                  <strong>Note:</strong> Updating your IDs, vehicle, or address details below will instantly lock your account and require an admin to re-verify you. Changing your profile picture does not require re-verification.
+                </p>
+                {extras?.collectorProfile?.verificationStatus === "REJECTED" && extras.collectorProfile.verificationRejectionReason && (
+                  <div className="mt-4 p-4 bg-error-50 border border-error-200 rounded-xl">
+                    <h4 className="text-body font-bold text-error-800 mb-1">Verification Rejected</h4>
+                    <p className="text-body-sm text-error-700">{extras.collectorProfile.verificationRejectionReason}</p>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-8">
+              
+              {/* VEHICLE & ID */}
+              <div className="flex flex-col gap-5">
+                <div className="flex items-center gap-2 mb-2 text-neutral-800">
+                  <Truck className="h-4 w-4" />
+                  <h4 className="font-bold">Vehicle & ID</h4>
+                </div>
+                <Select
+                  label="Vehicle type"
+                  value={details.vehicleType}
+                  disabled={!extras || detailsSave.isSaving}
+                  onChange={(event) =>
+                    setDetails((prev) => ({ ...prev, vehicleType: event.target.value as VehicleType }))
+                  }
+                  options={vehicleTypeOptions}
+                />
+                <Input
+                  label="Vehicle number"
+                  value={details.vehicleNumber}
+                  placeholder="e.g. DHK-1234"
+                  disabled={!extras || detailsSave.isSaving}
+                  onChange={(event) => setDetails((prev) => ({ ...prev, vehicleNumber: event.target.value }))}
+                />
+                <Input
+                  label="Driver License number"
+                  value={details.licenseNumber}
+                  placeholder="e.g. LIC-987654321"
+                  disabled={!extras || detailsSave.isSaving}
+                  onChange={(event) => setDetails((prev) => ({ ...prev, licenseNumber: event.target.value }))}
+                />
+                <Input
+                  label="NID Number (10 digits)"
+                  value={details.nidNumber}
+                  placeholder="e.g. 1234567890"
+                  disabled={!extras || detailsSave.isSaving}
+                  onChange={(event) => setDetails((prev) => ({ ...prev, nidNumber: event.target.value }))}
+                />
+              </div>
+
+              {/* ADDRESS & MAP */}
+              <div className="flex flex-col gap-5">
+                <div className="flex items-center gap-2 mb-2 text-neutral-800">
+                  <MapPin className="h-4 w-4" />
+                  <h4 className="font-bold">Service Area</h4>
+                </div>
+                <Input
+                  label="Present Address"
+                  value={details.presentAddress}
+                  placeholder="e.g. House 12, Road 5..."
+                  disabled={!extras || detailsSave.isSaving}
+                  onChange={(event) => setDetails((prev) => ({ ...prev, presentAddress: event.target.value }))}
+                />
+                <Input
+                  label="Permanent Address"
+                  value={details.permanentAddress}
+                  placeholder="e.g. Village, Post Office..."
+                  disabled={!extras || detailsSave.isSaving}
+                  onChange={(event) => setDetails((prev) => ({ ...prev, permanentAddress: event.target.value }))}
+                />
+                
+                <div className="pt-2">
+                  <AddressAutocomplete
+                    label="Service area base location"
+                    value={details.serviceArea}
+                    disabled={!extras || detailsSave.isSaving}
+                    onChange={handleAddressQueryChange}
+                    suggestions={addressSuggestions}
+                    onSelectSuggestion={(suggestion) => void handleSelectAddressSuggestion(suggestion)}
+                    isLoading={isLoadingAddressSuggestions}
+                    error={addressSuggestionsError}
                   />
-                  {isLocatingServiceArea && (
-                    <div className="absolute right-2 top-2 rounded-md bg-neutral-0/90 px-2 py-1 text-label text-neutral-600 shadow-sm">
-                      Locating…
+                  
+                  {serviceAreaLocation && (
+                    <div className="mt-4 space-y-4">
+                      <div className="relative h-48 w-full overflow-hidden rounded-xl border border-neutral-200 shadow-inner">
+                        <Map
+                          center={{ lat: serviceAreaLocation.lat, lng: serviceAreaLocation.lng }}
+                          zoom={12}
+                          marker={{ lat: serviceAreaLocation.lat, lng: serviceAreaLocation.lng }}
+                          circleRadiusMeters={serviceAreaRadiusKm * 1000}
+                          onMapClick={handleServiceAreaMapClick}
+                        />
+                        {isLocatingServiceArea && (
+                          <div className="absolute right-3 top-3 rounded-md bg-neutral-0/90 px-3 py-1.5 text-label text-neutral-700 shadow-sm">
+                            Locating…
+                          </div>
+                        )}
+                      </div>
+                      {serviceAreaLocateError && (
+                        <p className="text-body-sm text-error-700">{serviceAreaLocateError}</p>
+                      )}
+                      
+                      <div className="flex items-center gap-3 bg-neutral-50 p-3 rounded-xl border border-neutral-100">
+                        <label htmlFor="service-area-radius" className="text-body-sm font-bold text-neutral-800 whitespace-nowrap">
+                          Radius
+                        </label>
+                        <input
+                          id="service-area-radius"
+                          type="range"
+                          min={MIN_SERVICE_RADIUS_KM}
+                          max={MAX_SERVICE_RADIUS_KM}
+                          step={1}
+                          value={serviceAreaRadiusKm}
+                          disabled={detailsSave.isSaving}
+                          onChange={(event) => setServiceAreaRadiusKm(Number(event.target.value))}
+                          className="flex-1 accent-primary-600"
+                        />
+                        <span className="w-16 text-right text-body-sm font-bold text-neutral-900">
+                          {serviceAreaRadiusKm} km
+                        </span>
+                      </div>
                     </div>
                   )}
                 </div>
-                {serviceAreaLocateError && (
-                  <p className="text-body-sm text-error-700">{serviceAreaLocateError}</p>
-                )}
-                <div className="flex items-center gap-3">
-                  <label htmlFor="service-area-radius" className="text-label text-neutral-800 whitespace-nowrap">
-                    Coverage radius
-                  </label>
-                  <input
-                    id="service-area-radius"
-                    type="range"
-                    min={MIN_SERVICE_RADIUS_KM}
-                    max={MAX_SERVICE_RADIUS_KM}
-                    step={1}
-                    value={serviceAreaRadiusKm}
-                    disabled={detailsSave.isSaving}
-                    onChange={(event) => setServiceAreaRadiusKm(Number(event.target.value))}
-                    className="flex-1 accent-primary-600"
-                  />
-                  <span className="w-16 text-right text-body-sm font-medium text-neutral-800">
-                    {serviceAreaRadiusKm} km
-                  </span>
-                </div>
               </div>
-            )}
+            </div>
           </div>
 
-          {detailsSave.error && <ErrorBanner>{detailsSave.error}</ErrorBanner>}
-
-          <div>
+          {/* SAVE ACTION BAR */}
+          <div className="p-6 bg-neutral-50 flex justify-end items-center">
             <Button
-              size="sm"
+              size="md"
               disabled={!extras || !detailsChanged || !hasRequiredDetails || detailsSave.isSaving}
               onClick={() => void handleSaveDetails()}
             >
-              {detailsSave.isSaving ? "Saving…" : "Save collector details"}
+              {detailsSave.isSaving ? "Saving…" : "Save Collector Details"}
             </Button>
           </div>
-        </div>
-      </Card>
+        </Card>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
-        <ChangePasswordSection hasPassword={user.hasPassword} />
-        <DeleteAccountSection hasPassword={user.hasPassword} />
-      </div>
+        {/* PREFS & SECURITY GRID */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+          
+          {/* LEFT COLUMN: PREFS & DETAILS */}
+          <div className="flex flex-col gap-6">
+            {/* NOTIFICATION PREFS CARD */}
+            <Card className="p-0 bg-white rounded-2xl shadow-sm border border-neutral-100 transition-all hover:shadow-md overflow-hidden">
+              <div className="p-5 md:p-6 border-b border-neutral-100 flex items-center gap-3 bg-neutral-50/50">
+                <div className="p-2 bg-primary-50 text-primary-600 rounded-lg">
+                  <Bell className="h-5 w-5" />
+                </div>
+                <h3 className="text-lg font-bold text-neutral-900">Notifications</h3>
+              </div>
+              
+              <div className="p-5 md:p-6">
+                <div className="flex flex-col gap-2">
+                  <label className="flex items-center gap-3 text-body-sm text-neutral-900 cursor-pointer p-2 rounded-xl hover:bg-neutral-50 transition-colors border border-transparent hover:border-neutral-200">
+                    <input
+                      type="checkbox"
+                      className="mt-0.5 h-4 w-4 accent-primary-600 rounded shrink-0"
+                      checked={extras?.emailNotificationsEnabled ?? false}
+                      disabled={!extras}
+                      onChange={(event) => void handleToggleNotification("email", event.target.checked)}
+                    />
+                    Email me about job offers & pickup updates
+                  </label>
+                  <label className="flex items-center gap-3 text-body-sm text-neutral-900 cursor-pointer p-2 rounded-xl hover:bg-neutral-50 transition-colors border border-transparent hover:border-neutral-200">
+                    <input
+                      type="checkbox"
+                      className="mt-0.5 h-4 w-4 accent-primary-600 rounded shrink-0"
+                      checked={extras?.rewardsEmailNotificationsEnabled ?? false}
+                      disabled={!extras}
+                      onChange={(event) => void handleToggleNotification("rewardsEmail", event.target.checked)}
+                    />
+                    Email me about ratings & recognition
+                  </label>
+                </div>
+                {!extras && (
+                  <p className="text-caption text-neutral-500 mt-4">Loading your saved preferences…</p>
+                )}
+                {notificationError && <ErrorBanner className="mt-4">{notificationError}</ErrorBanner>}
+              </div>
+            </Card>
 
-      <Card className="p-6 md:p-8 bg-white rounded-2xl shadow-sm border border-neutral-100 transition-all w-full">
-        <h3 className="text-xl font-bold text-neutral-900 mb-6">Notification Preferences</h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <label className="flex items-center gap-3 text-body text-neutral-900 cursor-pointer p-3 rounded-xl hover:bg-neutral-50 transition-colors">
-            <input
-              type="checkbox"
-              className="h-5 w-5 accent-primary-600 rounded shrink-0"
-              checked={extras?.emailNotificationsEnabled ?? false}
-              disabled={!extras}
-              onChange={(event) => void handleToggleNotification("email", event.target.checked)}
-            />
-            Email me about job offers &amp; pickup updates
-          </label>
-          <label className="flex items-center gap-3 text-body text-neutral-900 cursor-pointer p-3 rounded-xl hover:bg-neutral-50 transition-colors">
-            <input
-              type="checkbox"
-              className="h-5 w-5 accent-primary-600 rounded shrink-0"
-              checked={extras?.rewardsEmailNotificationsEnabled ?? false}
-              disabled={!extras}
-              onChange={(event) => void handleToggleNotification("rewardsEmail", event.target.checked)}
-            />
-            Email me about ratings &amp; recognition
-          </label>
+            <DeleteAccountSection hasPassword={user.hasPassword} hideDetails={true} />
+          </div>
+
+          <div className="flex flex-col gap-6">
+            <ChangePasswordSection hasPassword={user.hasPassword} />
+          </div>
         </div>
-        {!extras && (
-          <p className="text-caption text-neutral-500 mt-4">Loading your saved preferences…</p>
-        )}
-        {notificationError && <ErrorBanner className="mt-4">{notificationError}</ErrorBanner>}
-      </Card>
+        
       </div>
     </PageContainer>
   );

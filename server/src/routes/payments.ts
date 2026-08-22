@@ -1,7 +1,7 @@
 import { Router, Request, Response } from "express";
 import { prisma } from "../lib/prisma";
 import { requireAuth } from "../lib/rbac";
-import { PaymentMethod, PaymentStatus, PickupStatus, BulkRequestStatus, Prisma } from "@prisma/client";
+import { PaymentMethod, PaymentStatus, PickupStatus,  Prisma } from "@prisma/client";
 import { z } from "zod";
 import { processGreenPointsForPickup } from "../lib/paymentRewards";
 import { sendData, sendError } from "../lib/apiResponse";
@@ -9,7 +9,7 @@ import { logger } from "../lib/logger";
 // @ts-expect-error sslcommerz-lts types are incomplete
 import SSLCommerzPayment from "sslcommerz-lts";
 
-import { calculateSmartPickupAmount, calculateBulkPickupAmount } from "../lib/paymentCalculator";
+import { calculateSmartPickupAmount } from "../lib/paymentCalculator";
 
 const router = Router();
 
@@ -21,12 +21,12 @@ const API_URL = process.env.API_URL || "http://localhost:4000";
 
 const initiateSchema = z.object({
   pickupId: z.string().optional(),
-  bulkRequestId: z.string().optional(),
+  
 });
 
 const codSchema = z.object({
   pickupId: z.string().optional(),
-  bulkRequestId: z.string().optional(),
+  
 });
 
 interface SSLCommerzInitResponse {
@@ -42,9 +42,9 @@ router.post("/initiate", requireAuth, async (req: Request, res: Response) => {
       return res.status(400).json({ error: "VALIDATION_ERROR", details: parsed.error.issues });
     }
 
-    const { pickupId, bulkRequestId } = parsed.data;
-    if (!pickupId && !bulkRequestId) {
-      return res.status(400).json({ error: "BAD_REQUEST", message: "Provide pickupId or bulkRequestId" });
+    const { pickupId } = parsed.data;
+    if (!pickupId) {
+      return res.status(400).json({ error: "BAD_REQUEST", message: "Provide pickupId" });
     }
 
     const payerId = req.user!.id;
@@ -62,18 +62,7 @@ router.post("/initiate", requireAuth, async (req: Request, res: Response) => {
       const data = await calculateSmartPickupAmount(pickupId);
       amount = data.amount;
       customerId = data.customerId;
-    } else if (bulkRequestId) {
-      const bulkRequest = await prisma.bulkMarketplaceRequest.findUniqueOrThrow({ where: { id: bulkRequestId } });
-      if (bulkRequest.status !== BulkRequestStatus.COMPLETED) {
-        return res.status(400).json({ error: "BAD_REQUEST", message: "Bulk request is not COMPLETED" });
-      }
-      if (bulkRequest.assignedCompanyId !== payerId) {
-        return res.status(403).json({ error: "FORBIDDEN", message: "You are not the assigned recycling company" });
-      }
-      const data = await calculateBulkPickupAmount(bulkRequestId);
-      amount = data.amount;
-      customerId = data.customerId;
-    }
+    } 
 
     if (amount <= 0) {
       return res.status(400).json({ error: "BAD_REQUEST", message: "Payment amount must be greater than 0" });
@@ -84,7 +73,7 @@ router.post("/initiate", requireAuth, async (req: Request, res: Response) => {
       where: {
         OR: [
           { pickupId: pickupId || undefined },
-          { bulkRequestId: bulkRequestId || undefined }
+          
         ]
       },
       orderBy: { createdAt: 'desc' }
@@ -95,7 +84,7 @@ router.post("/initiate", requireAuth, async (req: Request, res: Response) => {
       existingPayment = await prisma.payment.create({
         data: {
           pickupId: pickupId || undefined,
-          bulkRequestId: bulkRequestId || undefined,
+          
           customerId,
           payerId,
           amount,
@@ -172,9 +161,9 @@ router.post("/cod", requireAuth, async (req: Request, res: Response) => {
       return res.status(400).json({ error: "VALIDATION_ERROR", details: parsed.error.issues });
     }
 
-    const { pickupId, bulkRequestId } = parsed.data;
-    if (!pickupId && !bulkRequestId) {
-      return res.status(400).json({ error: "BAD_REQUEST", message: "Provide pickupId or bulkRequestId" });
+    const { pickupId } = parsed.data;
+    if (!pickupId) {
+      return res.status(400).json({ error: "BAD_REQUEST", message: "Provide pickupId" });
     }
 
     const payerId = req.user!.id;
@@ -192,25 +181,14 @@ router.post("/cod", requireAuth, async (req: Request, res: Response) => {
       const data = await calculateSmartPickupAmount(pickupId);
       amount = data.amount;
       customerId = data.customerId;
-    } else if (bulkRequestId) {
-      const bulkRequest = await prisma.bulkMarketplaceRequest.findUniqueOrThrow({ where: { id: bulkRequestId } });
-      if (bulkRequest.status !== BulkRequestStatus.COMPLETED) {
-        return res.status(400).json({ error: "BAD_REQUEST", message: "Bulk request is not COMPLETED" });
-      }
-      if (bulkRequest.assignedCompanyId !== payerId) {
-        return res.status(403).json({ error: "FORBIDDEN", message: "You are not the assigned recycling company" });
-      }
-      const data = await calculateBulkPickupAmount(bulkRequestId);
-      amount = data.amount;
-      customerId = data.customerId;
-    }
+    } 
 
     // Find the existing PENDING payment
     let existingPayment = await prisma.payment.findFirst({
       where: {
         OR: [
           { pickupId: pickupId || undefined },
-          { bulkRequestId: bulkRequestId || undefined }
+          
         ]
       },
       orderBy: { createdAt: 'desc' }
@@ -221,7 +199,7 @@ router.post("/cod", requireAuth, async (req: Request, res: Response) => {
       existingPayment = await prisma.payment.create({
         data: {
           pickupId: pickupId || undefined,
-          bulkRequestId: bulkRequestId || undefined,
+          
           customerId,
           payerId,
           amount,
@@ -248,13 +226,7 @@ router.post("/cod", requireAuth, async (req: Request, res: Response) => {
       await processGreenPointsForPickup(pickupId);
     }
 
-    if (bulkRequestId) {
-      await prisma.csrContribution.updateMany({
-        where: { pickupId: bulkRequestId, status: "PENDING" },
-        data: { status: "COMPLETED" }
-      });
-    }
-
+    
     res.json({ message: "COD Payment Recorded", payment });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "Failed to record COD payment";
@@ -276,8 +248,8 @@ async function getRedirectUrl(tran_id: string, status: string): Promise<string> 
     let basePath = "/dashboard/payments";
 
     if (role === "COLLECTOR") basePath = "/collector/payment-history";
-    else if (role === "RECYCLING_COMPANY") basePath = "/recycling/payment-history";
-    else if (role === "USER" && accountType === "BUSINESS") basePath = "/business/dashboard/payments";
+    
+    
 
     return `${APP_URL}${basePath}?status=${status}`;
   } catch {
@@ -307,13 +279,7 @@ router.post("/ssl-success", async (req: Request, res: Response) => {
         if (payment.pickupId) {
           await processGreenPointsForPickup(payment.pickupId);
         }
-        if (payment.bulkRequestId) {
-          await prisma.csrContribution.updateMany({
-            where: { pickupId: payment.bulkRequestId, status: "PENDING" },
-            data: { status: "COMPLETED" }
-          });
-        }
-      }
+              }
       const redirectUrl = await getRedirectUrl(tran_id, "success");
       return res.send(`<html><head><meta http-equiv="refresh" content="0; url=${redirectUrl}"></head><body><script>window.location.href="${redirectUrl}";</script><p>Redirecting to Circuvo...</p></body></html>`);
     } else {
@@ -374,13 +340,7 @@ router.post("/ssl-ipn", async (req: Request, res: Response) => {
         if (payment.pickupId) {
           await processGreenPointsForPickup(payment.pickupId);
         }
-        if (payment.bulkRequestId) {
-          await prisma.csrContribution.updateMany({
-            where: { pickupId: payment.bulkRequestId, status: "PENDING" },
-            data: { status: "COMPLETED" }
-          });
-        }
-      }
+              }
     }
     res.status(200).send("OK");
   } catch {
@@ -412,7 +372,7 @@ router.get("/history", requireAuth, async (req: Request, res: Response) => {
         customer: { select: { fullName: true, accountType: true, email: true } },
         payer: { select: { fullName: true, accountType: true, email: true } },
         pickup: { select: { id: true, createdAt: true } },
-        bulkRequest: { select: { id: true, createdAt: true } },
+        
       },
       orderBy: { createdAt: "desc" }
     });
@@ -433,16 +393,7 @@ router.get("/receipt/:id", requireAuth, async (req: Request, res: Response) => {
     const userRole = req.user!.role;
 
     let payment;
-    if (type === "bulk") {
-      payment = await prisma.payment.findFirst({
-        where: { bulkRequestId: id, status: PaymentStatus.COMPLETED },
-        include: {
-          customer: { select: { fullName: true, accountType: true, email: true } },
-          payer: { select: { fullName: true, accountType: true, email: true } },
-          bulkRequest: true
-        }
-      });
-    } else {
+    
       payment = await prisma.payment.findFirst({
         where: { pickupId: id, status: PaymentStatus.COMPLETED },
         include: {
@@ -451,7 +402,6 @@ router.get("/receipt/:id", requireAuth, async (req: Request, res: Response) => {
           pickup: true
         }
       });
-    }
 
     if (!payment) {
       sendError(res, 404, "NOT_FOUND", "No completed payment found for this pickup.");

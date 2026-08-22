@@ -8,6 +8,9 @@ export interface CollectorProfileSummary {
   vehicleType: VehicleType;
   vehicleNumber: string;
   licenseNumber: string;
+  nidNumber: string;
+  presentAddress: string;
+  permanentAddress: string;
   serviceArea: string;
   serviceAreaPlaceId: string | null;
   serviceAreaFormattedAddress: string | null;
@@ -67,6 +70,7 @@ export function getMyProfile(): Promise<{ user: UserProfile }> {
 
 export interface UpdateProfileInput {
   fullName?: string;
+  email?: string;
   phone?: string;
   placeId?: string;
   formattedAddress?: string;

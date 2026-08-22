@@ -10,35 +10,19 @@ import { AuthApiError, type AccountType, type SelectableRole } from "@/lib/api/a
 import { OAuthButtons } from "../_components/OAuthButtons";
 import { OrDivider } from "../_components/OrDivider";
 import { cn } from "@/lib/utils";
+import { Home, Truck, CheckCircle2 } from "lucide-react";
 
-export type SignupRoleChoice = "HOUSEHOLD" | "BUSINESS" | "COLLECTOR" | "RECYCLING_COMPANY";
+export type SignupRoleChoice = "HOUSEHOLD" | "COLLECTOR";
 
 const roleChoiceCards: {
   value: SignupRoleChoice;
   label: string;
   description: string;
-  accent: "user" | "business" | "collector" | "recycler";
+  icon: React.ElementType;
 }[] = [
-  { value: "HOUSEHOLD", label: "Household", description: "Schedule pickups for your home", accent: "user" },
-  { value: "BUSINESS", label: "Business", description: "Manage waste for your company", accent: "business" },
-  { value: "COLLECTOR", label: "Collector", description: "Pick up and deliver waste", accent: "collector" },
-  {
-    value: "RECYCLING_COMPANY",
-    label: "Recycling Company",
-    description: "Buy and process bulk waste",
-    accent: "recycler",
-  },
+  { value: "HOUSEHOLD", label: "Household", description: "Schedule pickups for your home", icon: Home },
+  { value: "COLLECTOR", label: "Collector", description: "Pick up and deliver waste", icon: Truck },
 ];
-
-const roleAccentClasses: Record<
-  "user" | "business" | "collector" | "recycler",
-  { selected: string; ring: string }
-> = {
-  user: { selected: "border-role-user-500 bg-role-user-50", ring: "ring-role-user-500" },
-  business: { selected: "border-role-business-500 bg-role-business-50", ring: "ring-role-business-500" },
-  collector: { selected: "border-role-collector-500 bg-role-collector-50", ring: "ring-role-collector-500" },
-  recycler: { selected: "border-role-recycler-500 bg-role-recycler-50", ring: "ring-role-recycler-500" },
-};
 
 function resolveRoleChoice(
   choice: SignupRoleChoice
@@ -46,12 +30,8 @@ function resolveRoleChoice(
   switch (choice) {
     case "HOUSEHOLD":
       return { role: "USER", accountType: "HOUSEHOLD" };
-    case "BUSINESS":
-      return { role: "USER", accountType: "BUSINESS" };
     case "COLLECTOR":
       return { role: "COLLECTOR" };
-    case "RECYCLING_COMPANY":
-      return { role: "RECYCLING_COMPANY" };
   }
 }
 
@@ -118,11 +98,7 @@ export function SignupForm({ defaultRoleChoice, defaultReferralCode }: SignupFor
             const destination =
               role === "COLLECTOR"
                 ? "/collector"
-                : role === "RECYCLING_COMPANY"
-                  ? "/recycling/dashboard"
-                  : role === "USER" && accountType === "BUSINESS"
-                    ? "/business/dashboard"
-                    : "/dashboard";
+                : "/dashboard";
 
             if (!newUser.isEmailVerified) {
               router.push(`/verify-email?redirect=${encodeURIComponent(destination)}`);
@@ -140,10 +116,10 @@ export function SignupForm({ defaultRoleChoice, defaultReferralCode }: SignupFor
       {errorMessage && <ErrorBanner>{errorMessage}</ErrorBanner>}
 
       <div className="flex flex-col gap-1">
-        <div role="radiogroup" aria-label="Account type" className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <div role="radiogroup" aria-label="Account type" className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {roleChoiceCards.map((card) => {
             const isSelected = roleChoice === card.value;
-            const accent = roleAccentClasses[card.accent];
+            const IconComponent = card.icon;
             return (
               <button
                 key={card.value}
@@ -153,22 +129,39 @@ export function SignupForm({ defaultRoleChoice, defaultReferralCode }: SignupFor
                 disabled={isSubmitting}
                 onClick={() => setRoleChoice(card.value)}
                 className={cn(
-                  "flex flex-col items-start gap-0.5 rounded-md border px-3 py-2 text-left transition-colors",
-                  "focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1",
-                  isSelected ? accent.selected : "border-neutral-300 bg-neutral-0 hover:border-neutral-400",
-                  isSelected && accent.ring,
+                  "relative flex flex-col items-start gap-2 rounded-xl border-2 p-3 text-left transition-all duration-200 ease-in-out overflow-hidden group",
+                  "focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-primary-500",
+                  isSelected 
+                    ? "border-primary-500 bg-primary-50/50 shadow-md shadow-primary-500/10 scale-[1.02]" 
+                    : "border-neutral-200 bg-white hover:border-primary-300 hover:shadow-sm hover:bg-neutral-50",
                   isSubmitting && "cursor-not-allowed opacity-60"
                 )}
               >
-                <span className="text-body-sm font-semibold text-neutral-900">{card.label}</span>
-                <span className="text-xs text-neutral-500">{card.description}</span>
+                <div className="flex items-center justify-between w-full">
+                  <div className={cn(
+                    "p-1.5 rounded-md transition-colors duration-200",
+                    isSelected ? "bg-primary-100 text-primary-700" : "bg-neutral-100 text-neutral-500 group-hover:bg-primary-50 group-hover:text-primary-600"
+                  )}>
+                    <IconComponent size={18} strokeWidth={2.5} />
+                  </div>
+                  {isSelected && (
+                    <CheckCircle2 size={18} className="text-primary-600 animate-in fade-in zoom-in duration-200" />
+                  )}
+                </div>
+                <div>
+                  <span className={cn(
+                    "block text-sm font-bold transition-colors duration-200",
+                    isSelected ? "text-primary-950" : "text-neutral-900"
+                  )}>{card.label}</span>
+                  <span className="block text-xs text-neutral-500 mt-0.5">{card.description}</span>
+                </div>
               </button>
             );
           })}
         </div>
       </div>
 
-      <div className="mt-2 mb-2">
+      <div>
         <OAuthButtons roleChoice={roleChoice} />
       </div>
       
@@ -181,7 +174,7 @@ export function SignupForm({ defaultRoleChoice, defaultReferralCode }: SignupFor
           name="phone"
           type="tel"
           autoComplete="tel"
-          placeholder="+8801700000000"
+          placeholder=""
           required={isPhoneRequired}
           disabled={isSubmitting}
         />

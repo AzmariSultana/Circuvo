@@ -82,27 +82,18 @@ complaintsRouter.post(
       },
     });
 
-    const bulkRequests = await prisma.bulkMarketplaceRequest.findMany({
-      where: {
-        OR: [
-          { id: { endsWith: searchId } },
-          { id: { startsWith: searchId } },
-        ]
-      },
-    });
-
-    if (pickupRequests.length === 0 && bulkRequests.length === 0) {
+    if (pickupRequests.length === 0) {
       sendError(res, 404, "NOT_FOUND", "Request not found.");
       return;
     }
 
-    if (pickupRequests.length + bulkRequests.length > 1) {
+    if (pickupRequests.length > 1) {
       sendError(res, 400, "AMBIGUOUS_ID", "Request ID matches multiple records. Please provide a more specific ID.");
       return;
     }
 
     const actualPickupRequestId = pickupRequests.length === 1 ? pickupRequests[0].id : null;
-    const actualBulkRequestId = bulkRequests.length === 1 ? bulkRequests[0].id : null;
+
 
     const photos: string[] = [];
     if (req.files && Array.isArray(req.files) && req.files.length > 0) {
@@ -131,7 +122,7 @@ complaintsRouter.post(
       data: {
         complainantId: req.user!.id,
         pickupRequestId: actualPickupRequestId,
-        bulkRequestId: actualBulkRequestId,
+
         againstUserId,
         description,
         status: "OPEN",
@@ -140,7 +131,7 @@ complaintsRouter.post(
       include: {
         againstUser: { select: { id: true, fullName: true, email: true } },
         pickupRequest: { select: { id: true, status: true } },
-        bulkRequest: { select: { id: true, status: true } },
+
       }
     });
 
@@ -157,7 +148,7 @@ complaintsRouter.get(
       include: {
         againstUser: { select: { id: true, fullName: true, email: true } },
         pickupRequest: { select: { id: true, status: true, pickupDate: true, pickupFormattedAddress: true } },
-        bulkRequest: { select: { id: true, status: true, pickupAddress: true } },
+
         resolvedByAdmin: { select: { id: true, fullName: true } },
       },
       orderBy: { createdAt: "desc" },

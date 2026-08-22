@@ -61,8 +61,8 @@ export function ChangePasswordSection({ hasPassword }: ChangePasswordSectionProp
     <Card className="p-6 md:p-8 bg-white rounded-2xl shadow-sm border border-neutral-200 transition-all">
       <p className="text-body text-neutral-600 mb-6">
         {hasPassword
-          ? "Update the password you use to sign in."
-          : "Your account currently only signs in via Google or Facebook. Set a password to also sign in with your email."}
+          ? "Update Password"
+          : "Your account currently only signs in via Google. Set a password to also sign in with your email."}
       </p>
 
       <form onSubmit={(event) => void handleSubmit(event)} className="flex flex-col gap-5 max-w-md">

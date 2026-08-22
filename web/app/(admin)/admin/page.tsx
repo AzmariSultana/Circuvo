@@ -181,7 +181,13 @@ export default function AdminDashboardPage() {
 
   const handleCollectorAction = async (id: string, action: "APPROVE" | "REJECT") => {
     try {
-      await verifyCollector(id, action);
+      let reason: string | undefined;
+      if (action === "REJECT") {
+        const input = window.prompt("Reason for rejection:");
+        if (input === null) return; // cancelled
+        reason = input;
+      }
+      await verifyCollector(id, action, reason);
       setSuccessMsg(`Collector ${action === "APPROVE" ? "approved" : "rejected"}.`);
       fetchAll();
     } catch (err: any) {
@@ -266,7 +272,10 @@ export default function AdminDashboardPage() {
           renderDetails={(c) => (
             <>
               <span><strong className="font-medium">Vehicle:</strong> {VEHICLE_TYPE_LABELS[c.vehicleType as keyof typeof VEHICLE_TYPE_LABELS]} ({c.vehicleNumber})</span>
-              <span><strong className="font-medium">License:</strong> {c.licenseNumber}</span>
+              <span><strong className="font-medium">Driver License:</strong> {c.licenseNumber}</span>
+              <span><strong className="font-medium">NID:</strong> {c.nidNumber}</span>
+              <span><strong className="font-medium">Present Address:</strong> {c.presentAddress}</span>
+              <span><strong className="font-medium">Permanent Address:</strong> {c.permanentAddress}</span>
               <span><strong className="font-medium">Service Area:</strong> {c.serviceArea}</span>
             </>
           )}

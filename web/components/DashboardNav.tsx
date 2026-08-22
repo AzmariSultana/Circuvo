@@ -182,7 +182,7 @@ export function DashboardNav({
         </div>
         <div className="mt-auto px-4 pb-4">
           <div className="flex items-center justify-between p-3 rounded-xl hover:bg-white/5 transition-colors group mt-2 border border-transparent hover:border-white/5">
-            <Link href="/profile" className="flex items-center gap-3 overflow-hidden flex-1">
+            <Link href={accent === "collector" ? "/collector/profile" : "/profile"} className="flex items-center gap-3 overflow-hidden flex-1">
               <Avatar
                 name={user?.fullName || "User"}
                 src={resolveAvatarUrl(user?.avatarUrl ?? null)}

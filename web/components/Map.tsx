@@ -395,7 +395,7 @@ export function Map({ center, marker, zoom = 14, className, routeOrigin, routeDe
     routeDestinationMarkerRef.current.map = mapRef.current;
     routeDestinationMarkerRef.current.position = routeDestination!;
 
-    const coordsString = `${routeOrigin.lng},${routeOrigin.lat};${routeDestination.lng},${routeDestination.lat}`;
+    const coordsString = `${routeOrigin.lng},${routeOrigin.lat};${routeDestination!.lng},${routeDestination!.lat}`;
     const url = `https://router.project-osrm.org/route/v1/driving/${coordsString}?overview=full&geometries=geojson`;
 
     fetch(url)

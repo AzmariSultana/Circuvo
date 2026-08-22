@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { User, Award } from "lucide-react";
+import { User, Award, Bell, ShieldCheck, MapPin, X, Check } from "lucide-react";
 import { AvatarUpload } from "@/components/AvatarUpload";
 import { AddressAutocomplete, type AddressSuggestion } from "@/components/AddressAutocomplete";
 import { Button } from "@/components/Button";
@@ -329,6 +329,29 @@ export default function ProfileView() {
     }
   }
 
+
+  const [emailSave, setEmailSave] = React.useState<FieldSaveState>({ isSaving: false, error: null });
+  const [email, setEmail] = React.useState(user?.email ?? "");
+
+  React.useEffect(() => {
+    if (user) setEmail(user.email);
+  }, [user]);
+
+  async function handleSaveEmail(newValue: string) {
+    setEmailSave({ isSaving: true, error: null });
+    try {
+      const { user: updated } = await updateMyProfile({ email: newValue });
+      setEmail(updated.email);
+      setEmailSave({ isSaving: false, error: null });
+      void refetchUser();
+    } catch (err) {
+      setEmailSave({
+        isSaving: false,
+        error: resolveProfileErrorMessage(err, "Couldn't save your email. Try again."),
+      });
+    }
+  }
+
   if (isLoading) {
     return (
       <PageContainer className="flex min-h-[60vh] items-center justify-center py-16">
@@ -342,159 +365,165 @@ export default function ProfileView() {
   }
 
   return (
-    <PageContainer className="py-8 lg:py-10 max-w-5xl mx-auto">
+    <PageContainer className="py-8 lg:py-10 max-w-4xl mx-auto">
       <PageHeader 
-        title="Profile & Settings" 
-        subtitle="Manage your contact details, address, avatar, and notification preferences." 
+        title="Your Profile" 
+        subtitle="Manage your contact details, address, and notification preferences." 
       />
 
       {extrasError && (
         <ErrorBanner className="mb-8">{extrasError}</ErrorBanner>
       )}
       
-      <div className="flex flex-col gap-10">
-        <section>
-          <div className="flex items-center justify-between mb-4 px-1">
-            <h2 className="text-lg font-bold text-neutral-900">Profile Information</h2>
+      <div className="flex flex-col gap-8 mt-8">
+        
+        {/* PERSONAL INFO CARD */}
+        <Card className="p-0 bg-white rounded-2xl shadow-sm border border-neutral-100 transition-all hover:shadow-md overflow-hidden">
+          <div className="p-6 md:p-8 border-b border-neutral-100 flex items-center gap-3 bg-neutral-50/50">
+            <div className="p-2 bg-primary-50 text-primary-600 rounded-lg">
+              <User className="h-5 w-5" />
+            </div>
+            <h3 className="text-lg font-bold text-neutral-900">Personal Information</h3>
+          </div>
+          
+          <div className="p-6 md:p-8 grid grid-cols-1 md:grid-cols-12 gap-8">
+            <div className="md:col-span-4 flex flex-col items-center text-center">
+              <AvatarUpload
+                name={user.fullName}
+                currentSrc={extras?.avatarUrl ?? null}
+                accent="user"
+                size="lg"
+                isUploading={avatarUploadState.isUploading}
+                error={avatarUploadState.error}
+                onFileSelected={handleAvatarFileSelected}
+                className="items-center text-center"
+              />
+              <div className="mt-4 w-full flex flex-col items-center justify-center gap-2">
+                <span className="text-caption text-primary-700 bg-primary-50 px-4 py-2 rounded-full font-medium flex items-center gap-2">
+                  <Icon icon={User} size="sm" /> {user.accountType === "BUSINESS" ? "Business Account" : "User Account"}
+                </span>
+                {user.accountType === "BUSINESS" && (
+                  <span className="text-caption text-amber-700 bg-amber-50 px-4 py-2 rounded-full font-medium flex items-center gap-2">
+                    <Icon icon={Award} size="sm" /> Business Loyalty
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div className="md:col-span-8 flex flex-col gap-5">
+              <EditableField
+                label="Full name"
+                value={fullName}
+                onSave={handleSaveFullName}
+                isSaving={fullNameSave.isSaving}
+                errorText={fullNameSave.error}
+              />
+              <EditableField
+                label="Phone"
+                value={phone}
+                type="tel"
+                placeholder="Not set"
+                onSave={handleSavePhone}
+                isSaving={phoneSave.isSaving}
+                errorText={phoneSave.error}
+              />
+              <EditableField
+                label="Email"
+                value={email}
+                type="email"
+                placeholder="Not set"
+                onSave={handleSaveEmail}
+                isSaving={emailSave.isSaving}
+                errorText={emailSave.error}
+              />
+              <div>
+                {!isEditingAddress ? (
+                  <FieldDisplayRow
+                    label="Address"
+                    value={extras?.formattedAddress ?? ""}
+                    placeholder={extras ? "Not set" : "Loading…"}
+                    onEdit={handleEditAddress}
+                    editDisabled={!extras}
+                    editButtonRef={addressEditButtonRef}
+                  />
+                ) : (
+                  <>
+                    <AddressAutocomplete
+                      label="Address"
+                      name="address"
+                      placeholder="Start typing your address…"
+                      value={addressQuery}
+                      onChange={handleAddressQueryChange}
+                      suggestions={addressSuggestions}
+                      onSelectSuggestion={(suggestion) => void handleSelectAddressSuggestion(suggestion)}
+                      isLoading={isLoadingAddressSuggestions}
+                      error={addressSuggestionsError ?? addressSave.error}
+                      disabled={addressSave.isSaving}
+                    />
+                    <div className="mt-2 flex items-center gap-2">
+                      <Button variant="ghost" size="sm" disabled={addressSave.isSaving} onClick={handleCancelAddress}>
+                        Cancel
+                      </Button>
+                      {addressSave.isSaving && <span className="text-caption text-neutral-500">Saving…</span>}
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+        </Card>
+
+        {/* PREFS & SECURITY GRID */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+          
+          <div className="flex flex-col gap-6">
+            {/* NOTIFICATION PREFS CARD */}
+            <Card className="p-0 bg-white rounded-2xl shadow-sm border border-neutral-100 transition-all hover:shadow-md overflow-hidden">
+              <div className="p-5 md:p-6 border-b border-neutral-100 flex items-center gap-3 bg-neutral-50/50">
+                <div className="p-2 bg-primary-50 text-primary-600 rounded-lg">
+                  <Bell className="h-5 w-5" />
+                </div>
+                <h3 className="text-lg font-bold text-neutral-900">Notifications</h3>
+              </div>
+              
+              <div className="p-5 md:p-6">
+                <div className="flex flex-col gap-2">
+                  <label className="flex items-center gap-3 text-body-sm text-neutral-900 cursor-pointer p-2 rounded-xl hover:bg-neutral-50 transition-colors border border-transparent hover:border-neutral-200">
+                    <input
+                      type="checkbox"
+                      className="mt-0.5 h-4 w-4 accent-primary-600 rounded shrink-0"
+                      checked={extras?.emailNotificationsEnabled ?? false}
+                      disabled={!extras}
+                      onChange={(event) => void handleToggleNotification("email", event.target.checked)}
+                    />
+                    Email me about pickup updates
+                  </label>
+                  <label className="flex items-center gap-3 text-body-sm text-neutral-900 cursor-pointer p-2 rounded-xl hover:bg-neutral-50 transition-colors border border-transparent hover:border-neutral-200">
+                    <input
+                      type="checkbox"
+                      className="mt-0.5 h-4 w-4 accent-primary-600 rounded shrink-0"
+                      checked={extras?.rewardsEmailNotificationsEnabled ?? false}
+                      disabled={!extras}
+                      onChange={(event) => void handleToggleNotification("rewardsEmail", event.target.checked)}
+                    />
+                    Email me about rewards &amp; referral updates
+                  </label>
+                </div>
+                {!extras && (
+                  <p className="text-caption text-neutral-500 mt-4">Loading your saved preferences…</p>
+                )}
+                {notificationError && <ErrorBanner className="mt-4">{notificationError}</ErrorBanner>}
+              </div>
+            </Card>
+
+            <DeleteAccountSection hasPassword={user.hasPassword} hideDetails={true} />
           </div>
 
-          <Card className="p-0 bg-white rounded-2xl shadow-sm border border-neutral-200 overflow-hidden">
-            <div className="grid grid-cols-1 lg:grid-cols-3 divide-y lg:divide-y-0 lg:divide-x divide-neutral-100">
-              {/* Left Column: Profile Snapshot */}
-              <div className="p-6 md:p-8 flex flex-col items-center justify-center text-center bg-neutral-50/30">
-                <AvatarUpload
-                  name={user.fullName}
-                  currentSrc={extras?.avatarUrl ?? null}
-                  accent="user"
-                  size="lg"
-                  isUploading={avatarUploadState.isUploading}
-                  error={avatarUploadState.error}
-                  onFileSelected={handleAvatarFileSelected}
-                  className="items-center text-center mb-3"
-                />
-                <h2 className="text-h3 font-heading text-neutral-900">{user.fullName}</h2>
-                <p className="text-body text-neutral-500">{user.email}</p>
-                <div className="mt-4 w-full flex flex-col items-center justify-center gap-2">
-                  <div className="text-caption text-primary-700 bg-primary-50 px-4 py-2 rounded-full font-medium flex items-center gap-2">
-                    <Icon icon={User} size="sm" /> {user.accountType === "BUSINESS" ? "Business Account" : "User Account"}
-                  </div>
-                  {user.accountType === "BUSINESS" && (
-                    <div className="text-caption text-amber-700 bg-amber-50 px-4 py-2 rounded-full font-medium flex items-center gap-2">
-                      <Icon icon={Award} size="sm" /> Business Loyalty
-                    </div>
-                  )}
-                </div>
-              </div>
+          <div className="flex flex-col gap-6">
+            <ChangePasswordSection hasPassword={user.hasPassword} />
+          </div>
+        </div>
 
-              {/* Right Column: Personal Details */}
-              <div className="lg:col-span-2 p-6 md:p-8 flex flex-col gap-8">
-                <div>
-                  <h3 className="text-base font-bold text-neutral-900 mb-6 uppercase tracking-wider">Personal Details</h3>
-                  <div className="flex flex-col gap-6">
-                    <div className="flex flex-col">
-                      <span className="text-label text-neutral-800 mb-1">Account Type</span>
-                      <div className="text-body text-neutral-900 font-medium">
-                        {user.accountType === "BUSINESS" ? "🏢 Business" : "🏠 Household"}
-                      </div>
-                    </div>
-                    <EditableField
-                      label="Full name"
-                      value={fullName}
-                      onSave={handleSaveFullName}
-                      isSaving={fullNameSave.isSaving}
-                      errorText={fullNameSave.error}
-                    />
-                    <EditableField
-                      label="Phone"
-                      value={phone}
-                      type="tel"
-                      placeholder="Not set"
-                      onSave={handleSavePhone}
-                      isSaving={phoneSave.isSaving}
-                      errorText={phoneSave.error}
-                    />
-                    <div>
-                      {!isEditingAddress ? (
-                        <FieldDisplayRow
-                          label="Address"
-                          value={extras?.formattedAddress ?? ""}
-                          placeholder={extras ? "Not set" : "Loading…"}
-                          onEdit={handleEditAddress}
-                          editDisabled={!extras}
-                          editButtonRef={addressEditButtonRef}
-                        />
-                      ) : (
-                        <>
-                          <AddressAutocomplete
-                            label="Address"
-                            name="address"
-                            placeholder="Start typing your address…"
-                            value={addressQuery}
-                            onChange={handleAddressQueryChange}
-                            suggestions={addressSuggestions}
-                            onSelectSuggestion={(suggestion) => void handleSelectAddressSuggestion(suggestion)}
-                            isLoading={isLoadingAddressSuggestions}
-                            error={addressSuggestionsError ?? addressSave.error}
-                            disabled={addressSave.isSaving}
-                          />
-                          <div className="mt-2 flex items-center gap-2">
-                            <Button variant="ghost" size="sm" disabled={addressSave.isSaving} onClick={handleCancelAddress}>
-                              Cancel
-                            </Button>
-                            {addressSave.isSaving && <span className="text-caption text-neutral-500">Saving…</span>}
-                          </div>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </Card>
-        </section>
-
-        <section>
-          <h2 className="text-lg font-bold text-neutral-900 mb-4 px-1">Security</h2>
-          <ChangePasswordSection hasPassword={user.hasPassword} />
-        </section>
-
-        <section>
-          <h2 className="text-lg font-bold text-neutral-900 mb-4 px-1">Notification Preferences</h2>
-          <Card className="p-6 md:p-8 bg-white rounded-2xl shadow-sm border border-neutral-200 transition-all">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <label className="flex items-center gap-3 text-body text-neutral-900 cursor-pointer p-3 rounded-xl hover:bg-neutral-50 transition-colors">
-                <input
-                  type="checkbox"
-                  className="h-5 w-5 accent-primary-600 rounded shrink-0"
-                  checked={extras?.emailNotificationsEnabled ?? false}
-                  disabled={!extras}
-                  onChange={(event) => void handleToggleNotification("email", event.target.checked)}
-                />
-                Email me about pickup updates
-              </label>
-              <label className="flex items-center gap-3 text-body text-neutral-900 cursor-pointer p-3 rounded-xl hover:bg-neutral-50 transition-colors">
-                <input
-                  type="checkbox"
-                  className="h-5 w-5 accent-primary-600 rounded shrink-0"
-                  checked={extras?.rewardsEmailNotificationsEnabled ?? false}
-                  disabled={!extras}
-                  onChange={(event) => void handleToggleNotification("rewardsEmail", event.target.checked)}
-                />
-                Email me about rewards &amp; referral updates
-              </label>
-            </div>
-
-            {!extras && (
-              <p className="text-caption text-neutral-500 mt-4">Loading your saved preferences…</p>
-            )}
-            {notificationError && <ErrorBanner className="mt-4">{notificationError}</ErrorBanner>}
-          </Card>
-        </section>
-
-        <section>
-          <h2 className="text-lg font-bold text-rose-600 mb-4 px-1">Danger Zone</h2>
-          <DeleteAccountSection hasPassword={user.hasPassword} />
-        </section>
       </div>
     </PageContainer>
   );

@@ -6,9 +6,7 @@ import { SignupForm, type SignupRoleChoice } from "./SignupForm";
 const roleParamToChoice: Record<string, SignupRoleChoice> = {
   USER: "HOUSEHOLD",
   INDIVIDUAL: "HOUSEHOLD",
-  BUSINESS: "BUSINESS",
   COLLECTOR: "COLLECTOR",
-  RECYCLING_COMPANY: "RECYCLING_COMPANY",
 };
 
 function resolveDefaultRoleChoice(roleParam: string | string[] | undefined): SignupRoleChoice {

@@ -37,11 +37,6 @@ import {
   exchangeGoogleCode,
   isGoogleOAuthConfigured,
 } from "../lib/oauth/google";
-import {
-  buildFacebookAuthorizationUrl,
-  exchangeFacebookCode,
-  isFacebookOAuthConfigured,
-} from "../lib/oauth/facebook";
 import type { OAuthProfile } from "../lib/oauth/types";
 
 export const authRouter = Router();
@@ -146,19 +141,7 @@ authRouter.post(
               verificationStatus: "PENDING",
             }
           } : undefined,
-          recyclingCompanyProfile: role === "RECYCLING_COMPANY" ? {
-            create: {
-              companyName: fullName,
-              district: "Dhaka",
-              verificationStatus: "PENDING",
-            }
-          } : undefined,
-          businessProfile: role === "USER" && accountType === "BUSINESS" ? {
-            create: {
-              businessName: fullName,
-              verificationStatus: "PENDING",
-            }
-          } : undefined
+
         },
       });
     } catch (err) {
@@ -286,7 +269,7 @@ authRouter.post(
         res,
         401,
         "OAUTH_ONLY_ACCOUNT",
-        "This account uses social login. Continue with Google or Facebook instead.",
+        "This account uses social login. Continue with Google instead.",
       );
       return;
     }
@@ -443,7 +426,7 @@ authRouter.get(
 );
 
 async function findOrCreateOAuthUser(
-  provider: "GOOGLE" | "FACEBOOK",
+  provider: "GOOGLE",
   profile: OAuthProfile,
   roleChoice?: string
 ): Promise<{ user: User } | { error: string }> {
@@ -493,16 +476,11 @@ async function findOrCreateOAuthUser(
     return { error: "oauth_account_not_found" };
   }
 
-  let role: "USER" | "COLLECTOR" | "RECYCLING_COMPANY" = "USER";
-  let accountType: "HOUSEHOLD" | "BUSINESS" | null = "HOUSEHOLD";
+  let role: "USER" | "COLLECTOR" = "USER";
+  let accountType: "HOUSEHOLD" | null = "HOUSEHOLD";
 
-  if (roleChoice === "BUSINESS") {
-    accountType = "BUSINESS";
-  } else if (roleChoice === "COLLECTOR") {
+  if (roleChoice === "COLLECTOR") {
     role = "COLLECTOR";
-    accountType = null;
-  } else if (roleChoice === "RECYCLING_COMPANY") {
-    role = "RECYCLING_COMPANY";
     accountType = null;
   }
 
@@ -525,26 +503,14 @@ async function findOrCreateOAuthUser(
           verificationStatus: "PENDING",
         }
       } : undefined,
-      recyclingCompanyProfile: role === "RECYCLING_COMPANY" ? {
-        create: {
-          companyName: profile.fullName,
-          district: "Dhaka",
-          verificationStatus: "PENDING",
-        }
-      } : undefined,
-      businessProfile: role === "USER" && accountType === "BUSINESS" ? {
-        create: {
-          businessName: profile.fullName,
-          verificationStatus: "PENDING",
-        }
-      } : undefined
+
     },
   });
   return { user };
 }
 
 async function completeOAuthLogin(
-  provider: "GOOGLE" | "FACEBOOK",
+  provider: "GOOGLE",
   profile: OAuthProfile,
   roleChoice?: string
 ): Promise<{ redirectUrl: string; tokens?: Awaited<ReturnType<typeof issueTokenPair>> }> {
@@ -615,56 +581,3 @@ authRouter.get(
   }),
 );
 
-authRouter.get("/facebook", authRateLimiter, (req, res) => {
-  const { roleChoice } = req.query;
-  if (!isFacebookOAuthConfigured()) {
-    sendError(res, 503, "OAUTH_NOT_CONFIGURED", "Facebook sign-in is not available right now.");
-    return;
-  }
-  const state = randomBytes(16).toString("hex");
-  res.cookie(OAUTH_STATE_COOKIE, state, {
-    ...secureCookieOptions,
-    maxAge: OAUTH_STATE_COOKIE_MAX_AGE_MS,
-  });
-  if (roleChoice && typeof roleChoice === "string") {
-    res.cookie("oauth_role_choice", roleChoice, {
-      ...secureCookieOptions,
-      maxAge: 10 * 60 * 1000,
-    });
-  }
-  res.redirect(buildFacebookAuthorizationUrl(state));
-});
-
-authRouter.get(
-  "/facebook/callback",
-  authRateLimiter,
-  asyncHandler(async (req, res) => {
-    const { code, state, error } = req.query;
-    const expectedState = req.cookies?.[OAUTH_STATE_COOKIE];
-    res.clearCookie(OAUTH_STATE_COOKIE, secureCookieOptions);
-
-    if (error) {
-      res.redirect(loginErrorRedirect("oauth_denied"));
-      return;
-    }
-    if (!expectedState || state !== expectedState || typeof code !== "string") {
-      res.redirect(loginErrorRedirect("oauth_state_mismatch"));
-      return;
-    }
-
-    const roleChoice = req.cookies?.["oauth_role_choice"];
-    res.clearCookie("oauth_role_choice", secureCookieOptions);
-
-    let profile: OAuthProfile;
-    try {
-      profile = await exchangeFacebookCode(code);
-    } catch {
-      res.redirect(loginErrorRedirect("oauth_exchange_failed"));
-      return;
-    }
-
-    const { redirectUrl, tokens } = await completeOAuthLogin("FACEBOOK", profile, roleChoice);
-    if (tokens) setAuthCookies(res, tokens);
-    res.redirect(redirectUrl);
-  }),
-);

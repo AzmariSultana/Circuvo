@@ -32,6 +32,9 @@ export function toPublicCollectorProfile(profile: CollectorProfile) {
     vehicleType: profile.vehicleType,
     vehicleNumber: profile.vehicleNumber,
     licenseNumber: profile.licenseNumber,
+    nidNumber: profile.nidNumber,
+    presentAddress: profile.presentAddress,
+    permanentAddress: profile.permanentAddress,
     serviceArea: profile.serviceArea,
     serviceAreaPlaceId: profile.serviceAreaPlaceId,
     serviceAreaFormattedAddress: profile.serviceAreaFormattedAddress,
@@ -45,32 +48,11 @@ export function toPublicCollectorProfile(profile: CollectorProfile) {
   };
 }
 
-export function toPublicRecyclingProfile(profile: any) {
-  return {
-    companyName: profile.companyName,
-    tradeLicenseNumber: profile.tradeLicenseNumber,
-    district: profile.district,
-    serviceAreas: profile.serviceAreas,
-    acceptedWasteMaterials: profile.acceptedWasteMaterials,
-    currentInventoryKg: profile.currentInventoryKg,
-    verificationStatus: profile.verificationStatus,
-  };
-}
-
-export function toPublicBusinessProfile(profile: any) {
-  return {
-    businessName: profile.businessName,
-    tradeLicenseNumber: profile.tradeLicenseNumber,
-    verificationStatus: profile.verificationStatus,
-    askForCsrContribution: profile.askForCsrContribution,
-  };
-}
 
 function toPublicProfile(
   user: User & {
     collectorProfile?: CollectorProfile | null;
-    recyclingCompanyProfile?: any | null;
-    businessProfile?: any | null;
+
   },
 ) {
   return {
@@ -93,8 +75,7 @@ function toPublicProfile(
     createdAt: user.createdAt,
     updatedAt: user.updatedAt,
     collectorProfile: user.collectorProfile ? toPublicCollectorProfile(user.collectorProfile) : null,
-    recyclingCompanyProfile: user.recyclingCompanyProfile ? toPublicRecyclingProfile(user.recyclingCompanyProfile) : null,
-    businessProfile: user.businessProfile ? toPublicBusinessProfile(user.businessProfile) : null,
+
   };
 }
 
@@ -159,7 +140,7 @@ usersRouter.get(
   asyncHandler(async (req, res) => {
     const user = await prisma.user.findUnique({
       where: { id: req.user!.id },
-      include: { collectorProfile: true, recyclingCompanyProfile: true, businessProfile: true },
+      include: { collectorProfile: true },
     });
     if (!user) {
       clearAuthCookies(res);
@@ -181,7 +162,7 @@ usersRouter.patch(
       sendError(res, 400, "VALIDATION_ERROR", parsed.error.issues[0]?.message ?? "Invalid input");
       return;
     }
-    const { vehicleType, vehicleNumber, licenseNumber, serviceArea, serviceAreaPlaceId, serviceAreaFormattedAddress, serviceAreaLatitude, serviceAreaLongitude, serviceAreaRadiusKm } = parsed.data;
+    const { vehicleType, vehicleNumber, licenseNumber, nidNumber, presentAddress, permanentAddress, serviceArea, serviceAreaPlaceId, serviceAreaFormattedAddress, serviceAreaLatitude, serviceAreaLongitude, serviceAreaRadiusKm } = parsed.data;
 
     const collectorProfile = await prisma.collectorProfile.upsert({
       where: { userId: req.user!.id },
@@ -190,6 +171,9 @@ usersRouter.patch(
         vehicleType,
         vehicleNumber,
         licenseNumber,
+        nidNumber,
+        presentAddress,
+        permanentAddress,
         serviceArea,
         serviceAreaPlaceId,
         serviceAreaFormattedAddress,
@@ -202,6 +186,9 @@ usersRouter.patch(
         vehicleType,
         vehicleNumber,
         licenseNumber,
+        nidNumber,
+        presentAddress,
+        permanentAddress,
         serviceArea,
         serviceAreaPlaceId,
         serviceAreaFormattedAddress,
@@ -215,88 +202,6 @@ usersRouter.patch(
   }),
 );
 
-usersRouter.patch(
-  "/me/recycling-profile",
-  requireAuth,
-  requireRole("RECYCLING_COMPANY"),
-  requireCsrf,
-  asyncHandler(async (req, res) => {
-    const parsed = updateRecyclingProfileSchema.safeParse(req.body);
-    if (!parsed.success) {
-      sendError(res, 400, "VALIDATION_ERROR", parsed.error.issues[0]?.message ?? "Invalid input");
-      return;
-    }
-    const { companyName, tradeLicenseNumber, district, serviceAreas, acceptedWasteMaterials } = parsed.data;
-
-    const recyclingProfile = await prisma.recyclingCompanyProfile.upsert({
-      where: { userId: req.user!.id },
-      create: {
-        userId: req.user!.id,
-        companyName: companyName || "",
-        tradeLicenseNumber,
-        district: district || "",
-        serviceAreas: serviceAreas || [],
-        acceptedWasteMaterials: (acceptedWasteMaterials || []) as any,
-        verificationStatus: "PENDING",
-      },
-      update: {
-        companyName,
-        tradeLicenseNumber,
-        district,
-        serviceAreas,
-        acceptedWasteMaterials: acceptedWasteMaterials as any,
-      },
-    });
-
-    sendData(res, 200, { recyclingProfile: toPublicRecyclingProfile(recyclingProfile) });
-  }),
-);
-
-usersRouter.patch(
-  "/me/business-profile",
-  requireAuth,
-  requireRole("USER"),
-  requireCsrf,
-  asyncHandler(async (req, res) => {
-    const dbUser = await prisma.user.findUnique({ where: { id: req.user!.id } });
-    if (dbUser?.accountType !== "BUSINESS") {
-      sendError(res, 403, "FORBIDDEN", "You do not have permission to perform this action.");
-      return;
-    }
-
-    const parsed = updateBusinessProfileSchema.safeParse(req.body);
-    if (!parsed.success) {
-      sendError(res, 400, "VALIDATION_ERROR", parsed.error.issues[0]?.message ?? "Invalid input");
-      return;
-    }
-    const { businessName, tradeLicenseNumber, askForCsrContribution } = parsed.data;
-
-    const updateData: any = {
-      businessName,
-      tradeLicenseNumber,
-    };
-    if (businessName || tradeLicenseNumber) {
-      updateData.verificationStatus = "PENDING";
-    }
-    if (askForCsrContribution !== undefined) {
-      updateData.askForCsrContribution = askForCsrContribution;
-    }
-
-    const businessProfile = await prisma.businessProfile.upsert({
-      where: { userId: req.user!.id },
-      create: {
-        userId: req.user!.id,
-        businessName: businessName || dbUser.fullName,
-        tradeLicenseNumber,
-        verificationStatus: "PENDING",
-        askForCsrContribution: askForCsrContribution ?? true,
-      },
-      update: updateData,
-    });
-
-    sendData(res, 200, { businessProfile: toPublicBusinessProfile(businessProfile) });
-  }),
-);
 
 usersRouter.patch(
   "/me",
@@ -319,8 +224,16 @@ usersRouter.patch(
       return;
     }
 
-    const { placeId, formattedAddress, latitude, longitude, ...rest } = parsed.data;
+    const { placeId, formattedAddress, latitude, longitude, email, ...rest } = parsed.data;
     let updateData: Prisma.UserUpdateInput = rest;
+
+    if (email !== undefined) {
+      const existingUser = await prisma.user.findUnique({ where: { id: req.user!.id } });
+      if (existingUser && email !== existingUser.email) {
+        updateData.email = email;
+        updateData.isEmailVerified = false; // Reset verification status if email changes
+      }
+    }
 
     if (placeId !== undefined) {
       if (formattedAddress && latitude !== undefined && longitude !== undefined) {
@@ -391,6 +304,18 @@ usersRouter.patch(
           return;
         }
         if (err.code === "P2002") {
+          const target = err.meta?.target as string[] | string | undefined;
+          
+          if (Array.isArray(target) && target.includes("email") || target === "email" || (typeof target === 'string' && target.includes('email'))) {
+            sendError(
+              res,
+              409,
+              "EMAIL_IN_USE",
+              "That email address is already linked to another account.",
+            );
+            return;
+          }
+          
           sendError(
             res,
             409,
@@ -694,8 +619,7 @@ usersRouter.delete(
       prisma.mobileRechargeTransaction.deleteMany({ where: { userId: existingUser.id } }),
       prisma.greenPointsTransaction.deleteMany({ where: { userId: existingUser.id } }),
       prisma.collectorProfile.deleteMany({ where: { userId: existingUser.id } }),
-      prisma.recyclingCompanyProfile.deleteMany({ where: { userId: existingUser.id } }),
-      prisma.businessProfile.deleteMany({ where: { userId: existingUser.id } }),
+
       prisma.user.update({
         where: { id: existingUser.id },
         data: {

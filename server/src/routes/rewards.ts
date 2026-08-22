@@ -72,32 +72,6 @@ rewardsRouter.get(
     const membershipBadge = getMembershipBadge(membershipLevel);
 
     let environmentalImpact = null;
-    if (user.accountType === "BUSINESS") {
-      const [completedPickups, completedBulk] = await Promise.all([
-        prisma.pickupRequestItem.aggregate({
-          where: { pickupRequest: { requesterId: req.user!.id, status: "COMPLETED" } },
-          _sum: { exactWeightKg: true }
-        }),
-        prisma.bulkMarketplaceRequest.aggregate({
-          where: { businessId: req.user!.id, status: "COMPLETED" },
-          _sum: { verifiedTotalWeightKg: true }
-        })
-      ]);
-
-      const totalWasteRecycledKg = 
-        (completedPickups._sum.exactWeightKg || 0) + 
-        (completedBulk._sum.verifiedTotalWeightKg || 0);
-      
-      const totalCo2ReducedKg = Math.round(totalWasteRecycledKg * 2.5); // 2.5kg CO2 per 1kg waste
-      const totalTreesSaved = Math.round(totalWasteRecycledKg / 50); // 1 tree per 50kg waste
-
-      environmentalImpact = {
-        totalWasteRecycledKg: Math.round(totalWasteRecycledKg * 10) / 10,
-        totalCo2ReducedKg,
-        totalTreesSaved
-      };
-    }
-
     sendData(res, 200, {
       greenPointsBalance: user.greenPointsBalance,
       totalGreenPoints: lifetimePoints,
@@ -115,7 +89,7 @@ rewardsRouter.get(
       nextTreePlantationEligibleDate: user.nextTreePlantationEligibleDate,
       treePlantationClaimed: user.treePlantationClaimed,
       sustainabilityCertificateUrl: user.sustainabilityCertificateUrl,
-      environmentalImpact,
+
     });
   }),
 );
@@ -125,7 +99,7 @@ rewardsRouter.get(
   requireAuth,
   requireRole("USER"),
   asyncHandler(async (req, res) => {
-    const [greenPointsTransactions, mobileRechargeTransactions, csrContributions] = await Promise.all([
+    const [greenPointsTransactions, mobileRechargeTransactions] = await Promise.all([
       prisma.greenPointsTransaction.findMany({
         where: { userId: req.user!.id },
         orderBy: { createdAt: "desc" },
@@ -136,11 +110,7 @@ rewardsRouter.get(
         orderBy: { createdAt: "desc" },
         take: REWARDS_HISTORY_LIMIT,
       }),
-      prisma.csrContribution.findMany({
-        where: { businessId: req.user!.id },
-        orderBy: { createdAt: "desc" },
-        take: REWARDS_HISTORY_LIMIT,
-      }),
+
     ]);
 
     sendData(res, 200, {
@@ -148,7 +118,7 @@ rewardsRouter.get(
       mobileRechargeTransactions: mobileRechargeTransactions.map(
         toMobileRechargeTransactionSummary,
       ),
-      csrContributions,
+
     });
   }),
 );
@@ -401,8 +371,8 @@ rewardsRouter.post(
     const lifetimePoints = Math.max(user.totalGreenPoints, user.greenPointsBalance);
     const membershipLevel = calculateMembershipLevel(lifetimePoints, user.accountType);
 
-    if (membershipLevel !== "PLATINUM" || user.accountType !== "BUSINESS") {
-      sendError(res, 403, "FORBIDDEN", "Only Platinum Business members can claim Tree Plantation rewards.");
+    if (membershipLevel !== "PLATINUM") {
+      sendError(res, 403, "FORBIDDEN", "Only Platinum members can claim Tree Plantation rewards.");
       return;
     }
 

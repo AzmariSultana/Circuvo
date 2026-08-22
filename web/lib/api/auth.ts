@@ -243,11 +243,3 @@ export function getGoogleOAuthUrl(roleChoice?: string): string {
   }
   return url.toString();
 }
-
-export function getFacebookOAuthUrl(roleChoice?: string): string {
-  const url = new URL(`${API_BASE_URL}/auth/facebook`);
-  if (roleChoice) {
-    url.searchParams.set("roleChoice", roleChoice);
-  }
-  return url.toString();
-}

@@ -9,36 +9,37 @@ import { DashboardNav, type DashboardNavSection } from "@/components/DashboardNa
 import { PageContainer } from "@/components/PageContainer";
 import { useRequireRole } from "@/lib/auth/AuthContext";
 import { getMyProfile, type UserProfile } from "@/lib/api/users";
-
-const ALL_NAV_SECTIONS: DashboardNavSection[] = [
-  {
-    section: "Core",
-    items: [
-      { label: "Dashboard", href: "/collector", icon: LayoutDashboard },
-      { label: "My Route", href: "/collector/route", icon: Route },
-      { label: "Find Jobs", href: "/collector/jobs", icon: Search },
-    ],
-  },
-  {
-    section: "Records & Billing",
-    items: [
-      { label: "History", href: "/collector/collection-history", icon: History },
-      { label: "Payment History", href: "/collector/payment-history", icon: Banknote },
-    ],
-  },
-  {
-    section: "Account & Support",
-    items: [
-      { label: "Profile", href: "/collector/profile", icon: User },
-      { label: "Complaints", href: "/collector/complaints", icon: Megaphone },
-    ],
-  }
-];
+import { usePathname } from "next/navigation";
 
 export function DashboardShell({ children }: { children: React.ReactNode }) {
   const { user, isLoading } = useRequireRole(["COLLECTOR"]);
   const [profile, setProfile] = React.useState<UserProfile | null>(null);
   const [isProfileLoading, setIsProfileLoading] = React.useState(true);
+  const pathname = usePathname();
+
+  const navSections: DashboardNavSection[] = React.useMemo(() => [
+    {
+      section: "Core",
+      items: [
+        { label: "Dashboard", href: "/collector", icon: LayoutDashboard, active: pathname === "/collector" },
+        { label: "My Route", href: "/collector/route", icon: Route },
+        { label: "Find Jobs", href: "/collector/jobs", icon: Search },
+      ],
+    },
+    {
+      section: "Records & Billing",
+      items: [
+        { label: "History", href: "/collector/collection-history", icon: History },
+        { label: "Payment History", href: "/collector/payment-history", icon: Banknote },
+      ],
+    },
+    {
+      section: "Support & More",
+      items: [
+        { label: "Complaints", href: "/collector/complaints", icon: Megaphone },
+      ],
+    }
+  ], [pathname]);
 
   React.useEffect(() => {
     if (user) {
@@ -62,8 +63,6 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   if (!user) {
     return null;
   }
-
-  const navSections = ALL_NAV_SECTIONS;
 
   return (
     <DashboardLayout

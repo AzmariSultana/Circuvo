@@ -6,6 +6,7 @@ const phoneRegex = /^\+?[0-9]{7,15}$/;
 export const updateProfileSchema = z
   .object({
     fullName: z.string().trim().min(1, "Full name is required").max(120).optional(),
+    email: z.string().trim().email("Enter a valid email").max(255).optional(),
     phone: z.string().trim().regex(phoneRegex, "Enter a valid phone number").nullable().optional(),
     placeId: z.string().trim().min(1, "placeId cannot be empty").max(300).optional(),
     formattedAddress: z.string().optional(),
@@ -23,6 +24,9 @@ export const updateCollectorProfileSchema = z
     vehicleType: z.nativeEnum(VehicleType),
     vehicleNumber: z.string().trim().min(1, "Vehicle number is required").max(60, "Vehicle number is too long"),
     licenseNumber: z.string().trim().min(1, "License number is required").max(60, "License number is too long"),
+    nidNumber: z.string().trim().regex(/^\d{10}$/, "NID number must be exactly 10 digits"),
+    presentAddress: z.string().trim().min(5, "Present address is too short").max(250, "Present address is too long"),
+    permanentAddress: z.string().trim().min(5, "Permanent address is too short").max(250, "Permanent address is too long"),
     serviceArea: z.string().trim().min(1, "Service area is required").max(120, "Service area is too long"),
     // Radius-based coverage (optional — collectors can set this after their
     // base profile is already saved).

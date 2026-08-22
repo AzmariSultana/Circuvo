@@ -11,20 +11,14 @@ landingRouter.get("/stats", async (_req, res) => {
       where: { verificationStatus: "APPROVED" },
     });
 
-    const recyclingCompaniesCount = await prisma.recyclingCompanyProfile.count({
-      where: { verificationStatus: "APPROVED" },
-    });
+
 
     // 2. Completed Pickups
     const completedPickupsCount = await prisma.pickupRequest.count({
       where: { status: "COMPLETED" },
     });
 
-    const completedBulkPickupsCount = await prisma.bulkMarketplaceRequest.count({
-      where: { status: "COMPLETED" },
-    });
-
-    const totalCompletedPickups = completedPickupsCount + completedBulkPickupsCount;
+    const totalCompletedPickups = completedPickupsCount;
 
     // 3. Total Waste Recycled (Kg)
     // For standard pickups: sum exactWeightKg in PickupRequestItem where parent is COMPLETED
@@ -35,16 +29,7 @@ landingRouter.get("/stats", async (_req, res) => {
       },
     });
 
-    // For bulk pickups: sum verifiedTotalWeightKg where status is COMPLETED
-    const bulkPickups = await prisma.bulkMarketplaceRequest.aggregate({
-      _sum: { verifiedTotalWeightKg: true },
-      where: { status: "COMPLETED" },
-    });
-
-    const standardWeight = standardPickupItems._sum.exactWeightKg || 0;
-    const bulkWeight = bulkPickups._sum.verifiedTotalWeightKg || 0;
-    
-    const totalWasteRecycled = Math.round(standardWeight + bulkWeight);
+    const totalWasteRecycled = Math.round(standardPickupItems._sum.exactWeightKg || 0);
 
     // 4. CO2 Reduced
     // Using an industry standard multiplier: ~1.2 kg CO2 saved per 1 kg of mixed waste recycled
@@ -54,7 +39,6 @@ landingRouter.get("/stats", async (_req, res) => {
       totalWasteRecycled,
       completedPickups: totalCompletedPickups,
       verifiedCollectors: verifiedCollectorsCount,
-      recyclingCompanies: recyclingCompaniesCount,
       co2Reduced,
     });
   } catch (error) {

@@ -32,20 +32,6 @@ export function registerChatHandlers(io: Server) {
 
         if (activePickup) {
           isAllowed = true;
-        } else {
-          // Check Business/Recycling Company
-          const activeBulk = await prisma.bulkMarketplaceRequest.findFirst({
-            where: {
-              OR: [
-                { businessId: senderId, assignedCompanyId: receiverId },
-                { businessId: receiverId, assignedCompanyId: senderId }
-              ],
-              status: {
-                in: ["RECYCLING_COMPANY_ASSIGNED", "EN_ROUTE", "ARRIVED", "IN_PROGRESS", "VERIFYING_WEIGHTS"]
-              }
-            }
-          });
-          if (activeBulk) isAllowed = true;
         }
 
         if (!isAllowed) {

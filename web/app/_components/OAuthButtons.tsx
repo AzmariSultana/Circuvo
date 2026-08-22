@@ -1,5 +1,5 @@
 import { Button } from "@/components/Button";
-import { getGoogleOAuthUrl, getFacebookOAuthUrl } from "@/lib/api/auth";
+import { getGoogleOAuthUrl } from "@/lib/api/auth";
 
 function GoogleIcon() {
   return (
@@ -24,24 +24,9 @@ function GoogleIcon() {
   );
 }
 
-function FacebookIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
-      <path
-        fill="#1877F2"
-        d="M24 12.07C24 5.4 18.63 0 12 0S0 5.4 0 12.07C0 18.1 4.39 23.1 10.13 24v-8.44H7.08v-3.49h3.05V9.41c0-3.02 1.79-4.7 4.53-4.7 1.31 0 2.68.24 2.68.24v2.97h-1.51c-1.49 0-1.95.93-1.95 1.89v2.26h3.32l-.53 3.49h-2.79V24C19.61 23.1 24 18.1 24 12.07z"
-      />
-      <path
-        fill="#FFFFFF"
-        d="M16.34 15.56 16.87 12.07h-3.32V9.81c0-.96.46-1.89 1.95-1.89h1.51V4.95s-1.37-.24-2.68-.24c-2.74 0-4.53 1.68-4.53 4.7v2.66H7.08v3.49h3.05V24a12.1 12.1 0 0 0 3.77 0v-8.44h2.44z"
-      />
-    </svg>
-  );
-}
-
 export function OAuthButtons({ roleChoice }: { roleChoice?: string }) {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+    <div className="grid grid-cols-1 gap-3">
       <Button
         href={getGoogleOAuthUrl(roleChoice)}
         variant="secondary"
@@ -50,15 +35,6 @@ export function OAuthButtons({ roleChoice }: { roleChoice?: string }) {
       >
         <GoogleIcon />
         Google
-      </Button>
-      <Button
-        href={getFacebookOAuthUrl(roleChoice)}
-        variant="secondary"
-        fullWidth
-        className="gap-2"
-      >
-        <FacebookIcon />
-        Facebook
       </Button>
     </div>
   );

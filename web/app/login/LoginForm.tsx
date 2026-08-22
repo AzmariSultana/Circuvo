@@ -11,7 +11,7 @@ import { AuthApiError } from "@/lib/api/auth";
 const loginErrorMessages: Record<string, string> = {
   INVALID_CREDENTIALS: "That email/phone or password isn't right. Please try again.",
   OAUTH_ONLY_ACCOUNT:
-    "This account was created with Google or Facebook and doesn't have a password. Please continue with Google or Facebook instead.",
+    "This account was created with Google and doesn't have a password. Please continue with Google instead.",
 };
 
 function resolveLoginErrorMessage(err: unknown): string {
