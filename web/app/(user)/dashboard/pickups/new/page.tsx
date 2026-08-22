@@ -146,6 +146,9 @@ export default function NewPickupRequestView() {
           setAnalysisReport(scan);
           if (scan.suggestedCategory) {
             setCategories([scan.suggestedCategory]);
+            setCategoryQuantities({
+              [scan.suggestedCategory]: { value: "1", unit: "kg" }
+            });
           }
           if (scan.description) {
             setWasteDescription(scan.description);
@@ -375,7 +378,6 @@ export default function NewPickupRequestView() {
           const val = qty?.value ? parseFloat(qty.value) : 0;
           return {
             category,
-            loadSize: "SMALL" as LoadSize, // Keeping enum for backward compatibility
             exactWeightKg: qty?.unit === "kg" ? val : undefined,
             quantity: qty?.unit !== "kg" ? val : undefined,
             quantityUnit: qty?.unit !== "kg" ? qty?.unit : undefined,
@@ -483,16 +485,16 @@ export default function NewPickupRequestView() {
                             step="0.1"
                             placeholder="e.g. 5"
                             value={categoryQuantities[cat]?.value || ""}
-                            onChange={(e) => setCategoryQuantities(prev => ({ ...prev, [cat]: { ...prev[cat], value: e.target.value, unit: prev[cat]?.unit || "pieces" } }))}
+                            onChange={(e) => setCategoryQuantities(prev => ({ ...prev, [cat]: { ...prev[cat], value: e.target.value, unit: prev[cat]?.unit || "kg" } }))}
                             className="bg-white w-24"
                           />
                           <Select
-                            value={categoryQuantities[cat]?.unit || "pieces"}
+                            value={categoryQuantities[cat]?.unit || "kg"}
                             onChange={(e) => setCategoryQuantities(prev => ({ ...prev, [cat]: { ...prev[cat], unit: e.target.value } }))}
                             className="w-28 bg-white"
                             options={[
-                              { value: "pieces", label: "pieces" },
                               { value: "kg", label: "kg" },
+                              { value: "pieces", label: "pieces" },
                               { value: "bags", label: "bags" },
                               { value: "boxes", label: "boxes" }
                             ]}
@@ -531,7 +533,7 @@ export default function NewPickupRequestView() {
                   <p className="mt-1 text-body-sm text-neutral-500">Add photos and a short description of the item(s).</p>
                 </div>
               </div>
-              <WastePhotoUpload value={photoUrls} onChange={setPhotoUrls} disabled={isSubmitting} />
+              <WastePhotoUpload value={photoUrls} onChange={setPhotoUrls} onDescriptionChange={setWasteDescription} disabled={isSubmitting} />
               <div className="mt-6">
                 <label className="text-label text-neutral-800 mb-2 block">Description</label>
                 <textarea

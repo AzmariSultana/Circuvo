@@ -85,7 +85,9 @@ export function OfferListItem({
               })}
               {estimatedTotalBidRange && (
                 <div className="mt-1 pt-1 flex justify-between sm:justify-end gap-3 w-full">
-                  <span className="text-neutral-500 font-medium">Est. Total</span>
+                  <span className="text-neutral-500 font-medium">
+                    {estimatedTotalBidRange.min === estimatedTotalBidRange.max ? "Total" : "Est. Total"}
+                  </span>
                   <span className="font-bold text-neutral-900">
                     {estimatedTotalBidRange.min === estimatedTotalBidRange.max ? formatBdt(estimatedTotalBidRange.max) : `${formatBdt(estimatedTotalBidRange.min)} - ${formatBdt(estimatedTotalBidRange.max)}`}
                   </span>

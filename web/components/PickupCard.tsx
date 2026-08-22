@@ -184,9 +184,9 @@ export function PickupCard({
               <div className="flex flex-col gap-3 bg-neutral-50/50 border border-neutral-100 rounded-xl p-4">
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-caption text-neutral-500 uppercase tracking-wider">Materials & Weight</p>
-                  {!isBulk && formatEstimatedWeightRange(pickup.estimatedMinKg, pickup.estimatedMaxKg) && (
+                  {!isBulk && formatEstimatedWeightRange(pickup.estimatedMinKg, pickup.estimatedMaxKg, pickup.items) && (
                     <p className="text-caption text-neutral-500">
-                      Est. {formatEstimatedWeightRange(pickup.estimatedMinKg, pickup.estimatedMaxKg)}
+                      {formatEstimatedWeightRange(pickup.estimatedMinKg, pickup.estimatedMaxKg, pickup.items)}
                     </p>
                   )}
                 </div>

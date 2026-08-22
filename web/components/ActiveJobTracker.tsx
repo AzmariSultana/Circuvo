@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Ban, Clock, Compass, MapPin, Navigation, Scale, Package, ChevronRight, CheckCircle2 } from "lucide-react";
+import { Ban, Clock, Compass, MapPin, Navigation, Scale, Package, ChevronRight, ChevronDown, ChevronUp, CheckCircle2, Phone } from "lucide-react";
 import { Button } from "@/components/Button";
 import { CollectorEmptyState } from "@/components/CollectorEmptyState";
 import { ErrorBanner } from "@/components/ErrorBanner";
@@ -9,6 +9,8 @@ import { formatDate } from "@/components/AvailableJobListItem";
 import { Icon } from "@/components/Icon";
 import { Input } from "@/components/Input";
 import { ChatWidget } from "@/components/ChatWidget";
+import { Avatar } from "@/components/Avatar";
+import { formatAddressParts } from "@/lib/utils";
 
 import { StatusPill } from "@/components/StatusPill";
 import { StatusTimeline, type PickupTrackingStatus } from "@/components/StatusTimeline";
@@ -22,6 +24,7 @@ import {
   type PickupStatus,
 } from "@/lib/api/pickups";
 import { getActiveRoute } from "@/lib/api/routes";
+import { resolveAvatarUrl } from "@/lib/api/users";
 import { PICKUP_STATUS_TONE, PICKUP_STATUS_LABEL } from "@/lib/pickupStatus";
 import {
   getTrackingSocket,
@@ -259,6 +262,7 @@ function ActiveJobCard({
   isHero: boolean;
 }) {
   const [status, setStatus] = React.useState<PickupStatus>(job.status);
+  const [isExpanded, setIsExpanded] = React.useState(false);
   const statusRef = React.useRef<PickupStatus>(job.status);
   React.useEffect(() => {
     statusRef.current = status;
@@ -403,42 +407,79 @@ function ActiveJobCard({
   if (!isHero) {
     // Compact View for Queue
     return (
-      <div className="bg-white border border-neutral-200 rounded-xl p-4 shadow-sm flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          {routeBadge ? (
-            <div className="flex shrink-0 items-center justify-center w-8 h-8 rounded-full font-bold text-sm bg-neutral-100 text-neutral-500">
-              {routeBadge.sequence < 10 ? `0${routeBadge.sequence}` : routeBadge.sequence}
+      <div className="bg-white border border-neutral-200 rounded-xl p-4 shadow-sm flex flex-col gap-4">
+        <div className="flex items-center justify-between cursor-pointer group" onClick={() => setIsExpanded(!isExpanded)}>
+          <div className="flex items-center gap-4">
+            {routeBadge ? (
+              <div className="flex shrink-0 items-center justify-center w-8 h-8 rounded-full font-bold text-sm bg-neutral-100 text-neutral-500">
+                {routeBadge.sequence < 10 ? `0${routeBadge.sequence}` : routeBadge.sequence}
+              </div>
+            ) : (
+              <div className="flex shrink-0 items-center justify-center w-8 h-8 rounded-full font-bold text-sm bg-neutral-100 text-neutral-500">
+                -
+              </div>
+            )}
+            
+            <div className="flex flex-col">
+              <h3 className="text-sm font-bold text-[#1A1A1A] truncate">{formatAddressParts(job.pickupFormattedAddress).title}</h3>
+              <div className="flex items-center gap-2 text-xs text-neutral-500 mt-0.5">
+                <span>{job.items.map(i => i.category).join(" · ")}</span>
+                {formatEstimatedWeightRange(job.estimatedMinKg, job.estimatedMaxKg, job.items) && (
+                  <>
+                    <span>•</span>
+                    <span>{formatEstimatedWeightRange(job.estimatedMinKg, job.estimatedMaxKg, job.items)}</span>
+                  </>
+                )}
+              </div>
             </div>
-          ) : (
-            <div className="flex shrink-0 items-center justify-center w-8 h-8 rounded-full font-bold text-sm bg-neutral-100 text-neutral-500">
-              -
-            </div>
-          )}
+          </div>
           
-          <div className="flex flex-col">
-            <h3 className="text-sm font-bold text-[#1A1A1A] truncate">{job.pickupFormattedAddress.split(',')[0]}</h3>
-            <div className="flex items-center gap-2 text-xs text-neutral-500 mt-0.5">
-              <span>{job.items.map(i => i.category).join(" · ")}</span>
-              {formatEstimatedWeightRange(job.estimatedMinKg, job.estimatedMaxKg) && (
-                <>
-                  <span>•</span>
-                  <span>{formatEstimatedWeightRange(job.estimatedMinKg, job.estimatedMaxKg)}</span>
-                </>
-              )}
+          <div className="flex items-center gap-2">
+            {status === "ASSIGNED" && nextStatus && (
+              <Button 
+                variant="ghost"
+                size="sm"
+                onClick={(e) => { e.stopPropagation(); handleAdvanceStatus(); }}
+                disabled={advancing}
+                className="text-[#16A34A] hover:bg-[#16A34A]/10 text-xs font-bold"
+              >
+                {advancing ? "..." : `Start`}
+              </Button>
+            )}
+            <div className="p-1 text-neutral-400 group-hover:text-neutral-600 transition-colors">
+              <Icon icon={isExpanded ? ChevronUp : ChevronDown} />
             </div>
           </div>
         </div>
-        
-        {status === "ASSIGNED" && nextStatus && (
-          <Button 
-            variant="ghost"
-            size="sm"
-            onClick={handleAdvanceStatus}
-            disabled={advancing}
-            className="text-[#16A34A] hover:bg-[#16A34A]/10 text-xs font-bold"
-          >
-            {advancing ? "..." : `Start`}
-          </Button>
+
+        {isExpanded && (
+          <div className="flex flex-col gap-4 border-t border-neutral-100 pt-4 mt-2 animate-in fade-in slide-in-from-top-2">
+            {job.requester && (
+              <div className="flex items-center gap-3 mb-2">
+                <Avatar src={resolveAvatarUrl(job.requester.avatarUrl ?? null)} name={job.requester.fullName} size="md" />
+                <div className="flex flex-col">
+                  <span className="text-sm font-bold text-[#1A1A1A]">{job.requester.fullName}</span>
+                  {job.requester.phone ? (
+                    <div className="flex items-center gap-1 text-xs">
+                      <Icon icon={Phone} size="sm" className="text-[#16A34A]" />
+                      <a href={`tel:${job.requester.phone}`} onClick={e => e.stopPropagation()} className="text-[#16A34A] hover:underline font-medium">
+                        {job.requester.phone}
+                      </a>
+                    </div>
+                  ) : (
+                    <span className="text-xs text-neutral-400 italic">No phone provided</span>
+                  )}
+                </div>
+              </div>
+            )}
+            
+            <ChatWidget
+              targetUserId={job.requesterId}
+              targetUserName={job.isBulk ? "Business" : "Household"}
+              isActive={status !== "COMPLETED" && status !== "CANCELLED"}
+              className="border border-neutral-200 rounded-xl bg-neutral-50/50 max-h-[350px]"
+            />
+          </div>
         )}
       </div>
     );
@@ -450,15 +491,41 @@ function ActiveJobCard({
       {/* Header Info */}
       <div className="p-5 md:p-6 flex flex-col md:flex-row items-start justify-between gap-4 border-b border-neutral-100">
         <div className="flex items-start gap-4">
-          {routeBadge && (
-            <div className="flex shrink-0 mt-1 items-center justify-center w-10 h-10 rounded-full font-bold text-base bg-[#1A1A1A] text-white">
-              {routeBadge.sequence < 10 ? `0${routeBadge.sequence}` : routeBadge.sequence}
-            </div>
-          )}
-          <div className="flex flex-col">
-            <h1 className="text-xl font-bold text-[#1A1A1A]">{job.pickupFormattedAddress.split(',')[0]}</h1>
-            <p className="text-sm text-neutral-500 mt-1">{job.pickupFormattedAddress}</p>
-            <div className="flex items-center gap-3 mt-3">
+          <div className="flex flex-col w-full">
+            {job.requester ? (
+              <div className="flex items-start gap-3 mb-3">
+                <Avatar src={resolveAvatarUrl(job.requester.avatarUrl ?? null)} name={job.requester.fullName} size="md" />
+                <div className="flex flex-col gap-1">
+                  <h1 className="text-lg font-bold text-neutral-900 leading-tight">
+                    {job.requester.fullName}
+                  </h1>
+                  {job.requester.phone ? (
+                    <div className="flex items-center gap-1 text-sm">
+                      <Icon icon={Phone} size="sm" className="text-[#16A34A]" />
+                      <a href={`tel:${job.requester.phone}`} className="text-[#16A34A] hover:underline font-medium">
+                        {job.requester.phone}
+                      </a>
+                    </div>
+                  ) : (
+                    <span className="text-sm text-neutral-400 italic">No phone provided</span>
+                  )}
+                  <div className="flex items-center gap-1 text-sm text-neutral-500">
+                    <Icon icon={MapPin} size="sm" />
+                    <span className="line-clamp-1">{formatAddressParts(job.pickupFormattedAddress).title}</span>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-1 mb-3">
+                <h1 className="text-lg font-bold text-[#1A1A1A]">Pickup Request</h1>
+                <div className="flex items-center gap-1 text-sm text-neutral-500">
+                  <Icon icon={MapPin} size="sm" />
+                  <span className="line-clamp-1">{formatAddressParts(job.pickupFormattedAddress).title}</span>
+                </div>
+              </div>
+            )}
+
+            <div className="flex items-center gap-3 pt-3 border-t border-neutral-100">
               <span className={`text-xs font-bold px-2 py-1 rounded-md uppercase tracking-wide ${
                 status === "EN_ROUTE" ? "bg-role-collector-500/10 text-role-collector-700" :
                 status === "ARRIVED" || status === "VERIFYING_WEIGHTS" ? "bg-[#16A34A]/10 text-[#16A34A]" :
@@ -475,8 +542,8 @@ function ActiveJobCard({
 
         <div className="flex flex-col md:items-end gap-1 text-sm bg-neutral-50 px-4 py-2 rounded-lg w-full md:w-auto">
           <div className="flex justify-between md:justify-start w-full gap-4">
-            <span className="text-neutral-500">Est. Weight</span>
-            <span className="font-bold text-[#1A1A1A]">{formatEstimatedWeightRange(job.estimatedMinKg, job.estimatedMaxKg) || "—"}</span>
+            <span className="text-neutral-500">Amount</span>
+            <span className="font-bold text-[#1A1A1A]">{formatEstimatedWeightRange(job.estimatedMinKg, job.estimatedMaxKg, job.items) || "—"}</span>
           </div>
           <div className="flex justify-between md:justify-start w-full gap-4">
             <span className="text-neutral-500">Window</span>

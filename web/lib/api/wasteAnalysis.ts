@@ -58,10 +58,17 @@ export interface WasteAnalysisReport {
  * POST /api/v1/waste-analysis — uploads photos for classification.
  * `multipart/form-data` with files under the `photos` field name.
  */
-export function scanWastePhotos(files: File[], description?: string): Promise<{ report: WasteAnalysisReport }> {
+export function scanWastePhotos(files: File[], photoUrls?: string[], description?: string): Promise<{ report: WasteAnalysisReport }> {
   const formData = new FormData();
-  for (const file of files) {
-    formData.append("photos", file);
+  if (files) {
+    for (const file of files) {
+      formData.append("photos", file);
+    }
+  }
+  if (photoUrls) {
+    for (const url of photoUrls) {
+      formData.append("photoUrls", url);
+    }
   }
   if (description) {
     formData.append("description", description);

@@ -9,9 +9,11 @@ import { ErrorBanner } from "@/components/ErrorBanner";
 import { InlineConfirm } from "@/components/InlineConfirm";
 import { PickupOffersPanel } from "@/components/PickupOffersPanel";
 import { TrackPickupPanel } from "@/components/TrackPickupPanel";
-import { cancelPickupRequest, type PickupRequestSummary } from "@/lib/api/pickups";
+import { cancelPickupRequest, formatEstimatedWeightRange, type PickupRequestSummary } from "@/lib/api/pickups";
 import { AuthApiError } from "@/lib/api/auth";
 import { PICKUP_STATUS_TONE, PICKUP_STATUS_LABEL } from "@/lib/pickupStatus";
+import { resolveAvatarUrl } from "@/lib/api/users";
+import { Avatar } from "@/components/Avatar";
 import { cn } from "@/lib/utils";
 
 interface LivePickupTrackerCardProps {
@@ -160,6 +162,16 @@ export function LivePickupTrackerCard({
               <h3 className="text-base font-bold text-neutral-900 leading-none">
                 {isBulk ? "Bulk Waste Pickup" : "Smart Pickup"}
               </h3>
+              <div className="flex items-center gap-2 mt-2">
+                <span className="text-[11px] font-medium text-neutral-700 bg-neutral-100 px-2 py-0.5 rounded-md">
+                  {pickup.items.map(i => i.category).join(" · ")}
+                </span>
+                {formatEstimatedWeightRange(pickup.estimatedMinKg, pickup.estimatedMaxKg, pickup.items) && (
+                  <span className="text-[11px] font-medium text-neutral-500">
+                    {formatEstimatedWeightRange(pickup.estimatedMinKg, pickup.estimatedMaxKg, pickup.items)}
+                  </span>
+                )}
+              </div>
             </div>
           </div>
           
@@ -170,6 +182,12 @@ export function LivePickupTrackerCard({
             <p className="text-[11px] text-neutral-400">
               {new Date(pickup.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
             </p>
+            {pickup.collector && (
+              <div className="flex items-center gap-1.5 mt-1 bg-neutral-50 px-2 py-0.5 rounded border border-neutral-100">
+                <Avatar src={resolveAvatarUrl(pickup.collector.avatarUrl)} name={pickup.collector.fullName} className="w-4 h-4 text-[8px]" />
+                <span className="text-[11px] font-medium text-neutral-600 truncate max-w-[100px]">{pickup.collector.fullName}</span>
+              </div>
+            )}
           </div>
         </div>
 

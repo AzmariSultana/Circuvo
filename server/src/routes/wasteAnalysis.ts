@@ -116,30 +116,69 @@ wasteAnalysisRouter.post(
       throw err;
     }
 
-    const files = req.files as Express.Multer.File[];
+    const files = req.files as Express.Multer.File[] | undefined;
     const description = req.body.description as string | undefined;
+    const photoUrlsRaw = req.body.photoUrls;
+    const photoUrls = Array.isArray(photoUrlsRaw) ? photoUrlsRaw : typeof photoUrlsRaw === 'string' ? [photoUrlsRaw] : [];
 
-    if (!files || files.length === 0) {
+    if ((!files || files.length === 0) && photoUrls.length === 0) {
       sendError(
         res,
         400,
         "FILE_REQUIRED",
-        "At least one photo file is required (multipart field name: photos).",
+        "At least one photo file or photo URL is required.",
       );
       return;
     }
 
     const geminiImages: GeminiImageInput[] = [];
-    for (const file of files) {
-      const signature = detectImageSignature(file.buffer);
-      if (!signature) {
-        sendError(res, 400, "UNSUPPORTED_FILE_TYPE", "Photos must be JPEG, PNG, or WebP images.");
-        return;
+    const finalImageUrls: string[] = [];
+
+    // 1. Process standard file uploads
+    if (files && files.length > 0) {
+      for (const file of files) {
+        const signature = detectImageSignature(file.buffer);
+        if (!signature) {
+          sendError(res, 400, "UNSUPPORTED_FILE_TYPE", "Photos must be JPEG, PNG, or WebP images.");
+          return;
+        }
+        geminiImages.push({
+          mimeType: file.mimetype,
+          data: file.buffer.toString("base64"),
+        });
       }
-      geminiImages.push({
-        mimeType: file.mimetype,
-        data: file.buffer.toString("base64"),
-      });
+    }
+
+    // 2. Process external URLs (e.g. from mobile upload)
+    if (photoUrls.length > 0) {
+      for (const url of photoUrls) {
+        try {
+          const fetchRes = await fetch(url);
+          if (!fetchRes.ok) throw new Error(`HTTP error ${fetchRes.status}`);
+          const arrayBuffer = await fetchRes.arrayBuffer();
+          const buffer = Buffer.from(arrayBuffer);
+          
+          const signature = detectImageSignature(buffer);
+          if (!signature) {
+             sendError(res, 400, "UNSUPPORTED_FILE_TYPE", "Photos must be JPEG, PNG, or WebP images.");
+             return;
+          }
+          
+          let mimeType = "image/jpeg";
+          if (signature.ext === "png") mimeType = "image/png";
+          if (signature.ext === "webp") mimeType = "image/webp";
+
+          geminiImages.push({
+            mimeType,
+            data: buffer.toString("base64"),
+          });
+          finalImageUrls.push(url);
+        } catch (err) {
+          logger.error({ err, url }, "Failed to fetch image from URL for Vision AI");
+          sendError(res, 400, "INVALID_PHOTO_URL", "Couldn't process one of the provided photo URLs.");
+          return;
+        }
+      }
     }
 
     let analysis;
@@ -164,16 +203,18 @@ wasteAnalysisRouter.post(
       throw err;
     }
     
-    const imageUrls: string[] = [];
-    try {
-      for (const file of files) {
-        const result = await uploadImage(file.buffer, "circuvo/recognitions");
-        imageUrls.push(result.url);
+    const imageUrls: string[] = [...finalImageUrls];
+    if (files && files.length > 0) {
+      try {
+        for (const file of files) {
+          const result = await uploadImage(file.buffer, "circuvo/recognitions");
+          imageUrls.push(result.url);
+        }
+      } catch (err) {
+        logger.error({ err }, "Cloudinary waste recognition photo upload failed");
+        sendError(res, 502, "PHOTO_UPLOAD_FAILED", "Couldn't upload photos. Please try again.");
+        return;
       }
-    } catch (err) {
-      logger.error({ err }, "Cloudinary waste recognition photo upload failed");
-      sendError(res, 502, "PHOTO_UPLOAD_FAILED", "Couldn't upload photos. Please try again.");
-      return;
     }
 
     const log = await prisma.wasteAnalysisReport.create({
