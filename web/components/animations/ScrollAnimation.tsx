@@ -16,28 +16,28 @@ export function ScrollAnimation({ children, className, delay = 0, type = "fade-u
   const shouldReduceMotion = useReducedMotion();
 
   const baseVariants: Variants = {
-    hidden: { 
-      opacity: 0, 
+    hidden: {
+      opacity: 0,
       y: shouldReduceMotion ? 0 : type === "fade-up" ? 30 : type === "slide-up" ? 50 : 0,
       x: shouldReduceMotion ? 0 : type === "fade-left" ? 30 : type === "fade-right" ? -30 : 0
     },
-    visible: { 
-      opacity: 1, 
-      y: 0, 
+    visible: {
+      opacity: 1,
+      y: 0,
       x: 0,
-      transition: { 
-        duration: 0.6, 
-        ease: "easeOut", 
+      transition: {
+        duration: 0.6,
+        ease: "easeOut",
         delay,
         ...(staggerChildren && { staggerChildren: 0.1, delayChildren: delay })
-      } 
+      }
     }
   };
 
   return (
     <motion.div
       className={className}
-      initial="hidden"
+      initial={triggerOnMount ? false : "hidden"}
       {...(triggerOnMount ? { animate: "visible" } : { whileInView: "visible", viewport: { once: true, margin: "-10px" } })}
       variants={baseVariants}
       {...rest}
@@ -51,19 +51,19 @@ export function ScrollAnimationChild({ children, className, type = "fade-up", ..
   const shouldReduceMotion = useReducedMotion();
 
   const childVariants: Variants = {
-    hidden: { 
-      opacity: 0, 
+    hidden: {
+      opacity: 0,
       y: shouldReduceMotion ? 0 : type === "fade-up" ? 30 : type === "slide-up" ? 50 : 0,
       x: shouldReduceMotion ? 0 : type === "fade-left" ? 30 : type === "fade-right" ? -30 : 0
     },
-    visible: { 
-      opacity: 1, 
-      y: 0, 
+    visible: {
+      opacity: 1,
+      y: 0,
       x: 0,
-      transition: { 
-        duration: 0.6, 
-        ease: "easeOut" 
-      } 
+      transition: {
+        duration: 0.6,
+        ease: "easeOut"
+      }
     }
   };
 

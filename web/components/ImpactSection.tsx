@@ -2,7 +2,6 @@
 
 import React, { useEffect, useState, useRef } from "react";
 import { motion, useInView, animate } from "framer-motion";
-import { publicEnv } from "@/lib/env";
 import { PageContainer } from "@/components/PageContainer";
 import { Recycle, Truck, Users, Leaf } from "lucide-react";
 
@@ -43,53 +42,36 @@ function AnimatedCounter({ value, duration = 2 }: { value: number; duration?: nu
   return <span ref={nodeRef}>{count.toLocaleString()}</span>;
 }
 
-export function ImpactSection() {
-  const [stats, setStats] = useState<LandingStats | null>(null);
-  const [loading, setLoading] = useState(true);
+export function ImpactSection({ initialStats }: { initialStats?: LandingStats | null }) {
+  const [stats, setStats] = useState<LandingStats>(initialStats || DEFAULT_STATS);
 
   useEffect(() => {
-    async function fetchStats() {
-      try {
-        const res = await fetch(`${publicEnv.NEXT_PUBLIC_API_URL}/landing/stats`);
-        if (!res.ok) throw new Error("Failed to fetch stats");
-        const json = await res.json();
-        
-        // Ensure values are numbers and fallback to 0 if missing
-        setStats({
-          totalWasteRecycled: typeof json.data.totalWasteRecycled === 'number' ? json.data.totalWasteRecycled : 0,
-          completedPickups: typeof json.data.completedPickups === 'number' ? json.data.completedPickups : 0,
-          verifiedCollectors: typeof json.data.verifiedCollectors === 'number' ? json.data.verifiedCollectors : 0,
-          recyclingCompanies: typeof json.data.recyclingCompanies === 'number' ? json.data.recyclingCompanies : 0,
-          co2Reduced: typeof json.data.co2Reduced === 'number' ? json.data.co2Reduced : 0,
-        });
-      } catch (err) {
-        console.error("Failed to load impact stats:", err);
-        setStats(DEFAULT_STATS);
-      } finally {
-        setLoading(false);
-      }
-    }
-    fetchStats();
-  }, []);
+    // Only fetch on client if we didn't get stats from the server
+    if (!initialStats) {
+      async function fetchStats() {
+        try {
+          // Use same-origin API route so adblockers can't block it
+          const res = await fetch(`/api/stats`);
+          if (!res.ok) throw new Error("Failed to fetch stats");
+          const json = await res.json();
 
-  if (loading || !stats) {
-    // Show skeleton/loading state
-    return (
-      <section className="py-10 md:py-12 lg:py-16 lg:min-h-[85vh] flex flex-col justify-center bg-gradient-to-br from-[#F4F5F0] to-[#EAF0E6] relative overflow-hidden border-y border-neutral-100">
-        <PageContainer className="px-6 md:px-12 lg:px-16 max-w-7xl mx-auto relative z-10 w-full">
-          <div className="text-center mb-10 md:mb-12 opacity-50 animate-pulse">
-            <div className="h-10 w-64 bg-neutral-200 rounded-lg mx-auto mb-4" />
-            <div className="h-4 w-96 bg-neutral-200 rounded mx-auto" />
-          </div>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 md:gap-8 opacity-50 animate-pulse">
-            {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="bg-white rounded-[20px] border border-[#114E29]/10 p-6 h-[140px]" />
-            ))}
-          </div>
-        </PageContainer>
-      </section>
-    );
-  }
+          setStats({
+            totalWasteRecycled: typeof json.data?.totalWasteRecycled === 'number' ? json.data.totalWasteRecycled : 0,
+            completedPickups: typeof json.data?.completedPickups === 'number' ? json.data.completedPickups : 0,
+            verifiedCollectors: typeof json.data?.verifiedCollectors === 'number' ? json.data.verifiedCollectors : 0,
+            recyclingCompanies: typeof json.data?.recyclingCompanies === 'number' ? json.data.recyclingCompanies : 0,
+            co2Reduced: typeof json.data?.co2Reduced === 'number' ? json.data.co2Reduced : 0,
+          });
+        } catch (err) {
+          console.error("Failed to load impact stats:", err);
+          setStats(DEFAULT_STATS);
+        }
+      }
+      fetchStats();
+    }
+  }, [initialStats]);
+
+  // Remove skeleton state — always render with either real stats or DEFAULT_STATS
 
   const partners = stats.verifiedCollectors + stats.recyclingCompanies;
 
@@ -137,9 +119,7 @@ export function ImpactSection() {
           {statCards.map((stat, idx) => (
             <motion.div
               key={idx}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-50px" }}
+              initial={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: idx * 0.1 }}
               className="bg-white/80 backdrop-blur-sm rounded-[24px] p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:shadow-[0_8px_30px_rgb(0,0,0,0.08)] border border-neutral-200/60 transition-all group flex flex-col items-center justify-center text-center relative overflow-hidden"
             >
