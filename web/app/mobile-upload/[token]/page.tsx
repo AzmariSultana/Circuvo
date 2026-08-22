@@ -27,6 +27,7 @@ export default function MobileUploadPage() {
   const [isSuccess, setIsSuccess] = React.useState(false);
   
   const fileInputRef = React.useRef<HTMLInputElement>(null);
+  const cameraInputRef = React.useRef<HTMLInputElement>(null);
 
   React.useEffect(() => {
     if (!token) return;
@@ -150,11 +151,23 @@ export default function MobileUploadPage() {
       </div>
 
       <Card className="p-5 md:p-6 bg-white rounded-3xl shadow-sm border border-neutral-100">
+        {/* Gallery picker — supports multiple files */}
         <input
           ref={fileInputRef}
           type="file"
           accept="image/*"
           multiple
+          className="hidden"
+          onChange={(e) => void handleFilesSelected(e.target.files)}
+          disabled={isSubmitting || photos.length >= MAX_PHOTOS}
+        />
+
+        {/* Camera capture — single shot, no multiple (iOS requirement) */}
+        <input
+          ref={cameraInputRef}
+          type="file"
+          accept="image/*"
+          capture="environment"
           className="hidden"
           onChange={(e) => void handleFilesSelected(e.target.files)}
           disabled={isSubmitting || photos.length >= MAX_PHOTOS}
@@ -184,23 +197,48 @@ export default function MobileUploadPage() {
         )}
 
         {photos.length < MAX_PHOTOS && (
-          <div 
-            onClick={() => fileInputRef.current?.click()}
-            className={`w-full flex flex-col items-center justify-center gap-3 p-8 text-center border-2 border-dashed rounded-2xl transition-all cursor-pointer ${
-              isSubmitting 
-                ? "bg-neutral-50 border-neutral-200 opacity-70 cursor-not-allowed" 
-                : "border-primary-200 bg-primary-50/40 hover:bg-primary-50 active:bg-primary-100"
-            }`}
-          >
-            <div className="inline-flex h-14 w-14 items-center justify-center rounded-full bg-white text-primary-600 shadow-sm">
-              <Camera className="w-6 h-6" />
-            </div>
-            <div>
-              <p className="font-semibold text-neutral-900">Take or Select Photos</p>
-              <p className="mt-1 text-xs text-neutral-500">
-                Up to {MAX_PHOTOS} photos ({MAX_PHOTOS - photos.length} left)
-              </p>
-            </div>
+          <div className="flex gap-3">
+            {/* Take Photo — opens camera directly */}
+            <button
+              type="button"
+              onClick={() => cameraInputRef.current?.click()}
+              disabled={isSubmitting}
+              className={`flex-1 flex flex-col items-center justify-center gap-2 p-5 text-center border-2 border-dashed rounded-2xl transition-all ${
+                isSubmitting
+                  ? "bg-neutral-50 border-neutral-200 opacity-70 cursor-not-allowed"
+                  : "border-primary-200 bg-primary-50/40 hover:bg-primary-50 active:bg-primary-100 cursor-pointer"
+              }`}
+            >
+              <div className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-white text-primary-600 shadow-sm">
+                <Camera className="w-5 h-5" />
+              </div>
+              <div>
+                <p className="font-semibold text-sm text-neutral-900">Take Photo</p>
+                <p className="mt-0.5 text-xs text-neutral-500">Use camera</p>
+              </div>
+            </button>
+
+            {/* Choose from Gallery — supports multiple */}
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={isSubmitting}
+              className={`flex-1 flex flex-col items-center justify-center gap-2 p-5 text-center border-2 border-dashed rounded-2xl transition-all ${
+                isSubmitting
+                  ? "bg-neutral-50 border-neutral-200 opacity-70 cursor-not-allowed"
+                  : "border-neutral-200 bg-neutral-50/40 hover:bg-neutral-50 active:bg-neutral-100 cursor-pointer"
+              }`}
+            >
+              <div className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-white text-neutral-500 shadow-sm">
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+              </div>
+              <div>
+                <p className="font-semibold text-sm text-neutral-900">Gallery</p>
+                <p className="mt-0.5 text-xs text-neutral-500">{MAX_PHOTOS - photos.length} left</p>
+              </div>
+            </button>
           </div>
         )}
 
