@@ -325,57 +325,55 @@ export function Map({ center, marker, zoom = 14, className, routeOrigin, routeDe
       const lastStop = stops[stops.length - 1];
       const intermediateStops = stops.slice(0, -1);
 
-      const directionsService = new mapsApiRef.current.DirectionsService();
-      directionsService.route({
-        origin: routeOrigin,
-        destination: { lat: lastStop.lat, lng: lastStop.lng },
-        waypoints: intermediateStops.map((stop) => ({ location: { lat: stop.lat, lng: stop.lng }, stopover: true })),
-        travelMode: mapsApiRef.current.TravelMode.DRIVING,
-      }).then((result) => {
-        if (result.routes && result.routes[0]) {
-          const route = result.routes[0];
+      const allPoints = [routeOrigin, ...intermediateStops, lastStop];
+      const coordsString = allPoints.map(p => `${p.lng},${p.lat}`).join(";");
+      const isOptimizing = !!onWaypointsOptimized;
+      
+      const baseUrl = isOptimizing ? 'https://router.project-osrm.org/trip/v1/driving' : 'https://router.project-osrm.org/route/v1/driving';
+      const url = isOptimizing 
+        ? `${baseUrl}/${coordsString}?source=first&destination=last&overview=full&geometries=geojson`
+        : `${baseUrl}/${coordsString}?overview=full&geometries=geojson`;
+
+      fetch(url)
+        .then(res => res.json())
+        .then(data => {
+          if (data.code !== 'Ok') throw new Error(data.code);
           
-          const legs = route.legs || [];
-          let pathLatLngs: { lat: number, lng: number }[] = [];
-          legs.forEach(leg => {
-            leg.steps?.forEach(step => {
-              step.path?.forEach(p => {
-                pathLatLngs.push({ lat: p.lat(), lng: p.lng() });
-              });
-            });
-          });
-
-          if (pathLatLngs.length > 0) {
-            pathLatLngs.unshift({ lat: routeOrigin.lat, lng: routeOrigin.lng });
-            pathLatLngs.push({ lat: lastStop.lat, lng: lastStop.lng });
-          }
+          const routeData = isOptimizing ? data.trips[0] : data.routes[0];
+          const coords = routeData.geometry.coordinates;
+          const pathLatLngs = coords.map(([lng, lat]: [number, number]) => ({ lat, lng }));
+          
           routePolylineRef.current?.setPath(pathLatLngs);
-          if (onLegsCalculated) {
-            onLegsCalculated(
-              legs.map((leg) => ({
-                distance: leg.distance?.text || "",
-                duration: leg.duration?.text || "",
-              }))
-            );
+          
+          const bounds = new mapsApiRef.current!.LatLngBounds();
+          pathLatLngs.forEach((p: {lat: number, lng: number}) => bounds.extend(p));
+          mapRef.current?.fitBounds(bounds, { top: 60, bottom: 60, left: 60, right: 60 });
+          
+          if (onLegsCalculated && routeData.legs) {
+            onLegsCalculated(routeData.legs.map((leg: any) => ({
+              distance: formatDistanceKm(leg.distance),
+              duration: formatDurationMinutes(leg.duration)
+            })));
           }
+          
           if (onRouteCalculated) {
-            let totalDist = 0;
-            let totalDur = 0;
-            legs.forEach((leg) => {
-              totalDist += leg.distance?.value || 0;
-              totalDur += leg.duration?.value || 0;
-            });
             onRouteCalculated({
-              distance: formatDistanceKm(totalDist),
-              duration: formatDurationMinutes(totalDur / 1000),
+              distance: formatDistanceKm(routeData.distance),
+              duration: formatDurationMinutes(routeData.duration)
             });
           }
-
-          if (route.bounds) {
-            mapRef.current?.fitBounds(route.bounds, { top: 60, bottom: 60, left: 60, right: 60 });
+          
+          if (isOptimizing && data.waypoints) {
+            const intermediateWps = data.waypoints.slice(1, -1);
+            const optimizedOrder = intermediateWps
+              .map((wp: any, i: number) => ({ originalIndex: i, newIndex: wp.waypoint_index }))
+              .sort((a: any, b: any) => a.newIndex - b.newIndex)
+              .map((item: any) => item.originalIndex);
+            
+            onWaypointsOptimized([...optimizedOrder, stops.length - 1]);
           }
-        }
-      }).catch((err) => console.error("DirectionsService route computation failed", err));
+        })
+        .catch(err => console.error("OSRM route computation failed", err));
       return;
     }
 
@@ -397,50 +395,32 @@ export function Map({ center, marker, zoom = 14, className, routeOrigin, routeDe
     routeDestinationMarkerRef.current.map = mapRef.current;
     routeDestinationMarkerRef.current.position = routeDestination!;
 
-    const directionsService = new mapsApiRef.current.DirectionsService();
-    directionsService.route({
-      origin: routeOrigin,
-      destination: routeDestination!,
-      travelMode: mapsApiRef.current.TravelMode.DRIVING,
-    }).then((result) => {
-      if (result.routes && result.routes[0]) {
-        const route = result.routes[0];
-        
-        const legs = route.legs || [];
-        let pathLatLngs: { lat: number, lng: number }[] = [];
-        legs.forEach(leg => {
-          leg.steps?.forEach(step => {
-            step.path?.forEach(p => {
-              pathLatLngs.push({ lat: p.lat(), lng: p.lng() });
-            });
-          });
-        });
+    const coordsString = `${routeOrigin.lng},${routeOrigin.lat};${routeDestination.lng},${routeDestination.lat}`;
+    const url = `https://router.project-osrm.org/route/v1/driving/${coordsString}?overview=full&geometries=geojson`;
 
-        if (pathLatLngs.length > 0) {
-          pathLatLngs.unshift({ lat: routeOrigin.lat, lng: routeOrigin.lng });
-          if (routeDestination) pathLatLngs.push({ lat: routeDestination.lat, lng: routeDestination.lng });
-        }
+    fetch(url)
+      .then(res => res.json())
+      .then(data => {
+        if (data.code !== 'Ok') throw new Error(data.code);
+        
+        const routeData = data.routes[0];
+        const coords = routeData.geometry.coordinates;
+        const pathLatLngs = coords.map(([lng, lat]: [number, number]) => ({ lat, lng }));
+        
         routePolylineRef.current?.setPath(pathLatLngs);
 
         if (onRouteCalculated) {
-          const legs = route.legs || [];
-          let totalDist = 0;
-          let totalDur = 0;
-          legs.forEach((leg) => {
-            totalDist += leg.distance?.value || 0;
-            totalDur += leg.duration?.value || 0;
-          });
           onRouteCalculated({
-            distance: formatDistanceKm(totalDist),
-            duration: formatDurationMinutes(totalDur / 1000),
+            distance: formatDistanceKm(routeData.distance),
+            duration: formatDurationMinutes(routeData.duration)
           });
         }
 
-        if (route.bounds) {
-          mapRef.current?.fitBounds(route.bounds, { top: 60, bottom: 60, left: 60, right: 60 });
-        }
-      }
-    }).catch((err) => console.error("DirectionsService route computation failed", err));
+        const bounds = new mapsApiRef.current!.LatLngBounds();
+        pathLatLngs.forEach((p: {lat: number, lng: number}) => bounds.extend(p));
+        mapRef.current?.fitBounds(bounds, { top: 60, bottom: 60, left: 60, right: 60 });
+      })
+      .catch(err => console.error("OSRM route computation failed", err));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional track primitive fields
   }, [loadState, routeOrigin?.lat, routeOrigin?.lng, routeDestination?.lat, routeDestination?.lng, hasWaypoints, waypointsKey]);
 
