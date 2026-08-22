@@ -27,14 +27,14 @@ const steps = [
   },
   {
     id: 2,
-    title: "Receive Quotations",
-    description: "Available collectors review your request and submit quotations based on the waste and pickup details.",
+    title: "Receive Offers",
+    description: "Available collectors review your request and submit offers based on the waste and pickup details.",
     icon: FileText,
   },
   {
     id: 3,
     title: "Choose the Best Offer",
-    description: "Compare available quotations, prices, schedules, and relevant collector information before selecting an offer.",
+    description: "Compare available offers, prices, schedules, and relevant collector information before selecting an offer.",
     icon: ThumbsUp,
   },
   {

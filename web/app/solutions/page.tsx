@@ -62,7 +62,7 @@ export default function SolutionsPage() {
                   </div>
                   <h3 className="font-heading text-lg md:text-xl font-bold text-neutral-900 mb-2 tracking-tight">For Individuals</h3>
                 <p className="text-sm md:text-[15px] text-neutral-600 leading-relaxed mb-8">
-                  Recycle easily from your doorstep. Use our mobile-friendly tools to estimate the value of your waste and get rewarded instantly.
+                  Recycle easily from your doorstep. Use our user-friendly tools to estimate the value of your waste and get rewarded instantly.
                 </p>
                 <ul className="space-y-5 mt-auto">
                   <li className="flex items-start gap-3">
@@ -83,7 +83,7 @@ export default function SolutionsPage() {
                     <Gift className="text-blue-500 shrink-0 mt-0.5" size={20} />
                     <div>
                       <h4 className="font-heading text-sm font-semibold text-neutral-900">Green Rewards</h4>
-                      <p className="text-neutral-600 text-xs mt-1 leading-relaxed">Earn points for every kilogram recycled. Redeem them for mobile recharge or eco-friendly gifts.</p>
+                      <p className="text-neutral-600 text-xs mt-1 leading-relaxed">Earn points for every kilogram recycled. Redeem them for vouchers or eco-friendly gifts.</p>
                     </div>
                   </li>
                 </ul>
@@ -142,9 +142,6 @@ export default function SolutionsPage() {
             <div className="flex flex-col sm:flex-row justify-center gap-4">
               <Button size="lg" href="/signup?role=user" className="bg-[#114E29] hover:bg-green-800 text-white rounded-full px-8 h-[48px] shadow-[0_8px_20px_rgb(17,78,41,0.15)] transition-transform hover:-translate-y-0.5 border-none">
                 Get Started
-              </Button>
-              <Button size="lg" variant="secondary" href="/contact" className="rounded-full px-8 h-[48px] border-neutral-200 text-neutral-700 hover:bg-neutral-50 transition-transform hover:-translate-y-0.5">
-                Contact Sales
               </Button>
             </div>
           </PageContainer>

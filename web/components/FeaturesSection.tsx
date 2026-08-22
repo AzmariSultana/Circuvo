@@ -102,7 +102,7 @@ export function FeaturesSection() {
             <ul className="space-y-1.5">
               <li className="flex items-start gap-2">
                 <CheckCircle2 size={14} className="text-neutral-400 shrink-0 mt-0.5" />
-                <span className="text-neutral-600 text-[13px] md:text-sm">Identify 50+ categories of recyclable materials</span>
+                <span className="text-neutral-600 text-[13px] md:text-sm">Identify categories of recyclable materials</span>
               </li>
               <li className="flex items-start gap-2">
                 <CheckCircle2 size={14} className="text-neutral-400 shrink-0 mt-0.5" />
