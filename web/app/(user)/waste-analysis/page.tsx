@@ -257,12 +257,38 @@ export default function WasteRecognitionView() {
                         </p>
                       </div>
                       <div className="flex flex-col sm:flex-row gap-3 mt-4">
-                        <Button className="px-6 rounded-full shadow-sm" onClick={(e) => { e.stopPropagation(); cameraInputRef.current?.click(); }}>
-                          Take Photo
-                        </Button>
-                        <Button variant="secondary" className="px-6 rounded-full shadow-sm bg-white" onClick={(e) => { e.stopPropagation(); fileInputRef.current?.click(); }}>
-                          Browse Files
-                        </Button>
+                        <div className="relative inline-block w-full sm:w-auto">
+                          <Button className="w-full px-6 rounded-full shadow-sm pointer-events-none">
+                            Take Photo
+                          </Button>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            capture="environment"
+                            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                            onClick={(e) => e.stopPropagation()}
+                            onChange={(e) => {
+                              handleFilesSelected(e.target.files);
+                              e.target.value = "";
+                            }}
+                          />
+                        </div>
+                        <div className="relative inline-block w-full sm:w-auto">
+                          <Button variant="secondary" className="w-full px-6 rounded-full shadow-sm bg-white pointer-events-none">
+                            Browse Files
+                          </Button>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            multiple
+                            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                            onClick={(e) => e.stopPropagation()}
+                            onChange={(e) => {
+                              handleFilesSelected(e.target.files);
+                              e.target.value = "";
+                            }}
+                          />
+                        </div>
                         <Button variant="secondary" className="hidden sm:inline-flex px-6 rounded-full shadow-sm bg-white" onClick={(e) => { e.stopPropagation(); setIsMobileModalOpen(true); }}>
                           Upload via Phone
                         </Button>
