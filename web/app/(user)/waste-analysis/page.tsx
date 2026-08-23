@@ -67,6 +67,7 @@ export default function WasteRecognitionView() {
   const [historyError, setHistoryError] = React.useState<string | null>(null);
 
   const fileInputRef = React.useRef<HTMLInputElement>(null);
+  const cameraInputRef = React.useRef<HTMLInputElement>(null);
 
   const loadHistory = React.useCallback(() => {
     setHistoryError(null);
@@ -229,6 +230,17 @@ export default function WasteRecognitionView() {
                       e.target.value = "";
                     }}
                   />
+                  <input
+                    ref={cameraInputRef}
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    className="hidden"
+                    onChange={(e) => {
+                      handleFilesSelected(e.target.files);
+                      e.target.value = "";
+                    }}
+                  />
 
                   {files.length === 0 ? (
                     <div 
@@ -244,12 +256,15 @@ export default function WasteRecognitionView() {
                           Add up to 4 clear photos of the item from different angles.
                         </p>
                       </div>
-                      <div className="flex flex-col sm:flex-row gap-4 mt-4">
-                        <Button className="px-8 rounded-full shadow-sm" onClick={(e) => { e.stopPropagation(); fileInputRef.current?.click(); }}>
+                      <div className="flex flex-col sm:flex-row gap-3 mt-4">
+                        <Button className="px-6 rounded-full shadow-sm" onClick={(e) => { e.stopPropagation(); cameraInputRef.current?.click(); }}>
+                          Take Photo
+                        </Button>
+                        <Button variant="secondary" className="px-6 rounded-full shadow-sm bg-white" onClick={(e) => { e.stopPropagation(); fileInputRef.current?.click(); }}>
                           Browse Files
                         </Button>
-                        <Button variant="secondary" className="px-8 rounded-full shadow-sm bg-white" onClick={(e) => { e.stopPropagation(); setIsMobileModalOpen(true); }}>
-                          Upload from Phone
+                        <Button variant="secondary" className="hidden sm:inline-flex px-6 rounded-full shadow-sm bg-white" onClick={(e) => { e.stopPropagation(); setIsMobileModalOpen(true); }}>
+                          Upload via Phone
                         </Button>
                       </div>
                     </div>
