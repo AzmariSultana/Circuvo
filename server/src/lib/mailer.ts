@@ -5,7 +5,10 @@ import { logger } from "./logger";
 let transporter: ReturnType<typeof nodemailer.createTransport> | null = null;
 
 function getTransporter() {
-  if (!env.SMTP_HOST || !env.EMAIL_USER || !env.EMAIL_PASS) {
+  const user = env.EMAIL_USER || env.SMTP_USER;
+  const pass = env.EMAIL_PASS || env.SMTP_PASS;
+  
+  if (!env.SMTP_HOST || !user || !pass) {
     return null;
   }
   if (!transporter) {
@@ -13,7 +16,7 @@ function getTransporter() {
       host: env.SMTP_HOST,
       port: env.SMTP_PORT,
       secure: env.SMTP_PORT === 465,
-      auth: { user: env.EMAIL_USER, pass: env.EMAIL_PASS },
+      auth: { user, pass },
     });
   }
   return transporter;
