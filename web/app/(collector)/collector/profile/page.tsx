@@ -331,7 +331,7 @@ export default function CollectorProfileView() {
   const hasRequiredDetails =
     details.vehicleNumber.trim().length > 0 &&
     details.licenseNumber.trim().length > 0 &&
-    details.nidNumber.trim().length === 10 &&
+    details.nidNumber.trim().length >= 10 &&
     details.presentAddress.trim().length >= 5 &&
     details.permanentAddress.trim().length >= 5 &&
     details.serviceArea.trim().length > 0;
@@ -592,7 +592,7 @@ export default function CollectorProfileView() {
                   onChange={(event) => setDetails((prev) => ({ ...prev, licenseNumber: event.target.value }))}
                 />
                 <Input
-                  label="NID Number (10 digits)"
+                  label="NID Number (10, 13, or 17 digits)"
                   value={details.nidNumber}
                   placeholder="e.g. 1234567890"
                   disabled={!extras || detailsSave.isSaving}
