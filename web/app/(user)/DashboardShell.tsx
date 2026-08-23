@@ -28,9 +28,9 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
         {
           items: [
             { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-            { label: "Active Pickups", href: "/dashboard/active-pickups", icon: Activity, active: onTrackDetail || onOffersDetail ? true : undefined },
-            { label: "Smart Pickup", href: "/dashboard/pickups/new", icon: Truck },
             { label: "Vision AI", href: "/waste-analysis", icon: Camera },
+            { label: "Smart Pickup", href: "/dashboard/pickups/new", icon: Truck },
+            { label: "Active Pickups", href: "/dashboard/active-pickups", icon: Activity, active: onTrackDetail || onOffersDetail ? true : undefined },
             { label: "Collectors", href: "/dashboard/collectors", icon: BadgeCheck },
           ],
         },
