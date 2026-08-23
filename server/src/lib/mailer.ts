@@ -33,6 +33,35 @@ interface SendEmailOptions {
 }
 
 export async function sendEmail(opts: SendEmailOptions): Promise<void> {
+  const user = env.EMAIL_USER || env.SMTP_USER;
+  const pass = env.EMAIL_PASS || env.SMTP_PASS;
+
+  // Render Firewall Workaround: If the user is using Resend, bypass the blocked 
+  // SMTP ports entirely and send the email over standard HTTPS (port 443) using the REST API.
+  if (user === "resend" && pass) {
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${pass}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        from: env.EMAIL_FROM,
+        to: opts.to,
+        subject: opts.subject,
+        html: opts.html,
+        text: opts.text
+      })
+    });
+
+    if (!res.ok) {
+      const errText = await res.text();
+      throw new Error(`Resend API Error: ${res.status} - ${errText}`);
+    }
+    return;
+  }
+
+  // Fallback to traditional Nodemailer SMTP for other providers
   const client = getTransporter();
   if (!client) {
     logger.warn({ to: opts.to }, "Email not sent — SMTP is not configured");
