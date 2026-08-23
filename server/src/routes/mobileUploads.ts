@@ -7,8 +7,10 @@ import { requireCsrf } from "../lib/csrf";
 import { asyncHandler } from "../lib/asyncHandler";
 import { sendData, sendError } from "../lib/apiResponse";
 import { uploadImage, isCloudinaryConfigured } from "../lib/cloudinary";
+import { compressImage } from "../lib/imageUtils";
 import { logger } from "../lib/logger";
 import { MobileUploadStatus } from "@prisma/client";
+import { uploadRateLimiter } from "../middleware/security";
 
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 const MAX_PHOTOS = 4;
@@ -134,9 +136,10 @@ mobileUploadsRouter.get(
   })
 );
 
-// Submit photos from mobile device
+// Submit photos from mobile device — rate-limited to prevent upload spam
 mobileUploadsRouter.post(
   "/session/:token/submit",
+  uploadRateLimiter,
   asyncHandler(async (req: Request, res: Response) => {
     const tokenHash = hashToken(req.params.token);
     const session = await prisma.mobileUploadSession.findUnique({
@@ -196,7 +199,8 @@ mobileUploadsRouter.post(
 
     for (const file of req.files as Express.Multer.File[]) {
       try {
-        const result = await uploadImage(file.buffer, "circuvo/pickups");
+        const { buffer: compressed } = await compressImage(file.buffer);
+        const result = await uploadImage(compressed, "circuvo/pickups");
         urls.push(result.url);
       } catch (err) {
         logger.error({ err }, "Cloudinary mobile photo upload failed");

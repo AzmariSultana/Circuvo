@@ -5,6 +5,7 @@ import { requireCsrf } from "../lib/csrf";
 import { asyncHandler } from "../lib/asyncHandler";
 import { sendData, sendError } from "../lib/apiResponse";
 import { uploadImage, isCloudinaryConfigured } from "../lib/cloudinary";
+import { compressImage } from "../lib/imageUtils";
 import { logger } from "../lib/logger";
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024; // 5MB, matching waste-recognition's limit
 const MAX_PHOTOS = 4;
@@ -85,7 +86,8 @@ wastePhotosRouter.post(
     const urls: string[] = [];
     for (const file of req.files as Express.Multer.File[]) {
       try {
-        const result = await uploadImage(file.buffer, "circuvo/pickups");
+        const { buffer: compressed } = await compressImage(file.buffer);
+        const result = await uploadImage(compressed, "circuvo/pickups");
         urls.push(result.url);
       } catch (err) {
         logger.error({ err }, "Cloudinary waste pickup photo upload failed");

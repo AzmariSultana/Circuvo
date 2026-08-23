@@ -173,22 +173,23 @@ export default function MobileUploadPage() {
         <input
           ref={fileInputRef}
           type="file"
-          accept="image/*"
+          accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
           multiple
           className="hidden"
           onChange={(e) => void handleFilesSelected(e.target.files)}
-          disabled={isSubmitting || photos.length >= MAX_PHOTOS}
         />
 
-        {/* Camera capture — single shot, no multiple (iOS requirement) */}
+        {/* Camera capture — single shot, no multiple (iOS requirement).
+            NOTE: do NOT add `disabled` here — iOS Safari ignores programmatic
+            .click() on disabled inputs, so the button's own `disabled` prop
+            is the single source of truth for blocking interaction. */}
         <input
           ref={cameraInputRef}
           type="file"
-          accept="image/*"
+          accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
           capture="environment"
           className="hidden"
           onChange={(e) => void handleFilesSelected(e.target.files)}
-          disabled={isSubmitting || photos.length >= MAX_PHOTOS}
         />
 
         {photos.length > 0 && (
@@ -260,8 +261,18 @@ export default function MobileUploadPage() {
         )}
 
         {uploadError && (
-          <div className="mt-4">
+          <div className="mt-4 flex flex-col gap-3">
             <ErrorBanner>{uploadError}</ErrorBanner>
+            <button
+              type="button"
+              onClick={() => {
+                setUploadError(null);
+                setIsSubmitting(false);
+              }}
+              className="text-sm font-semibold text-primary-600 hover:underline"
+            >
+              Try again
+            </button>
           </div>
         )}
 

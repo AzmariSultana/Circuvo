@@ -3,7 +3,7 @@ import cors from "cors";
 import cookieParser from "cookie-parser";
 import helmet from "helmet";
 import { env } from "./lib/env";
-import { helmetMiddleware, generalRateLimiter, noStoreMiddleware } from "./middleware/security";
+import { helmetMiddleware, generalRateLimiter, noStoreMiddleware, uploadRateLimiter } from "./middleware/security";
 import { requestLogger } from "./middleware/requestLogger";
 import { logger } from "./lib/logger";
 import { sendError } from "./lib/apiResponse";
@@ -55,8 +55,8 @@ export function createApp() {
     if (skip) return next();
     return generalRateLimiter(req, res, next);
   });
-  app.use(express.json());
-  app.use(express.urlencoded({ extended: true }));
+  app.use(express.json({ limit: "100kb" }));
+  app.use(express.urlencoded({ extended: true, limit: "100kb" }));
   app.use(cookieParser());
 
   app.get("/health", (_req, res) => {
@@ -67,8 +67,8 @@ export function createApp() {
 
   app.use("/api/v1/auth", authRouter);
   app.use("/api/v1/users", usersRouter);
-  app.use("/api/v1/waste-analysis", wasteAnalysisRouter);
-  app.use("/api/v1/waste-photos", wastePhotosRouter);
+  app.use("/api/v1/waste-analysis", uploadRateLimiter, wasteAnalysisRouter);
+  app.use("/api/v1/waste-photos", uploadRateLimiter, wastePhotosRouter);
   app.use("/api/v1/pickups", pickupsRouter);
   app.use("/api/v1/offers", offersRouter);
   app.use("/api/v1/routes", routesRouter);

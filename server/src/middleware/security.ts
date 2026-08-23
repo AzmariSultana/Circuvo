@@ -28,6 +28,18 @@ export const authRateLimiter = rateLimit({
   },
 });
 
+// Tighter limit for image upload / AI analysis endpoints — these are
+// memory-intensive (sharp + Gemini) so we cap at 20 per 15 min per IP.
+export const uploadRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    error: "Too many upload requests. Please try again later.",
+  },
+});
+
 function getCookieDomain(): string | undefined {
   if (env.NODE_ENV !== "production") return undefined;
   try {

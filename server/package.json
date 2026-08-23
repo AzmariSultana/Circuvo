@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "build": "tsc -p tsconfig.build.json",
-    "start": "node dist/index.js",
+    "start": "NODE_OPTIONS='--max-old-space-size=400' node dist/index.js",
     "lint": "eslint src --ext .ts",
     "typecheck": "tsc --noEmit",
     "generate": "prisma generate"
@@ -26,6 +26,7 @@
     "nodemailer": "^9.0.5",
     "pino": "^10.3.1",
     "pino-http": "^11.0.0",
+    "sharp": "^0.35.3",
     "socket.io": "^4.8.3",
     "sslcommerz-lts": "^1.2.0",
     "zod": "^3.23.0"
@@ -39,6 +40,7 @@
     "@types/multer": "^2.2.0",
     "@types/node": "^20.14.0",
     "@types/nodemailer": "^8.0.1",
+    "@types/sharp": "^0.31.1",
     "@typescript-eslint/eslint-plugin": "^8.65.0",
     "@typescript-eslint/parser": "^8.65.0",
     "eslint": "^8.57.0",

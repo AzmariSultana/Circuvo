@@ -8,6 +8,7 @@ import { asyncHandler } from "../lib/asyncHandler";
 import { sendData, sendError } from "../lib/apiResponse";
 import { logger } from "../lib/logger";
 import { uploadImage, isCloudinaryConfigured } from "../lib/cloudinary";
+import { compressImage } from "../lib/imageUtils";
 import {
   analyzeWasteWithGemini,
   estimateWasteValueWithGemini,
@@ -134,7 +135,7 @@ wasteAnalysisRouter.post(
     const geminiImages: GeminiImageInput[] = [];
     const finalImageUrls: string[] = [];
 
-    // 1. Process standard file uploads
+    // 1. Process standard file uploads — compress before encoding to reduce memory
     if (files && files.length > 0) {
       for (const file of files) {
         const signature = detectImageSignature(file.buffer);
@@ -142,35 +143,38 @@ wasteAnalysisRouter.post(
           sendError(res, 400, "UNSUPPORTED_FILE_TYPE", "Photos must be JPEG, PNG, or WebP images.");
           return;
         }
+        const { buffer: compressed, originalBytes, compressedBytes } = await compressImage(file.buffer);
+        logger.debug({ originalBytes, compressedBytes }, "Compressed upload for Vision AI");
+        // Replace the raw buffer so the compressed version is used for Cloudinary too
+        file.buffer = compressed;
         geminiImages.push({
-          mimeType: file.mimetype,
-          data: file.buffer.toString("base64"),
+          mimeType: "image/jpeg",
+          data: compressed.toString("base64"),
         });
       }
     }
 
-    // 2. Process external URLs (e.g. from mobile upload)
+    // 2. Process external URLs (e.g. from mobile upload) — compress before encoding
     if (photoUrls.length > 0) {
       for (const url of photoUrls) {
         try {
           const fetchRes = await fetch(url);
           if (!fetchRes.ok) throw new Error(`HTTP error ${fetchRes.status}`);
           const arrayBuffer = await fetchRes.arrayBuffer();
-          const buffer = Buffer.from(arrayBuffer);
-          
-          const signature = detectImageSignature(buffer);
+          const rawBuffer = Buffer.from(arrayBuffer);
+
+          const signature = detectImageSignature(rawBuffer);
           if (!signature) {
-             sendError(res, 400, "UNSUPPORTED_FILE_TYPE", "Photos must be JPEG, PNG, or WebP images.");
-             return;
+            sendError(res, 400, "UNSUPPORTED_FILE_TYPE", "Photos must be JPEG, PNG, or WebP images.");
+            return;
           }
-          
-          let mimeType = "image/jpeg";
-          if (signature.ext === "png") mimeType = "image/png";
-          if (signature.ext === "webp") mimeType = "image/webp";
+
+          const { buffer: compressed, originalBytes, compressedBytes } = await compressImage(rawBuffer);
+          logger.debug({ originalBytes, compressedBytes, url }, "Compressed URL image for Vision AI");
 
           geminiImages.push({
-            mimeType,
-            data: buffer.toString("base64"),
+            mimeType: "image/jpeg",
+            data: compressed.toString("base64"),
           });
           finalImageUrls.push(url);
         } catch (err) {

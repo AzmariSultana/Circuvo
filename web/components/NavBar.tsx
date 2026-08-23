@@ -110,8 +110,8 @@ export function NavBar({ brand, links = [], actions, accent = "user", className,
         "flex h-[72px] w-full items-center justify-between",
         edgeToEdge ? "px-4 md:px-6 lg:px-8 mx-auto max-w-6xl" : "px-6 md:px-12 lg:px-16 mx-auto max-w-content"
       )}>
-        <div className={cn("flex items-center gap-8", !hasLinks && "md:hidden")}>
-          <div className="flex items-center">{brand}</div>
+        <div className={cn("flex items-center gap-8 min-w-0", !hasLinks && "md:hidden")}>
+          <div className="flex items-center min-w-0 shrink-0">{brand}</div>
 
           {hasLinks && (
             <nav aria-label="Primary" className="hidden md:block">

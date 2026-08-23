@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
-import { LogOut } from "lucide-react";
+import { LogOut, MoreHorizontal, X, ChevronRight } from "lucide-react";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { Icon } from "@/components/Icon";
 import { Avatar } from "@/components/Avatar";
@@ -30,6 +30,8 @@ export interface DashboardNavProps {
   roleLabel: string;
   brand?: React.ReactNode;
   className?: string;
+  /** Set to false when the portal already has a logout button elsewhere (e.g. top NavBar). Defaults to true. */
+  showLogoutInDrawer?: boolean;
 }
 
 const sidebarFillClasses: Record<RoleAccent, string> = {
@@ -101,14 +103,33 @@ export function DashboardNav({
   roleLabel,
   brand,
   className,
+  showLogoutInDrawer = true,
 }: DashboardNavProps) {
   const pathname = usePathname();
   const { user, logout } = useAuth();
   const shortName = user?.fullName.trim().split(/\s+/)[0] ?? user?.fullName;
   const allItems = React.useMemo(() => sections.flatMap(s => s.items), [sections]);
   const activeStates = React.useMemo(() => resolveActiveStates(allItems, pathname), [allItems, pathname]);
-  const mobileScrollable = allItems.length > 5;
-  const mobileItems = mobileScrollable ? allItems : allItems.slice(0, 5);
+  const [isMoreOpen, setIsMoreOpen] = React.useState(false);
+
+  // Close the drawer whenever the user navigates
+  React.useEffect(() => {
+    setIsMoreOpen(false);
+  }, [pathname]);
+
+  // Mobile tab bar: show first 4 items as primary tabs + a "More" button.
+  // All remaining sections (profile, records, rewards, support, logout) live
+  // in a slide-up drawer so mobile users can reach every page.
+  const PRIMARY_MOBILE_COUNT = 4;
+  const primaryMobileItems = allItems.slice(0, PRIMARY_MOBILE_COUNT);
+  const drawerSections = sections
+    .map((s) => ({
+      ...s,
+      items: s.items.filter(
+        (item) => !primaryMobileItems.some((p) => p.href === item.href)
+      ),
+    }))
+    .filter((s) => s.items.length > 0);
 
   return (
     <>
@@ -268,7 +289,31 @@ export function DashboardNav({
             );
           })}
         </ul>
-        <div className="mt-auto pb-4">
+        <div className="mt-auto pb-4 flex flex-col items-center gap-2">
+          {/* Profile link */}
+          <Link
+            href={accent === "collector" ? "/collector/profile" : "/profile"}
+            className="group relative flex h-12 w-12 items-center justify-center rounded-full transition-colors hover:bg-white/10 border border-transparent hover:border-white/5"
+            title="Your profile"
+            aria-label="Your profile"
+          >
+            <Avatar
+              name={user?.fullName || "User"}
+              src={resolveAvatarUrl(user?.avatarUrl ?? null)}
+              size="sm"
+              accent={accent}
+              className="ring-1 ring-white/20 group-hover:ring-white/40 transition-all"
+            />
+            <span
+              role="tooltip"
+              aria-hidden="true"
+              className="pointer-events-none absolute left-full top-1/2 z-10 ml-2 -translate-y-1/2 whitespace-nowrap rounded-md bg-neutral-800 px-3 py-1 text-caption text-white opacity-0 shadow-md transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
+            >
+              {user?.fullName || "Profile"}
+            </span>
+          </Link>
+
+          {/* Logout */}
           <button
             onClick={() => {
               void logout().catch(() => undefined).finally(() => {
@@ -290,49 +335,185 @@ export function DashboardNav({
         </div>
       </nav>
 
-      {/* Mobile — bottom tab bar (below md, §6.4) */}
+      {/* Backdrop — closes drawer on tap outside */}
+      {isMoreOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm md:hidden"
+          onClick={() => setIsMoreOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
+      {/* Slide-up drawer */}
+      <div
+        role="dialog"
+        aria-label="More navigation"
+        aria-modal="true"
+        className={cn(
+          "fixed inset-x-0 bottom-20 z-50 md:hidden rounded-t-3xl shadow-2xl border-t border-white/10 transition-transform duration-300 ease-out overflow-y-auto",
+          sidebarFillClasses[accent],
+          isMoreOpen ? "translate-y-0" : "translate-y-[calc(100%+5rem)]"
+        )}
+        style={{ maxHeight: "calc(85dvh - 5rem)" }}
+      >
+        {/* Drag handle */}
+        <div className="flex justify-center pt-3 pb-2">
+          <div className="w-10 h-1 rounded-full bg-white/30" />
+        </div>
+
+        {/* Profile card */}
+        <div className="px-4 pt-2 pb-4 border-b border-white/10">
+          <Link
+            href={accent === "collector" ? "/collector/profile" : "/profile"}
+            onClick={() => setIsMoreOpen(false)}
+            className="flex items-center gap-3 p-3 rounded-2xl hover:bg-white/5 active:bg-white/10 transition-colors"
+          >
+            <Avatar
+              name={user?.fullName || "User"}
+              src={resolveAvatarUrl(user?.avatarUrl ?? null)}
+              size="md"
+              accent={accent}
+              className="shrink-0 ring-2 ring-white/20"
+            />
+            <div className="flex flex-col overflow-hidden">
+              <span className="font-semibold text-white truncate">{user?.fullName || "User"}</span>
+              <span className="text-xs text-white/50 uppercase tracking-wider">{roleLabel} · View Profile</span>
+            </div>
+            <ChevronRight className="ml-auto h-4 w-4 text-white/30 shrink-0" />
+          </Link>
+        </div>
+
+        {/* Overflow nav sections */}
+        <div className="px-4 py-4 space-y-5">
+          {drawerSections.map((section, sIdx) => (
+            <div key={sIdx}>
+              {section.section && (
+                <h3 className="px-3 mb-2 text-[10px] font-semibold uppercase tracking-wider text-white/40">
+                  {section.section}
+                </h3>
+              )}
+              <ul className="space-y-1">
+                {section.items.map((item) => {
+                  const globalIndex = allItems.findIndex((a) => a.href === item.href);
+                  const isActive = activeStates[globalIndex] ?? false;
+                  return (
+                    <li key={item.href}>
+                      <Link
+                        href={item.href}
+                        onClick={() => setIsMoreOpen(false)}
+                        aria-current={isActive ? "page" : undefined}
+                        className={cn(
+                          "flex items-center gap-4 px-3 py-3 rounded-xl text-sm font-medium transition-colors",
+                          darkSurfaceFocusRing,
+                          ringOffsetClasses[accent],
+                          isActive
+                            ? cn(activePillFillClasses[accent], "text-white")
+                            : "text-white/70 hover:text-white hover:bg-white/5 active:bg-white/10"
+                        )}
+                      >
+                        <div className={cn(
+                          "flex items-center justify-center h-8 w-8 shrink-0",
+                          isActive ? "text-white" : "text-white/40"
+                        )}>
+                          <Icon icon={item.icon} size="sm" />
+                        </div>
+                        <span>{item.label}</span>
+                        {isActive && (
+                          <div className="ml-auto w-1.5 h-1.5 rounded-full bg-current opacity-70" />
+                        )}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
+        </div>
+
+        {/* Logout — only shown when no other logout exists in the portal (e.g. top NavBar) */}
+        {showLogoutInDrawer && (
+          <div className="px-4 pb-3 pt-2 border-t border-white/10">
+            <button
+              type="button"
+              onClick={() => {
+                void logout().catch(() => undefined).finally(() => {
+                  window.location.href = "/";
+                });
+              }}
+              className="flex w-full items-center gap-4 px-3 py-3 rounded-xl text-white/60 hover:text-white hover:bg-white/5 active:bg-white/10 transition-colors text-sm font-medium"
+            >
+              <div className="flex items-center justify-center h-8 w-8 shrink-0 text-white/40">
+                <Icon icon={LogOut} size="sm" />
+              </div>
+              <span>Log out</span>
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Bottom tab bar */}
       <div className="fixed inset-x-4 bottom-4 z-50 md:hidden">
         <nav
           aria-label="Primary (mobile)"
-          className={cn(
-            "flex h-16 items-stretch rounded-2xl glass-panel-dark shadow-lg border border-white/10 overflow-hidden",
-            mobileScrollable && "overflow-x-auto"
-          )}
+          className="flex h-16 items-stretch rounded-2xl glass-panel-dark shadow-lg border border-white/10 overflow-hidden"
         >
           <ul className="flex w-full items-stretch">
-            {mobileItems.map((item, index) => {
+            {primaryMobileItems.map((item, index) => {
               const isActive = activeStates[index];
-            return (
-              <li key={item.href} className={mobileScrollable ? "min-w-[72px] shrink-0" : "flex-1 overflow-hidden"}>
-                <Link
-                  href={item.href}
-                  onClick={(e) => {
-                    if (isActive && pathname === item.href) {
-                      e.preventDefault();
-                      window.location.reload();
-                    }
-                  }}
-                  aria-current={isActive ? "page" : undefined}
-                  className={cn(
-                    "flex h-full w-full flex-col items-center justify-center gap-1 text-caption transition-colors overflow-hidden px-1",
-                    lightSurfaceFocusRing,
-                    isActive 
-                      ? (accent === "user" ? "text-white bg-role-user-700/50 border-t-2 border-role-user-500" : accent === "collector" ? "text-white bg-[#243B5A] border-t-2 border-[#3B82F6]" : "text-white bg-white/10") 
-                      : (accent === "user" ? "text-white/60 hover:text-white hover:bg-role-user-700/30" : "text-white/60 hover:text-white hover:bg-white/5")
-                  )}
-                >
-                  <div className={cn(
-                    "flex items-center justify-center h-8 w-8 shrink-0 transition-colors", 
-                    isActive ? (accent === "user" ? "text-role-user-500" : accent === "collector" ? "text-[#60A5FA]" : "bg-white/20 rounded-full") : "bg-transparent"
-                  )}>
-                    <Icon icon={item.icon} size="sm" className="shrink-0" />
-                  </div>
-                  <span className="w-full truncate text-center text-[10px] leading-tight">{item.label}</span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
+              return (
+                <li key={item.href} className="flex-1 overflow-hidden">
+                  <Link
+                    href={item.href}
+                    onClick={(e) => {
+                      if (isActive && pathname === item.href) {
+                        e.preventDefault();
+                        window.location.reload();
+                      }
+                    }}
+                    aria-current={isActive ? "page" : undefined}
+                    className={cn(
+                      "flex h-full w-full flex-col items-center justify-center gap-1 text-caption transition-colors overflow-hidden px-1",
+                      lightSurfaceFocusRing,
+                      isActive
+                        ? (accent === "user" ? "text-white bg-role-user-700/50 border-t-2 border-role-user-500" : accent === "collector" ? "text-white bg-[#243B5A] border-t-2 border-[#3B82F6]" : "text-white bg-white/10")
+                        : (accent === "user" ? "text-white/60 hover:text-white hover:bg-role-user-700/30" : "text-white/60 hover:text-white hover:bg-white/5")
+                    )}
+                  >
+                    <div className={cn(
+                      "flex items-center justify-center h-8 w-8 shrink-0 transition-colors",
+                      isActive ? (accent === "user" ? "text-role-user-500" : accent === "collector" ? "text-[#60A5FA]" : "bg-white/20 rounded-full") : "bg-transparent"
+                    )}>
+                      <Icon icon={item.icon} size="sm" className="shrink-0" />
+                    </div>
+                    <span className="w-full truncate text-center text-[10px] leading-tight">{item.label}</span>
+                  </Link>
+                </li>
+              );
+            })}
+
+            {/* More button */}
+            <li className="flex-1 overflow-hidden">
+              <button
+                type="button"
+                onClick={() => setIsMoreOpen((prev) => !prev)}
+                aria-expanded={isMoreOpen}
+                aria-haspopup="dialog"
+                aria-label="More options"
+                className={cn(
+                  "flex h-full w-full flex-col items-center justify-center gap-1 text-caption transition-colors overflow-hidden px-1",
+                  lightSurfaceFocusRing,
+                  isMoreOpen
+                    ? (accent === "user" ? "text-white bg-role-user-700/50 border-t-2 border-role-user-500" : "text-white bg-white/10 border-t-2 border-white/30")
+                    : (accent === "user" ? "text-white/60 hover:text-white hover:bg-role-user-700/30" : "text-white/60 hover:text-white hover:bg-white/5")
+                )}
+              >
+                <div className="flex items-center justify-center h-8 w-8 shrink-0">
+                  <Icon icon={isMoreOpen ? X : MoreHorizontal} size="sm" className="shrink-0" />
+                </div>
+                <span className="w-full truncate text-center text-[10px] leading-tight">More</span>
+              </button>
+            </li>
+          </ul>
         </nav>
       </div>
     </>
