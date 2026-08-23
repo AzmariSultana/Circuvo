@@ -25,7 +25,17 @@ type EntityKind = "COLLECTOR";
 
 interface VerifiableUser {
   verificationStatus: VerificationStatus;
+  verificationRejectionReason?: string | null;
   user: { id: string; email: string; phone: string | null; fullName: string; avatarUrl: string | null };
+}
+
+function PropertyItem({ label, value }: { label: string; value: React.ReactNode }) {
+  return (
+    <div className="flex flex-col gap-1 bg-neutral-50 p-3.5 rounded-xl border border-neutral-100 h-full">
+      <span className="text-[11px] font-semibold tracking-wider uppercase text-neutral-500">{label}</span>
+      <span className="text-body-sm font-medium text-neutral-900 break-words">{value || "—"}</span>
+    </div>
+  );
 }
 
 function VerificationSection<T extends VerifiableUser>({
@@ -56,37 +66,59 @@ function VerificationSection<T extends VerifiableUser>({
             <p className="text-body-sm text-neutral-500 mt-1">{emptyPendingLabel}</p>
           </Card>
         ) : (
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-6">
             {pending.map((item) => (
               <Card
                 key={item.user.id}
-                className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 p-6 bg-white border border-neutral-100 shadow-sm rounded-2xl border-l-4 border-l-amber-500"
+                className="flex flex-col p-0 bg-white border border-neutral-200 shadow-sm rounded-2xl overflow-hidden"
               >
-                <div className="flex flex-col gap-2">
-                  <div className="flex items-center gap-3">
+                <div className="bg-amber-50/50 border-b border-amber-100 px-6 py-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                  <div className="flex items-center gap-4">
                     <Avatar 
                       src={resolveAvatarUrl(item.user.avatarUrl)} 
                       name={item.user.fullName} 
-                      size="md" 
+                      size="lg" 
                     />
-                    <h3 className="text-body font-medium text-neutral-900">{item.user.fullName}</h3>
-                    <StatusPill tone="warning">Pending Verification</StatusPill>
+                    <div>
+                      <div className="flex flex-wrap items-center gap-3 mb-1">
+                        <h3 className="text-h4 font-bold text-neutral-900">{item.user.fullName}</h3>
+                        <StatusPill tone="warning">Pending Verification</StatusPill>
+                        {item.verificationRejectionReason && (
+                          <StatusPill tone="error">Previously Rejected</StatusPill>
+                        )}
+                      </div>
+                      <div className="text-body-sm text-neutral-600 flex flex-wrap gap-x-4 gap-y-1">
+                        <span>{item.user.email}</span>
+                        {item.user.phone && (
+                          <>
+                            <span className="text-neutral-300">•</span>
+                            <span>{item.user.phone}</span>
+                          </>
+                        )}
+                      </div>
+                      {item.verificationRejectionReason && (
+                        <div className="mt-2 text-body-sm text-error-700 bg-error-50 p-2.5 rounded-lg border border-error-100 max-w-lg">
+                          <strong className="font-semibold block mb-0.5">Previous Rejection Reason:</strong>
+                          {item.verificationRejectionReason}
+                        </div>
+                      )}
+                    </div>
                   </div>
-                  <div className="text-body-sm text-neutral-600 flex flex-col sm:flex-row gap-x-6 gap-y-1">
-                    <span><strong className="font-medium">Email:</strong> {item.user.email}</span>
-                    <span><strong className="font-medium">Phone:</strong> {item.user.phone || "N/A"}</span>
-                  </div>
-                  <div className="text-body-sm text-neutral-600 flex flex-col sm:flex-row gap-x-6 gap-y-1">
-                    {renderDetails(item)}
+                  
+                  <div className="flex items-center gap-3 w-full md:w-auto mt-2 md:mt-0">
+                    <Button variant="secondary" className="bg-white flex-1 md:flex-none" onClick={() => onAction(item.user.id, "REJECT")}>
+                      Reject
+                    </Button>
+                    <Button variant="primary" className="flex-1 md:flex-none" onClick={() => onAction(item.user.id, "APPROVE")}>
+                      Approve
+                    </Button>
                   </div>
                 </div>
-                <div className="flex items-center gap-3 w-full md:w-auto mt-4 md:mt-0">
-                  <Button variant="secondary" fullWidth onClick={() => onAction(item.user.id, "REJECT")}>
-                    Reject
-                  </Button>
-                  <Button variant="primary" fullWidth onClick={() => onAction(item.user.id, "APPROVE")}>
-                    Approve
-                  </Button>
+
+                <div className="p-6 bg-white">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                    {renderDetails(item)}
+                  </div>
                 </div>
               </Card>
             ))}
@@ -101,46 +133,61 @@ function VerificationSection<T extends VerifiableUser>({
             <p className="text-body font-medium text-neutral-500">{emptyVerifiedLabel}</p>
           </Card>
         ) : (
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-6">
             {verified.map((item) => (
               <Card
                 key={item.user.id}
                 className={cn(
-                  "flex flex-col md:flex-row items-start md:items-center justify-between gap-4 p-6 bg-white border border-neutral-100 shadow-sm rounded-2xl border-l-4",
-                  item.verificationStatus === "APPROVED" ? "border-l-emerald-500" : "border-l-red-500",
+                  "flex flex-col p-0 bg-white shadow-sm rounded-2xl overflow-hidden border-2",
+                  item.verificationStatus === "APPROVED" ? "border-emerald-100" : "border-red-100",
                 )}
               >
-                <div className="flex flex-col gap-2">
-                  <div className="flex items-center gap-3">
+                <div className={cn(
+                  "border-b px-6 py-5 flex flex-col md:flex-row md:items-center justify-between gap-4",
+                  item.verificationStatus === "APPROVED" ? "bg-emerald-50/50 border-emerald-100" : "bg-red-50/50 border-red-100",
+                )}>
+                  <div className="flex items-center gap-4">
                     <Avatar 
                       src={resolveAvatarUrl(item.user.avatarUrl)} 
                       name={item.user.fullName} 
-                      size="md" 
-                       
+                      size="lg" 
                     />
-                    <h3 className="text-body font-medium text-neutral-900">{item.user.fullName}</h3>
-                    <StatusPill tone={item.verificationStatus === "APPROVED" ? "success" : "error"}>
-                      {item.verificationStatus === "APPROVED" ? "Approved" : "Rejected"}
-                    </StatusPill>
+                    <div>
+                      <div className="flex flex-wrap items-center gap-3 mb-1">
+                        <h3 className="text-h4 font-bold text-neutral-900">{item.user.fullName}</h3>
+                        <StatusPill tone={item.verificationStatus === "APPROVED" ? "success" : "error"}>
+                          {item.verificationStatus === "APPROVED" ? "Approved" : "Rejected"}
+                        </StatusPill>
+                      </div>
+                      <div className="text-body-sm text-neutral-600 flex flex-wrap gap-x-4 gap-y-1">
+                        <span>{item.user.email}</span>
+                        {item.user.phone && (
+                          <>
+                            <span className="text-neutral-300">•</span>
+                            <span>{item.user.phone}</span>
+                          </>
+                        )}
+                      </div>
+                    </div>
                   </div>
-                  <div className="text-body-sm text-neutral-600 flex flex-col sm:flex-row gap-x-6 gap-y-1">
-                    <span><strong className="font-medium">Email:</strong> {item.user.email}</span>
-                    <span><strong className="font-medium">Phone:</strong> {item.user.phone || "N/A"}</span>
-                  </div>
-                  <div className="text-body-sm text-neutral-600 flex flex-col sm:flex-row gap-x-6 gap-y-1">
-                    {renderDetails(item)}
+                  
+                  <div className="flex items-center gap-3 w-full md:w-auto mt-2 md:mt-0">
+                    {item.verificationStatus === "APPROVED" ? (
+                      <Button variant="secondary" className="bg-white flex-1 md:flex-none" onClick={() => onAction(item.user.id, "REJECT")}>
+                        Revoke Approval
+                      </Button>
+                    ) : (
+                      <Button variant="secondary" className="bg-white flex-1 md:flex-none" onClick={() => onAction(item.user.id, "APPROVE")}>
+                        Approve Now
+                      </Button>
+                    )}
                   </div>
                 </div>
-                <div className="flex items-center gap-3 w-full md:w-auto mt-4 md:mt-0">
-                  {item.verificationStatus === "APPROVED" ? (
-                    <Button variant="secondary" fullWidth onClick={() => onAction(item.user.id, "REJECT")}>
-                      Revoke Approval
-                    </Button>
-                  ) : (
-                    <Button variant="secondary" fullWidth onClick={() => onAction(item.user.id, "APPROVE")}>
-                      Re-Approve
-                    </Button>
-                  )}
+
+                <div className="p-6 bg-white">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                    {renderDetails(item)}
+                  </div>
                 </div>
               </Card>
             ))}
@@ -276,12 +323,12 @@ export default function AdminDashboardPage() {
           onAction={handleCollectorAction}
           renderDetails={(c) => (
             <>
-              <span><strong className="font-medium">Vehicle:</strong> {VEHICLE_TYPE_LABELS[c.vehicleType as keyof typeof VEHICLE_TYPE_LABELS]} ({c.vehicleNumber})</span>
-              <span><strong className="font-medium">Driver License:</strong> {c.licenseNumber}</span>
-              <span><strong className="font-medium">NID:</strong> {c.nidNumber}</span>
-              <span><strong className="font-medium">Present Address:</strong> {c.presentAddress}</span>
-              <span><strong className="font-medium">Permanent Address:</strong> {c.permanentAddress}</span>
-              <span><strong className="font-medium">Service Area:</strong> {c.serviceArea}</span>
+              <PropertyItem label="Vehicle" value={`${VEHICLE_TYPE_LABELS[c.vehicleType as keyof typeof VEHICLE_TYPE_LABELS]} (${c.vehicleNumber})`} />
+              <PropertyItem label="Driver License" value={c.licenseNumber} />
+              <PropertyItem label="NID Number" value={c.nidNumber} />
+              <PropertyItem label="Present Address" value={c.presentAddress} />
+              <PropertyItem label="Permanent Address" value={c.permanentAddress} />
+              <PropertyItem label="Service Area" value={c.serviceArea} />
             </>
           )}
         />

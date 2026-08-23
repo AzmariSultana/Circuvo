@@ -88,34 +88,7 @@ export function WastePhotoUpload({ value, onChange, onDescriptionChange, disable
       )}
 
       {value.length < MAX_PHOTOS && (
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
-          <div className="relative">
-            <button
-              type="button"
-              disabled={disabled || isUploading}
-              className={cn(
-                "flex w-full h-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-neutral-200 bg-neutral-50/50 p-4 sm:p-6 text-center transition-colors pointer-events-none",
-                "hover:bg-neutral-50 hover:border-primary-300 disabled:opacity-60",
-              )}
-            >
-              {isUploading ? (
-                <Icon icon={Loader2} className="animate-spin text-neutral-400" size="lg" />
-              ) : (
-                <Icon icon={Camera} className="text-neutral-400" size="lg" />
-              )}
-              <p className="text-body-sm sm:text-body font-medium text-neutral-700">
-                {isUploading ? "Uploading…" : "Take Photo"}
-              </p>
-            </button>
-            <input
-              type="file"
-              accept="image/*"
-              capture="environment"
-              className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
-              disabled={disabled || isUploading || value.length >= MAX_PHOTOS}
-              onChange={(e) => void handleFilesSelected(e.target.files)}
-            />
-          </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
 
           <div className="relative">
             <button

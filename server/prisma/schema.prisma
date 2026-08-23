@@ -43,41 +43,41 @@ model User {
   selectedGift                     PlatinumGift?
   successfulReferrals              Int                         @default(0)
   totalGreenPoints                 Int                         @default(0)
+  emailVerificationReminderSentAt  DateTime?
+  rewardsEmailNotificationsEnabled Boolean                     @default(true)
   lastTreePlantationClaimDate      DateTime?
   nextTreePlantationEligibleDate   DateTime?
   sustainabilityCertificateUrl     String?
   treePlantationClaimed            Boolean                     @default(false)
-  emailVerificationReminderSentAt  DateTime?
-  rewardsEmailNotificationsEnabled Boolean                     @default(true)
   collectorProfile                 CollectorProfile?           @relation("CollectorProfileUser")
   collectorVerificationsReviewed   CollectorProfile[]          @relation("CollectorVerificationReviewer")
   complaintsAgainst                Complaint[]                 @relation("ComplaintTarget")
   complaintsFiled                  Complaint[]                 @relation("ComplaintFiler")
   complaintsResolved               Complaint[]                 @relation("ComplaintResolver")
-  sentMessages                     Message[]                   @relation("SentMessages")
-  receivedMessages                 Message[]                   @relation("ReceivedMessages")
   emailVerificationCodes           EmailVerificationCode[]
   greenPointsTransactions          GreenPointsTransaction[]    @relation("GreenPointsTransactions")
+  receivedMessages                 Message[]                   @relation("ReceivedMessages")
+  sentMessages                     Message[]                   @relation("SentMessages")
   mobileRechargeTransactions       MobileRechargeTransaction[] @relation("MobileRechargeTransactions")
+  mobileUploadSessions             MobileUploadSession[]
   notifications                    Notification[]
   oauthAccounts                    OAuthAccount[]
   offers                           Offer[]                     @relation("CollectorOffers")
   passwordResetCodes               PasswordResetCode[]
+  paymentsReceived                 Payment[]                   @relation("PaymentsReceived")
+  paymentsMade                     Payment[]                   @relation("PaymentsMade")
   pickupRequestsAssigned           PickupRequest[]             @relation("AssignedCollector")
   pickupRequestsMade               PickupRequest[]             @relation("PickupRequester")
   ratingsReceived                  Rating[]                    @relation("CollectorRatings")
   ratingsGiven                     Rating[]                    @relation("RaterRatings")
   refreshTokens                    RefreshToken[]
+  routePlans                       RoutePlan[]                 @relation("CollectorRoutePlans")
   referredBy                       User?                       @relation("Referrals", fields: [referredById], references: [id])
   referredUsers                    User[]                      @relation("Referrals")
-  routePlans                       RoutePlan[]                 @relation("CollectorRoutePlans")
-  weightRecordsLogged              WeightRecord[]              @relation("WeightLogger")
-  ignoredPickups                   PickupRequest[]             @relation("IgnoredPickups")
-  paymentsReceived                 Payment[]                   @relation("PaymentsReceived")
-  paymentsMade                     Payment[]                   @relation("PaymentsMade")
   wasteAnalysisReportsRequested    WasteAnalysisReport[]       @relation("WasteAnalysisRequester")
   wasteAnalysisReportsReviewed     WasteAnalysisReport[]       @relation("WasteAnalysisReviewer")
-  mobileUploadSessions             MobileUploadSession[]
+  weightRecordsLogged              WeightRecord[]              @relation("WeightLogger")
+  ignoredPickups                   PickupRequest[]             @relation("IgnoredPickups")
 }
 
 model OAuthAccount {
@@ -135,27 +135,10 @@ model RefreshToken {
 }
 
 model CollectorProfile {
-  id     String @id @default(cuid())
-  userId String @unique
-  user   User   @relation("CollectorProfileUser", fields: [userId], references: [id], onDelete: Cascade)
-
-  vehicleType   VehicleType
-  vehicleNumber String      @default("")
-  licenseNumber String      @default("")
-  nidNumber        String   @default("")
-  presentAddress   String   @default("")
-  permanentAddress String   @default("")
-
-  serviceArea String @default("")
-
-  // Radius-based service coverage: collector sets a base point + radius (km).
-  // Pickup requests within that radius surface to them / trigger a notification.
-  serviceAreaPlaceId          String?
-  serviceAreaFormattedAddress String?
-  serviceAreaLatitude         Float?
-  serviceAreaLongitude        Float?
-  serviceAreaRadiusKm         Float?
-
+  id                            String             @id @default(cuid())
+  userId                        String             @unique
+  vehicleType                   VehicleType
+  licenseNumber                 String             @default("")
   verificationStatus            VerificationStatus @default(PENDING)
   verificationDocumentUrl       String?
   verificationReviewedAt        DateTime?
@@ -168,6 +151,17 @@ model CollectorProfile {
   lastLocationUpdatedAt         DateTime?
   createdAt                     DateTime           @default(now())
   updatedAt                     DateTime           @updatedAt
+  serviceArea                   String             @default("")
+  vehicleNumber                 String             @default("")
+  serviceAreaPlaceId            String?
+  serviceAreaFormattedAddress   String?
+  serviceAreaLatitude           Float?
+  serviceAreaLongitude          Float?
+  serviceAreaRadiusKm           Float?
+  nidNumber                     String             @default("")
+  permanentAddress              String             @default("")
+  presentAddress                String             @default("")
+  user                          User               @relation("CollectorProfileUser", fields: [userId], references: [id], onDelete: Cascade)
   verificationReviewedByAdmin   User?              @relation("CollectorVerificationReviewer", fields: [verificationReviewedByAdminId], references: [id])
 }
 
@@ -175,7 +169,6 @@ model PickupRequest {
   id                      String                   @id @default(cuid())
   requesterId             String
   assignedCollectorId     String?
-  wasteAnalysisId         String?                  @unique
   pickupDate              DateTime                 @map("timeSlotStart")
   timeSlotEnd             DateTime?                @ignore
   status                  PickupStatus             @default(PENDING)
@@ -188,23 +181,24 @@ model PickupRequest {
   isExclusiveToPreferred  Boolean                  @default(false)
   preferredCollectorId    String?
   serviceArea             String?
-  isBulk                  Boolean                  @default(false)
   photoUrls               String[]                 @default([])
   wasteDescription        String?
+  wasteAnalysisId         String?                  @unique
+  isBulk                  Boolean                  @default(false)
   complaints              Complaint[]
   greenPointsTransactions GreenPointsTransaction[]
   notifications           Notification[]
   offers                  Offer[]
-  routeStops              RouteStop[]
+  payments                Payment[]
   assignedCollector       User?                    @relation("AssignedCollector", fields: [assignedCollectorId], references: [id])
   requester               User                     @relation("PickupRequester", fields: [requesterId], references: [id])
+  wasteAnalysisReport     WasteAnalysisReport?     @relation("PickupWasteAnalysis", fields: [wasteAnalysisId], references: [id])
   items                   PickupRequestItem[]
   trackingEvents          PickupTrackingEvent[]
   rating                  Rating?
+  routeStops              RouteStop[]
   weightRecord            WeightRecord?
-  payments                Payment[]
   ignoredByCollectors     User[]                   @relation("IgnoredPickups")
-  wasteAnalysisReport     WasteAnalysisReport?     @relation("PickupWasteAnalysis", fields: [wasteAnalysisId], references: [id], onDelete: SetNull)
 
   @@index([status])
   @@index([assignedCollectorId])
@@ -216,11 +210,11 @@ model PickupRequestItem {
   pickupRequestId String
   category        WasteCategory
   loadSize        LoadSize?
-  quantity        Float?
-  quantityUnit    String?
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
   exactWeightKg   Float?
+  quantity        Float?
+  quantityUnit    String?
   pickupRequest   PickupRequest @relation(fields: [pickupRequestId], references: [id], onDelete: Cascade)
 
   @@unique([pickupRequestId, category])
@@ -293,9 +287,9 @@ model Complaint {
   resolutionNotes   String?
   resolvedAt        DateTime?
   resolvedByAdminId String?
-  photos            String[]        @default([])
   createdAt         DateTime        @default(now())
   updatedAt         DateTime        @updatedAt
+  photos            String[]        @default([])
   againstUser       User?           @relation("ComplaintTarget", fields: [againstUserId], references: [id])
   complainant       User            @relation("ComplaintFiler", fields: [complainantId], references: [id])
   pickupRequest     PickupRequest?  @relation(fields: [pickupRequestId], references: [id])
@@ -321,51 +315,39 @@ model Notification {
 }
 
 model WasteAnalysisReport {
-  id          String   @id @default(cuid())
-  requesterId String
-  photoUrls   String[] @default([])
-  description String?
-
-  // Basic classification
-  suggestedCategory WasteCategory?
-  objectType        String?
-  confidence        Float?
-
-  // AI-derived details
-  visionLabels    Json?
-  visualCondition String?
-  visibleDamage   String?
-  aiSummary       String?
-
-  // User input via dynamic questions
-  additionalQuestions Json?
-  userAnswers         Json?
-
-  // Estimation & Eco metrics
-  estimatedValueMin            Float?
-  estimatedValueMax            Float?
-  estimatedValueBasis          String?
+  id                           String                    @id @default(cuid())
+  requesterId                  String
+  photoUrls                    String[]                  @default([])
+  description                  String?
+  visionLabels                 Json?
+  suggestedCategory            WasteCategory?
+  confidence                   Float?
+  aiSummary                    String?
+  needsAdminReview             Boolean                   @default(false)
+  reviewReason                 String?
+  reviewStatus                 WasteAnalysisReviewStatus @default(PENDING)
+  reviewedAt                   DateTime?
+  reviewedByAdminId            String?
+  reviewNotes                  String?
+  createdAt                    DateTime                  @default(now())
+  additionalQuestions          Json?
   environmentalImpactStatement String?
-  estimatedLandfillDiversionKg Float?
   estimatedCo2BenefitKg        Float?
+  estimatedLandfillDiversionKg Float?
+  estimatedValueBasis          String?
+  estimatedValueMax            Float?
+  estimatedValueMin            Float?
   isRecyclable                 Boolean?
+  objectType                   String?
+  preparationTip               String?
   recyclabilityLevel           String?
   recyclabilityReason          String?
-  preparationTip               String?
-
-  // Review & Admin Fields
-  needsAdminReview  Boolean                   @default(false)
-  reviewReason      String?
-  reviewStatus      WasteAnalysisReviewStatus @default(PENDING)
-  reviewedAt        DateTime?
-  reviewedByAdminId String?
-  reviewNotes       String?
-
-  createdAt DateTime @default(now())
-
-  pickupRequest   PickupRequest? @relation("PickupWasteAnalysis")
-  requester       User           @relation("WasteAnalysisRequester", fields: [requesterId], references: [id], onDelete: Cascade)
-  reviewedByAdmin User?          @relation("WasteAnalysisReviewer", fields: [reviewedByAdminId], references: [id])
+  userAnswers                  Json?
+  visibleDamage                String?
+  visualCondition              String?
+  pickupRequest                PickupRequest?            @relation("PickupWasteAnalysis")
+  requester                    User                      @relation("WasteAnalysisRequester", fields: [requesterId], references: [id], onDelete: Cascade)
+  reviewedByAdmin              User?                     @relation("WasteAnalysisReviewer", fields: [reviewedByAdminId], references: [id])
 
   @@index([reviewStatus])
 }
@@ -408,6 +390,88 @@ model MobileRechargeTransaction {
   user                     User                    @relation("MobileRechargeTransactions", fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])
+}
+
+model RoutePlan {
+  id              String          @id @default(cuid())
+  collectorId     String
+  status          RoutePlanStatus @default(ACTIVE)
+  originLatitude  Float
+  originLongitude Float
+  startedAt       DateTime        @default(now())
+  completedAt     DateTime?
+  cancelledAt     DateTime?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  collector       User            @relation("CollectorRoutePlans", fields: [collectorId], references: [id], onDelete: Cascade)
+  stops           RouteStop[]
+
+  @@index([collectorId, status])
+}
+
+model RouteStop {
+  id              String          @id @default(cuid())
+  routePlanId     String
+  pickupRequestId String
+  sequence        Int
+  status          RouteStopStatus @default(QUEUED)
+  visitedAt       DateTime?
+  skippedAt       DateTime?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  pickupRequest   PickupRequest   @relation(fields: [pickupRequestId], references: [id], onDelete: Cascade)
+  routePlan       RoutePlan       @relation(fields: [routePlanId], references: [id], onDelete: Cascade)
+
+  @@unique([routePlanId, pickupRequestId])
+  @@index([routePlanId, sequence])
+  @@index([pickupRequestId])
+}
+
+model Message {
+  id         String   @id @default(cuid())
+  senderId   String
+  receiverId String
+  content    String
+  createdAt  DateTime @default(now())
+  receiver   User     @relation("ReceivedMessages", fields: [receiverId], references: [id])
+  sender     User     @relation("SentMessages", fields: [senderId], references: [id])
+
+  @@index([senderId, receiverId])
+  @@index([createdAt])
+}
+
+model Payment {
+  id            String         @id @default(cuid())
+  pickupId      String?
+  customerId    String
+  payerId       String
+  amount        Float
+  paymentMethod PaymentMethod
+  status        PaymentStatus  @default(PENDING)
+  transactionId String?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  customer      User           @relation("PaymentsReceived", fields: [customerId], references: [id])
+  payer         User           @relation("PaymentsMade", fields: [payerId], references: [id])
+  pickup        PickupRequest? @relation(fields: [pickupId], references: [id])
+
+  @@index([customerId])
+  @@index([payerId])
+}
+
+model MobileUploadSession {
+  id          String             @id @default(cuid())
+  tokenHash   String             @unique
+  userId      String
+  expiresAt   DateTime
+  status      MobileUploadStatus @default(PENDING)
+  photoUrls   String[]           @default([])
+  description String?
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+  user        User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 enum Role {
@@ -461,41 +525,6 @@ enum RouteStopStatus {
   QUEUED
   VISITED
   SKIPPED
-}
-
-model RoutePlan {
-  id              String          @id @default(cuid())
-  collectorId     String
-  status          RoutePlanStatus @default(ACTIVE)
-  originLatitude  Float
-  originLongitude Float
-  startedAt       DateTime        @default(now())
-  completedAt     DateTime?
-  cancelledAt     DateTime?
-  createdAt       DateTime        @default(now())
-  updatedAt       DateTime        @updatedAt
-  collector       User            @relation("CollectorRoutePlans", fields: [collectorId], references: [id], onDelete: Cascade)
-  stops           RouteStop[]
-
-  @@index([collectorId, status])
-}
-
-model RouteStop {
-  id              String          @id @default(cuid())
-  routePlanId     String
-  pickupRequestId String
-  sequence        Int
-  status          RouteStopStatus @default(QUEUED)
-  visitedAt       DateTime?
-  skippedAt       DateTime?
-  createdAt       DateTime        @default(now())
-  updatedAt       DateTime        @updatedAt
-  routePlan       RoutePlan       @relation(fields: [routePlanId], references: [id], onDelete: Cascade)
-  pickupRequest   PickupRequest   @relation(fields: [pickupRequestId], references: [id], onDelete: Cascade)
-
-  @@unique([routePlanId, pickupRequestId])
-  @@index([routePlanId, sequence])
-  @@index([pickupRequestId])
 }
 
 enum WasteCategory {
@@ -570,8 +599,8 @@ enum NotificationType {
   REMINDER
   VERIFICATION_UPDATE
   COMPLAINT_UPDATE
-  ROUTE_UPDATE
   GENERIC
+  ROUTE_UPDATE
 }
 
 enum GreenPointsTransactionType {
@@ -606,70 +635,21 @@ enum MobileRechargeStatus {
   FAILED
 }
 
-model Message {
-  id         String   @id @default(cuid())
-  senderId   String
-  receiverId String
-  content    String
-  createdAt  DateTime @default(now())
-
-  sender   User @relation("SentMessages", fields: [senderId], references: [id])
-  receiver User @relation("ReceivedMessages", fields: [receiverId], references: [id])
-
-  @@index([senderId, receiverId])
-  @@index([createdAt])
-}
-
-model Payment {
-  id            String        @id @default(cuid())
-  pickupId      String? // For smart pickups
-  customerId    String // The user/business receiving payment
-  payerId       String // The collector/recycling company making payment
-  amount        Float
-  paymentMethod PaymentMethod
-  status        PaymentStatus @default(PENDING)
-  transactionId String? // For SSLCommerz
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
-
-  customer User           @relation("PaymentsReceived", fields: [customerId], references: [id])
-  payer    User           @relation("PaymentsMade", fields: [payerId], references: [id])
-  pickup   PickupRequest? @relation(fields: [pickupId], references: [id])
-
-  @@index([customerId])
-  @@index([payerId])
-}
-
 enum PaymentMethod {
-  CASH
-  CARD
-  MOBILE_BANKING
   SSLCOMMERZ
   COD
   NOT_SELECTED
+  CASH
+  CARD
+  MOBILE_BANKING
 }
 
 enum PaymentStatus {
   PENDING
   COMPLETED
   FAILED
-  REFUNDED
   CANCELLED
-}
-
-model MobileUploadSession {
-  id          String             @id @default(cuid())
-  tokenHash   String             @unique
-  userId      String
-  expiresAt   DateTime
-  status      MobileUploadStatus @default(PENDING)
-  photoUrls   String[]           @default([])
-  description String?
-  createdAt   DateTime           @default(now())
-  updatedAt   DateTime           @updatedAt
-  user        User               @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([userId])
+  REFUNDED
 }
 
 enum MobileUploadStatus {
