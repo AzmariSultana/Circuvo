@@ -3,6 +3,7 @@ import { NavAuthActions } from "@/components/NavAuthActions";
 import { NavBar } from "@/components/NavBar";
 import { DashboardLayout } from "@/components/DashboardLayout";
 
+import Image from "next/image";
 import * as React from "react";
 import { Search, User, LayoutDashboard, Briefcase, History, Megaphone, Route, Banknote } from "lucide-react";
 import { DashboardNav, type DashboardNavSection } from "@/components/DashboardNav";
@@ -73,7 +74,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           edgeToEdge
           brand={
             <a href="/" className="flex items-center">
-              <img src="/images/circuvo.png" alt="Circuvo Logo" className="h-6 w-auto rounded-sm mr-2" />
+              <Image src="/images/circuvo.png" alt="Circuvo Logo" width={200} height={40} className="h-6 w-auto rounded-sm mr-2" />
               <span>Circuvo</span>
             </a>
           }

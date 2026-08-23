@@ -10,9 +10,11 @@ interface LogoProps {
 export function Logo({ className, withLink = true }: LogoProps) {
   const content = (
     <div className={cn("flex items-center", className)}>
-      <img
+      <Image
         src="/images/circuvo.png"
         alt="Circuvo Logo"
+        width={200}
+        height={40}
         className="h-8 w-auto object-contain"
       />
     </div>

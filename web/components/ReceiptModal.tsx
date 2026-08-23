@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import * as React from "react";
 import { format } from "date-fns";
 import { CheckCircle2, X, Receipt, Loader2, Star } from "lucide-react";
@@ -90,7 +91,7 @@ export function ReceiptModal({ pickupId, onClose, onRateCollector }: { pickupId:
                   <Icon icon={Receipt} size="lg" />
                 </div>
                 <h2 className="text-h3 font-heading text-neutral-900 flex items-center">
-              <img src="/images/circuvo.png" alt="Circuvo Logo" className="h-6 w-auto rounded-sm mr-2" />
+              <Image src="/images/circuvo.png" alt="Circuvo Logo" width={200} height={40} className="h-6 w-auto rounded-sm mr-2" />
               Circuvo
             </h2>
                 <p className="text-caption text-neutral-500">Transaction Receipt</p>

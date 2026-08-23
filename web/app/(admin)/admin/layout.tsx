@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { Button } from "@/components/Button";
@@ -33,7 +34,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         <header className="border-b border-neutral-200 bg-white px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <span className="font-bold text-lg text-primary-600 flex items-center">
-              <img src="/images/circuvo.png" alt="Circuvo Logo" className="h-6 w-auto rounded-sm mr-2" />
+              <Image src="/images/circuvo.png" alt="Circuvo Logo" width={200} height={40} className="h-6 w-auto rounded-sm mr-2" />
               Circuvo
             </span>
             <span className="text-body font-medium text-neutral-500">Admin Portal</span>

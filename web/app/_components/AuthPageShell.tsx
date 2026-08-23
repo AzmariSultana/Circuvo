@@ -1,4 +1,5 @@
 import * as React from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { Leaf, Recycle, Globe, CheckCircle2 } from "lucide-react";
 import { Icon } from "@/components/Icon";
@@ -25,7 +26,7 @@ export function AuthPageShell({ title, subtitle, banner, children, footerNote }:
           <Link href="/" className="flex items-center gap-2 text-white hover:opacity-90 transition-opacity">
 
             <span className="font-heading text-2xl font-bold tracking-tight flex items-center">
-              <img src="/images/circuvo.png" alt="Circuvo Logo" className="h-6 w-auto rounded-sm mr-2" />
+              <Image src="/images/circuvo.png" alt="Circuvo Logo" width={200} height={40} className="h-6 w-auto rounded-sm mr-2" />
               Circuvo
             </span>
           </Link>
@@ -58,7 +59,7 @@ export function AuthPageShell({ title, subtitle, banner, children, footerNote }:
           <Link href="/" className="flex items-center gap-2 text-neutral-900">
 
             <span className="font-heading text-xl font-bold tracking-tight flex items-center">
-              <img src="/images/circuvo.png" alt="Circuvo Logo" className="h-6 w-auto rounded-sm mr-2" />
+              <Image src="/images/circuvo.png" alt="Circuvo Logo" width={200} height={40} className="h-6 w-auto rounded-sm mr-2" />
               Circuvo
             </span>
           </Link>
