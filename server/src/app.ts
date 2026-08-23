@@ -8,6 +8,7 @@ import { requestLogger } from "./middleware/requestLogger";
 import { logger } from "./lib/logger";
 import { sendError } from "./lib/apiResponse";
 import { authRouter } from "./routes/auth";
+import { testEmailRouter } from "./routes/testEmail";
 import { usersRouter } from "./routes/users";
 import { wasteAnalysisRouter } from "./routes/wasteAnalysis";
 import { wastePhotosRouter } from "./routes/wastePhotos";
@@ -67,6 +68,7 @@ export function createApp() {
 
   app.use("/api/v1/auth", authRouter);
   app.use("/api/v1/users", usersRouter);
+  app.use("/api/v1/test-email", testEmailRouter);
   app.use("/api/v1/waste-analysis", uploadRateLimiter, wasteAnalysisRouter);
   app.use("/api/v1/waste-photos", uploadRateLimiter, wastePhotosRouter);
   app.use("/api/v1/pickups", pickupsRouter);
