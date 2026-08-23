@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useParams, useRouter } from "next/navigation";
-import { Camera, Loader2, X, CheckCircle } from "lucide-react";
+import { Loader2, X, CheckCircle } from "lucide-react";
 import { Icon } from "@/components/Icon";
 import { Button } from "@/components/Button";
 import { PageContainer } from "@/components/PageContainer";
@@ -173,21 +173,8 @@ export default function MobileUploadPage() {
         <input
           ref={fileInputRef}
           type="file"
-          accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
+          accept="image/*"
           multiple
-          className="hidden"
-          onChange={(e) => void handleFilesSelected(e.target.files)}
-        />
-
-        {/* Camera capture — single shot, no multiple (iOS requirement).
-            NOTE: do NOT add `disabled` here — iOS Safari ignores programmatic
-            .click() on disabled inputs, so the button's own `disabled` prop
-            is the single source of truth for blocking interaction. */}
-        <input
-          ref={cameraInputRef}
-          type="file"
-          accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
-          capture="environment"
           className="hidden"
           onChange={(e) => void handleFilesSelected(e.target.files)}
         />
@@ -215,48 +202,36 @@ export default function MobileUploadPage() {
         )}
 
         {photos.length < MAX_PHOTOS && (
-          <div className="flex gap-3">
-            {/* Take Photo — opens camera directly */}
-            <button
-              type="button"
-              onClick={() => cameraInputRef.current?.click()}
-              disabled={isSubmitting}
-              className={`flex-1 flex flex-col items-center justify-center gap-2 p-5 text-center border-2 border-dashed rounded-2xl transition-all ${
-                isSubmitting
-                  ? "bg-neutral-50 border-neutral-200 opacity-70 cursor-not-allowed"
-                  : "border-primary-200 bg-primary-50/40 hover:bg-primary-50 active:bg-primary-100 cursor-pointer"
-              }`}
-            >
-              <div className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-white text-primary-600 shadow-sm">
-                <Camera className="w-5 h-5" />
-              </div>
-              <div>
-                <p className="font-semibold text-sm text-neutral-900">Take Photo</p>
-                <p className="mt-0.5 text-xs text-neutral-500">Use camera</p>
-              </div>
-            </button>
-
-            {/* Choose from Gallery — supports multiple */}
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={isSubmitting}
-              className={`flex-1 flex flex-col items-center justify-center gap-2 p-5 text-center border-2 border-dashed rounded-2xl transition-all ${
-                isSubmitting
-                  ? "bg-neutral-50 border-neutral-200 opacity-70 cursor-not-allowed"
-                  : "border-neutral-200 bg-neutral-50/40 hover:bg-neutral-50 active:bg-neutral-100 cursor-pointer"
-              }`}
-            >
-              <div className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-white text-neutral-500 shadow-sm">
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                </svg>
-              </div>
-              <div>
-                <p className="font-semibold text-sm text-neutral-900">Gallery</p>
-                <p className="mt-0.5 text-xs text-neutral-500">{MAX_PHOTOS - photos.length} left</p>
-              </div>
-            </button>
+          <div className="flex flex-col gap-3">
+            <div className="relative w-full">
+              <button
+                type="button"
+                disabled={isSubmitting}
+                className={`w-full flex flex-col items-center justify-center gap-2 p-6 text-center border-2 border-dashed rounded-2xl transition-all pointer-events-none ${
+                  isSubmitting
+                    ? "bg-neutral-50 border-neutral-200 opacity-70"
+                    : "border-primary-200 bg-primary-50/40 hover:bg-primary-50 active:bg-primary-100"
+                }`}
+              >
+                <div className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-white text-primary-600 shadow-sm">
+                  <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                  </svg>
+                </div>
+                <div>
+                  <p className="font-semibold text-lg text-neutral-900">Upload Photos</p>
+                  <p className="mt-1 text-sm text-neutral-500">{MAX_PHOTOS - photos.length} left</p>
+                </div>
+              </button>
+              <input
+                type="file"
+                accept="image/*"
+                multiple
+                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                disabled={isSubmitting || photos.length >= MAX_PHOTOS}
+                onChange={(e) => void handleFilesSelected(e.target.files)}
+              />
+            </div>
           </div>
         )}
 

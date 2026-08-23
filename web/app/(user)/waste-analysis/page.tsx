@@ -259,22 +259,6 @@ export default function WasteRecognitionView() {
                       <div className="flex flex-col sm:flex-row gap-3 mt-4">
                         <div className="relative inline-block w-full sm:w-auto">
                           <Button className="w-full px-6 rounded-full shadow-sm pointer-events-none">
-                            Take Photo
-                          </Button>
-                          <input
-                            type="file"
-                            accept="image/*"
-                            capture="environment"
-                            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
-                            onClick={(e) => e.stopPropagation()}
-                            onChange={(e) => {
-                              handleFilesSelected(e.target.files);
-                              e.target.value = "";
-                            }}
-                          />
-                        </div>
-                        <div className="relative inline-block w-full sm:w-auto">
-                          <Button variant="secondary" className="w-full px-6 rounded-full shadow-sm bg-white pointer-events-none">
                             Browse Files
                           </Button>
                           <input
