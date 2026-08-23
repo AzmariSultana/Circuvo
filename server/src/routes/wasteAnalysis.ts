@@ -334,6 +334,7 @@ wasteAnalysisRouter.get(
   requireAuth,
   asyncHandler(async (req, res) => {
     const logs = await prisma.wasteAnalysisReport.findMany({
+      where: { requesterId: req.user!.id },
       orderBy: { createdAt: "desc" },
       take: 50,
     });

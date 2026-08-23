@@ -215,7 +215,7 @@ export function DashboardNav({
                 <span className="truncate text-body-sm font-semibold text-white group-hover:text-white/90">
                   {user?.fullName || "User"}
                 </span>
-                <span className="text-caption text-white/50 truncate uppercase tracking-wider">{roleLabel}</span>
+                <span className="text-caption text-white/50 truncate tracking-wide">{user?.email}</span>
               </div>
             </Link>
             <button
@@ -376,8 +376,8 @@ export function DashboardNav({
               className="shrink-0 ring-2 ring-white/20"
             />
             <div className="flex flex-col overflow-hidden">
-              <span className="font-semibold text-white truncate">{user?.fullName || "User"}</span>
-              <span className="text-xs text-white/50 uppercase tracking-wider">{roleLabel} · View Profile</span>
+              <span className="truncate text-sm font-semibold text-white">{user?.fullName || "User"}</span>
+              <span className="text-xs text-white/50 tracking-wide">{user?.email} · View Profile</span>
             </div>
             <ChevronRight className="ml-auto h-4 w-4 text-white/30 shrink-0" />
           </Link>

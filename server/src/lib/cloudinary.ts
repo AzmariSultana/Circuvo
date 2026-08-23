@@ -33,7 +33,7 @@ export function uploadAvatarImage(buffer: Buffer, userId: string): Promise<{ pub
           reject(err ?? new Error("Cloudinary upload returned no result"));
           return;
         }
-        resolve({ publicId: result.public_id });
+        resolve({ publicId: `${result.public_id}?v=${result.version}` });
       },
     );
     stream.end(buffer);
@@ -41,7 +41,8 @@ export function uploadAvatarImage(buffer: Buffer, userId: string): Promise<{ pub
 }
 
 export async function deleteAvatarImage(publicId: string): Promise<void> {
-  await cloudinary.uploader.destroy(publicId, { resource_type: "image" });
+  const cleanId = publicId.split("?")[0];
+  await cloudinary.uploader.destroy(cleanId, { resource_type: "image" });
 }
 
 export function uploadImage(buffer: Buffer, folder: string): Promise<{ url: string }> {

@@ -148,7 +148,9 @@ export function useRequireRole(
 
   useEffect(() => {
     if (!auth.isLoading && auth.user) {
-      if (!allowedRoles.includes(auth.user.role)) {
+      if (!auth.user.isEmailVerified) {
+        safeReplace("/verify-email");
+      } else if (!allowedRoles.includes(auth.user.role)) {
         safeReplace(forbiddenRedirectTo);
       } else if (
         options?.allowedAccountTypes &&

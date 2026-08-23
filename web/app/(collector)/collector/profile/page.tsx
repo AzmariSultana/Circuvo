@@ -328,9 +328,12 @@ export default function CollectorProfileView() {
     serviceAreaLocation?.placeId !== savedServiceAreaLocation?.placeId ||
     (serviceAreaLocation !== null && serviceAreaRadiusKm !== savedServiceAreaRadiusKm);
 
+  const BD_VEHICLE_NUMBER_REGEX = /^[a-zA-Z\s]+[-\s]*[a-zA-Z]+[-\s]*\d{2}[-\s]*\d{4}$/;
+  const BD_LICENSE_NUMBER_REGEX = /^[a-zA-Z]{2}[a-zA-Z0-9\s/-]{8,18}$/;
+
   const hasRequiredDetails =
-    details.vehicleNumber.trim().length > 0 &&
-    details.licenseNumber.trim().length > 0 &&
+    BD_VEHICLE_NUMBER_REGEX.test(details.vehicleNumber.trim()) &&
+    BD_LICENSE_NUMBER_REGEX.test(details.licenseNumber.trim()) &&
     details.nidNumber.trim().length >= 10 &&
     details.presentAddress.trim().length >= 5 &&
     details.permanentAddress.trim().length >= 5 &&
@@ -580,14 +583,16 @@ export default function CollectorProfileView() {
                 <Input
                   label="Vehicle number"
                   value={details.vehicleNumber}
-                  placeholder="e.g. DHK-1234"
+                  placeholder="e.g. Dhaka Metro Ga-11-2233"
+                  helperText="Format: [Zone] [Class]-[2 digits]-[4 digits]"
                   disabled={!extras || detailsSave.isSaving}
                   onChange={(event) => setDetails((prev) => ({ ...prev, vehicleNumber: event.target.value }))}
                 />
                 <Input
                   label="Driver License number"
                   value={details.licenseNumber}
-                  placeholder="e.g. LIC-987654321"
+                  placeholder="e.g. DK1234567890123"
+                  helperText="Format: 10-18 alphanumeric characters starting with 2 letters"
                   disabled={!extras || detailsSave.isSaving}
                   onChange={(event) => setDetails((prev) => ({ ...prev, licenseNumber: event.target.value }))}
                 />

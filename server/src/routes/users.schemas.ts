@@ -22,8 +22,20 @@ export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
 export const updateCollectorProfileSchema = z
   .object({
     vehicleType: z.nativeEnum(VehicleType),
-    vehicleNumber: z.string().trim().min(1, "Vehicle number is required").max(60, "Vehicle number is too long"),
-    licenseNumber: z.string().trim().min(1, "License number is required").max(60, "License number is too long"),
+    vehicleNumber: z
+      .string()
+      .trim()
+      .regex(
+        /^[a-zA-Z\s]+[-\s]*[a-zA-Z]+[-\s]*\d{2}[-\s]*\d{4}$/,
+        "Must be a valid BD vehicle number (e.g., Dhaka Metro Ga-11-2233)"
+      ),
+    licenseNumber: z
+      .string()
+      .trim()
+      .regex(
+        /^[a-zA-Z]{2}[a-zA-Z0-9\s/-]{8,18}$/,
+        "Must be a valid BD driving license number (e.g., DK1234567890123)"
+      ),
     nidNumber: z.string().trim().regex(/^\d{10}$/, "NID number must be exactly 10 digits"),
     presentAddress: z.string().trim().min(5, "Present address is too short").max(250, "Present address is too long"),
     permanentAddress: z.string().trim().min(5, "Permanent address is too short").max(250, "Permanent address is too long"),
