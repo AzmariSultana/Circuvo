@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { OfferStatus, PickupStatus, VerificationStatus } from "@prisma/client";
+import { OfferStatus, PickupStatus, VerificationStatus, WasteAnalysisReviewStatus } from "@prisma/client";
 import type { PickupRequest, PickupRequestItem, WeightRecord } from "@prisma/client";
 import { requireAuth, requireRole } from "../lib/rbac";
 import { requireCsrf } from "../lib/csrf";
@@ -272,9 +272,20 @@ pickupsRouter.get(
         status: PickupStatus.PENDING,
         ignoredByCollectors: { none: { id: req.user!.id } },
         isBulk: false,
-        OR: [
-          { isExclusiveToPreferred: false },
-          { preferredCollectorId: req.user!.id }
+        AND: [
+          {
+            OR: [
+              { isExclusiveToPreferred: false },
+              { preferredCollectorId: req.user!.id }
+            ]
+          },
+          {
+            OR: [
+              { wasteAnalysisId: null },
+              { wasteAnalysisReport: { needsAdminReview: false } },
+              { wasteAnalysisReport: { reviewStatus: WasteAnalysisReviewStatus.REVIEWED } }
+            ]
+          }
         ]
       },
       include: { items: true, offers: { where: { status: OfferStatus.ACCEPTED } }, weightRecord: true, requester: { select: { fullName: true, phone: true, avatarUrl: true } }, wasteAnalysisReport: { select: { photoUrls: true, objectType: true, visualCondition: true, visibleDamage: true, aiSummary: true } } },

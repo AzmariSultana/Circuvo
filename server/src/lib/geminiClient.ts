@@ -89,7 +89,7 @@ function buildPrompt(input: AnalyzeWasteWithGeminiInput): string {
     "8. recyclabilityLevel: 'Highly Recyclable', 'Recyclable', 'Partially Recyclable', 'Difficult to Recycle', 'Not Currently Recyclable', or 'Unknown'.",
     "9. recyclabilityReason: A short explanation for the chosen recyclability level.",
     "10. preparationTip: A short actionable tip on how the user should prepare this item for recycling/disposal.",
-    "11. needsReview: Whether this submission needs human (admin) review. Set to true only when: category is UNCERTAIN, confidence is genuinely low (<0.5), or the photo/description is ambiguous or contradictory.",
+    "11. needsReview: Whether this submission needs human (admin) review. Set to true if the item appears to be a living animal, a person, a landscape, or otherwise completely unrelated to waste/recycling, OR if confidence is low (<0.5).",
     "12. reviewReason: If needsReview is true, explain why; otherwise null.",
     "",
     "Respond ONLY with a valid JSON object matching the requested schema."
