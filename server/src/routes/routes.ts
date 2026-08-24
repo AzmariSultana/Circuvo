@@ -161,6 +161,11 @@ routesRouter.post(
           code: "NO_VALID_STOPS",
           message: "None of the selected pickups are currently assigned to you.",
         },
+        capacity_exceeded: {
+          status: 400,
+          code: "CAPACITY_EXCEEDED",
+          message: "The estimated weight of the selected pickups exceeds your vehicle's maximum capacity.",
+        },
       } as const;
       const { status, code, message } = errorsByReason[result.reason];
       sendError(res, status, code, message);

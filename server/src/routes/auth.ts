@@ -496,7 +496,7 @@ async function findOrCreateOAuthUser(
       },
       collectorProfile: role === "COLLECTOR" ? {
         create: {
-          vehicleType: "HANDCART",
+          vehicleType: "BICYCLE_VAN",
           serviceArea: "Dhaka",
           verificationStatus: "PENDING",
         }

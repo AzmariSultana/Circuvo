@@ -217,6 +217,7 @@ export async function analyzeWasteWithGemini(
 }
 
 export interface GeminiValueEstimation {
+  estimatedScrapValue: number | null;
   estimatedValueMin: number | null;
   estimatedValueMax: number | null;
   estimatedValueBasis: string;
@@ -226,6 +227,7 @@ export interface GeminiValueEstimation {
 }
 
 const valueEstimationSchema = z.object({
+  estimatedScrapValue: z.number().nullable(),
   estimatedValueMin: z.number().nullable(),
   estimatedValueMax: z.number().nullable(),
   estimatedValueBasis: z.string(),
@@ -265,12 +267,13 @@ export async function estimateWasteValueWithGemini(
     JSON.stringify(userAnswers, null, 2),
     "",
     "Determine:",
-    "1. estimatedValueMin: The lowest estimated value in BDT (number). Use null if there is absolutely no way to determine even a rough baseline.",
-    "2. estimatedValueMax: The highest estimated value in BDT (number). Use null if not applicable.",
-    "3. estimatedValueBasis: A short string explaining what information this price range is based on.",
-    "4. environmentalImpactStatement: A qualitative statement explaining the environmental benefit (e.g. 'Potential resource recovery', 'Material recovery benefit') if exact weight is unknown. Or summarize the benefit if known.",
-    "5. estimatedLandfillDiversionKg: The estimated weight in kg diverted from landfill (number). Use null if quantity/weight cannot be reasonably estimated or wasn't provided.",
-    "6. estimatedCo2BenefitKg: The estimated CO2 equivalent savings in kg (number) based on standard material impact factors. Use null if quantity/weight is unknown.",
+    "1. estimatedScrapValue: The strict scrap material value in BDT (number) calculated directly using the provided LIVE MARKET PRICES multiplied by the estimated raw weight of the item. Use null if impossible to estimate.",
+    "2. estimatedValueMin: The lowest estimated SECOND-HAND RESALE value in BDT (number). If the item is a functional/repairable electronic device or valuable item, DO NOT use the raw scrap price. Use your internal knowledge to estimate its real refurbished/resale value! If it's completely destroyed, this can equal the scrap value.",
+    "3. estimatedValueMax: The highest estimated SECOND-HAND RESALE value in BDT (number). Use null if not applicable.",
+    "4. estimatedValueBasis: A short string explaining what information this price range is based on (e.g. 'Priced as a refurbished item based on visual working condition, rather than raw scrap weight').",
+    "5. environmentalImpactStatement: A qualitative statement explaining the environmental benefit (e.g. 'Potential resource recovery', 'Material recovery benefit') if exact weight is unknown. Or summarize the benefit if known.",
+    "6. estimatedLandfillDiversionKg: The estimated weight in kg diverted from landfill (number). Use null if quantity/weight cannot be reasonably estimated or wasn't provided.",
+    "7. estimatedCo2BenefitKg: The estimated CO2 equivalent savings in kg (number) based on standard material impact factors. Use null if quantity/weight is unknown.",
     "",
     "Respond ONLY with a valid JSON object matching the requested fields."
   ].join("\n");
@@ -283,6 +286,7 @@ export async function estimateWasteValueWithGemini(
         responseSchema: {
           type: "OBJECT",
           properties: {
+            estimatedScrapValue: { type: "NUMBER", nullable: true },
             estimatedValueMin: { type: "NUMBER", nullable: true },
             estimatedValueMax: { type: "NUMBER", nullable: true },
             estimatedValueBasis: { type: "STRING" },
@@ -290,7 +294,7 @@ export async function estimateWasteValueWithGemini(
             estimatedLandfillDiversionKg: { type: "NUMBER", nullable: true },
             estimatedCo2BenefitKg: { type: "NUMBER", nullable: true },
           },
-          required: ["estimatedValueMin", "estimatedValueMax", "estimatedValueBasis", "environmentalImpactStatement", "estimatedLandfillDiversionKg", "estimatedCo2BenefitKg"],
+          required: ["estimatedScrapValue", "estimatedValueMin", "estimatedValueMax", "estimatedValueBasis", "environmentalImpactStatement", "estimatedLandfillDiversionKg", "estimatedCo2BenefitKg"],
         },
       },
     },

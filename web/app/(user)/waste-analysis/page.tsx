@@ -492,26 +492,51 @@ export default function WasteRecognitionView() {
                     </div>
                   </div>
 
-                  {step === "result" && result.estimatedValueBasis && (
+                  {step === "result" && (result.estimatedValueBasis || result.estimatedScrapValue !== null) && (
                     <div className="mb-6">
-                      <div className="bg-green-50 border border-green-100 rounded-2xl p-5 shadow-inner relative overflow-hidden">
-                        <p className="text-xs font-semibold text-green-700 uppercase tracking-wider mb-2">Estimated Value</p>
-                        
-                        {result.estimatedValueMin !== null && result.estimatedValueMax !== null ? (
-                          <div className="flex items-baseline gap-1">
-                            <span className="text-3xl font-bold text-green-800">৳{result.estimatedValueMin}</span>
-                            <span className="text-lg font-medium text-green-700 mx-1">–</span>
-                            <span className="text-3xl font-bold text-green-800">৳{result.estimatedValueMax}</span>
-                          </div>
-                        ) : (
-                          <p className="text-lg font-bold text-neutral-700">Unable to estimate</p>
-                        )}
-                        
-                        <div className="mt-3">
-                          <p className="text-xs text-green-700/80 flex items-start gap-1.5 leading-relaxed">
-                            <Info className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
-                            <span>{result.estimatedValueBasis}</span>
+                      <p className="text-xs font-semibold text-neutral-500 uppercase tracking-wider mb-3">Valuation Options</p>
+                      
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        {/* Option 1: Scrap Cash */}
+                        <div className="bg-white border border-neutral-200 rounded-2xl p-5 shadow-sm relative overflow-hidden group hover:border-primary-300 transition-colors">
+                          <div className="absolute top-0 right-0 w-16 h-16 bg-neutral-50 rounded-bl-full -mr-8 -mt-8 transition-transform group-hover:scale-110" />
+                          <p className="text-xs font-semibold text-neutral-500 uppercase tracking-wider mb-2">Option 1: Instant Scrap</p>
+                          {result.estimatedScrapValue !== null ? (
+                            <div className="flex items-baseline gap-1">
+                              <span className="text-3xl font-bold text-neutral-800">৳{result.estimatedScrapValue}</span>
+                              <span className="text-xs font-medium text-neutral-500 ml-1">/ raw material</span>
+                            </div>
+                          ) : (
+                            <p className="text-lg font-bold text-neutral-400">N/A</p>
+                          )}
+                          <p className="text-xs text-neutral-500 mt-2 leading-relaxed">
+                            Guaranteed instant cash based on the raw weight of the materials.
                           </p>
+                        </div>
+
+                        {/* Option 2: Potential Resale */}
+                        <div className="bg-green-50 border border-green-200 rounded-2xl p-5 shadow-sm relative overflow-hidden group hover:border-green-400 transition-colors">
+                          <div className="absolute top-0 right-0 w-16 h-16 bg-green-100 rounded-bl-full -mr-8 -mt-8 transition-transform group-hover:scale-110" />
+                          <div className="flex items-center gap-2 mb-2">
+                            <p className="text-xs font-semibold text-green-700 uppercase tracking-wider">Option 2: Resale / Refurbish</p>
+                            <span className="bg-green-600 text-white text-[9px] font-bold px-1.5 py-0.5 rounded uppercase">Recommended</span>
+                          </div>
+                          
+                          {result.estimatedValueMin !== null && result.estimatedValueMax !== null ? (
+                            <div className="flex items-baseline gap-1">
+                              <span className="text-2xl font-bold text-green-800">৳{result.estimatedValueMin}</span>
+                              <span className="text-sm font-medium text-green-700 mx-1">–</span>
+                              <span className="text-2xl font-bold text-green-800">৳{result.estimatedValueMax}</span>
+                            </div>
+                          ) : (
+                            <p className="text-lg font-bold text-neutral-700">Unable to estimate</p>
+                          )}
+                          <div className="mt-2">
+                            <p className="text-xs text-green-700/80 flex items-start gap-1.5 leading-relaxed">
+                              <Info className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
+                              <span>{result.estimatedValueBasis || "Based on second-hand market value."}</span>
+                            </p>
+                          </div>
                         </div>
                       </div>
                     </div>

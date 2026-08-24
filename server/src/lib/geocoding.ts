@@ -1,4 +1,5 @@
 import { env } from "./env";
+import { prisma } from "./prisma";
 
 const GEOCODE_ENDPOINT = "https://maps.googleapis.com/maps/api/geocode/json";
 
@@ -38,6 +39,18 @@ interface GoogleGeocodeResponse {
 const NOT_FOUND_STATUSES = new Set(["ZERO_RESULTS", "INVALID_REQUEST"]);
 
 export async function resolveAddressFromPlaceId(placeId: string): Promise<ResolvedAddress> {
+  const cached = await prisma.geocodeCache.findUnique({
+    where: { placeId },
+  });
+
+  if (cached) {
+    return {
+      formattedAddress: cached.formattedAddress,
+      latitude: cached.latitude,
+      longitude: cached.longitude,
+    };
+  }
+
   const params = new URLSearchParams({
     place_id: placeId,
     key: env.GOOGLE_MAPS_SERVER_API_KEY,
@@ -87,6 +100,15 @@ export async function resolveAddressFromPlaceId(placeId: string): Promise<Resolv
   if (!result?.formatted_address || typeof lat !== "number" || typeof lng !== "number") {
     throw new GeocodingResolutionError({ type: "not_found", status: "ZERO_RESULTS" });
   }
+
+  await prisma.geocodeCache.create({
+    data: {
+      placeId,
+      formattedAddress: result.formatted_address,
+      latitude: lat,
+      longitude: lng,
+    },
+  });
 
   return { formattedAddress: result.formatted_address, latitude: lat, longitude: lng };
 }

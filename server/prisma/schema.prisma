@@ -335,6 +335,7 @@ model WasteAnalysisReport {
   estimatedCo2BenefitKg        Float?
   estimatedLandfillDiversionKg Float?
   estimatedValueBasis          String?
+  estimatedScrapValue          Float?
   estimatedValueMax            Float?
   estimatedValueMin            Float?
   isRecyclable                 Boolean?
@@ -508,7 +509,6 @@ enum VerificationStatus {
 }
 
 enum VehicleType {
-  HANDCART
   BICYCLE_VAN
   MOTORCYCLE_VAN
   PICKUP_TRUCK
@@ -663,4 +663,14 @@ model ScrapMarketPrice {
   category  WasteCategory @unique
   pricePerKg Float
   updatedAt DateTime      @updatedAt
+}
+
+model GeocodeCache {
+  id               String   @id @default(cuid())
+  placeId          String   @unique
+  formattedAddress String
+  latitude         Float
+  longitude        Float
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
 }

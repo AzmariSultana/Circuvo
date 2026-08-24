@@ -24,88 +24,14 @@ import { createPickupRequestSchema, ratePickupSchema } from "./pickups.schemas";
 
 
 
+import { toPickupSummary, toPickupDetail } from "../services/pickup.service";
+export { toPickupSummary, toPickupDetail };
+
 export const pickupsRouter = Router();
 
 const PICKUP_LIST_LIMIT = 50;
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function toPickupSummary(pickup: any) {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const acceptedOffer = pickup.offers?.find((o: any) => o.status === "ACCEPTED");
-  return {
-    id: pickup.id,
-    requesterId: pickup.requesterId,
-    assignedCollectorId: pickup.assignedCollectorId,
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    items: pickup.items.map((item: any) => ({
-      id: item.id,
-      category: item.category,
-      loadSize: item.loadSize,
-      exactWeightKg: item.exactWeightKg,
-      quantity: item.quantity,
-      quantityUnit: item.quantityUnit,
-    })),
-    pickupDate: pickup.pickupDate,
-    status: pickup.status,
-    placeId: pickup.placeId,
-    pickupFormattedAddress: pickup.pickupFormattedAddress,
-    latitude: pickup.latitude,
-    longitude: pickup.longitude,
-    serviceArea: pickup.serviceArea,
-    preferredCollectorId: pickup.preferredCollectorId,
-    isExclusiveToPreferred: pickup.isExclusiveToPreferred,
-    isBulk: pickup.isBulk,
-    bidAmountsPerKg: acceptedOffer?.bidAmountsPerKg ?? null,
-    hasRating: !!pickup.rating,
-    estimatedMinKg: pickup.weightRecord?.estimatedMinKg ?? null,
-    estimatedMaxKg: pickup.weightRecord?.estimatedMaxKg ?? null,
-    hasPayment: pickup.payments ? pickup.payments.length > 0 : false,
-    createdAt: pickup.createdAt,
-    updatedAt: pickup.updatedAt,
-    photoUrls: pickup.wasteAnalysisReport?.photoUrls?.length ? pickup.wasteAnalysisReport.photoUrls : pickup.photoUrls || [],
-    requester: pickup.requester
-      ? {
-          fullName: pickup.requester.fullName,
-          phone: pickup.requester.phone,
-          avatarUrl: pickup.requester.avatarUrl,
-        }
-      : null,
-    collector: pickup.assignedCollector
-      ? {
-          fullName: pickup.assignedCollector.fullName,
-          avatarUrl: pickup.assignedCollector.avatarUrl,
-        }
-      : null,
-  };
-}
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function toPickupDetail(
-  pickup: any,
-  weightRecord: WeightRecord | null,
-  rating?: { score: number; comment: string | null; createdAt: Date } | null,
-  pointsEarned?: number | null,
-) {
-  return {
-    ...toPickupSummary(pickup),
-    weightRecord: weightRecord
-      ? {
-          estimatedMinKg: weightRecord.estimatedMinKg,
-          estimatedMaxKg: weightRecord.estimatedMaxKg,
-          exactWeightKg: weightRecord.exactWeightKg,
-          loggedAt: weightRecord.loggedAt,
-        }
-      : null,
-    rating: rating
-      ? {
-          score: rating.score,
-          comment: rating.comment,
-          createdAt: rating.createdAt,
-        }
-      : null,
-    pointsEarned: pointsEarned ?? null,
-  };
-}
 
 pickupsRouter.post(
   "/",
@@ -178,6 +104,26 @@ pickupsRouter.post(
           max = range.maxKg;
         } else if (item.quantityUnit === 'kg' && item.quantity) {
           min = max = item.quantity;
+        } else if (item.quantityUnit === 'bags' && item.quantity) {
+          min = item.quantity * 3;
+          max = item.quantity * 8;
+        } else if (item.quantityUnit === 'boxes' && item.quantity) {
+          min = item.quantity * 5;
+          max = item.quantity * 15;
+        } else if (item.quantityUnit === 'pieces' && item.quantity) {
+          if (item.category === 'ELECTRONIC') {
+            min = item.quantity * 2;
+            max = item.quantity * 10;
+          } else if (item.category === 'METAL') {
+            min = item.quantity * 1;
+            max = item.quantity * 5;
+          } else if (item.category === 'PLASTIC' || item.category === 'PAPER' || item.category === 'GLASS') {
+            min = item.quantity * 0.5;
+            max = item.quantity * 2;
+          } else {
+            min = item.quantity * 1;
+            max = item.quantity * 3;
+          }
         }
         return { minKg: sum.minKg + min, maxKg: sum.maxKg + max };
       },
@@ -211,7 +157,7 @@ pickupsRouter.post(
           },
         },
       },
-      include: { items: true, weightRecord: true, offers: { where: { status: OfferStatus.ACCEPTED } }, wasteAnalysisReport: { select: { photoUrls: true } } },
+      include: { items: true, weightRecord: true, offers: { where: { status: OfferStatus.ACCEPTED } }, wasteAnalysisReport: { select: { photoUrls: true, objectType: true, visualCondition: true, visibleDamage: true, aiSummary: true } } },
     });
 
     // Notify verified collectors whose service radius covers this pickup.
@@ -260,7 +206,7 @@ pickupsRouter.get(
       where: { requesterId: req.user!.id },
       orderBy: { createdAt: "desc" },
       take: PICKUP_LIST_LIMIT,
-      include: { items: true, offers: { where: { status: OfferStatus.ACCEPTED } }, rating: true, weightRecord: true, requester: { select: { fullName: true, phone: true, avatarUrl: true } }, assignedCollector: { select: { fullName: true, avatarUrl: true } }, payments: { where: { status: "COMPLETED" }, select: { id: true } }, wasteAnalysisReport: { select: { photoUrls: true } } },
+      include: { items: true, offers: { where: { status: OfferStatus.ACCEPTED } }, rating: true, weightRecord: true, requester: { select: { fullName: true, phone: true, avatarUrl: true } }, assignedCollector: { select: { fullName: true, avatarUrl: true } }, payments: { where: { status: "COMPLETED" }, select: { id: true } }, wasteAnalysisReport: { select: { photoUrls: true, objectType: true, visualCondition: true, visibleDamage: true, aiSummary: true } } },
     });
 
     sendData(res, 200, { pickups: pickups.map(toPickupSummary) });
@@ -331,7 +277,7 @@ pickupsRouter.get(
           { preferredCollectorId: req.user!.id }
         ]
       },
-      include: { items: true, offers: { where: { status: OfferStatus.ACCEPTED } }, weightRecord: true, requester: { select: { fullName: true, phone: true, avatarUrl: true } }, wasteAnalysisReport: { select: { photoUrls: true } } },
+      include: { items: true, offers: { where: { status: OfferStatus.ACCEPTED } }, weightRecord: true, requester: { select: { fullName: true, phone: true, avatarUrl: true } }, wasteAnalysisReport: { select: { photoUrls: true, objectType: true, visualCondition: true, visibleDamage: true, aiSummary: true } } },
     });
     
     logger.debug(`[GET /open] Found ${pickups.length} PENDING pickups for collector ${req.user!.id}`);
@@ -392,7 +338,7 @@ pickupsRouter.get(
       },
       orderBy: { createdAt: "desc" },
       take: PICKUP_LIST_LIMIT,
-      include: { items: true, offers: { where: { status: OfferStatus.ACCEPTED } }, weightRecord: true, requester: { select: { fullName: true, phone: true, avatarUrl: true } }, wasteAnalysisReport: { select: { photoUrls: true } } },
+      include: { items: true, offers: { where: { status: OfferStatus.ACCEPTED } }, weightRecord: true, requester: { select: { fullName: true, phone: true, avatarUrl: true } }, wasteAnalysisReport: { select: { photoUrls: true, objectType: true, visualCondition: true, visibleDamage: true, aiSummary: true } } },
     });
 
     sendData(res, 200, { pickups: pickups.map(toPickupSummary) });
@@ -412,7 +358,7 @@ pickupsRouter.get(
       },
       orderBy: { createdAt: "desc" },
       take: 50,
-      include: { items: true, offers: { where: { status: OfferStatus.ACCEPTED } }, rating: true, weightRecord: true, requester: { select: { fullName: true, phone: true, avatarUrl: true } }, payments: { where: { status: "COMPLETED" }, select: { id: true } }, wasteAnalysisReport: { select: { photoUrls: true } } },
+      include: { items: true, offers: { where: { status: OfferStatus.ACCEPTED } }, rating: true, weightRecord: true, requester: { select: { fullName: true, phone: true, avatarUrl: true } }, payments: { where: { status: "COMPLETED" }, select: { id: true } }, wasteAnalysisReport: { select: { photoUrls: true, objectType: true, visualCondition: true, visibleDamage: true, aiSummary: true } } },
     });
 
     sendData(res, 200, { pickups: pickups.map(toPickupSummary) });
@@ -498,7 +444,7 @@ pickupsRouter.post(
       prisma.pickupRequest.update({
         where: { id },
         data: { status: PickupStatus.CANCELLED },
-        include: { items: true, offers: { where: { status: OfferStatus.ACCEPTED } }, wasteAnalysisReport: { select: { photoUrls: true } } },
+        include: { items: true, offers: { where: { status: OfferStatus.ACCEPTED } }, wasteAnalysisReport: { select: { photoUrls: true, objectType: true, visualCondition: true, visibleDamage: true, aiSummary: true } } },
       }),
       prisma.pickupTrackingEvent.create({
         data: { pickupRequestId: id, status: PickupStatus.CANCELLED },

@@ -90,6 +90,12 @@ export interface PickupRequestSummary {
   isExclusiveToPreferred: boolean;
   isBulk: boolean;
   photoUrls: string[];
+  aiConditionReport?: {
+    objectType: string | null;
+    visualCondition: string | null;
+    visibleDamage: string | null;
+    aiSummary: string | null;
+  } | null;
   wasteDescription: string | null;
   bidAmountsPerKg: Record<string, number> | null;
   hasRating: boolean;

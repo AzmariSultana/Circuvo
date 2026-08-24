@@ -37,9 +37,10 @@ export interface WasteAnalysisReport {
   confidence: number;
   aiSummary: string | null;
   
-  estimatedValueMin: number | null;
-  estimatedValueMax: number | null;
   estimatedValueBasis: string | null;
+  estimatedScrapValue: number | null;
+  estimatedValueMax: number | null;
+  estimatedValueMin: number | null;
   
   environmentalImpactStatement: string | null;
   estimatedLandfillDiversionKg: number | null;

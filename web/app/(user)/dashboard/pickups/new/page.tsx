@@ -53,8 +53,18 @@ function resolveSubmitPickupErrorMessage(err: unknown): string {
 const ADDRESS_DEBOUNCE_MS = 300;
 const ADDRESS_MIN_QUERY_LENGTH = 3;
 
-function todayIsoDate(): string {
-  return new Date().toISOString().slice(0, 10);
+function earliestAvailableDateIso(): string {
+  const now = new Date();
+  
+  // Operational Cut-off: If it's 4:00 PM or later, same-day pickup is no longer possible.
+  if (now.getHours() >= 16) {
+    now.setDate(now.getDate() + 1); // Shift to tomorrow
+  }
+  
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
 }
 
 function buildTimeSlotIso(dateStr: string): string {
@@ -512,7 +522,7 @@ export default function NewPickupRequestView() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-neutral-50/50 border border-neutral-100 rounded-xl p-5">
                   <DatePicker
                     label="Pickup date"
-                    min={todayIsoDate()}
+                    min={earliestAvailableDateIso()}
                     value={date}
                     onChange={(event) => setDate(event.target.value)}
                   />

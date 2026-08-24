@@ -304,6 +304,7 @@ wasteAnalysisRouter.post(
       where: { id: existing.id },
       data: {
         userAnswers,
+        estimatedScrapValue: estimate.estimatedScrapValue,
         estimatedValueMin: estimate.estimatedValueMin,
         estimatedValueMax: estimate.estimatedValueMax,
         estimatedValueBasis: estimate.estimatedValueBasis,

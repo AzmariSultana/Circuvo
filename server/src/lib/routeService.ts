@@ -8,6 +8,7 @@ import { type RouteStopCandidate } from "./routeOptimization";
 import { optimizeRouteAsync } from "./routeOptimizationAsync";
 import { getRoutingMatrix } from "./osrmClient";
 import { distanceKm, MAX_COLLECTOR_MATCH_DISTANCE_KM, type LatLng } from "./geoDistance";
+import { getVehicleCapacityKg, getPickupEstimatedMaxWeight } from "./vehicleCapacity";
 
 const ROUTE_CANDIDATE_LIMIT = 30;
 const NEARBY_OPEN_PICKUP_LIMIT = 5;
@@ -136,11 +137,21 @@ export async function getSuggestedRoute(collectorId: string): Promise<SuggestedR
 
 export type StartRouteResult =
   | { ok: true; routePlanId: string; firstPickupRequestId: string | null }
-  | { ok: false; reason: "no_origin" | "already_active" | "no_valid_stops" };
+  | { ok: false; reason: "no_origin" | "already_active" | "no_valid_stops" | "capacity_exceeded" };
 
 /** Re-validates and re-optimizes server-side — never trusts client-submitted order. */
 export async function startRoute(collectorId: string, pickupRequestIds: string[]): Promise<StartRouteResult> {
-  const origin = await resolveCollectorOrigin(collectorId);
+  const profile = await prisma.collectorProfile.findUnique({
+    where: { userId: collectorId },
+  });
+  if (!profile) return { ok: false, reason: "no_origin" };
+
+  let origin: LatLng | null = null;
+  if (profile.lastKnownLatitude !== null && profile.lastKnownLongitude !== null) {
+    origin = { lat: profile.lastKnownLatitude, lng: profile.lastKnownLongitude };
+  } else if (profile.serviceAreaLatitude !== null && profile.serviceAreaLongitude !== null) {
+    origin = { lat: profile.serviceAreaLatitude, lng: profile.serviceAreaLongitude };
+  }
   if (!origin) return { ok: false, reason: "no_origin" };
 
   const existingActive = await prisma.routePlan.findFirst({
@@ -157,8 +168,15 @@ export async function startRoute(collectorId: string, pickupRequestIds: string[]
       latitude: { not: null },
       longitude: { not: null },
     },
+    include: { items: true },
   });
   if (pickups.length === 0) return { ok: false, reason: "no_valid_stops" };
+
+  const maxCapacity = getVehicleCapacityKg(profile.vehicleType);
+  const totalEstimatedWeight = pickups.reduce((acc, p) => acc + getPickupEstimatedMaxWeight(p.items), 0);
+  if (totalEstimatedWeight > maxCapacity) {
+    return { ok: false, reason: "capacity_exceeded" };
+  }
 
   const validPickups = new Set(pickups.map((p) => p.id));
   const ordered = pickupRequestIds
