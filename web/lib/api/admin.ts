@@ -24,6 +24,29 @@ export function getCollectors(): Promise<{ collectors: CollectorWithUser[] }> {
   return authFetch<{ collectors: CollectorWithUser[] }>("/admin/collectors");
 }
 
+export interface AdminOverview {
+  activeRoutes: number;
+  pendingPickups: number;
+  completedPickupsToday: number;
+  pendingCollectors: number;
+}
+
+export function getOverview(): Promise<AdminOverview> {
+  return authFetch<AdminOverview>("/admin/overview");
+}
+
+export function getMarketPrices(): Promise<{ prices: Record<string, number> }> {
+  return authFetch<{ prices: Record<string, number> }>("/admin/market-prices");
+}
+
+export function updateMarketPrice(category: string, pricePerKg: number): Promise<{ price: { category: string, pricePerKg: number } }> {
+  return authFetch<{ price: { category: string, pricePerKg: number } }>(`/admin/market-prices/${category}`, {
+    method: "PATCH",
+    body: JSON.stringify({ pricePerKg }),
+    headers: { "x-csrf-token": readCsrfToken() },
+  });
+}
+
 export function verifyCollector(id: string, action: "APPROVE" | "REJECT", rejectionReason?: string): Promise<{ collector: CollectorWithUser }> {
   return authFetch<{ collector: CollectorWithUser }>(`/admin/collectors/${id}/verify`, {
     method: "PATCH",

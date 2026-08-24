@@ -657,3 +657,10 @@ enum MobileUploadStatus {
   COMPLETED
   EXPIRED
 }
+
+model ScrapMarketPrice {
+  id        String        @id @default(cuid())
+  category  WasteCategory @unique
+  pricePerKg Float
+  updatedAt DateTime      @updatedAt
+}

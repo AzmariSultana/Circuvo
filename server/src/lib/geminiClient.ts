@@ -242,6 +242,7 @@ export async function estimateWasteValueWithGemini(
     visibleDamage: string;
   },
   userAnswers: Record<string, string>,
+  marketPrices: Record<string, number>,
 ): Promise<GeminiValueEstimation> {
   if (!isGeminiConfigured()) {
     throw new GeminiApiError("GEMINI_API_KEY is not configured", null);
@@ -250,7 +251,9 @@ export async function estimateWasteValueWithGemini(
   const prompt = [
     "You are an AI Value Estimation expert for Circuvo, a recycling platform in Bangladesh.",
     "Calculate the estimated scrap/recycling or second-hand value of an item based on its visual properties and user-provided info.",
-    "IMPORTANT: Assume the local currency is Bangladeshi Taka (BDT / ৳). Apply current approximate scrap/second-hand prices in Bangladesh.",
+    "IMPORTANT: Assume the local currency is Bangladeshi Taka (BDT / ৳).",
+    "Use the following LIVE MARKET PRICES for estimation (price per kg in BDT):",
+    JSON.stringify(marketPrices, null, 2),
     "",
     "Item Context:",
     `- Category: ${scanContext.category}`,

@@ -223,7 +223,7 @@ export default function MyPickupsView() {
               Your completed and cancelled pickups will appear here.
             </p>
           </div>
-          <Button href="/dashboard/pickups/new" className="mt-6 px-8 bg-emerald-600 hover:bg-emerald-700 text-white">Request your first pickup</Button>
+          <Button href="/dashboard/analyze" className="mt-6 px-8 bg-emerald-600 hover:bg-emerald-700 text-white">Request your first pickup</Button>
         </Card>
       )}
 

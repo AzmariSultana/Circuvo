@@ -152,7 +152,7 @@ export default function UserDashboardPage() {
                 icon={Truck}
                 label="Schedule pickup"
                 description="Arrange a smart collection"
-                href="/dashboard/pickups/new"
+                href="/dashboard/analyze"
                 className="p-5 border-neutral-200/60 bg-white hover:border-primary-200"
                 iconContainerClassName="bg-primary-100 text-primary-600"
               />
@@ -160,7 +160,7 @@ export default function UserDashboardPage() {
                 icon={Camera}
                 label="Scan waste"
                 description="AI identifies materials"
-                href="/waste-recognition"
+                href="/waste-analysis"
                 className="p-5 border-neutral-200/60 bg-white hover:border-purple-200"
                 iconContainerClassName="bg-purple-100 text-purple-600"
               />
@@ -257,7 +257,7 @@ export default function UserDashboardPage() {
             ) : (
               <div className="rounded-2xl p-6 text-center border border-dashed border-neutral-300 bg-transparent">
                 <p className="text-sm text-neutral-500 mb-3">Your recycling journey starts here.</p>
-                <Link href="/dashboard/pickups/new" className="text-sm font-semibold text-primary-600 hover:underline">
+                <Link href="/dashboard/analyze" className="text-sm font-semibold text-primary-600 hover:underline">
                   Schedule a pickup
                 </Link>
               </div>

@@ -4,7 +4,8 @@ import { logger } from "./logger";
 import { createNotification } from "./notifications";
 import { emitToRoom } from "../realtime/emitToRoom";
 import { PICKUP_STATUS_EVENT } from "../realtime/events";
-import { optimizeRoute, type RouteStopCandidate } from "./routeOptimization";
+import { type RouteStopCandidate } from "./routeOptimization";
+import { optimizeRouteAsync } from "./routeOptimizationAsync";
 import { getRoutingMatrix } from "./osrmClient";
 import { distanceKm, MAX_COLLECTOR_MATCH_DISTANCE_KM, type LatLng } from "./geoDistance";
 
@@ -122,7 +123,7 @@ export async function getSuggestedRoute(collectorId: string): Promise<SuggestedR
   }));
 
   const matrix = await getRoutingMatrix(origin, candidates.map(c => ({ lat: c.lat, lng: c.lng })));
-  const stops: SuggestedStop[] = optimizeRoute(candidates, matrix);
+  const stops: SuggestedStop[] = await optimizeRouteAsync(candidates, matrix);
 
   const nearbyOpenPickupIds = await getNearbyOpenPickupIds(
     collectorId,
@@ -332,7 +333,7 @@ export async function attachPickupToActiveRouteIfAny(collectorId: string, pickup
   ];
 
   const matrix = await getRoutingMatrix(origin, candidates.map(c => ({ lat: c.lat, lng: c.lng })));
-  const reordered = optimizeRoute(candidates, matrix);
+  const reordered = await optimizeRouteAsync(candidates, matrix);
   const sequenceOffset = currentStop ? currentStop.sequence : 0;
 
   await prisma.$transaction(

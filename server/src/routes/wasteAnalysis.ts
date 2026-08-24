@@ -275,6 +275,9 @@ wasteAnalysisRouter.post(
       return;
     }
 
+    const prices = await prisma.scrapMarketPrice.findMany();
+    const marketPrices = prices.reduce((acc, p) => ({ ...acc, [p.category]: p.pricePerKg }), {} as Record<string, number>);
+
     let estimate;
     try {
       estimate = await estimateWasteValueWithGemini({
@@ -282,7 +285,7 @@ wasteAnalysisRouter.post(
         objectType: existing.objectType,
         visualCondition: existing.visualCondition,
         visibleDamage: existing.visibleDamage,
-      }, userAnswers);
+      }, userAnswers, marketPrices);
     } catch (err) {
       if (err instanceof GeminiApiError) {
         logger.error({ err: err.details }, "Gemini API estimation failed");

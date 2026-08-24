@@ -29,16 +29,16 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
         {
           items: [
             { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-            { label: "Vision AI", href: "/waste-analysis", icon: Camera },
-            { label: "Smart Pickup", href: "/dashboard/pickups/new", icon: Truck },
+            { label: "Smart Pickup", href: "/dashboard/analyze", icon: Truck, active: pathname === "/dashboard/pickups/new" ? true : undefined },
             { label: "Active Pickups", href: "/dashboard/active-pickups", icon: Activity, active: onTrackDetail || onOffersDetail ? true : undefined },
+            { label: "Vision AI", href: "/waste-analysis", icon: Camera },
             { label: "Collectors", href: "/dashboard/collectors", icon: BadgeCheck },
           ],
         },
         {
           section: "Records & Billing",
           items: [
-            { label: "Pickup History", href: "/dashboard/pickups", icon: ClipboardList },
+            { label: "Pickup History", href: "/dashboard/pickups", icon: ClipboardList, active: pathname === "/dashboard/pickups/new" ? false : undefined },
             { label: "Payment History", href: "/dashboard/payments", icon: Banknote },
           ],
         },

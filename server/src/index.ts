@@ -10,6 +10,7 @@ import { prisma } from "./lib/prisma";
 import { hashPassword } from "./lib/passwords";
 import { startRecyclingReminderScheduler } from "./lib/reminderScheduler";
 import { startEmailVerificationReminderScheduler } from "./lib/emailVerificationReminders";
+import { startPickupExpirationScheduler } from "./lib/pickupExpirationScheduler";
 
 
 const httpServer = http.createServer(app);
@@ -41,7 +42,8 @@ ensureAdminUser().then(() => {
     startRecyclingReminderScheduler();
     logger.info("Smart Pickup Reminder scheduler started");
     startEmailVerificationReminderScheduler();
-    
+    startPickupExpirationScheduler();
+    logger.info("Pickup Expiration scheduler started");
   });
 }).catch((err) => {
   logger.fatal({ err }, "Failed to seed admin user. Exiting...");

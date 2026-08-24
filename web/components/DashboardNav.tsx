@@ -73,24 +73,28 @@ const lightSurfaceFocusRing = "focus-visible:outline-none focus-visible:shadow-f
 
 function resolveActiveStates(items: DashboardNavItem[], pathname: string | null): boolean[] {
   const result = items.map((item) => item.active);
-  const candidates = items
-    .map((item, index) => ({ item, index }))
-    .filter(({ item }) => item.active === undefined);
+  const hasExplicitActive = result.some((isActive) => isActive === true);
 
-  if (pathname && candidates.length > 0) {
-    const exact = candidates.find(({ item }) => item.href === pathname);
-    if (exact) {
-      result[exact.index] = true;
-    } else {
-      let best: { index: number; length: number } | null = null;
-      for (const { item, index } of candidates) {
-        if (item.href === "/") continue;
-        const matches = pathname === item.href || pathname.startsWith(`${item.href}/`);
-        if (matches && (!best || item.href.length > best.length)) {
-          best = { index, length: item.href.length };
+  if (!hasExplicitActive && pathname) {
+    const candidates = items
+      .map((item, index) => ({ item, index }))
+      .filter(({ item }) => item.active === undefined);
+
+    if (candidates.length > 0) {
+      const exact = candidates.find(({ item }) => item.href === pathname);
+      if (exact) {
+        result[exact.index] = true;
+      } else {
+        let best: { index: number; length: number } | null = null;
+        for (const { item, index } of candidates) {
+          if (item.href === "/") continue;
+          const matches = pathname === item.href || pathname.startsWith(`${item.href}/`);
+          if (matches && (!best || item.href.length > best.length)) {
+            best = { index, length: item.href.length };
+          }
         }
+        if (best) result[best.index] = true;
       }
-      if (best) result[best.index] = true;
     }
   }
 

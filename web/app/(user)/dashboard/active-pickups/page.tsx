@@ -112,7 +112,7 @@ export default function ActivePickupsPage() {
               You don't have any in-progress pickups right now.
             </p>
           </div>
-          <Button href="/dashboard/pickups/new" className="mt-6 px-8 bg-emerald-600 hover:bg-emerald-700 text-white">
+          <Button href="/dashboard/analyze" className="mt-6 px-8 bg-emerald-600 hover:bg-emerald-700 text-white">
             Request a pickup
           </Button>
         </Card>

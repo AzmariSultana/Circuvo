@@ -23,20 +23,6 @@ import { analyzeWasteSubmission } from "../lib/wasteAnalysis";
 import { createPickupRequestSchema, ratePickupSchema } from "./pickups.schemas";
 
 
-async function autoCancelExpiredPickups() {
-  const startOfToday = new Date();
-  startOfToday.setHours(0, 0, 0, 0);
-  
-  await prisma.pickupRequest.updateMany({
-    where: {
-      status: PickupStatus.PENDING,
-      pickupDate: { lt: startOfToday }
-    },
-    data: {
-      status: PickupStatus.CANCELLED
-    }
-  });
-}
 
 export const pickupsRouter = Router();
 
@@ -228,15 +214,6 @@ pickupsRouter.post(
       include: { items: true, weightRecord: true, offers: { where: { status: OfferStatus.ACCEPTED } }, wasteAnalysisReport: { select: { photoUrls: true } } },
     });
 
-    if (photoUrls && photoUrls.length > 0 && !wasteAnalysisId) {
-      void analyzeWasteSubmission({
-        pickupRequestId: pickup.id,
-        requesterId: req.user!.id,
-        photoUrls,
-        description: wasteDescription ?? null,
-      });
-    }
-
     // Notify verified collectors whose service radius covers this pickup.
     if (resolvedAddress.latitude !== null && resolvedAddress.longitude !== null) {
       const pickupLocation = { lat: resolvedAddress.latitude, lng: resolvedAddress.longitude };
@@ -277,7 +254,7 @@ pickupsRouter.get(
   "/",
   requireAuth,
   asyncHandler(async (req, res) => {
-    await autoCancelExpiredPickups();
+
 
     const pickups = await prisma.pickupRequest.findMany({
       where: { requesterId: req.user!.id },
@@ -319,7 +296,7 @@ pickupsRouter.get(
   requireAuth,
   requireRole("COLLECTOR"),
   asyncHandler(async (req, res) => {
-    await autoCancelExpiredPickups();
+
 
     const collectorProfile = await prisma.collectorProfile.findUnique({
       where: { userId: req.user!.id },

@@ -4,11 +4,18 @@ import * as React from "react";
 import {
   getCollectors,
   verifyCollector,
+  getOverview,
+  getMarketPrices,
+  updateMarketPrice,
+  getWasteAnalysisReports,
+  updateWasteAnalysisReview,
+  deleteWasteAnalysisReports,
   type CollectorWithUser,
+  type AdminOverview,
+  type WasteAnalysisReport
 } from "@/lib/api/admin";
 import { Card } from "@/components/Card";
 import { Button } from "@/components/Button";
-import { Icon } from "@/components/Icon";
 import { PageHeader } from "@/components/PageHeader";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { StatusPill } from "@/components/StatusPill";
@@ -20,8 +27,10 @@ import { Avatar } from "@/components/Avatar";
 import { resolveAvatarUrl, type VerificationStatus } from "@/lib/api/users";
 import { cn } from "@/lib/utils";
 import { useRequireRole } from "@/lib/auth/AuthContext";
+import { Activity, BarChart, FileText, CheckCircle, Clock, Trash2, Edit3, Save } from "lucide-react";
+import { Icon } from "@/components/Icon";
 
-type EntityKind = "COLLECTOR";
+type TabKind = "OVERVIEW" | "MARKET_PRICES" | "AI_REVIEWS" | "COLLECTOR";
 
 interface VerifiableUser {
   verificationStatus: VerificationStatus;
@@ -198,8 +207,11 @@ function VerificationSection<T extends VerifiableUser>({
   );
 }
 
-const TABS: { key: EntityKind; label: string }[] = [
-  { key: "COLLECTOR", label: "Collectors" },
+const TABS: { key: TabKind; label: string; icon: any }[] = [
+  { key: "OVERVIEW", label: "Overview", icon: BarChart },
+  { key: "MARKET_PRICES", label: "Market Prices", icon: Activity },
+  { key: "AI_REVIEWS", label: "AI Reviews", icon: FileText },
+  { key: "COLLECTOR", label: "Collectors", icon: CheckCircle },
 ];
 
 export default function AdminDashboardPage() {
@@ -208,8 +220,14 @@ export default function AdminDashboardPage() {
     forbiddenRedirectTo: "/admin/login" 
   });
   
-  const [activeTab, setActiveTab] = React.useState<EntityKind>("COLLECTOR");
+  const [activeTab, setActiveTab] = React.useState<TabKind>("OVERVIEW");
+  const [overview, setOverview] = React.useState<AdminOverview | null>(null);
+  const [prices, setPrices] = React.useState<Record<string, number>>({});
+  const [editingPrice, setEditingPrice] = React.useState<string | null>(null);
+  const [editPriceValue, setEditPriceValue] = React.useState<string>("");
+  const [reports, setReports] = React.useState<WasteAnalysisReport[]>([]);
   const [collectors, setCollectors] = React.useState<CollectorWithUser[]>([]);
+  
   const [isDataLoading, setIsDataLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [successMsg, setSuccessMsg] = React.useState<string | null>(null);
@@ -219,11 +237,19 @@ export default function AdminDashboardPage() {
 
   const fetchAll = React.useCallback(async () => {
     try {
-      const collectorsRes = await getCollectors();
+      const [overviewRes, pricesRes, reportsRes, collectorsRes] = await Promise.all([
+        getOverview(),
+        getMarketPrices(),
+        getWasteAnalysisReports(),
+        getCollectors()
+      ]);
+      setOverview(overviewRes);
+      setPrices(pricesRes.prices);
+      setReports(reportsRes.reports);
       setCollectors(collectorsRes.collectors);
       setError(null);
     } catch (err: any) {
-      setError(err.message || "Failed to load pending verifications.");
+      setError(err.message || "Failed to load admin data.");
     } finally {
       setIsDataLoading(false);
     }
@@ -241,7 +267,6 @@ export default function AdminDashboardPage() {
       setRejectReason("");
       return;
     }
-
     try {
       await verifyCollector(id, action);
       setSuccessMsg(`Collector approved.`);
@@ -265,6 +290,29 @@ export default function AdminDashboardPage() {
     }
   };
 
+  const savePrice = async (category: string) => {
+    try {
+      const p = parseFloat(editPriceValue);
+      if (isNaN(p) || p < 0) throw new Error("Invalid price");
+      await updateMarketPrice(category, p);
+      setSuccessMsg(`Price for ${category} updated to ${p} BDT`);
+      setEditingPrice(null);
+      fetchAll();
+    } catch (err: any) {
+      setError(err.message || "Failed to update price.");
+    }
+  };
+
+  const handleReportAction = async (id: string, action: "REVIEWED" | "DISMISSED") => {
+    try {
+      await updateWasteAnalysisReview(id, action);
+      setSuccessMsg(`Report marked as ${action.toLowerCase()}.`);
+      fetchAll();
+    } catch (err: any) {
+      setError(err.message || "Failed to update report.");
+    }
+  };
+
   if (isAuthLoading || isDataLoading || !user) {
     return (
       <PageContainer className="flex min-h-[60vh] items-center justify-center py-16">
@@ -273,15 +321,18 @@ export default function AdminDashboardPage() {
     );
   }
 
-  const pendingCounts: Record<EntityKind, number> = {
+  const pendingCounts: Record<TabKind, number> = {
+    OVERVIEW: 0,
+    MARKET_PRICES: 0,
+    AI_REVIEWS: reports.length,
     COLLECTOR: collectors.filter((c) => c.verificationStatus === "PENDING").length,
   };
 
   return (
     <PageContainer className="py-8 lg:py-10 max-w-6xl">
       <PageHeader 
-        title="Admin Dashboard" 
-        subtitle="Review and verify new collector registrations." 
+        title="Admin Operations Center" 
+        subtitle="Manage active routes, verify collectors, and oversee AI operations." 
       />
 
       {successMsg && (
@@ -291,19 +342,20 @@ export default function AdminDashboardPage() {
       )}
       {error && <ErrorBanner title="Action failed" className="mb-8">{error}</ErrorBanner>}
 
-      <div className="flex gap-2 mb-8 border-b border-neutral-200">
+      <div className="flex gap-2 mb-8 border-b border-neutral-200 overflow-x-auto">
         {TABS.map((tab) => (
           <button
             key={tab.key}
             type="button"
             onClick={() => setActiveTab(tab.key)}
             className={cn(
-              "px-4 py-3 text-body-sm font-medium border-b-2 -mb-px transition-colors",
+              "px-4 py-3 text-body-sm font-medium border-b-2 -mb-px transition-colors flex items-center gap-2 whitespace-nowrap",
               activeTab === tab.key
                 ? "border-primary-600 text-primary-700"
                 : "border-transparent text-neutral-500 hover:text-neutral-700",
             )}
           >
+            <Icon icon={tab.icon} size="sm" />
             {tab.label}
             {pendingCounts[tab.key] > 0 && (
               <span className="ml-2 inline-flex items-center justify-center rounded-full bg-amber-100 text-amber-800 text-xs font-semibold h-5 min-w-5 px-1.5">
@@ -314,24 +366,154 @@ export default function AdminDashboardPage() {
         ))}
       </div>
 
-      {activeTab === "COLLECTOR" && (
-        <VerificationSection
-          title="Collectors"
-          items={collectors}
-          emptyPendingLabel="All caught up!"
-          emptyVerifiedLabel="No verified collectors yet"
-          onAction={handleCollectorAction}
-          renderDetails={(c) => (
-            <>
-              <PropertyItem label="Vehicle" value={`${VEHICLE_TYPE_LABELS[c.vehicleType as keyof typeof VEHICLE_TYPE_LABELS]} (${c.vehicleNumber})`} />
-              <PropertyItem label="Driver License" value={c.licenseNumber} />
-              <PropertyItem label="NID Number" value={c.nidNumber} />
-              <PropertyItem label="Present Address" value={c.presentAddress} />
-              <PropertyItem label="Permanent Address" value={c.permanentAddress} />
-              <PropertyItem label="Service Area" value={c.serviceArea} />
-            </>
+      {activeTab === "OVERVIEW" && overview && (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 animate-slide-up">
+          <Card className="p-6">
+            <h3 className="text-body-sm font-semibold text-neutral-500 uppercase tracking-wider mb-2">Active Routes</h3>
+            <p className="text-h2 font-bold text-neutral-900">{overview.activeRoutes}</p>
+          </Card>
+          <Card className="p-6">
+            <h3 className="text-body-sm font-semibold text-neutral-500 uppercase tracking-wider mb-2">Pending Pickups</h3>
+            <p className="text-h2 font-bold text-amber-600">{overview.pendingPickups}</p>
+          </Card>
+          <Card className="p-6">
+            <h3 className="text-body-sm font-semibold text-neutral-500 uppercase tracking-wider mb-2">Completed Today</h3>
+            <p className="text-h2 font-bold text-success-600">{overview.completedPickupsToday}</p>
+          </Card>
+          <Card className="p-6">
+            <h3 className="text-body-sm font-semibold text-neutral-500 uppercase tracking-wider mb-2">Pending Collectors</h3>
+            <p className="text-h2 font-bold text-neutral-900">{overview.pendingCollectors}</p>
+          </Card>
+        </div>
+      )}
+
+      {activeTab === "MARKET_PRICES" && (
+        <div className="animate-slide-up">
+          <Card className="p-6 bg-white">
+            <div className="mb-6">
+              <h2 className="text-h3 text-neutral-900">Scrap Market Prices (BDT / kg)</h2>
+              <p className="text-body-sm text-neutral-500">
+                Update the live market prices. These values are directly injected into the AI for value estimation.
+              </p>
+            </div>
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {["PLASTIC", "PAPER", "ORGANIC", "GLASS", "METAL", "ELECTRONIC", "OTHER"].map(category => (
+                <div key={category} className="flex items-center justify-between p-4 border border-neutral-200 rounded-xl bg-neutral-50">
+                  <span className="font-semibold text-neutral-800">{category}</span>
+                  {editingPrice === category ? (
+                    <div className="flex items-center gap-2">
+                      <Input 
+                        type="number" 
+                        value={editPriceValue} 
+                        onChange={(e) => setEditPriceValue(e.target.value)}
+                        className="w-24 h-9"
+                        autoFocus
+                      />
+                      <Button variant="primary" onClick={() => savePrice(category)} className="px-3 h-9">
+                        <Icon icon={Save} size="sm" />
+                      </Button>
+                      <Button variant="secondary" onClick={() => setEditingPrice(null)} className="px-3 h-9">
+                        Cancel
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-3">
+                      <span className="text-body font-bold text-primary-700">
+                        {prices[category] !== undefined ? `${prices[category]} ৳` : "Not Set"}
+                      </span>
+                      <button onClick={() => { setEditingPrice(category); setEditPriceValue(prices[category]?.toString() || "0"); }} className="text-neutral-400 hover:text-primary-600 transition-colors">
+                        <Icon icon={Edit3} size="sm" />
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </Card>
+        </div>
+      )}
+
+      {activeTab === "AI_REVIEWS" && (
+        <div className="animate-slide-up flex flex-col gap-6">
+          <div className="mb-2">
+            <h2 className="text-h3 text-neutral-900">Pending AI Reviews</h2>
+            <p className="text-body-sm text-neutral-500">
+              These scans were flagged by the AI due to low confidence or anomalies. Review them to improve the model.
+            </p>
+          </div>
+          
+          {reports.length === 0 ? (
+            <Card className="py-12 text-center flex flex-col items-center justify-center bg-neutral-50 border border-dashed border-neutral-300 shadow-none rounded-2xl">
+              <p className="text-body font-medium text-neutral-900">No pending AI reviews</p>
+              <p className="text-body-sm text-neutral-500 mt-1">All flagged scans have been reviewed.</p>
+            </Card>
+          ) : (
+            reports.map(report => (
+              <Card key={report.id} className="p-0 overflow-hidden flex flex-col md:flex-row border border-amber-200">
+                <div className="md:w-1/3 bg-neutral-100 p-4 border-r border-neutral-200 flex flex-col items-center justify-center">
+                  {report.photoUrls.length > 0 ? (
+                    <img src={report.photoUrls[0]} alt="Waste" className="rounded-lg max-h-48 object-cover shadow-sm" />
+                  ) : (
+                    <div className="h-32 w-full bg-neutral-200 rounded-lg flex items-center justify-center">No Photo</div>
+                  )}
+                </div>
+                <div className="p-6 md:w-2/3 flex flex-col justify-between">
+                  <div>
+                    <div className="flex justify-between items-start mb-4">
+                      <div>
+                        <h3 className="text-h4 font-bold text-neutral-900">{report.suggestedCategory || "Unknown Category"}</h3>
+                        <p className="text-body-sm text-neutral-500">Confidence: {report.confidence ? (report.confidence * 100).toFixed(0) : "0"}%</p>
+                      </div>
+                      <StatusPill tone="warning">Needs Review</StatusPill>
+                    </div>
+                    
+                    <div className="grid grid-cols-2 gap-4 mb-4">
+                      <PropertyItem label="Object Type" value={report.objectType} />
+                      <PropertyItem label="Visual Condition" value={report.visualCondition} />
+                    </div>
+                    
+                    <div className="bg-neutral-50 p-3 rounded-xl border border-neutral-100 mb-4">
+                      <span className="text-[11px] font-semibold tracking-wider uppercase text-neutral-500 block mb-1">AI Reason for Flag</span>
+                      <span className="text-body-sm text-amber-700">{report.reviewReason || "Low confidence in categorization."}</span>
+                    </div>
+                  </div>
+                  
+                  <div className="flex justify-end gap-3 pt-4 border-t border-neutral-100">
+                    <Button variant="secondary" onClick={() => handleReportAction(report.id, "DISMISSED")}>
+                      Dismiss (Delete)
+                    </Button>
+                    <Button variant="primary" onClick={() => handleReportAction(report.id, "REVIEWED")}>
+                      Approve Analysis
+                    </Button>
+                  </div>
+                </div>
+              </Card>
+            ))
           )}
-        />
+        </div>
+      )}
+
+      {activeTab === "COLLECTOR" && (
+        <div className="animate-slide-up">
+          <VerificationSection
+            title="Collectors"
+            items={collectors}
+            emptyPendingLabel="All caught up!"
+            emptyVerifiedLabel="No verified collectors yet"
+            onAction={handleCollectorAction}
+            renderDetails={(c) => (
+              <>
+                <PropertyItem label="Vehicle" value={`${VEHICLE_TYPE_LABELS[c.vehicleType as keyof typeof VEHICLE_TYPE_LABELS] || c.vehicleType} (${c.vehicleNumber})`} />
+                <PropertyItem label="Driver License" value={c.licenseNumber} />
+                <PropertyItem label="NID Number" value={c.nidNumber} />
+                <PropertyItem label="Present Address" value={c.presentAddress} />
+                <PropertyItem label="Permanent Address" value={c.permanentAddress} />
+                <PropertyItem label="Service Area" value={c.serviceArea} />
+              </>
+            )}
+          />
+        </div>
       )}
 
       <Modal 

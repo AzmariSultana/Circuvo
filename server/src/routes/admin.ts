@@ -5,7 +5,7 @@ import { asyncHandler } from "../lib/asyncHandler";
 import { requireAuth, requireRole } from "../lib/rbac";
 import { requireCsrf } from "../lib/csrf";
 import { sendData, sendError } from "../lib/apiResponse";
-import { VerificationStatus } from "@prisma/client";
+import { VerificationStatus, PickupStatus, RoutePlanStatus, WasteCategory } from "@prisma/client";
 import { createNotification } from "../lib/notifications";
 import { toPublicCollectorProfile } from "./users";
 import { updateComplaintStatusSchema } from "./complaints.schemas";
@@ -16,6 +16,79 @@ const verifySchema = z.object({
   action: z.enum(["APPROVE", "REJECT"]),
   rejectionReason: z.string().optional(),
 });
+
+adminRouter.get(
+  "/overview",
+  requireAuth,
+  requireRole("ADMIN"),
+  asyncHandler(async (_req: Request, res: Response) => {
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
+
+    const [activeRoutes, pendingPickups, completedPickupsToday, pendingCollectors] = await Promise.all([
+      prisma.routePlan.count({ where: { status: RoutePlanStatus.ACTIVE } }),
+      prisma.pickupRequest.count({ where: { status: PickupStatus.PENDING } }),
+      prisma.pickupRequest.count({
+        where: {
+          status: PickupStatus.COMPLETED,
+          updatedAt: { gte: startOfToday },
+        },
+      }),
+      prisma.collectorProfile.count({ where: { verificationStatus: VerificationStatus.PENDING } }),
+    ]);
+
+    sendData(res, 200, {
+      activeRoutes,
+      pendingPickups,
+      completedPickupsToday,
+      pendingCollectors,
+    });
+  }),
+);
+
+const updateMarketPriceSchema = z.object({
+  pricePerKg: z.number().min(0),
+});
+
+adminRouter.get(
+  "/market-prices",
+  requireAuth,
+  requireRole("ADMIN"),
+  asyncHandler(async (_req: Request, res: Response) => {
+    const prices = await prisma.scrapMarketPrice.findMany();
+    // Return a map of category -> price for easy usage in frontend
+    const priceMap = prices.reduce((acc, p) => ({ ...acc, [p.category]: p.pricePerKg }), {} as Record<string, number>);
+    sendData(res, 200, { prices: priceMap });
+  }),
+);
+
+adminRouter.patch(
+  "/market-prices/:category",
+  requireAuth,
+  requireRole("ADMIN"),
+  requireCsrf,
+  asyncHandler(async (req: Request, res: Response) => {
+    const parsed = updateMarketPriceSchema.safeParse(req.body);
+    if (!parsed.success) {
+      sendError(res, 400, "VALIDATION_ERROR", parsed.error.issues[0]?.message ?? "Invalid input");
+      return;
+    }
+
+    const { category } = req.params;
+    if (!(category in WasteCategory)) {
+      sendError(res, 400, "VALIDATION_ERROR", "Invalid waste category");
+      return;
+    }
+
+    const updated = await prisma.scrapMarketPrice.upsert({
+      where: { category: category as WasteCategory },
+      update: { pricePerKg: parsed.data.pricePerKg },
+      create: { category: category as WasteCategory, pricePerKg: parsed.data.pricePerKg },
+    });
+
+    sendData(res, 200, { price: updated });
+  }),
+);
 
 adminRouter.get(
   "/collectors",
