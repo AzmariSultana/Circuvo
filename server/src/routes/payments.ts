@@ -244,7 +244,7 @@ async function getRedirectUrl(tran_id: string, status: string): Promise<string> 
     });
     if (!payment) return `${APP_URL}/dashboard/payments?status=${status}`;
 
-    const { role, accountType } = payment.payer;
+    const { role } = payment.payer;
     let basePath = "/dashboard/payments";
 
     if (role === "COLLECTOR") basePath = "/collector/payment-history";

@@ -270,7 +270,7 @@ export function PaymentHistoryTable({ payments, type }: PaymentHistoryTableProps
                     </div>
                     <div className="overflow-hidden">
                       <p className="text-xs text-neutral-500 font-medium">
-                        {payment.bulkRequestId ? "Recycling Company" : "Collector"}
+                        Collector
                       </p>
                       <p className="text-sm font-semibold text-neutral-900 truncate">{payment.payer.fullName}</p>
                     </div>

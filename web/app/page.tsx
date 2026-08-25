@@ -40,8 +40,6 @@ export default async function Home() {
           dest = "/collector";
         } else if (payload.role === "ADMIN") {
           dest = "/admin";
-        } else if (payload.role === "RECYCLING_COMPANY") {
-          dest = "/recycling/dashboard";
         } else {
           dest = "/dashboard";
         }
@@ -65,7 +63,6 @@ export default async function Home() {
         totalWasteRecycled: typeof json.data?.totalWasteRecycled === 'number' ? json.data.totalWasteRecycled : 0,
         completedPickups: typeof json.data?.completedPickups === 'number' ? json.data.completedPickups : 0,
         verifiedCollectors: typeof json.data?.verifiedCollectors === 'number' ? json.data.verifiedCollectors : 0,
-        recyclingCompanies: typeof json.data?.recyclingCompanies === 'number' ? json.data.recyclingCompanies : 0,
         co2Reduced: typeof json.data?.co2Reduced === 'number' ? json.data.co2Reduced : 0,
       };
     }

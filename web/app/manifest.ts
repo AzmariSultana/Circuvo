@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "Circuvo",
     short_name: "Circuvo",
     description:
-      "Circuvo digitizes recycling logistics in Bangladesh — verified collectors, weight-verified pickups, real-time tracking, and complaint resolution for households, businesses, collectors, recycling companies, and municipalities.",
+      "Circuvo digitizes recycling logistics in Bangladesh — verified collectors, weight-verified pickups, real-time tracking, and complaint resolution for households, collectors, and municipalities.",
     start_url: "/",
     display: "standalone",
     background_color: colors.neutral[50],

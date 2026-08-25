@@ -8,7 +8,6 @@ import {
   deleteWasteAnalysisReports,
   type WasteAnalysisReport,
   type WasteAnalysisSummary,
-  type WasteAnalysisSummaryBucket,
   type WasteAnalysisTopClassified,
 } from "@/lib/api/admin";
 import { publicEnv } from "@/lib/env";
@@ -23,11 +22,8 @@ import { Sparkles, ScanSearch, X } from "lucide-react";
 
 const UPLOAD_BASE_URL = publicEnv.NEXT_PUBLIC_API_URL.replace("/api/v1", "");
 
-type RequesterTab = "HOUSEHOLD" | "BUSINESS";
-
-const EMPTY_BUCKET: WasteAnalysisSummaryBucket = { byCategory: {}, byCondition: {}, byObjectType: {} };
-const EMPTY_SUMMARY: WasteAnalysisSummary = { HOUSEHOLD: EMPTY_BUCKET, BUSINESS: EMPTY_BUCKET };
-const EMPTY_TOP_CLASSIFIED: WasteAnalysisTopClassified = { HOUSEHOLD: {}, BUSINESS: {} };
+const EMPTY_SUMMARY: WasteAnalysisSummary = { byCategory: {}, byCondition: {}, byObjectType: {} };
+const EMPTY_TOP_CLASSIFIED: WasteAnalysisTopClassified = {};
 
 function formatLabel(value: string): string {
   return value.toLowerCase().replace(/_/g, " ");
@@ -40,7 +36,6 @@ export default function AdminWasteAnalysisPage() {
   const [isLoading, setIsLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [successMsg, setSuccessMsg] = React.useState<string | null>(null);
-  const [activeTab, setActiveTab] = React.useState<RequesterTab>("HOUSEHOLD");
 
   const [selectedReport, setSelectedReport] = React.useState<WasteAnalysisReport | null>(null);
   const [reviewDecision, setReviewDecision] = React.useState<"REVIEWED" | "DISMISSED">("REVIEWED");
@@ -128,29 +123,24 @@ export default function AdminWasteAnalysisPage() {
     }
   };
 
-  const householdReports = reports.filter((r) => r.requester?.accountType !== "BUSINESS");
-  const businessReports = reports.filter((r) => r.requester?.accountType === "BUSINESS");
-  const visibleReports = activeTab === "HOUSEHOLD" ? householdReports : businessReports;
-  const visibleSummary = summary[activeTab];
-  const categoryEntries = Object.entries(visibleSummary.byCategory).sort((a, b) => b[1] - a[1]);
-  const conditionEntries = Object.entries(visibleSummary.byCondition).sort((a, b) => b[1] - a[1]);
-  const objectTypeEntries = Object.entries(visibleSummary.byObjectType).sort((a, b) => b[1] - a[1]);
+  const categoryEntries = Object.entries(summary.byCategory).sort((a, b) => b[1] - a[1]);
+  const conditionEntries = Object.entries(summary.byCondition).sort((a, b) => b[1] - a[1]);
+  const objectTypeEntries = Object.entries(summary.byObjectType).sort((a, b) => b[1] - a[1]);
   const totalClassified = categoryEntries.reduce((sum, [, count]) => sum + count, 0);
-  const visibleTopClassified = topClassified[activeTab];
-  const galleryCategories = Object.entries(visibleTopClassified).sort(
-    (a, b) => (visibleSummary.byCategory[b[0]] ?? 0) - (visibleSummary.byCategory[a[0]] ?? 0),
+  const galleryCategories = Object.entries(topClassified).sort(
+    (a, b) => (summary.byCategory[b[0]] ?? 0) - (summary.byCategory[a[0]] ?? 0),
   );
 
   const needsReviewGroups = React.useMemo(() => {
     const groups = new Map<string, WasteAnalysisReport[]>();
-    for (const r of visibleReports) {
+    for (const r of reports) {
       const key = r.suggestedCategory ?? "UNCERTAIN";
       const existing = groups.get(key) ?? [];
       existing.push(r);
       groups.set(key, existing);
     }
     return Array.from(groups.entries()).sort((a, b) => b[1].length - a[1].length);
-  }, [visibleReports]);
+  }, [reports]);
 
   if (isLoading) {
     return <div className="p-8 text-neutral-500">Loading waste analysis reports...</div>;
@@ -169,21 +159,6 @@ export default function AdminWasteAnalysisPage() {
         </div>
       )}
       {error && <ErrorBanner title="Action failed" className="mb-8">{error}</ErrorBanner>}
-
-      <div className="flex gap-4 border-b border-neutral-200 mb-8">
-        <button
-          onClick={() => setActiveTab("HOUSEHOLD")}
-          className={`pb-2 px-2 text-body font-medium transition-colors border-b-2 ${activeTab === "HOUSEHOLD" ? "border-primary-500 text-primary-600" : "border-transparent text-neutral-500 hover:text-neutral-700"}`}
-        >
-          Household ({householdReports.length})
-        </button>
-        <button
-          onClick={() => setActiveTab("BUSINESS")}
-          className={`pb-2 px-2 text-body font-medium transition-colors border-b-2 ${activeTab === "BUSINESS" ? "border-primary-500 text-primary-600" : "border-transparent text-neutral-500 hover:text-neutral-700"}`}
-        >
-          Business ({businessReports.length})
-        </button>
-      </div>
 
       <div className="mb-10">
         <h2 className="text-h4 text-neutral-900 mb-1">Confidently classified</h2>
@@ -239,7 +214,7 @@ export default function AdminWasteAnalysisPage() {
                     <h3 className="text-body font-semibold text-neutral-900 capitalize mb-3">
                       {formatLabel(category)}{" "}
                       <span className="text-body-sm font-normal text-neutral-500">
-                        (highest-confidence examples, {items.length} of {visibleSummary.byCategory[category] ?? items.length})
+                        (highest-confidence examples, {items.length} of {summary.byCategory[category] ?? items.length})
                       </span>
                     </h3>
                     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
@@ -297,12 +272,12 @@ export default function AdminWasteAnalysisPage() {
         </p>
       </div>
 
-      {visibleReports.length === 0 ? (
+      {reports.length === 0 ? (
         <Card className="py-16 text-center flex flex-col items-center justify-center bg-neutral-50 border border-dashed border-neutral-300 shadow-none rounded-2xl">
           <ScanSearch className="w-12 h-12 text-neutral-400 mb-4" />
           <p className="text-body font-medium text-neutral-900">Nothing needs review</p>
           <p className="text-body-sm text-neutral-500 mt-1">
-            Uncertain classifications from {activeTab === "HOUSEHOLD" ? "household" : "business"} pickup submissions will show up here.
+            Uncertain classifications from pickup submissions will show up here.
           </p>
         </Card>
       ) : (

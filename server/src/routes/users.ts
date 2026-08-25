@@ -19,8 +19,6 @@ import { hashPassword, verifyPassword } from "../lib/passwords";
 import {
   updateProfileSchema,
   updateCollectorProfileSchema,
-  updateRecyclingProfileSchema,
-  updateBusinessProfileSchema,
   deleteAccountSchema,
   changePasswordSchema,
 } from "./users.schemas";

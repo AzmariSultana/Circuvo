@@ -475,7 +475,7 @@ function ActiveJobCard({
             
             <ChatWidget
               targetUserId={job.requesterId}
-              targetUserName={job.isBulk ? "Business" : "Household"}
+              targetUserName={job.requester?.fullName ?? "Requester"}
               isActive={status !== "COMPLETED" && status !== "CANCELLED"}
               className="border border-neutral-200 rounded-xl bg-neutral-50/50 max-h-[350px]"
             />
@@ -686,7 +686,7 @@ function ActiveJobCard({
       
       <ChatWidget
         targetUserId={job.requesterId}
-        targetUserName={job.isBulk ? "Business" : "Household"}
+        targetUserName={job.requester?.fullName ?? "Requester"}
         isActive={status !== "COMPLETED" && status !== "CANCELLED"}
         className="mt-4 border-t-0 border-x-0 border-b-0 rounded-none bg-neutral-50/50"
       />

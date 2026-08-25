@@ -14,12 +14,12 @@ export interface PaymentRecord {
   updatedAt: string;
   customer: {
     fullName: string;
-    accountType: "HOUSEHOLD" | "BUSINESS" | null;
+    accountType: "HOUSEHOLD" | null;
     email: string;
   };
   payer: {
     fullName: string;
-    accountType: "HOUSEHOLD" | "BUSINESS" | null;
+    accountType: "HOUSEHOLD" | null;
     email: string;
   };
   pickup?: { id: string; createdAt: string; } | null;

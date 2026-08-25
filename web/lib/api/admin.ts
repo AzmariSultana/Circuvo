@@ -55,62 +55,6 @@ export function verifyCollector(id: string, action: "APPROVE" | "REJECT", reject
   });
 }
 
-export interface PublicRecyclingCompanyProfile {
-  companyName: string;
-  tradeLicenseNumber: string | null;
-  district: string;
-  serviceAreas: string[];
-  acceptedWasteMaterials: string[];
-  currentInventoryKg: number;
-  verificationStatus: VerificationStatus;
-}
-
-export interface RecyclingCompanyWithUser extends PublicRecyclingCompanyProfile {
-  user: Pick<AuthUser, "id" | "email" | "phone" | "fullName">;
-}
-
-export function getRecyclingCompanies(): Promise<{ recyclingCompanies: RecyclingCompanyWithUser[] }> {
-  return authFetch<{ recyclingCompanies: RecyclingCompanyWithUser[] }>("/admin/recycling-companies");
-}
-
-export function verifyRecyclingCompany(
-  id: string,
-  action: "APPROVE" | "REJECT",
-  rejectionReason?: string,
-): Promise<{ recyclingCompany: RecyclingCompanyWithUser }> {
-  return authFetch<{ recyclingCompany: RecyclingCompanyWithUser }>(`/admin/recycling-companies/${id}/verify`, {
-    method: "PATCH",
-    body: JSON.stringify({ action, rejectionReason }),
-    headers: { "x-csrf-token": readCsrfToken() },
-  });
-}
-
-export interface PublicBusinessProfile {
-  businessName: string;
-  tradeLicenseNumber: string | null;
-  verificationStatus: VerificationStatus;
-}
-
-export interface BusinessWithUser extends PublicBusinessProfile {
-  user: Pick<AuthUser, "id" | "email" | "phone" | "fullName">;
-}
-
-export function getBusinesses(): Promise<{ businesses: BusinessWithUser[] }> {
-  return authFetch<{ businesses: BusinessWithUser[] }>("/admin/businesses");
-}
-
-export function verifyBusiness(
-  id: string,
-  action: "APPROVE" | "REJECT",
-  rejectionReason?: string,
-): Promise<{ business: BusinessWithUser }> {
-  return authFetch<{ business: BusinessWithUser }>(`/admin/businesses/${id}/verify`, {
-    method: "PATCH",
-    body: JSON.stringify({ action, rejectionReason }),
-    headers: { "x-csrf-token": readCsrfToken() },
-  });
-}
-
 import type { Complaint } from "./complaints";
 
 export function getAllComplaints(): Promise<{ complaints: Complaint[] }> {
@@ -148,7 +92,7 @@ export interface WasteAnalysisReport {
   reviewNotes: string | null;
   reviewedAt: string | null;
   createdAt: string;
-  requester: Pick<AuthUser, "id" | "fullName" | "email"> & { accountType: string | null; role: string };
+  requester: Pick<AuthUser, "id" | "fullName" | "email"> & { role: string };
   pickupRequest: { id: string; status: string; pickupDate: string; pickupFormattedAddress: string } | null;
   bulkRequest: { id: string; status: string; pickupAddress: string } | null;
   reviewedByAdmin: { id: string; fullName: string } | null;
@@ -164,16 +108,10 @@ export interface WasteAnalysisSummaryBucket {
   byObjectType: Record<string, number>;
 }
 
-export interface WasteAnalysisSummary {
-  HOUSEHOLD: WasteAnalysisSummaryBucket;
-  BUSINESS: WasteAnalysisSummaryBucket;
-}
+export type WasteAnalysisSummary = WasteAnalysisSummaryBucket;
 
-/** Up to 20 highest-confidence classified examples per category, per requester bucket — only ones with a photo. */
-export interface WasteAnalysisTopClassified {
-  HOUSEHOLD: Record<string, WasteAnalysisReport[]>;
-  BUSINESS: Record<string, WasteAnalysisReport[]>;
-}
+/** Up to 20 highest-confidence classified examples per category — only ones with a photo. */
+export type WasteAnalysisTopClassified = Record<string, WasteAnalysisReport[]>;
 
 export function getWasteAnalysisSummary(): Promise<{ summary: WasteAnalysisSummary; topClassified: WasteAnalysisTopClassified }> {
   return authFetch<{ summary: WasteAnalysisSummary; topClassified: WasteAnalysisTopClassified }>("/admin/waste-analysis-summary");

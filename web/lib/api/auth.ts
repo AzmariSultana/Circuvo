@@ -1,10 +1,10 @@
 import { publicEnv } from "../env";
 
-export type Role = "USER" | "COLLECTOR" | "RECYCLING_COMPANY" | "ADMIN";
+export type Role = "USER" | "COLLECTOR" | "ADMIN";
 
-export type SelectableRole = Extract<Role, "USER" | "COLLECTOR" | "RECYCLING_COMPANY">;
+export type SelectableRole = Extract<Role, "USER" | "COLLECTOR">;
 
-export type AccountType = "HOUSEHOLD" | "BUSINESS";
+export type AccountType = "HOUSEHOLD";
 
 export type MembershipLevel = "BRONZE" | "SILVER" | "GOLD" | "PLATINUM";
 export type PlatinumGift = "TREE_SAPLING" | "ECO_TOTE_BAG" | "REUSABLE_WATER_BOTTLE";
@@ -33,9 +33,7 @@ export interface AuthUser {
   sustainabilityCertificateUrl?: string | null;
   createdAt: string;
   formattedAddress?: string;
-  recyclingCompanyProfile?: any;
   collectorProfile?: any;
-  businessProfile?: any;
 }
 
 export interface ApiError {

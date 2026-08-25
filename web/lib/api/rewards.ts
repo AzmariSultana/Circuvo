@@ -15,8 +15,6 @@ export interface RewardsBalance {
   giftClaimDate: string | null;
   nextGiftEligibleDate: string | null;
   giftClaimed: boolean;
-  accountType: "HOUSEHOLD" | "BUSINESS" | null;
-  environmentalImpact: { totalWasteRecycledKg: number; totalCo2ReducedKg: number; totalTreesSaved: number } | null;
   lastTreePlantationClaimDate?: string | null;
   nextTreePlantationEligibleDate?: string | null;
   treePlantationClaimed?: boolean;

@@ -12,7 +12,6 @@ import { NotificationsPanel } from "@/components/NotificationsPanel";
 const DASHBOARD_HOME_BY_ROLE: Partial<Record<Role, string>> = {
   COLLECTOR: "/collector",
   ADMIN: "/admin",
-  RECYCLING_COMPANY: "/recycling/dashboard",
 };
 
 export function NavAuthActions() {
@@ -31,7 +30,7 @@ export function NavAuthActions() {
     </div>
   );
   if (isLoading) {
-    const isDashboardRoute = pathname?.startsWith("/dashboard") || pathname?.startsWith("/collector") || pathname?.startsWith("/admin") || pathname?.startsWith("/recycling") || pathname?.startsWith("/business");
+    const isDashboardRoute = pathname?.startsWith("/dashboard") || pathname?.startsWith("/collector") || pathname?.startsWith("/admin");
 
     if (isDashboardRoute) {
       return (
@@ -45,13 +44,9 @@ export function NavAuthActions() {
   }
 
   if (user) {
-    let dashboardHomeHref = DASHBOARD_HOME_BY_ROLE[user.role] ?? "/dashboard";
-    if (user.role === "USER" && (user as any).accountType === "BUSINESS") {
-      dashboardHomeHref = "/business/dashboard";
-    }
+    const dashboardHomeHref = DASHBOARD_HOME_BY_ROLE[user.role] ?? "/dashboard";
 
-    const isRecyclingShell = user.role === "RECYCLING_COMPANY" && pathname?.startsWith("/recycling");
-    const isInDashboardShell = isRecyclingShell || pathname?.startsWith(dashboardHomeHref) || pathname?.startsWith("/profile") || pathname?.startsWith("/waste-recognition") || false;
+    const isInDashboardShell = pathname?.startsWith(dashboardHomeHref) || pathname?.startsWith("/profile") || pathname?.startsWith("/waste-recognition") || false;
 
     // On public pages (not inside the dashboard), show plain guest-style buttons
     if (!isInDashboardShell) {

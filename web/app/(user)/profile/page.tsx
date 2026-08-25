@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { User, Award, Bell, ShieldCheck, MapPin, X, Check } from "lucide-react";
+import { User, Bell, ShieldCheck, MapPin, X, Check } from "lucide-react";
 import { AvatarUpload } from "@/components/AvatarUpload";
 import { AddressAutocomplete, type AddressSuggestion } from "@/components/AddressAutocomplete";
 import { Button } from "@/components/Button";
@@ -400,13 +400,8 @@ export default function ProfileView() {
               />
               <div className="mt-4 w-full flex flex-col items-center justify-center gap-2">
                 <span className="text-caption text-primary-700 bg-primary-50 px-4 py-2 rounded-full font-medium flex items-center gap-2">
-                  <Icon icon={User} size="sm" /> {user.accountType === "BUSINESS" ? "Business Account" : "User Account"}
+                  <Icon icon={User} size="sm" /> User Account
                 </span>
-                {user.accountType === "BUSINESS" && (
-                  <span className="text-caption text-amber-700 bg-amber-50 px-4 py-2 rounded-full font-medium flex items-center gap-2">
-                    <Icon icon={Award} size="sm" /> Business Loyalty
-                  </span>
-                )}
               </div>
             </div>
 

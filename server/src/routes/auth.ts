@@ -51,7 +51,7 @@ function loginErrorRedirect(reason: string): string {
 
 function toPublicUser(user: User) {
   const lifetimePoints = Math.max(user.totalGreenPoints ?? 0, user.greenPointsBalance ?? 0);
-  const computedMembershipLevel = calculateMembershipLevel(lifetimePoints, user.accountType);
+  const computedMembershipLevel = calculateMembershipLevel(lifetimePoints);
   const computedMembershipBadge = getMembershipBadge(computedMembershipLevel);
 
   return {

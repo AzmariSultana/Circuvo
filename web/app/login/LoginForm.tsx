@@ -47,14 +47,7 @@ export function LoginForm() {
               setIsSubmitting(false);
               return;
             }
-            const destination =
-              user.role === "COLLECTOR"
-                ? "/collector"
-                : user.role === "RECYCLING_COMPANY"
-                  ? "/recycling/dashboard"
-                  : user.role === "USER" && user.accountType === "BUSINESS"
-                    ? "/business/dashboard"
-                    : "/dashboard";
+            const destination = user.role === "COLLECTOR" ? "/collector" : "/dashboard";
 
             if (!user.isEmailVerified) {
               router.push(`/verify-email?redirect=${encodeURIComponent(destination)}`);

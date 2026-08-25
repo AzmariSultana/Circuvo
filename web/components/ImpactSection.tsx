@@ -9,7 +9,6 @@ interface LandingStats {
   totalWasteRecycled: number;
   completedPickups: number;
   verifiedCollectors: number;
-  recyclingCompanies: number;
   co2Reduced: number;
 }
 
@@ -17,7 +16,6 @@ const DEFAULT_STATS: LandingStats = {
   totalWasteRecycled: 0,
   completedPickups: 0,
   verifiedCollectors: 0,
-  recyclingCompanies: 0,
   co2Reduced: 0,
 };
 
@@ -57,7 +55,6 @@ export function ImpactSection({ initialStats }: { initialStats?: LandingStats | 
             totalWasteRecycled: typeof json.data?.totalWasteRecycled === 'number' ? json.data.totalWasteRecycled : 0,
             completedPickups: typeof json.data?.completedPickups === 'number' ? json.data.completedPickups : 0,
             verifiedCollectors: typeof json.data?.verifiedCollectors === 'number' ? json.data.verifiedCollectors : 0,
-            recyclingCompanies: typeof json.data?.recyclingCompanies === 'number' ? json.data.recyclingCompanies : 0,
             co2Reduced: typeof json.data?.co2Reduced === 'number' ? json.data.co2Reduced : 0,
           });
         } catch (err) {
@@ -70,8 +67,6 @@ export function ImpactSection({ initialStats }: { initialStats?: LandingStats | 
   }, [initialStats]);
 
   const stats = initialStats || clientStats || DEFAULT_STATS;
-
-  const partners = stats.verifiedCollectors + stats.recyclingCompanies;
 
   const statCards = [
     {
@@ -88,7 +83,7 @@ export function ImpactSection({ initialStats }: { initialStats?: LandingStats | 
     },
     {
       title: "Verified Partners",
-      value: partners,
+      value: stats.verifiedCollectors,
       icon: <Users size={24} className="text-emerald-600" />,
       suffix: "+",
     },

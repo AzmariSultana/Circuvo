@@ -182,44 +182,6 @@ adminRouter.patch(
 );
 
 adminRouter.get(
-  "/recycling-companies",
-  requireAuth,
-  requireRole("ADMIN"),
-  asyncHandler(async (_req: Request, res: Response) => {
-    sendData(res, 200, { recyclingCompanies: [] });
-  }),
-);
-
-adminRouter.patch(
-  "/recycling-companies/:id/verify",
-  requireAuth,
-  requireRole("ADMIN"),
-  requireCsrf,
-  asyncHandler(async (_req: Request, res: Response) => {
-    sendError(res, 404, "NOT_FOUND", "Not implemented yet.");
-  }),
-);
-
-adminRouter.get(
-  "/businesses",
-  requireAuth,
-  requireRole("ADMIN"),
-  asyncHandler(async (_req: Request, res: Response) => {
-    sendData(res, 200, { businesses: [] });
-  }),
-);
-
-adminRouter.patch(
-  "/businesses/:id/verify",
-  requireAuth,
-  requireRole("ADMIN"),
-  requireCsrf,
-  asyncHandler(async (_req: Request, res: Response) => {
-    sendError(res, 404, "NOT_FOUND", "Not implemented yet.");
-  }),
-);
-
-adminRouter.get(
   "/complaints",
   requireAuth,
   requireRole("ADMIN"),
@@ -295,7 +257,7 @@ adminRouter.patch(
 
 
 const wasteAnalysisReportInclude = {
-  requester: { select: { id: true, fullName: true, email: true, accountType: true, role: true } },
+  requester: { select: { id: true, fullName: true, email: true, role: true } },
   pickupRequest: { select: { id: true, status: true, pickupDate: true, pickupFormattedAddress: true } },
 
   reviewedByAdmin: { select: { id: true, fullName: true } },
@@ -316,10 +278,6 @@ adminRouter.get(
   }),
 );
 
-function bucketOf(accountType: string | null): "HOUSEHOLD" | "BUSINESS" {
-  return accountType === "BUSINESS" ? "BUSINESS" : "HOUSEHOLD";
-}
-
 function bump(counts: Record<string, number>, key: string | null) {
   if (!key) return;
   counts[key] = (counts[key] ?? 0) + 1;
@@ -338,33 +296,26 @@ adminRouter.get(
       orderBy: { confidence: "desc" },
     });
 
-    type Bucket = { byCategory: Record<string, number>; byCondition: Record<string, number>; byObjectType: Record<string, number> };
-    const emptyBucket = (): Bucket => ({ byCategory: {}, byCondition: {}, byObjectType: {} });
-    const summary: Record<"HOUSEHOLD" | "BUSINESS", Bucket> = {
-      HOUSEHOLD: emptyBucket(),
-      BUSINESS: emptyBucket(),
+    const summary = { byCategory: {}, byCondition: {}, byObjectType: {} } as {
+      byCategory: Record<string, number>;
+      byCondition: Record<string, number>;
+      byObjectType: Record<string, number>;
     };
 
-    // Top N highest-confidence examples per category, per bucket — only ones
-    // with a photo, since the point is letting admins visually spot-check
-    // real results rather than trust a bare count.
-    const topClassified: Record<"HOUSEHOLD" | "BUSINESS", Record<string, typeof classified>> = {
-      HOUSEHOLD: {},
-      BUSINESS: {},
-    };
+    // Top N highest-confidence examples per category — only ones with a
+    // photo, since the point is letting admins visually spot-check real
+    // results rather than trust a bare count.
+    const topClassified: Record<string, typeof classified> = {};
 
     for (const item of classified) {
-      const bucketKey = bucketOf(item.requester.accountType);
-      const bucket = summary[bucketKey];
-      bump(bucket.byCategory, item.suggestedCategory);
-      bump(bucket.byCondition, item.visualCondition);
-      bump(bucket.byObjectType, item.objectType);
+      bump(summary.byCategory, item.suggestedCategory);
+      bump(summary.byCondition, item.visualCondition);
+      bump(summary.byObjectType, item.objectType);
 
       if (!item.suggestedCategory || item.photoUrls.length === 0) continue;
-      const perCategory = topClassified[bucketKey];
-      const existing = perCategory[item.suggestedCategory] ?? [];
+      const existing = topClassified[item.suggestedCategory] ?? [];
       if (existing.length < TOP_CLASSIFIED_PER_CATEGORY) {
-        perCategory[item.suggestedCategory] = [...existing, item];
+        topClassified[item.suggestedCategory] = [...existing, item];
       }
     }
 

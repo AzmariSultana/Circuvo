@@ -61,9 +61,7 @@ export const colors = {
 
   role: {
     user: { 50: "#E8F8F2", 500: "#00B87A", 700: "#064E3B", 900: "#073F32" } satisfies AccentRamp,
-    business: { 50: "#E0F2FE", 500: "#0EA5E9", 700: "#0369A1", 900: "#082F49" } satisfies AccentRamp,
     collector: { 50: "#EFF6FF", 500: "#2563EB", 700: "#1E3A8A", 900: "#0F172A" } satisfies AccentRamp,
-    recyclingCompany: { 50: "#CCFBF1", 500: "#14B8A6", 700: "#0F766E", 900: "#134E4A" } satisfies AccentRamp,
     admin: { 50: "#F3E8FF", 500: "#A855F7", 700: "#7E22CE", 900: "#3B0764" } satisfies AccentRamp,
   },
 
@@ -77,7 +75,7 @@ export const wasteCategoryColors = {
   plastic: { bg: colors.semantic.info[50], text: colors.semantic.info[700] },
   paper: { bg: colors.semantic.warning[50], text: colors.semantic.warning[700] },
   organic: { bg: colors.primary[50], text: colors.primary[700] },
-  glass: { bg: colors.role.recyclingCompany[50], text: colors.role.recyclingCompany[700] },
+  glass: { bg: "#CCFBF1", text: "#0F766E" },
   metal: { bg: colors.categoryOnly.slate[50], text: colors.categoryOnly.slate[700] },
   eWaste: { bg: colors.categoryOnly.violet[50], text: colors.categoryOnly.violet[700] },
 } as const;

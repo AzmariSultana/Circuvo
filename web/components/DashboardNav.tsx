@@ -36,33 +36,25 @@ export interface DashboardNavProps {
 
 const sidebarFillClasses: Record<RoleAccent, string> = {
   user: "bg-role-user-900 border-r border-white/10 shadow-2xl",
-  business: "bg-role-business-900/95 backdrop-blur-xl border-r border-white/5 shadow-2xl",
   collector: "bg-role-collector-900/95 backdrop-blur-xl border-r border-white/5 shadow-2xl",
-  recyclingCompany: "bg-role-recycler-900/95 backdrop-blur-xl border-r border-white/5 shadow-2xl",
   admin: "bg-role-admin-900/95 backdrop-blur-xl border-r border-white/5 shadow-2xl",
 };
 
 const activePillFillClasses: Record<RoleAccent, string> = {
   user: "bg-role-user-700/50 shadow-sm ring-1 ring-white/5",
-  business: "bg-role-business-500 shadow-md shadow-role-business-500/20 ring-1 ring-white/10",
   collector: "bg-[#243B5A] shadow-sm relative overflow-hidden before:absolute before:inset-y-0 before:left-0 before:w-1 before:bg-[#3B82F6]",
-  recyclingCompany: "bg-role-recycler-500 shadow-md shadow-role-recycler-500/20 ring-1 ring-white/10",
   admin: "bg-role-admin-500 shadow-md shadow-role-admin-500/20 ring-1 ring-white/10",
 };
 
 const ringOffsetClasses: Record<RoleAccent, string> = {
   user: "focus-visible:ring-offset-role-user-900",
-  business: "focus-visible:ring-offset-role-business-900",
   collector: "focus-visible:ring-offset-role-collector-900",
-  recyclingCompany: "focus-visible:ring-offset-role-recycler-900",
   admin: "focus-visible:ring-offset-role-admin-900",
 };
 
 const mobileActiveTextClasses: Record<RoleAccent, string> = {
   user: "text-role-user-500",
-  business: "text-role-business-500",
   collector: "text-[#60A5FA]",
-  recyclingCompany: "text-role-recycler-500",
   admin: "text-role-admin-500",
 };
 

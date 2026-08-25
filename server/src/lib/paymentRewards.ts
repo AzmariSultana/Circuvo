@@ -25,11 +25,11 @@ export async function processGreenPointsForPickup(pickupRequestId: string) {
 
     const userToUpdate = await tx.user.findUniqueOrThrow({
       where: { id: pickup.requesterId },
-      select: { greenPointsBalance: true, referredById: true, referralRewardClaimed: true, totalGreenPoints: true, accountType: true },
+      select: { greenPointsBalance: true, referredById: true, referralRewardClaimed: true, totalGreenPoints: true },
     });
 
     const lifetimePointsBefore = Math.max(userToUpdate.totalGreenPoints ?? 0, userToUpdate.greenPointsBalance ?? 0);
-    const oldMembership = calculateMembershipLevel(lifetimePointsBefore, userToUpdate.accountType);
+    const oldMembership = calculateMembershipLevel(lifetimePointsBefore);
 
     await tx.user.update({
       where: { id: pickup.requesterId },
@@ -40,7 +40,7 @@ export async function processGreenPointsForPickup(pickupRequestId: string) {
     });
 
     const lifetimePointsAfter = lifetimePointsBefore + totalPoints;
-    const newMembership = calculateMembershipLevel(lifetimePointsAfter, userToUpdate.accountType);
+    const newMembership = calculateMembershipLevel(lifetimePointsAfter);
 
     if (newMembership !== oldMembership) {
       await tx.greenPointsTransaction.create({

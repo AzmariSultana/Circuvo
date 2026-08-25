@@ -6,12 +6,10 @@ const landingRouter = Router();
 
 landingRouter.get("/stats", async (_req, res) => {
   try {
-    // 1. Verified Collectors & Companies
+    // 1. Verified Collectors
     const verifiedCollectorsCount = await prisma.collectorProfile.count({
       where: { verificationStatus: "APPROVED" },
     });
-
-
 
     // 2. Completed Pickups
     const completedPickupsCount = await prisma.pickupRequest.count({
