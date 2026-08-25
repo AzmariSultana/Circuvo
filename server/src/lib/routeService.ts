@@ -178,10 +178,14 @@ export async function startRoute(collectorId: string, pickupRequestIds: string[]
     return { ok: false, reason: "capacity_exceeded" };
   }
 
-  const validPickups = new Set(pickups.map((p) => p.id));
-  const ordered = pickupRequestIds
-    .filter((id) => validPickups.has(id))
-    .map((id, index) => ({ pickupRequestId: id, sequence: index + 1 }));
+  const candidates: RouteStopCandidate[] = pickups.map((p) => ({
+    pickupRequestId: p.id,
+    lat: p.latitude as number,
+    lng: p.longitude as number,
+    pickupDate: p.pickupDate,
+  }));
+  const matrix = await getRoutingMatrix(origin, candidates.map((c) => ({ lat: c.lat, lng: c.lng })));
+  const ordered = await optimizeRouteAsync(candidates, matrix);
   const requesterById = new Map(pickups.map((p) => [p.id, p.requesterId]));
 
   const { routePlanId, firstPickupRequestId } = await prisma.$transaction(async (tx) => {
