@@ -1,0 +1,82 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.toPickupSummary = toPickupSummary;
+exports.toPickupDetail = toPickupDetail;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function toPickupSummary(pickup) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const acceptedOffer = pickup.offers?.find((o) => o.status === "ACCEPTED");
+    return {
+        id: pickup.id,
+        requesterId: pickup.requesterId,
+        assignedCollectorId: pickup.assignedCollectorId,
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        items: pickup.items?.map((item) => ({
+            id: item.id,
+            category: item.category,
+            loadSize: item.loadSize,
+            exactWeightKg: item.exactWeightKg,
+            quantity: item.quantity,
+            quantityUnit: item.quantityUnit,
+        })) || [],
+        pickupDate: pickup.pickupDate,
+        status: pickup.status,
+        placeId: pickup.placeId,
+        pickupFormattedAddress: pickup.pickupFormattedAddress,
+        latitude: pickup.latitude,
+        longitude: pickup.longitude,
+        serviceArea: pickup.serviceArea,
+        preferredCollectorId: pickup.preferredCollectorId,
+        isExclusiveToPreferred: pickup.isExclusiveToPreferred,
+        isBulk: pickup.isBulk,
+        bidAmountsPerKg: acceptedOffer?.bidAmountsPerKg ?? null,
+        hasRating: !!pickup.rating,
+        estimatedMinKg: pickup.weightRecord?.estimatedMinKg ?? null,
+        estimatedMaxKg: pickup.weightRecord?.estimatedMaxKg ?? null,
+        hasPayment: pickup.payments ? pickup.payments.length > 0 : false,
+        createdAt: pickup.createdAt,
+        updatedAt: pickup.updatedAt,
+        photoUrls: pickup.wasteAnalysisReport?.photoUrls?.length ? pickup.wasteAnalysisReport.photoUrls : pickup.photoUrls || [],
+        aiConditionReport: pickup.wasteAnalysisReport ? {
+            objectType: pickup.wasteAnalysisReport.objectType,
+            visualCondition: pickup.wasteAnalysisReport.visualCondition,
+            visibleDamage: pickup.wasteAnalysisReport.visibleDamage,
+            aiSummary: pickup.wasteAnalysisReport.aiSummary,
+        } : null,
+        requester: pickup.requester
+            ? {
+                fullName: pickup.requester.fullName,
+                phone: pickup.requester.phone,
+                avatarUrl: pickup.requester.avatarUrl,
+            }
+            : null,
+        collector: pickup.assignedCollector
+            ? {
+                fullName: pickup.assignedCollector.fullName,
+                avatarUrl: pickup.assignedCollector.avatarUrl,
+            }
+            : null,
+    };
+}
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function toPickupDetail(pickup, weightRecord, rating, pointsEarned) {
+    return {
+        ...toPickupSummary(pickup),
+        weightRecord: weightRecord
+            ? {
+                estimatedMinKg: weightRecord.estimatedMinKg,
+                estimatedMaxKg: weightRecord.estimatedMaxKg,
+                exactWeightKg: weightRecord.exactWeightKg,
+                loggedAt: weightRecord.loggedAt,
+            }
+            : null,
+        rating: rating
+            ? {
+                score: rating.score,
+                comment: rating.comment,
+                createdAt: rating.createdAt,
+            }
+            : null,
+        pointsEarned: pointsEarned ?? null,
+    };
+}

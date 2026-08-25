@@ -1,0 +1,136 @@
+"use client";
+
+import React, { useEffect, useState, useRef } from "react";
+import { motion, useInView, animate, useMotionValue, useTransform } from "framer-motion";
+import { PageContainer } from "@/components/PageContainer";
+import { Recycle, Truck, Users, Leaf } from "lucide-react";
+
+interface LandingStats {
+  totalWasteRecycled: number;
+  completedPickups: number;
+  verifiedCollectors: number;
+  co2Reduced: number;
+}
+
+const DEFAULT_STATS: LandingStats = {
+  totalWasteRecycled: 0,
+  completedPickups: 0,
+  verifiedCollectors: 0,
+  co2Reduced: 0,
+};
+
+function AnimatedCounter({ value, duration = 2 }: { value: number; duration?: number }) {
+  const count = useMotionValue(0);
+  const rounded = useTransform(count, (latest) => Math.floor(latest).toLocaleString());
+  const ref = useRef<HTMLSpanElement>(null);
+  const inView = useInView(ref, { once: true, margin: "0px 0px -50px 0px" });
+
+  useEffect(() => {
+    if (inView) {
+      const controls = animate(count, value, { 
+        duration, 
+        ease: "easeOut" 
+      });
+      return controls.stop;
+    }
+  }, [value, inView, duration, count]);
+
+  return <motion.span ref={ref}>{rounded}</motion.span>;
+}
+
+export function ImpactSection({ initialStats }: { initialStats?: LandingStats | null }) {
+  const [clientStats, setClientStats] = useState<LandingStats | null>(null);
+
+  useEffect(() => {
+    // Only fetch on client if we didn't get stats from the server
+    if (!initialStats) {
+      async function fetchStats() {
+        try {
+          // Use same-origin API route so adblockers can't block it
+          const res = await fetch(`/api/stats`);
+          if (!res.ok) throw new Error("Failed to fetch stats");
+          const json = await res.json();
+
+          setClientStats({
+            totalWasteRecycled: typeof json.data?.totalWasteRecycled === 'number' ? json.data.totalWasteRecycled : 0,
+            completedPickups: typeof json.data?.completedPickups === 'number' ? json.data.completedPickups : 0,
+            verifiedCollectors: typeof json.data?.verifiedCollectors === 'number' ? json.data.verifiedCollectors : 0,
+            co2Reduced: typeof json.data?.co2Reduced === 'number' ? json.data.co2Reduced : 0,
+          });
+        } catch (err) {
+          console.error("Failed to load impact stats:", err);
+          setClientStats(DEFAULT_STATS);
+        }
+      }
+      fetchStats();
+    }
+  }, [initialStats]);
+
+  const stats = initialStats || clientStats || DEFAULT_STATS;
+
+  const statCards = [
+    {
+      title: "Kg Waste Recycled",
+      value: stats.totalWasteRecycled,
+      icon: <Recycle size={24} className="text-emerald-600" />,
+      suffix: "+",
+    },
+    {
+      title: "Successful Pickups",
+      value: stats.completedPickups,
+      icon: <Truck size={24} className="text-emerald-600" />,
+      suffix: "+",
+    },
+    {
+      title: "Verified Partners",
+      value: stats.verifiedCollectors,
+      icon: <Users size={24} className="text-emerald-600" />,
+      suffix: "+",
+    },
+    {
+      title: "Kg CO₂ Reduced",
+      value: stats.co2Reduced,
+      icon: <Leaf size={24} className="text-emerald-600" />,
+      suffix: "",
+    },
+  ];
+
+  return (
+    <section id="impact" className="py-10 md:py-12 lg:py-16 lg:min-h-[85vh] flex flex-col justify-center bg-gradient-to-b from-stone-50 to-white relative overflow-hidden border-t border-neutral-100">
+      <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-gradient-to-bl from-blue-400/5 to-transparent rounded-bl-full pointer-events-none -translate-y-1/4 translate-x-1/4"></div>
+      <div className="absolute bottom-0 left-0 w-[400px] h-[400px] bg-gradient-to-tr from-emerald-400/5 to-transparent rounded-tr-full pointer-events-none translate-y-1/4 -translate-x-1/4"></div>
+
+      <PageContainer className="px-6 md:px-12 lg:px-16 max-w-7xl mx-auto relative z-10">
+        <div className="text-center mb-10 md:mb-12">
+          <h2 className="font-heading text-2xl md:text-3xl lg:text-4xl font-bold text-neutral-900 mb-3 tracking-tight leading-tight">Circuvo by the Numbers</h2>
+          <p className="font-body text-[15px] md:text-base text-neutral-600 max-w-xl mx-auto leading-relaxed">
+            Turning everyday activity into measurable progress.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6 lg:gap-8">
+          {statCards.map((stat, idx) => (
+            <motion.div
+              key={idx}
+              initial={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: idx * 0.1 }}
+              className="bg-white/80 backdrop-blur-sm rounded-[24px] p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:shadow-[0_8px_30px_rgb(0,0,0,0.08)] border border-neutral-200/60 transition-all group flex flex-col items-center justify-center text-center relative overflow-hidden"
+            >
+              <div className="absolute inset-0 bg-gradient-to-br from-emerald-500/[0.02] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+              <div className="relative z-10 flex flex-col items-center">
+                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-neutral-50 to-neutral-100 text-neutral-600 flex items-center justify-center mb-6 group-hover:scale-110 group-hover:text-emerald-600 group-hover:from-emerald-50 group-hover:to-emerald-100/50 transition-all duration-300 shadow-sm border border-neutral-200/50 group-hover:border-emerald-200/50 [&>svg]:w-7 [&>svg]:h-7">
+                  {stat.icon}
+                </div>
+                <div className="text-[32px] md:text-[40px] font-bold text-neutral-900 mb-1 flex items-center justify-center tracking-tight leading-none group-hover:text-emerald-600 transition-colors">
+                  <AnimatedCounter value={stat.value} />
+                  <span className="text-neutral-400 text-[24px] md:text-[28px] ml-1">{stat.suffix}</span>
+                </div>
+                <h3 className="font-heading text-xs md:text-sm font-bold text-neutral-500 tracking-wide uppercase">{stat.title}</h3>
+              </div>
+            </motion.div>
+          ))}
+        </div>
+      </PageContainer>
+    </section>
+  );
+}
