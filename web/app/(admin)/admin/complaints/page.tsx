@@ -138,8 +138,7 @@ export default function AdminComplaintsPage() {
                       <span className="text-xs font-semibold text-neutral-500 uppercase block mb-1">{t("card.pickupRequestAgainst")}</span>
                       <div className="text-body-sm font-medium text-neutral-900">
                         {c.pickupRequest && c.pickupRequestId && t("card.pickupLabel", { id: c.pickupRequestId.slice(-6).toUpperCase() })}
-                        {c.bulkRequest && c.bulkRequestId && t("card.bulkRequestLabel", { id: c.bulkRequestId.slice(0, 8).toUpperCase() })}
-                        {!c.pickupRequest && !c.bulkRequest && t("card.generalComplaint")}
+                        {!c.pickupRequest && t("card.generalComplaint")}
                       </div>
                       {c.againstUser && (
                         <div className="text-xs text-neutral-600 mt-1">

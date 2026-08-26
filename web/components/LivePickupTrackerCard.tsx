@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Package, Truck, Calendar, MapPin, CheckCircle2, Flag, Phone, Mail } from "lucide-react";
+import { Truck, Calendar, MapPin, CheckCircle2, Flag, Phone, Mail } from "lucide-react";
 import { Button } from "@/components/Button";
 import { Icon } from "@/components/Icon";
 import { StatusPill } from "@/components/StatusPill";
@@ -131,7 +131,6 @@ export function LivePickupTrackerCard({
   const tCats = useTranslations("wasteCategories");
   const PICKUP_STATUS_LABEL = usePickupStatusLabel();
   const STOP_REASON_LABEL = usePickupStopReasonLabel();
-  const isBulk = pickup.isBulk;
   const stopReasonText = formatPickupStopReason(pickup.latestStopReason, STOP_REASON_LABEL);
 
   const [localCancelling, setLocalCancelling] = React.useState(false);
@@ -224,11 +223,8 @@ export function LivePickupTrackerCard({
                 className="w-10 h-10 shrink-0 ring-2 ring-emerald-50"
               />
             ) : (
-              <div className={cn(
-                "flex h-10 w-10 items-center justify-center rounded-lg shrink-0",
-                isBulk ? "bg-blue-50 text-blue-600" : "bg-emerald-50 text-emerald-600"
-              )}>
-                <Icon icon={isBulk ? Package : Truck} size="sm" className="w-5 h-5" />
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg shrink-0 bg-emerald-50 text-emerald-600">
+                <Icon icon={Truck} size="sm" className="w-5 h-5" />
               </div>
             )}
             <div>
@@ -267,7 +263,7 @@ export function LivePickupTrackerCard({
                 </>
               ) : (
                 <h3 className="text-base font-bold text-neutral-900 leading-none">
-                  {isBulk ? t("card.types.bulk") : t("card.types.smart")}
+                  {t("card.types.smart")}
                 </h3>
               )}
               <div className="flex items-center gap-2 mt-2">

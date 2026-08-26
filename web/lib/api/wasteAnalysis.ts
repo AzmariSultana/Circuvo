@@ -20,7 +20,6 @@ export interface WasteAnalysisReport {
   id: string;
   requesterId: string;
   pickupRequestId: string | null;
-  bulkRequestId: string | null;
   photoUrls: string[];
   description: string | null;
   

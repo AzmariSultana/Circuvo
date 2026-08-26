@@ -143,7 +143,6 @@
       "earned": "Earned",
       "activityTitle": "Your activity",
       "viewAll": "View all",
-      "bulkPickup": "Bulk Pickup",
       "smartPickup": "Smart Pickup",
       "emptyActivity": "Your recycling journey starts here.",
       "scheduleEmpty": "Schedule a pickup"
@@ -214,12 +213,10 @@
         "completed": "Completed"
       },
       "types": {
-        "bulk": "Bulk Waste Pickup",
         "smart": "Smart Pickup"
       },
       "details": {
         "materialsWeight": "Materials & Weight",
-        "bulkWeight": "Bulk Weight",
         "pendingWeighIn": "Pending weigh-in",
         "descriptionNotes": "Description / Notes",
         "timeWindow": "Time window",
@@ -342,8 +339,7 @@
   },
   "paymentHistoryTable": {
     "types": {
-      "smart": "Smart Pickup",
-      "bulk": "Bulk Pickup"
+      "smart": "Smart Pickup"
     },
     "stats": {
       "total": "Total Payments",
@@ -556,7 +552,6 @@
       },
       "complaintIdLabel": "Complaint ID:",
       "pickupLabel": "Pickup Request #{id}",
-      "bulkRequestLabel": "Bulk Request #{id}",
       "generalComplaint": "General Complaint",
       "adminResolution": "Admin Resolution:"
     },
@@ -575,8 +570,8 @@
       },
       "fields": {
         "requestId": "Request ID",
-        "requestIdPlaceholder": "e.g. PKP-12345 or BLK-98765",
-        "requestIdHelper": "The ID of the pickup or bulk request this relates to.",
+        "requestIdPlaceholder": "e.g. PKP-12345",
+        "requestIdHelper": "The ID of the pickup request this relates to.",
         "againstUserId": "Against User ID",
         "optional": "(Optional)",
         "againstUserIdPlaceholder": "e.g. USR-54321",
@@ -764,15 +759,13 @@
       "First Pickup of Month": "First Pickup of Month",
       "Early Morning Pickup": "Early Morning Pickup",
       "Late Night Pickup": "Late Night Pickup",
-      "Weekend Pickup": "Weekend Pickup",
-      "Bulk Volume": "Bulk Volume"
+      "Weekend Pickup": "Weekend Pickup"
     },
     "txBonuses": {
       "First Pickup of Month": "First Pickup of Month",
       "Early Morning Pickup": "Early Morning Pickup",
       "Late Night Pickup": "Late Night Pickup",
-      "Weekend Pickup": "Weekend Pickup",
-      "Bulk Volume": "Bulk Volume"
+      "Weekend Pickup": "Weekend Pickup"
     }
   },
   "platinumGiftModal": {
@@ -1627,7 +1620,6 @@
       "unknown": "Unknown User",
       "pickupRequestAgainst": "Related To / Against",
       "pickupLabel": "Smart Pickup #{id}",
-      "bulkRequestLabel": "Bulk Pickup #{id}",
       "generalComplaint": "General System Complaint",
       "against": "Against: {name} ({email})",
       "description": "Description",
@@ -1706,7 +1698,6 @@
       "requester": "Requester",
       "relatedRequest": "Related Request",
       "pickupLabel": "Smart Pickup #{id}",
-      "bulkRequestLabel": "Bulk Pickup #{id}",
       "condition": "Condition",
       "objectType": "Object Type",
       "visibleDamage": "Visible Damage",
@@ -1962,7 +1953,6 @@
     "updatingEllipsis": "Updating...",
     "recordWeightTitle": "Record Exact Weights",
     "recordWeightSubtitle": "Weigh each item and enter the exact amount.",
-    "bulk": "Bulk item",
     "pending": "Pending",
     "enterValidWeight": "Please enter a valid weight for {category}.",
     "backToEnRoute": "Back to En Route",

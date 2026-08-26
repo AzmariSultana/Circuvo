@@ -51,7 +51,6 @@ export const createPickupRequestSchema = z
     serviceArea: z.string().optional(),
     preferredCollectorId: z.string().cuid().optional(),
     isExclusiveToPreferred: z.boolean().default(false),
-    isBulk: z.boolean().default(false),
     wasteAnalysisId: z.string().cuid().optional(),
     photoUrls: z.array(z.string()).optional(),
     wasteDescription: z.string().optional(),

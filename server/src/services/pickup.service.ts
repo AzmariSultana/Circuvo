@@ -34,7 +34,6 @@ export function toPickupSummary(pickup: any, currentCollectorId?: string) {
     serviceArea: pickup.serviceArea,
     preferredCollectorId: pickup.preferredCollectorId,
     isExclusiveToPreferred: pickup.isExclusiveToPreferred,
-    isBulk: pickup.isBulk,
     bidAmountsPerKg: acceptedOffer?.bidAmountsPerKg ?? null,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     hasSubmittedOffer: currentCollectorId

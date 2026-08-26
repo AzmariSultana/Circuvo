@@ -143,7 +143,6 @@
       "earned": "অর্জিত",
       "activityTitle": "আপনার কার্যকলাপ",
       "viewAll": "সব দেখুন",
-      "bulkPickup": "বাল্ক পিকআপ",
       "smartPickup": "স্মার্ট পিকআপ",
       "emptyActivity": "আপনার রিসাইক্লিং যাত্রা এখান থেকে শুরু।",
       "scheduleEmpty": "একটি পিকআপের সময়সূচী করুন"
@@ -214,12 +213,10 @@
         "completed": "সম্পন্ন"
       },
       "types": {
-        "bulk": "বাল্ক বর্জ্য পিকআপ",
         "smart": "স্মার্ট পিকআপ"
       },
       "details": {
         "materialsWeight": "উপকরণ এবং ওজন",
-        "bulkWeight": "বাল্ক ওজন",
         "pendingWeighIn": "ওজন করা বাকি",
         "descriptionNotes": "বিবরণ / নোট",
         "timeWindow": "সময়ের উইন্ডো",
@@ -342,8 +339,7 @@
   },
   "paymentHistoryTable": {
     "types": {
-      "smart": "স্মার্ট পিকআপ",
-      "bulk": "বাল্ক পিকআপ"
+      "smart": "স্মার্ট পিকআপ"
     },
     "stats": {
       "total": "মোট পেমেন্ট",
@@ -556,7 +552,6 @@
       },
       "complaintIdLabel": "অভিযোগ আইডি:",
       "pickupLabel": "পিকআপ অনুরোধ #{id}",
-      "bulkRequestLabel": "বাল্ক অনুরোধ #{id}",
       "generalComplaint": "সাধারণ অভিযোগ",
       "adminResolution": "অ্যাডমিন রেজোলিউশন:"
     },
@@ -575,8 +570,8 @@
       },
       "fields": {
         "requestId": "অনুরোধ আইডি",
-        "requestIdPlaceholder": "উদা. PKP-12345 বা BLK-98765",
-        "requestIdHelper": "এটি যে পিকআপ বা বাল্ক অনুরোধের সাথে সম্পর্কিত তার আইডি।",
+        "requestIdPlaceholder": "উদা. PKP-12345",
+        "requestIdHelper": "এটি যে পিকআপ অনুরোধের সাথে সম্পর্কিত তার আইডি।",
         "againstUserId": "ব্যবহারকারী আইডির বিরুদ্ধে",
         "optional": "(ঐচ্ছিক)",
         "againstUserIdPlaceholder": "উদা. USR-54321",
@@ -764,15 +759,13 @@
       "First Pickup of Month": "মাসের প্রথম পিকআপ",
       "Early Morning Pickup": "ভোর বেলার পিকআপ",
       "Late Night Pickup": "রাতের বেলার পিকআপ",
-      "Weekend Pickup": "সাপ্তাহিক ছুটির দিনের পিকআপ",
-      "Bulk Volume": "বাল্ক ভলিউম"
+      "Weekend Pickup": "সাপ্তাহিক ছুটির দিনের পিকআপ"
     },
     "txBonuses": {
       "First Pickup of Month": "মাসের প্রথম পিকআপ",
       "Early Morning Pickup": "ভোর বেলার পিকআপ",
       "Late Night Pickup": "রাতের বেলার পিকআপ",
-      "Weekend Pickup": "সাপ্তাহিক ছুটির দিনের পিকআপ",
-      "Bulk Volume": "বাল্ক ভলিউম"
+      "Weekend Pickup": "সাপ্তাহিক ছুটির দিনের পিকআপ"
     }
   },
   "platinumGiftModal": {
@@ -1627,7 +1620,6 @@
       "unknown": "অজানা ব্যবহারকারী",
       "pickupRequestAgainst": "সম্পর্কিত / বিরুদ্ধে",
       "pickupLabel": "স্মার্ট পিকআপ #{id}",
-      "bulkRequestLabel": "বাল্ক পিকআপ #{id}",
       "generalComplaint": "সাধারণ সিস্টেম অভিযোগ",
       "against": "বিরুদ্ধে: {name} ({email})",
       "description": "বিবরণ",
@@ -1706,7 +1698,6 @@
       "requester": "অনুরোধকারী",
       "relatedRequest": "সম্পর্কিত রিকোয়েস্ট",
       "pickupLabel": "স্মার্ট পিকআপ #{id}",
-      "bulkRequestLabel": "বাল্ক পিকআপ #{id}",
       "condition": "অবস্থা",
       "objectType": "বস্তুর ধরন",
       "visibleDamage": "দৃশ্যমান ক্ষতি",
@@ -1962,7 +1953,6 @@
     "updatingEllipsis": "আপডেট হচ্ছে...",
     "recordWeightTitle": "সঠিক ওজন রেকর্ড করুন",
     "recordWeightSubtitle": "প্রতিটি আইটেম ওজন করুন এবং সঠিক পরিমাণ লিখুন।",
-    "bulk": "বাল্ক আইটেম",
     "pending": "মুলতুবি",
     "enterValidWeight": "{category} এর জন্য একটি বৈধ ওজন লিখুন।",
     "backToEnRoute": "পুনরায় যাত্রাপথে ফিরুন",

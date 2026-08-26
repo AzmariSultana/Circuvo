@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Package, Truck, Calendar, MapPin, ChevronDown, ChevronUp } from "lucide-react";
+import { Truck, Calendar, MapPin, ChevronDown, ChevronUp } from "lucide-react";
 import { Card } from "@/components/Card";
 import { Button } from "@/components/Button";
 import { Icon } from "@/components/Icon";
@@ -55,8 +55,6 @@ function formatPickupWindow(pickupDate: string): string {
 }
 
 function renderProgressTimeline(pickup: PickupRequestSummary, t: any) {
-  const isBulk = pickup.isBulk;
-  
   // Status progressions
   let step = 0;
   if (pickup.status === "PENDING") step = 0; 
@@ -113,8 +111,6 @@ export function PickupCard({
   const isExpanded = expandedView !== null;
   const isOffersView = expandedView === "offers";
   const isTrackView = expandedView === "track";
-  
-  const isBulk = pickup.isBulk;
 
   const [localCancelling, setLocalCancelling] = React.useState(false);
   const [localConfirming, setLocalConfirming] = React.useState(false);
@@ -144,13 +140,13 @@ export function PickupCard({
         {/* Header */}
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-neutral-100 pb-4">
           <div className="flex items-center gap-4 min-w-0">
-            <div className={cn("flex h-12 w-12 items-center justify-center rounded-xl shrink-0", isBulk ? "bg-blue-50 text-blue-600" : "bg-emerald-50 text-emerald-600")}>
-              <Icon icon={isBulk ? Package : Truck} size="md" />
+            <div className="flex h-12 w-12 items-center justify-center rounded-xl shrink-0 bg-emerald-50 text-emerald-600">
+              <Icon icon={Truck} size="md" />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <h3 className="text-lg font-bold text-neutral-900 leading-tight truncate">
-                  {isBulk ? t('card.types.bulk') : t('card.types.smart')}
+                  {t('card.types.smart')}
                 </h3>
                 <span className="text-xs font-data text-neutral-400 bg-neutral-100 px-2 py-0.5 rounded-full">#{pickup.id.slice(-6).toUpperCase()}</span>
               </div>
@@ -182,7 +178,7 @@ export function PickupCard({
               <div className="flex flex-col gap-3 bg-neutral-50/50 border border-neutral-100 rounded-xl p-4">
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-caption text-neutral-500 uppercase tracking-wider">{t('card.details.materialsWeight')}</p>
-                  {!isBulk && formatEstimatedWeightRange(pickup.estimatedMinKg, pickup.estimatedMaxKg, pickup.items) && (
+                  {formatEstimatedWeightRange(pickup.estimatedMinKg, pickup.estimatedMaxKg, pickup.items) && (
                     <p className="text-caption text-neutral-500">
                       {formatEstimatedWeightRange(pickup.estimatedMinKg, pickup.estimatedMaxKg, pickup.items)}
                     </p>
@@ -190,7 +186,7 @@ export function PickupCard({
                 </div>
                 <div className="grid grid-cols-2 lg:grid-cols-3 gap-2">
                   {pickup.items.map((item) => {
-                    const weighedLabel = item.exactWeightKg ? `${item.exactWeightKg} kg` : (isBulk ? t('card.details.bulkWeight') : (item.quantity && item.quantityUnit ? `${item.quantity} ${item.quantityUnit}` : t('card.details.pendingWeighIn')));
+                    const weighedLabel = item.exactWeightKg ? `${item.exactWeightKg} kg` : (item.quantity && item.quantityUnit ? `${item.quantity} ${item.quantityUnit}` : t('card.details.pendingWeighIn'));
                     return (
                       <div key={item.id} className="flex flex-col gap-1 items-start bg-white border border-neutral-100 p-2 rounded-lg shadow-sm">
                         <WasteCategoryChip category={item.category} />

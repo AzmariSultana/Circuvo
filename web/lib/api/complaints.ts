@@ -5,7 +5,6 @@ export type ComplaintStatus = "OPEN" | "IN_REVIEW" | "RESOLVED" | "DISMISSED";
 export interface Complaint {
   id: string;
   pickupRequestId: string | null;
-  bulkRequestId: string | null;
   complainantId: string;
   againstUserId: string | null;
   description: string;
@@ -40,11 +39,6 @@ export interface Complaint {
       createdAt: string;
       collector: { id: string; fullName: string };
     }[];
-  } | null;
-  bulkRequest?: {
-    id: string;
-    status: string;
-    pickupAddress?: string;
   } | null;
   resolvedByAdmin?: {
     id: string;

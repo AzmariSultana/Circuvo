@@ -565,7 +565,7 @@ usersRouter.patch(
 // Deletes everything owned solely by this user (tokens, verification codes,
 // role-specific profile, notifications, waste-recognition history, points
 // ledger) and anonymizes the User row itself rather than removing it —
-// PickupRequest/Offer/Rating/Complaint/BulkMarketplaceRequest/etc. rows
+// PickupRequest/Offer/Rating/Complaint/etc. rows
 // reference this id from the *other* party's side, and deleting the row
 // would either cascade-destroy that party's history or hit a foreign key
 // restriction. Keeping an anonymized row means those records just show

@@ -381,8 +381,7 @@ export default function AdminWasteAnalysisPage() {
                   <span className="text-xs font-semibold text-neutral-500 uppercase block mb-1">{t("detail.relatedRequest")}</span>
                   <div className="text-body-sm font-medium text-neutral-900">
                     {selectedReport.pickupRequest && selectedReport.pickupRequestId && t("detail.pickupLabel", { id: selectedReport.pickupRequestId.slice(-6).toUpperCase() })}
-                    {selectedReport.bulkRequest && selectedReport.bulkRequestId && t("detail.bulkRequestLabel", { id: selectedReport.bulkRequestId.slice(0, 8).toUpperCase() })}
-                    {!selectedReport.pickupRequest && !selectedReport.bulkRequest && t("detail.unknown")}
+                    {!selectedReport.pickupRequest && t("detail.unknown")}
                   </div>
                 </div>
               </div>

@@ -4,7 +4,6 @@ import type { PaginatedResult } from "@/hooks/useCursorPagination";
 export interface PaymentRecord {
   id: string;
   pickupId: string | null;
-  bulkRequestId: string | null;
   customerId: string;
   payerId: string;
   amount: number;
@@ -24,7 +23,6 @@ export interface PaymentRecord {
     email: string;
   };
   pickup?: { id: string; createdAt: string; } | null;
-  bulkRequest?: { id: string; createdAt: string; } | null;
 }
 
 export function listPaymentsHistory(params?: {

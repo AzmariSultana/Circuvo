@@ -15,7 +15,6 @@ import {
   FileText,
   User,
   Truck,
-  Building2,
   ListFilter
 } from "lucide-react";
 import { Button } from "./Button";
@@ -49,10 +48,9 @@ export function PaymentHistoryTable({ payments, type }: PaymentHistoryTableProps
     doc.text(t("receiptPdf.from", { name: payment.payer.fullName, email: payment.payer.email }), 14, 64);
     doc.text(t("receiptPdf.to", { name: payment.customer.fullName, email: payment.customer.email }), 14, 70);
 
-    const relatedId = payment.pickupId || payment.bulkRequestId || "N/A";
-    const requestType = payment.pickupId ? t("types.smart") : t("types.bulk");
+    const relatedId = payment.pickupId || "N/A";
 
-    doc.text(t("receiptPdf.relatedRequest", { type: requestType, id: relatedId.slice(-6).toUpperCase() }), 14, 80);
+    doc.text(t("receiptPdf.relatedRequest", { type: t("types.smart"), id: relatedId.slice(-6).toUpperCase() }), 14, 80);
 
     doc.setFontSize(14);
     doc.text(t("receiptPdf.totalAmount", { amount: payment.amount.toLocaleString() }), 14, 95);
@@ -94,7 +92,6 @@ export function PaymentHistoryTable({ payments, type }: PaymentHistoryTableProps
         p.id.toLowerCase().includes(searchLower) ||
         (p.transactionId && p.transactionId.toLowerCase().includes(searchLower)) ||
         (p.pickupId && p.pickupId.toLowerCase().includes(searchLower)) ||
-        (p.bulkRequestId && p.bulkRequestId.toLowerCase().includes(searchLower)) ||
         p.customer.fullName.toLowerCase().includes(searchLower) ||
         p.payer.fullName.toLowerCase().includes(searchLower);
 
@@ -225,7 +222,7 @@ export function PaymentHistoryTable({ payments, type }: PaymentHistoryTableProps
                 <div className="flex justify-between items-start">
                   <div>
                     <p className="text-xs text-neutral-500 font-semibold uppercase tracking-wider mb-1">
-                      {payment.pickupId ? t("types.smart") : t("types.bulk")}
+                      {t("types.smart")}
                     </p>
                     <p className="text-3xl font-black text-neutral-900 tracking-tight">
                       ৳{payment.amount.toLocaleString()}
@@ -264,11 +261,7 @@ export function PaymentHistoryTable({ payments, type }: PaymentHistoryTableProps
 
                   <div className="flex items-center gap-3">
                     <div className="w-8 h-8 rounded-full bg-blue-50 flex items-center justify-center shrink-0">
-                      {payment.bulkRequestId ? (
-                        <Building2 className="w-4 h-4 text-blue-600" />
-                      ) : (
-                        <Truck className="w-4 h-4 text-blue-600" />
-                      )}
+                      <Truck className="w-4 h-4 text-blue-600" />
                     </div>
                     <div className="overflow-hidden">
                       <p className="text-xs text-neutral-500 font-medium">
@@ -287,7 +280,7 @@ export function PaymentHistoryTable({ payments, type }: PaymentHistoryTableProps
                   <div className="flex justify-between items-center">
                     <span className="text-neutral-500">{t("card.requestId")}</span>
                     <span className="font-medium text-neutral-900">
-                      #{payment.pickupId ? payment.pickupId.slice(-6).toUpperCase() : payment.bulkRequestId?.slice(-6).toUpperCase()}
+                      #{payment.pickupId?.slice(-6).toUpperCase()}
                     </span>
                   </div>
                   {isOnline && payment.transactionId && (
