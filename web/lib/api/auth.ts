@@ -27,10 +27,6 @@ export interface AuthUser {
   nextGiftEligibleDate: string | null;
   discountCouponClaimed?: boolean;
   nextDiscountEligibleDate?: string | null;
-  lastTreePlantationClaimDate?: string | null;
-  nextTreePlantationEligibleDate?: string | null;
-  treePlantationClaimed?: boolean;
-  sustainabilityCertificateUrl?: string | null;
   createdAt: string;
   formattedAddress?: string;
   collectorProfile?: any;

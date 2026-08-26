@@ -12,6 +12,7 @@ import { PageHeader } from "./PageHeader";
 import { NewComplaintModal } from "./NewComplaintModal";
 import { Megaphone, AlertCircle } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useAuth } from "@/lib/auth/AuthContext";
 
 interface ComplaintsViewProps {
   limitedOptions?: boolean;
@@ -19,6 +20,7 @@ interface ComplaintsViewProps {
 
 export function ComplaintsView({ limitedOptions = false }: ComplaintsViewProps) {
   const t = useTranslations("complaints.view");
+  const { user } = useAuth();
   const [complaints, setComplaints] = React.useState<Complaint[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
@@ -62,15 +64,77 @@ export function ComplaintsView({ limitedOptions = false }: ComplaintsViewProps) 
     return <div className="p-8 text-neutral-500">{t("loading")}</div>;
   }
 
+  const filedByMe = complaints.filter((c) => c.complainantId === user?.id);
+  const againstMe = complaints.filter((c) => c.againstUserId === user?.id && c.complainantId !== user?.id);
+
+  const renderCard = (c: Complaint, isAgainstMe: boolean) => (
+    <Card key={c.id} className={`p-6 ${isAgainstMe ? "border-amber-200" : ""}`}>
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-4">
+        <div>
+          <div className="text-body-sm font-medium text-neutral-500 mb-1">
+            {t("complaintIdLabel")} <span className="text-neutral-900">{c.id.slice(-6).toUpperCase()}</span> • {new Date(c.createdAt).toLocaleDateString()}
+          </div>
+          <div className="text-body font-medium text-neutral-900">
+            {c.pickupRequestId && t("pickupLabel", { id: c.pickupRequestId.slice(-6).toUpperCase() })}
+            {!c.pickupRequestId && t("generalComplaint")}
+          </div>
+          {isAgainstMe && c.complainant && (
+            <div className="mt-1 text-xs text-neutral-500">{t("filedBy", { name: c.complainant.fullName })}</div>
+          )}
+        </div>
+        <StatusPill tone={getStatusTone(c.status)}>
+          {t(`statuses.${c.status}` as any)}
+        </StatusPill>
+      </div>
+
+      <div className="bg-neutral-50 p-4 rounded-xl border border-neutral-100 text-body-sm text-neutral-700 mb-4">
+        {c.description}
+        {c.photos && c.photos.length > 0 && (
+          <div className="mt-4 flex flex-wrap gap-2">
+            {c.photos.map((photoUrl, idx) => (
+              <a
+                key={idx}
+                href={`${publicEnv.NEXT_PUBLIC_API_URL.replace("/api/v1", "")}${photoUrl}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <img
+                  src={`${publicEnv.NEXT_PUBLIC_API_URL.replace("/api/v1", "")}${photoUrl}`}
+                  alt={`Attachment ${idx + 1}`}
+                  className="h-24 w-24 object-cover rounded-md border border-neutral-200"
+                />
+              </a>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {c.resolutionNotes && (
+        <div className="bg-primary-50 p-4 rounded-xl border border-primary-100 mt-4">
+          <h4 className="text-body-sm font-semibold text-primary-900 mb-1">{t("adminResolution")}</h4>
+          <p className="text-body-sm text-primary-800">{c.resolutionNotes}</p>
+          {c.resolvedByAdmin && (
+            <p className="text-xs text-primary-700/70 mt-1">
+              {t("resolvedBy", {
+                name: c.resolvedByAdmin.fullName,
+                date: c.resolvedAt ? new Date(c.resolvedAt).toLocaleDateString() : "",
+              })}
+            </p>
+          )}
+        </div>
+      )}
+    </Card>
+  );
+
   return (
     <PageContainer className="py-8">
-      <PageHeader
-        title={t("title")}
-        subtitle={t("subtitle")}
-      />
-
-      <div className="flex justify-end mb-8 mt-2">
-        <Button variant="primary" onClick={() => setIsModalOpen(true)}>
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-8">
+        <PageHeader
+          title={t("title")}
+          subtitle={t("subtitle")}
+          className="mb-0"
+        />
+        <Button variant="primary" onClick={() => setIsModalOpen(true)} className="shrink-0">
           {t("fileComplaint")}
         </Button>
       </div>
@@ -92,54 +156,30 @@ export function ComplaintsView({ limitedOptions = false }: ComplaintsViewProps) 
           </p>
         </Card>
       ) : (
-        <div className="flex flex-col gap-4">
-          {complaints.map((c) => (
-            <Card key={c.id} className="p-6">
-              <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-4">
-                <div>
-                  <div className="text-body-sm font-medium text-neutral-500 mb-1">
-                    {t("complaintIdLabel")} <span className="text-neutral-900">{c.id.slice(-6).toUpperCase()}</span> • {new Date(c.createdAt).toLocaleDateString()}
-                  </div>
-                  <div className="text-body font-medium text-neutral-900">
-                    {c.pickupRequestId && t("pickupLabel", { id: c.pickupRequestId.slice(-6).toUpperCase() })}
-                    {!c.pickupRequestId && t("generalComplaint")}
-                  </div>
-                </div>
-                <StatusPill tone={getStatusTone(c.status)}>
-                  {c.status.replace("_", " ")}
-                </StatusPill>
-              </div>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-6 items-start">
+          <div className="min-w-0">
+            <h2 className="text-h4 text-neutral-900 mb-1">{t("filedByYouTitle")}</h2>
+            <p className="text-body-sm text-neutral-500 mb-4">{t("filedByYouSubtitle")}</p>
+            {filedByMe.length === 0 ? (
+              <p className="text-body-sm text-neutral-500 bg-neutral-50 border border-dashed border-neutral-200 rounded-xl p-4">
+                {t("noneFiledByYou")}
+              </p>
+            ) : (
+              <div className="flex flex-col gap-4">{filedByMe.map((c) => renderCard(c, false))}</div>
+            )}
+          </div>
 
-              <div className="bg-neutral-50 p-4 rounded-xl border border-neutral-100 text-body-sm text-neutral-700 mb-4">
-                {c.description}
-                {c.photos && c.photos.length > 0 && (
-                  <div className="mt-4 flex flex-wrap gap-2">
-                    {c.photos.map((photoUrl, idx) => (
-                      <a 
-                        key={idx} 
-                        href={`${publicEnv.NEXT_PUBLIC_API_URL.replace("/api/v1", "")}${photoUrl}`} 
-                        target="_blank" 
-                        rel="noreferrer"
-                      >
-                        <img 
-                          src={`${publicEnv.NEXT_PUBLIC_API_URL.replace("/api/v1", "")}${photoUrl}`} 
-                          alt={`Attachment ${idx + 1}`} 
-                          className="h-24 w-24 object-cover rounded-md border border-neutral-200" 
-                        />
-                      </a>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {c.resolutionNotes && (
-                <div className="bg-primary-50 p-4 rounded-xl border border-primary-100 mt-4">
-                  <h4 className="text-body-sm font-semibold text-primary-900 mb-1">{t("adminResolution")}</h4>
-                  <p className="text-body-sm text-primary-800">{c.resolutionNotes}</p>
-                </div>
-              )}
-            </Card>
-          ))}
+          <div className="min-w-0 lg:border-l lg:border-neutral-100 lg:pl-6">
+            <h2 className="text-h4 text-neutral-900 mb-1">{t("againstYouTitle")}</h2>
+            <p className="text-body-sm text-neutral-500 mb-4">{t("againstYouSubtitle")}</p>
+            {againstMe.length === 0 ? (
+              <p className="text-body-sm text-neutral-500 bg-neutral-50 border border-dashed border-neutral-200 rounded-xl p-4">
+                {t("noneAgainstYou")}
+              </p>
+            ) : (
+              <div className="flex flex-col gap-4">{againstMe.map((c) => renderCard(c, true))}</div>
+            )}
+          </div>
         </div>
       )}
 

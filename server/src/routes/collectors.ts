@@ -38,6 +38,7 @@ collectorsRouter.get("/", async (req, res) => {
           serviceAreaFormattedAddress: true,
           serviceAreaLatitude: true,
           serviceAreaLongitude: true,
+          serviceAreaRadiusKm: true,
         },
       },
     },
@@ -68,13 +69,16 @@ collectorsRouter.get("/", async (req, res) => {
         serviceAreaFormattedAddress: profile.serviceAreaFormattedAddress,
         hasServiceLocation: profile.serviceAreaLatitude !== null && profile.serviceAreaLongitude !== null,
         distanceKm: distance,
+        // Each collector's own configured coverage radius, falling back to
+        // the platform default for collectors who never set one.
+        matchRadiusKm: profile.serviceAreaRadiusKm ?? MAX_COLLECTOR_MATCH_DISTANCE_KM,
       };
     });
 
   if (lat !== undefined && lng !== undefined) {
     directory = directory
       .filter((c) => c.hasServiceLocation)
-      .filter((c) => c.distanceKm !== null && c.distanceKm <= MAX_COLLECTOR_MATCH_DISTANCE_KM);
+      .filter((c) => c.distanceKm !== null && c.distanceKm <= c.matchRadiusKm);
   }
 
   directory.sort((a, b) => {

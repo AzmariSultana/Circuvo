@@ -202,7 +202,7 @@ export function DashboardNav({
         <div className="mt-auto px-4 pb-4">
           
           <div className="flex items-center justify-between p-3 rounded-xl hover:bg-white/5 transition-colors group mt-2 border border-transparent hover:border-white/5">
-            <Link href={accent === "collector" ? "/collector/profile" : "/profile"} className="flex items-center gap-3 overflow-hidden flex-1">
+            <Link href={accent === "collector" ? "/collector/profile" : accent === "admin" ? "/admin" : "/profile"} className="flex items-center gap-3 overflow-hidden flex-1">
               <Avatar
                 name={user?.fullName || "User"}
                 src={resolveAvatarUrl(user?.avatarUrl ?? null)}
@@ -295,7 +295,7 @@ export function DashboardNav({
         <div className="mt-auto pb-4 flex flex-col items-center gap-2">
           {/* Profile link */}
           <Link
-            href={accent === "collector" ? "/collector/profile" : "/profile"}
+            href={accent === "collector" ? "/collector/profile" : accent === "admin" ? "/admin" : "/profile"}
             className="group relative flex h-12 w-12 items-center justify-center rounded-full transition-colors hover:bg-white/10 border border-transparent hover:border-white/5"
             title="Your profile"
             aria-label="Your profile"
@@ -371,7 +371,7 @@ export function DashboardNav({
         {/* Profile card */}
         <div className="px-4 pt-2 pb-4 border-b border-white/10">
           <Link
-            href={accent === "collector" ? "/collector/profile" : "/profile"}
+            href={accent === "collector" ? "/collector/profile" : accent === "admin" ? "/admin" : "/profile"}
             onClick={() => setIsMoreOpen(false)}
             className="flex items-center gap-3 p-3 rounded-2xl hover:bg-white/5 active:bg-white/10 transition-colors"
           >

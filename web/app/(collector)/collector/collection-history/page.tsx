@@ -262,7 +262,10 @@ export default function CollectionHistoryPage() {
                           <span className="px-2 py-1 rounded text-xs font-semibold bg-emerald-100 text-emerald-700">
                             {PICKUP_STATUS_LABEL.COMPLETED}
                           </span>
-                          <span className="text-xs font-data text-neutral-400 bg-neutral-100 px-2 py-0.5 rounded-full">
+                          <span className="text-xs font-medium text-neutral-400 uppercase tracking-wide">
+                            {t('card.idLabel')}
+                          </span>
+                          <span className="text-sm font-data font-semibold text-neutral-600 bg-neutral-100 px-2.5 py-1 rounded-full">
                             #{req.id.slice(-6).toUpperCase()}
                           </span>
                         </div>

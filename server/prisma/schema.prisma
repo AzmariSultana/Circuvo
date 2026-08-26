@@ -47,10 +47,6 @@ model User {
   totalGreenPoints                 Int                      @default(0)
   emailVerificationReminderSentAt  DateTime?
   rewardsEmailNotificationsEnabled Boolean                  @default(true)
-  lastTreePlantationClaimDate      DateTime?
-  nextTreePlantationEligibleDate   DateTime?
-  sustainabilityCertificateUrl     String?
-  treePlantationClaimed            Boolean                  @default(false)
   collectorProfile                 CollectorProfile?        @relation("CollectorProfileUser")
   collectorVerificationsReviewed   CollectorProfile[]       @relation("CollectorVerificationReviewer")
   complaintsAgainst                Complaint[]              @relation("ComplaintTarget")

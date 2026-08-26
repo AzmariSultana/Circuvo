@@ -19,6 +19,7 @@ import { Button } from "@/components/Button";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { StatusPill } from "@/components/StatusPill";
 import { Sparkles, ScanSearch, X } from "lucide-react";
+import { Modal } from "@/components/Modal";
 import { useRequireRole } from "@/lib/auth/AuthContext";
 import { useTranslations } from "next-intl";
 
@@ -346,16 +347,14 @@ export default function AdminWasteAnalysisPage() {
         </div>
       )}
 
-      {selectedReport && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl w-full max-w-2xl shadow-xl overflow-hidden flex flex-col max-h-[90vh]">
-            <div className="flex items-center justify-between p-4 border-b border-neutral-100 shrink-0">
-              <h2 className="text-h4 text-neutral-900">{t("detail.title")}</h2>
-              <Button variant="ghost" size="sm" onClick={() => setSelectedReport(null)} aria-label={t("detail.close")}>
-                <X className="w-5 h-5 text-neutral-500" />
-              </Button>
-            </div>
-            <div className="p-4 overflow-y-auto flex flex-col gap-4">
+      <Modal
+        isOpen={selectedReport !== null}
+        onClose={() => setSelectedReport(null)}
+        title={t("detail.title")}
+        maxWidthClassName="max-w-2xl"
+      >
+        {selectedReport && (
+            <div className="flex flex-col gap-4">
               <div className="flex items-center gap-3 flex-wrap">
                 <span className="text-body-sm font-medium text-neutral-500">{t("detail.idLabel", { id: selectedReport.id.slice(-6).toUpperCase() })}</span>
                 <span className="text-body-sm text-neutral-400">•</span>
@@ -409,6 +408,75 @@ export default function AdminWasteAnalysisPage() {
                   <p className="text-body-sm text-neutral-700 bg-neutral-50 p-3 rounded-lg border border-neutral-100">
                     {selectedReport.visibleDamage}
                   </p>
+                </div>
+              )}
+
+              {(selectedReport.estimatedValueBasis || selectedReport.estimatedScrapValue !== null) && (
+                <div>
+                  <span className="text-xs font-semibold text-neutral-500 uppercase block mb-2">{t("detail.valuationOptions")}</span>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="bg-neutral-50 p-3 rounded-lg border border-neutral-100">
+                      <span className="text-xs text-neutral-500 block mb-1">{t("detail.scrapValue")}</span>
+                      <span className="text-body font-semibold text-neutral-900">
+                        {selectedReport.estimatedScrapValue !== null ? `৳${selectedReport.estimatedScrapValue}` : t("detail.notAvailable")}
+                      </span>
+                    </div>
+                    <div className="bg-green-50 p-3 rounded-lg border border-green-100">
+                      <span className="text-xs text-green-700 block mb-1">{t("detail.resaleRange")}</span>
+                      <span className="text-body font-semibold text-green-800">
+                        {selectedReport.estimatedValueMin !== null && selectedReport.estimatedValueMax !== null
+                          ? `৳${selectedReport.estimatedValueMin} – ৳${selectedReport.estimatedValueMax}`
+                          : t("detail.unableToEstimate")}
+                      </span>
+                      {selectedReport.estimatedValueBasis && (
+                        <p className="text-xs text-green-700/80 mt-1">{selectedReport.estimatedValueBasis}</p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {selectedReport.isRecyclable !== null && (
+                <div className="flex items-start gap-3">
+                  <StatusPill tone={selectedReport.isRecyclable ? "success" : "error"}>
+                    {selectedReport.recyclabilityLevel || (selectedReport.isRecyclable ? t("detail.recyclable") : t("detail.notRecyclable"))}
+                  </StatusPill>
+                  {selectedReport.recyclabilityReason && (
+                    <p className="text-xs text-neutral-600 flex-1">{selectedReport.recyclabilityReason}</p>
+                  )}
+                </div>
+              )}
+
+              {selectedReport.preparationTip && (
+                <div>
+                  <span className="text-xs font-semibold text-neutral-500 uppercase block mb-1">{t("detail.preparationTip")}</span>
+                  <p className="text-body-sm text-neutral-700 bg-blue-50 p-3 rounded-lg border border-blue-100">
+                    {selectedReport.preparationTip}
+                  </p>
+                </div>
+              )}
+
+              {(selectedReport.environmentalImpactStatement || selectedReport.estimatedLandfillDiversionKg !== null) && (
+                <div>
+                  <span className="text-xs font-semibold text-neutral-500 uppercase block mb-1">{t("detail.environmentalImpact")}</span>
+                  {selectedReport.estimatedLandfillDiversionKg !== null ? (
+                    <div className="text-body-sm text-neutral-700 bg-neutral-50 p-3 rounded-lg border border-neutral-100 space-y-1">
+                      <div className="flex justify-between">
+                        <span>{t("detail.landfillDiversion")}</span>
+                        <span className="font-semibold">{selectedReport.estimatedLandfillDiversionKg} kg</span>
+                      </div>
+                      {selectedReport.estimatedCo2BenefitKg !== null && (
+                        <div className="flex justify-between">
+                          <span>{t("detail.co2Benefit")}</span>
+                          <span className="font-semibold text-green-600">{selectedReport.estimatedCo2BenefitKg} kg CO₂e</span>
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <p className="text-body-sm text-neutral-700 bg-neutral-50 p-3 rounded-lg border border-neutral-100">
+                      {selectedReport.environmentalImpactStatement}
+                    </p>
+                  )}
                 </div>
               )}
 
@@ -507,9 +575,8 @@ export default function AdminWasteAnalysisPage() {
                 </div>
               </form>
             </div>
-          </div>
-        </div>
-      )}
+        )}
+      </Modal>
 
       {previewUrl && (
         <div

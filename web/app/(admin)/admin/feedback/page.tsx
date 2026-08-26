@@ -3,8 +3,12 @@
 import * as React from "react";
 import { useTranslations } from "next-intl";
 import { QRCodeSVG } from "qrcode.react";
+import { Eye, EyeOff } from "lucide-react";
 import { Card } from "@/components/Card";
 import { Button } from "@/components/Button";
+import { Icon } from "@/components/Icon";
+import { PageHeader } from "@/components/PageHeader";
+import { PageContainer } from "@/components/PageContainer";
 import { LoadMoreButton } from "@/components/LoadMoreButton";
 import { useRequireRole } from "@/lib/auth/AuthContext";
 import { listFeedback, getFeedbackStats, type FeedbackStats } from "@/lib/api/feedback";
@@ -26,6 +30,7 @@ export default function AdminFeedbackPage() {
   const [statsError, setStatsError] = React.useState<string | null>(null);
 
   const [showQR, setShowQR] = React.useState(false);
+  const [isLinkVisible, setIsLinkVisible] = React.useState(false);
   const feedbackUrl = typeof window !== "undefined" ? `${window.location.origin}/feedback` : "";
   const qrRef = React.useRef<SVGSVGElement>(null);
 
@@ -57,13 +62,10 @@ export default function AdminFeedbackPage() {
     : [];
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-neutral-900">{t("title")}</h1>
-          <p className="text-neutral-500 text-sm mt-1">{t("subtitle")}</p>
-        </div>
-        <Button onClick={() => setShowQR(!showQR)} variant={showQR ? "secondary" : "primary"}>
+    <PageContainer className="py-8 lg:py-10 max-w-6xl space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-0">
+        <PageHeader title={t("title")} subtitle={t("subtitle")} className="mb-0" />
+        <Button onClick={() => setShowQR(!showQR)} variant={showQR ? "secondary" : "primary"} className="shrink-0">
           {t("generateQR")}
         </Button>
       </div>
@@ -85,9 +87,22 @@ export default function AdminFeedbackPage() {
               <p className="text-neutral-500 mt-1">{t("qrDescription")}</p>
             </div>
             <div className="flex items-center gap-2">
-              <code className="flex-1 bg-white border border-neutral-200 px-4 py-3 rounded-lg text-sm text-neutral-700 truncate select-all">
+              <code
+                className={cn(
+                  "flex-1 bg-white border border-neutral-200 px-4 py-3 rounded-lg text-sm text-neutral-700 truncate",
+                  isLinkVisible ? "select-all" : "blur-sm select-none",
+                )}
+              >
                 {feedbackUrl}
               </code>
+              <button
+                type="button"
+                onClick={() => setIsLinkVisible((v) => !v)}
+                aria-label={isLinkVisible ? t("hideLink") : t("showLink")}
+                className="shrink-0 p-2.5 rounded-lg border border-neutral-200 bg-white text-neutral-500 hover:text-neutral-700 hover:border-neutral-300 transition-colors focus:outline-none focus-visible:shadow-focus"
+              >
+                <Icon icon={isLinkVisible ? EyeOff : Eye} size="sm" />
+              </button>
               <Button
                 variant="secondary"
                 onClick={() => navigator.clipboard.writeText(feedbackUrl)}
@@ -95,6 +110,7 @@ export default function AdminFeedbackPage() {
                 {t("copy")}
               </Button>
             </div>
+            <p className="text-xs text-neutral-400">{t("linkHiddenHint")}</p>
           </div>
         </Card>
       )}
@@ -244,6 +260,6 @@ export default function AdminFeedbackPage() {
           </Card>
         )}
       </div>
-    </div>
+    </PageContainer>
   );
 }

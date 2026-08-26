@@ -6,13 +6,15 @@ import type { Complaint } from "@/lib/api/complaints";
 import { publicEnv } from "@/lib/env";
 import { Card } from "@/components/Card";
 import { Button } from "@/components/Button";
+import { Input } from "@/components/Input";
+import { FilterPillSelect } from "@/components/FilterPillSelect";
 import { LoadMoreButton } from "@/components/LoadMoreButton";
 import { useCursorPagination } from "@/hooks/useCursorPagination";
 import { PageHeader } from "@/components/PageHeader";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { StatusPill } from "@/components/StatusPill";
 import { PageContainer } from "@/components/PageContainer";
-import { Megaphone, MessageSquare } from "lucide-react";
+import { Megaphone, MessageSquare, Search } from "lucide-react";
 import { Modal } from "@/components/Modal";
 import { useRequireRole } from "@/lib/auth/AuthContext";
 import { useTranslations } from "next-intl";
@@ -34,7 +36,15 @@ export default function AdminComplaintsPage() {
   const [resolutionNotes, setResolutionNotes] = React.useState("");
   const [isUpdating, setIsUpdating] = React.useState(false);
 
-  const fetchPage = React.useCallback((cursor: string | undefined) => getAllComplaints({ cursor }), []);
+  const [searchInput, setSearchInput] = React.useState("");
+  const [search, setSearch] = React.useState("");
+  const [statusFilter, setStatusFilter] = React.useState("ALL");
+
+  const fetchPage = React.useCallback(
+    (cursor: string | undefined) =>
+      getAllComplaints({ cursor, status: statusFilter === "ALL" ? undefined : statusFilter, search: search || undefined }),
+    [search, statusFilter],
+  );
   const {
     items: complaints,
     isInitialLoading,
@@ -46,6 +56,19 @@ export default function AdminComplaintsPage() {
   } = useCursorPagination(fetchPage);
   const isLoading = isInitialLoading;
   const error = actionError ?? (loadError ? t("errors.loadFailed") : null);
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setSearch(searchInput.trim());
+  };
+
+  const statusOptions = [
+    { value: "ALL", label: t("filters.statusAll") },
+    { value: "OPEN", label: t("statuses.OPEN") },
+    { value: "IN_REVIEW", label: t("statuses.IN_REVIEW") },
+    { value: "RESOLVED", label: t("statuses.RESOLVED") },
+    { value: "DISMISSED", label: t("statuses.DISMISSED") },
+  ];
 
   const handleUpdateStatus = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -99,6 +122,27 @@ export default function AdminComplaintsPage() {
         </div>
       )}
       {error && <ErrorBanner title={t("actionFailed")} className="mb-8">{error}</ErrorBanner>}
+
+      <form onSubmit={handleSearchSubmit} className="flex flex-wrap items-center gap-3 mb-8">
+        <Input
+          value={searchInput}
+          onChange={(e) => setSearchInput(e.target.value)}
+          placeholder={t("filters.searchPlaceholder")}
+          icon={<Search className="w-4 h-4 text-neutral-400" />}
+          wrapperClassName="min-w-[220px] flex-1 max-w-sm"
+          aria-label={t("filters.searchPlaceholder")}
+        />
+        <FilterPillSelect
+          label={t("filters.statusLabel")}
+          value={statusFilter}
+          options={statusOptions}
+          onChange={setStatusFilter}
+          active={statusFilter !== "ALL"}
+        />
+        <Button type="submit" variant="secondary" size="sm">
+          {t("filters.apply")}
+        </Button>
+      </form>
 
       {complaints.length === 0 ? (
         <Card className="py-16 text-center flex flex-col items-center justify-center bg-neutral-50 border border-dashed border-neutral-300 shadow-none rounded-2xl">

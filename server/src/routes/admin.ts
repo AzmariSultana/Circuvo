@@ -6,7 +6,7 @@ import { requireAuth, requireRole } from "../lib/rbac";
 import { requireCsrf } from "../lib/csrf";
 import { sendData, sendPaginated, sendError } from "../lib/apiResponse";
 import { paginationQuerySchema, paginationArgs, paginateResults } from "../lib/pagination";
-import { VerificationStatus, PickupStatus, RoutePlanStatus, WasteCategory } from "@prisma/client";
+import { VerificationStatus, PickupStatus, RoutePlanStatus, WasteCategory, ComplaintStatus, type Prisma } from "@prisma/client";
 import { createNotification } from "../lib/notifications";
 import { toPublicCollectorProfile } from "./users";
 import { updateComplaintStatusSchema } from "./complaints.schemas";
@@ -46,6 +46,43 @@ adminRouter.get(
       completedPickupsToday,
       pendingCollectors,
       pendingWasteAnalysisReviews,
+    });
+  }),
+);
+
+function bucketByDay(dates: Date[]): { date: string; count: number }[] {
+  const counts: Record<string, number> = {};
+  for (const d of dates) {
+    const key = d.toISOString().split("T")[0];
+    counts[key] = (counts[key] ?? 0) + 1;
+  }
+  return Object.keys(counts)
+    .sort()
+    .map((date) => ({ date, count: counts[date] }));
+}
+
+adminRouter.get(
+  "/overview-trends",
+  requireAuth,
+  requireRole("ADMIN"),
+  asyncHandler(async (_req: Request, res: Response) => {
+    const thirtyDaysAgo = new Date();
+    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+
+    const [pickups, complaints] = await Promise.all([
+      prisma.pickupRequest.findMany({
+        where: { status: PickupStatus.COMPLETED, updatedAt: { gte: thirtyDaysAgo } },
+        select: { updatedAt: true },
+      }),
+      prisma.complaint.findMany({
+        where: { createdAt: { gte: thirtyDaysAgo } },
+        select: { createdAt: true },
+      }),
+    ]);
+
+    sendData(res, 200, {
+      pickupsCompleted: bucketByDay(pickups.map((p) => p.updatedAt)),
+      complaintsFiled: bucketByDay(complaints.map((c) => c.createdAt)),
     });
   }),
 );
@@ -94,13 +131,33 @@ adminRouter.patch(
   }),
 );
 
+const adminCollectorsQuerySchema = paginationQuerySchema.extend({
+  search: z.string().trim().max(200).optional(),
+  verificationStatus: z.nativeEnum(VerificationStatus).optional(),
+  isBanned: z.coerce.boolean().optional(),
+});
+
 adminRouter.get(
   "/collectors",
   requireAuth,
   requireRole("ADMIN"),
   asyncHandler(async (req: Request, res: Response) => {
-    const query = paginationQuerySchema.parse(req.query);
+    const query = adminCollectorsQuerySchema.parse(req.query);
+
+    const userFilter: Prisma.UserWhereInput = {};
+    if (query.isBanned !== undefined) userFilter.isBanned = query.isBanned;
+    if (query.search) {
+      userFilter.OR = [
+        { fullName: { contains: query.search, mode: "insensitive" } },
+        { email: { contains: query.search, mode: "insensitive" } },
+      ];
+    }
+
     const collectors = await prisma.collectorProfile.findMany({
+      where: {
+        ...(query.verificationStatus ? { verificationStatus: query.verificationStatus } : {}),
+        ...(Object.keys(userFilter).length > 0 ? { user: userFilter } : {}),
+      },
       include: {
         user: true,
       },
@@ -241,13 +298,31 @@ adminRouter.patch(
   }),
 );
 
+const adminComplaintsQuerySchema = paginationQuerySchema.extend({
+  status: z.nativeEnum(ComplaintStatus).optional(),
+  search: z.string().trim().max(200).optional(),
+});
+
 adminRouter.get(
   "/complaints",
   requireAuth,
   requireRole("ADMIN"),
   asyncHandler(async (req: Request, res: Response) => {
-    const query = paginationQuerySchema.parse(req.query);
+    const query = adminComplaintsQuerySchema.parse(req.query);
     const complaints = await prisma.complaint.findMany({
+      where: {
+        ...(query.status ? { status: query.status } : {}),
+        ...(query.search
+          ? {
+              OR: [
+                { complainant: { fullName: { contains: query.search, mode: "insensitive" } } },
+                { complainant: { email: { contains: query.search, mode: "insensitive" } } },
+                { againstUser: { fullName: { contains: query.search, mode: "insensitive" } } },
+                { againstUser: { email: { contains: query.search, mode: "insensitive" } } },
+              ],
+            }
+          : {}),
+      },
       include: {
         complainant: { select: { id: true, fullName: true, email: true, role: true } },
         againstUser: { select: { id: true, fullName: true, email: true, role: true } },
@@ -320,6 +395,15 @@ adminRouter.patch(
         title: "Complaint Status Updated",
         message: `Your complaint (ID: ${complaint.id.slice(-6)}) status has been updated to ${status}.${resolutionNotes ? ` Admin Notes: ${resolutionNotes}` : ""}`,
       });
+
+      if (complaint.againstUserId && complaint.againstUserId !== complaint.complainant.id) {
+        void createNotification({
+          userId: complaint.againstUserId,
+          type: "COMPLAINT_UPDATE",
+          title: "Complaint Against You Updated",
+          message: `A complaint filed against you (ID: ${complaint.id.slice(-6)}) has been updated to ${status}.${resolutionNotes ? ` Admin Notes: ${resolutionNotes}` : ""}`,
+        });
+      }
     }
 
     sendData(res, 200, { complaint: updated });

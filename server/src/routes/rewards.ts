@@ -45,10 +45,6 @@ rewardsRouter.get(
         giftClaimDate: true,
         nextGiftEligibleDate: true,
         giftClaimed: true,
-        lastTreePlantationClaimDate: true,
-        nextTreePlantationEligibleDate: true,
-        treePlantationClaimed: true,
-        sustainabilityCertificateUrl: true,
       },
     });
 
@@ -68,11 +64,6 @@ rewardsRouter.get(
       giftClaimDate: user.giftClaimDate,
       nextGiftEligibleDate: user.nextGiftEligibleDate,
       giftClaimed: user.giftClaimed,
-      lastTreePlantationClaimDate: user.lastTreePlantationClaimDate,
-      nextTreePlantationEligibleDate: user.nextTreePlantationEligibleDate,
-      treePlantationClaimed: user.treePlantationClaimed,
-      sustainabilityCertificateUrl: user.sustainabilityCertificateUrl,
-
     });
   }),
 );
@@ -214,70 +205,4 @@ rewardsRouter.post(
       discountCouponClaimed: updatedUser.discountCouponClaimed,
     });
   }),
-);
-
-rewardsRouter.post(
-  "/claim-tree-plantation",
-  requireAuth,
-  requireRole("USER"),
-  requireCsrf,
-  asyncHandler(async (req, res) => {
-    const user = await prisma.user.findUniqueOrThrow({
-      where: { id: req.user!.id },
-      select: {
-        totalGreenPoints: true,
-        greenPointsBalance: true,
-        lastTreePlantationClaimDate: true,
-        nextTreePlantationEligibleDate: true,
-      }
-    });
-
-    const lifetimePoints = Math.max(user.totalGreenPoints, user.greenPointsBalance);
-    const membershipLevel = calculateMembershipLevel(lifetimePoints);
-
-    if (membershipLevel !== "PLATINUM") {
-      sendError(res, 403, "FORBIDDEN", "Only Platinum members can claim Tree Plantation rewards.");
-      return;
-    }
-
-    if (user.lastTreePlantationClaimDate) {
-      const sixMonthsAgo = new Date();
-      sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
-      if (user.lastTreePlantationClaimDate > sixMonthsAgo) {
-        sendError(res, 409, "NOT_ELIGIBLE", "You have already claimed a tree plantation within the last 6 months.");
-        return;
-      }
-    }
-
-    const nextTreePlantationEligibleDate = new Date();
-    nextTreePlantationEligibleDate.setMonth(nextTreePlantationEligibleDate.getMonth() + 6);
-
-    const updatedUser = await prisma.user.update({
-      where: { id: req.user!.id },
-      data: {
-        lastTreePlantationClaimDate: new Date(),
-        nextTreePlantationEligibleDate,
-        treePlantationClaimed: true,
-      },
-    });
-
-    await prisma.greenPointsTransaction.create({
-      data: {
-        userId: req.user!.id,
-        points: 0,
-        type: "EARNED",
-        category: "BONUS",
-        description: "Tree Plantation Reward Claimed",
-        basePoints: 0,
-        bonusPoints: 0,
-        totalPoints: 0,
-      }
-    });
-
-    sendData(res, 200, {
-      lastTreePlantationClaimDate: updatedUser.lastTreePlantationClaimDate,
-      nextTreePlantationEligibleDate: updatedUser.nextTreePlantationEligibleDate,
-      treePlantationClaimed: updatedUser.treePlantationClaimed,
-    });
-  })
 );

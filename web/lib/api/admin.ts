@@ -36,8 +36,18 @@ export interface CollectorWithUser extends PublicCollectorProfile {
 export function getCollectors(params?: {
   cursor?: string;
   limit?: number;
+  search?: string;
+  verificationStatus?: VerificationStatus;
+  isBanned?: boolean;
 }): Promise<PaginatedResult<CollectorWithUser>> {
-  return authFetch(`/admin/collectors${buildPaginationQuery(params)}`);
+  const qs = new URLSearchParams();
+  if (params?.cursor) qs.set("cursor", params.cursor);
+  if (params?.limit) qs.set("limit", String(params.limit));
+  if (params?.search) qs.set("search", params.search);
+  if (params?.verificationStatus) qs.set("verificationStatus", params.verificationStatus);
+  if (params?.isBanned !== undefined) qs.set("isBanned", String(params.isBanned));
+  const query = qs.toString();
+  return authFetch(`/admin/collectors${query ? `?${query}` : ""}`);
 }
 
 export function banCollector(id: string, action: "BAN" | "UNBAN"): Promise<{ user: { id: string; isBanned: boolean; bannedAt: string | null } }> {
@@ -58,6 +68,20 @@ export interface AdminOverview {
 
 export function getOverview(): Promise<AdminOverview> {
   return authFetch<AdminOverview>("/admin/overview");
+}
+
+export interface TrendPoint {
+  date: string;
+  count: number;
+}
+
+export interface AdminOverviewTrends {
+  pickupsCompleted: TrendPoint[];
+  complaintsFiled: TrendPoint[];
+}
+
+export function getOverviewTrends(): Promise<AdminOverviewTrends> {
+  return authFetch<AdminOverviewTrends>("/admin/overview-trends");
 }
 
 export function getMarketPrices(): Promise<{ prices: Record<string, number> }> {
@@ -85,8 +109,16 @@ import type { Complaint } from "./complaints";
 export function getAllComplaints(params?: {
   cursor?: string;
   limit?: number;
+  status?: string;
+  search?: string;
 }): Promise<PaginatedResult<Complaint>> {
-  return authFetch(`/admin/complaints${buildPaginationQuery(params)}`);
+  const qs = new URLSearchParams();
+  if (params?.cursor) qs.set("cursor", params.cursor);
+  if (params?.limit) qs.set("limit", String(params.limit));
+  if (params?.status) qs.set("status", params.status);
+  if (params?.search) qs.set("search", params.search);
+  const query = qs.toString();
+  return authFetch(`/admin/complaints${query ? `?${query}` : ""}`);
 }
 
 export function updateComplaintStatus(
@@ -113,6 +145,17 @@ export interface WasteAnalysisReport {
   suggestedCategory: string | null;
   confidence: number | null;
   aiSummary: string | null;
+  estimatedValueBasis: string | null;
+  estimatedScrapValue: number | null;
+  estimatedValueMin: number | null;
+  estimatedValueMax: number | null;
+  isRecyclable: boolean | null;
+  recyclabilityLevel: string | null;
+  recyclabilityReason: string | null;
+  preparationTip: string | null;
+  environmentalImpactStatement: string | null;
+  estimatedCo2BenefitKg: number | null;
+  estimatedLandfillDiversionKg: number | null;
   needsAdminReview: boolean;
   reviewReason: string | null;
   reviewStatus: "PENDING" | "REVIEWED" | "DISMISSED";

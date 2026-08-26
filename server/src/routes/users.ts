@@ -633,7 +633,6 @@ usersRouter.delete(
           smsNotificationsEnabled: false,
           rewardsEmailNotificationsEnabled: false,
           referralCode: null,
-          sustainabilityCertificateUrl: null,
         },
       }),
     ]);

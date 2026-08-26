@@ -553,7 +553,21 @@
       "complaintIdLabel": "অভিযোগ আইডি:",
       "pickupLabel": "পিকআপ অনুরোধ #{id}",
       "generalComplaint": "সাধারণ অভিযোগ",
-      "adminResolution": "অ্যাডমিন রেজোলিউশন:"
+      "adminResolution": "অ্যাডমিন রেজোলিউশন:",
+      "statuses": {
+        "OPEN": "উন্মুক্ত",
+        "IN_REVIEW": "পর্যালোচনার অধীনে",
+        "RESOLVED": "সমাধানকৃত",
+        "DISMISSED": "বাতিল"
+      },
+      "filedBy": "{name} দ্বারা দায়ের করা হয়েছে",
+      "resolvedBy": "{name} দ্বারা {date} তারিখে সমাধান করা হয়েছে",
+      "filedByYouTitle": "আপনার দায়ের করা অভিযোগ",
+      "filedByYouSubtitle": "আপনি সার্কুভোতে যে সমস্যাগুলো রিপোর্ট করেছেন।",
+      "noneFiledByYou": "আপনি এখনও কোনো অভিযোগ দায়ের করেননি।",
+      "againstYouTitle": "আপনার বিরুদ্ধে দায়ের করা অভিযোগ",
+      "againstYouSubtitle": "অন্য কেউ আপনাকে জড়িয়ে যে সমস্যাগুলো রিপোর্ট করেছে।",
+      "noneAgainstYou": "আপনার বিরুদ্ধে কোনো অভিযোগ দায়ের করা হয়নি।"
     },
     "newModal": {
       "title": "অভিযোগ দায়ের করুন",
@@ -1434,7 +1448,8 @@
       "items": "আইটেম",
       "earned": "প্রদেয় পরিমাণ",
       "na": "প্রযোজ্য নয়",
-      "viewDetails": "বিবরণ দেখুন"
+      "viewDetails": "বিবরণ দেখুন",
+      "idLabel": "আইডি:"
     },
     "modal": {
       "title": "সংগ্রহের বিবরণ",
@@ -1462,11 +1477,17 @@
   "adminLayout": {
     "portalLabel": "অ্যাডমিন পোর্টাল",
     "nav": {
+      "overview": "সংক্ষিপ্ত বিবরণ",
+      "collectors": "কালেক্টর",
+      "marketPrices": "বাজার মূল্য",
       "verifications": "যাচাইকরণ",
       "complaints": "অভিযোগ",
       "payments": "পেমেন্ট",
       "wasteAnalysis": "বর্জ্য বিশ্লেষণ",
       "feedback": "মতামত"
+    },
+    "sections": {
+      "operations": "কার্যক্রম"
     },
     "loggedInAs": "লগ ইন আছেন",
     "logOut": "লগ আউট"
@@ -1482,78 +1503,79 @@
     "logIn": "সাইন ইন করুন"
   },
   "adminOverview": {
-    "tabs": {
-      "overview": "সংক্ষিপ্ত বিবরণ",
-      "marketPrices": "বাজার মূল্য",
-      "aiReviews": "এআই রিভিউ",
-      "collectors": "কালেক্টর",
-      "banned": "নিষিদ্ধ"
-    },
+    "loading": "অ্যাডমিন ড্যাশবোর্ড লোড হচ্ছে...",
+    "pageTitle": "অ্যাডমিন ড্যাশবোর্ড",
+    "pageSubtitle": "সিস্টেমের ওভারভিউ এবং মডারেশন।",
+    "actionFailed": "পদক্ষেপ ব্যর্থ হয়েছে",
     "errors": {
-      "loadFailed": "ড্যাশবোর্ড ডেটা লোড করতে ব্যর্থ হয়েছে।",
+      "loadFailed": "ড্যাশবোর্ড ডেটা লোড করতে ব্যর্থ হয়েছে।"
+    },
+    "stats": {
+      "activeRoutes": "সক্রিয় রুট",
+      "pendingPickups": "অপেক্ষমাণ পিকআপ",
+      "completedToday": "আজ সম্পন্ন হয়েছে",
+      "pendingCollectors": "অপেক্ষমাণ কালেক্টর",
+      "pendingWasteReviews": "অপেক্ষমাণ বর্জ্য পর্যালোচনা"
+    },
+    "trends": {
+      "title": "কার্যক্রমের প্রবণতা",
+      "subtitle": "গত ৩০ দিনে সম্পন্ন পিকআপ এবং দায়ের করা অভিযোগ।",
+      "pickupsLabel": "সম্পন্ন পিকআপ",
+      "complaintsLabel": "দায়ের করা অভিযোগ",
+      "empty": "প্রবণতা দেখানোর জন্য এখনও পর্যাপ্ত তথ্য নেই।"
+    }
+  },
+  "adminCollectors": {
+    "loading": "কালেক্টর লোড হচ্ছে...",
+    "pageTitle": "কালেক্টর",
+    "pageSubtitle": "কালেক্টর অ্যাকাউন্ট যাচাই, পরিচালনা এবং মডারেট করুন।",
+    "actionFailed": "পদক্ষেপ ব্যর্থ হয়েছে",
+    "confirm": "নিশ্চিত করুন",
+    "cancel": "বাতিল",
+    "confirmApprove": "{name} কে যাচাইকৃত কালেক্টর হিসেবে অনুমোদন করবেন?",
+    "confirmBan": "{name} কে নিষিদ্ধ করবেন? তারা আর লগ ইন করতে পারবেন না।",
+    "confirmUnban": "{name} এর নিষেধাজ্ঞা তুলে নেবেন? তারা আবার লগ ইন করতে পারবেন।",
+    "errors": {
+      "loadFailed": "কালেক্টর লোড করতে ব্যর্থ হয়েছে।",
       "updateCollectorFailed": "কালেক্টর আপডেট করতে ব্যর্থ হয়েছে।",
       "rejectCollectorFailed": "কালেক্টর প্রত্যাখ্যান করতে ব্যর্থ হয়েছে।",
-      "invalidPrice": "অকার্যকর মূল্য দেওয়া হয়েছে।",
-      "updatePriceFailed": "মূল্য আপডেট করতে ব্যর্থ হয়েছে।",
-      "updateReportFailed": "রিপোর্ট আপডেট করতে ব্যর্থ হয়েছে।"
+      "banFailed": "নিষেধাজ্ঞার অবস্থা আপডেট করতে ব্যর্থ হয়েছে।"
     },
     "messages": {
       "collectorApproved": "কালেক্টর সফলভাবে অনুমোদিত হয়েছে।",
       "collectorRejected": "কালেক্টর প্রত্যাখ্যাত হয়েছে।",
       "collectorBanned": "কালেক্টরকে নিষিদ্ধ করা হয়েছে। তারা আর লগ ইন করতে পারবেন না।",
-      "collectorUnbanned": "কালেক্টরের নিষেধাজ্ঞা তুলে নেওয়া হয়েছে। তারা আবার লগ ইন করতে পারবেন।",
-      "priceUpdated": "{category} এর মূল্য ৳{price} এ আপডেট করা হয়েছে।",
-      "reportMarkedAs": "রিপোর্টটি {status} হিসেবে চিহ্নিত করা হয়েছে।"
+      "collectorUnbanned": "কালেক্টরের নিষেধাজ্ঞা তুলে নেওয়া হয়েছে। তারা আবার লগ ইন করতে পারবেন।"
     },
-    "wasteCategories": {
-      "PLASTIC": "প্লাস্টিক",
-      "PAPER": "কাগজ",
-      "GLASS": "গ্লাস",
-      "METAL": "ধাতু",
-      "ELECTRONIC": "ইলেকট্রনিক্স",
-      "ORGANIC": "জৈব বর্জ্য",
-      "OTHER": "অন্যান্য"
+    "filters": {
+      "searchPlaceholder": "নাম বা ইমেইল দিয়ে খুঁজুন",
+      "statusLabel": "অবস্থা",
+      "statusAll": "সব",
+      "statusPending": "অপেক্ষমাণ",
+      "statusApproved": "অনুমোদিত",
+      "statusRejected": "প্রত্যাখ্যাত",
+      "bannedLabel": "অ্যাকাউন্ট",
+      "bannedAll": "সব",
+      "activeOnly": "শুধু সক্রিয়",
+      "bannedOnly": "শুধু নিষিদ্ধ",
+      "apply": "প্রয়োগ করুন"
     },
-    "reportStatusLabels": {
-      "reviewed": "পর্যালোচিত",
-      "dismissed": "বাতিল"
+    "empty": {
+      "title": "কোনো কালেক্টর পাওয়া যায়নি",
+      "description": "আপনার অনুসন্ধান বা ফিল্টার সামঞ্জস্য করার চেষ্টা করুন।"
     },
-    "loading": "অ্যাডমিন ড্যাশবোর্ড লোড হচ্ছে...",
-    "pageTitle": "অ্যাডমিন ড্যাশবোর্ড",
-    "pageSubtitle": "সিস্টেমের ওভারভিউ এবং মডারেশন।",
-    "actionFailed": "পদক্ষেপ ব্যর্থ হয়েছে",
-    "stats": {
-      "activeRoutes": "সক্রিয় রুট",
-      "pendingPickups": "অপেক্ষমাণ পিকআপ",
-      "completedToday": "আজ সম্পন্ন হয়েছে",
-      "pendingCollectors": "অপেক্ষমাণ কালেক্টর"
-    },
-    "marketPrices": {
-      "title": "বাজার মূল্য",
-      "subtitle": "বর্জ্য বিভাগের প্রতি-কেজি মূল মূল্য আপডেট করুন।",
-      "cancel": "বাতিল",
-      "notSet": "সেট করা নেই"
-    },
-    "aiReviews": {
-      "title": "এআই অবস্থার রিভিউ",
-      "subtitle": "এআই থেকে ফ্ল্যাগ করা অবস্থার রিপোর্ট পর্যালোচনা করুন।",
-      "emptyTitle": "কোনো ফ্ল্যাগ করা রিপোর্ট নেই",
-      "emptySubtitle": "সমস্ত এআই অবস্থার রিপোর্ট ভালো দেখাচ্ছে।",
-      "noPhoto": "কোনো ছবি উপলব্ধ নেই",
-      "unknownCategory": "অজানা বিভাগ",
-      "confidence": "{value}% আত্মবিশ্বাস",
-      "needsReview": "পর্যালোচনা প্রয়োজন",
-      "objectType": "সনাক্ত করা বস্তু",
-      "visualCondition": "চাক্ষুষ অবস্থা",
-      "reasonForFlag": "ফ্ল্যাগ করার কারণ",
-      "defaultReviewReason": "ম্যানুয়াল পর্যালোচনা প্রয়োজন।",
-      "dismiss": "বাতিল করুন",
-      "approve": "পর্যালোচিত হিসেবে চিহ্নিত করুন"
-    },
-    "collectorsSection": {
-      "title": "কালেক্টর ব্যবস্থাপনা",
-      "emptyPending": "কোনো কালেক্টর যাচাইকরণের অপেক্ষায় নেই।",
-      "emptyVerified": "কোনো যাচাইকৃত কালেক্টর পাওয়া যায়নি।",
+    "card": {
+      "pendingVerification": "যাচাইকরণ অপেক্ষমাণ",
+      "approved": "অনুমোদিত",
+      "rejected": "প্রত্যাখ্যাত",
+      "banned": "নিষিদ্ধ",
+      "previousRejectionReason": "পূর্ববর্তী প্রত্যাখ্যানের কারণ",
+      "reject": "প্রত্যাখ্যান করুন",
+      "approve": "অনুমোদন করুন",
+      "revokeApproval": "অনুমোদন বাতিল করুন",
+      "approveNow": "এখনই অনুমোদন করুন",
+      "ban": "নিষিদ্ধ করুন",
+      "unban": "নিষেধাজ্ঞা তুলুন",
       "vehicle": "গাড়ি",
       "driverLicense": "ড্রাইভিং লাইসেন্স",
       "nidNumber": "এনআইডি নম্বর",
@@ -1563,11 +1585,6 @@
       "complaints": "অভিযোগ",
       "complaintsCount": "{count}টি অভিযোগ"
     },
-    "bannedSection": {
-      "title": "নিষিদ্ধ কালেক্টরগণ",
-      "empty": "কোনো নিষিদ্ধ কালেক্টর নেই।",
-      "bannedOn": "{date} তারিখে নিষিদ্ধ করা হয়েছে"
-    },
     "rejectModal": {
       "title": "কালেক্টর প্রত্যাখ্যান করুন",
       "description": "এই কালেক্টরের আবেদন প্রত্যাখ্যান করার একটি কারণ প্রদান করুন।",
@@ -1575,21 +1592,33 @@
       "reasonPlaceholder": "যেমন: অবৈধ এনআইডি ছবি",
       "cancel": "বাতিল",
       "confirm": "কালেক্টর প্রত্যাখ্যান করুন"
+    }
+  },
+  "adminMarketPrices": {
+    "loading": "বাজার মূল্য লোড হচ্ছে...",
+    "pageTitle": "বাজার মূল্য",
+    "pageSubtitle": "বর্জ্য বিভাগের প্রতি-কেজি মূল মূল্য আপডেট করুন।",
+    "actionFailed": "পদক্ষেপ ব্যর্থ হয়েছে",
+    "cancel": "বাতিল",
+    "notSet": "সেট করা নেই",
+    "priceInputLabel": "{category} এর নতুন মূল্য",
+    "editPriceAlt": "{category} মূল্য সম্পাদনা করুন",
+    "errors": {
+      "loadFailed": "বাজার মূল্য লোড করতে ব্যর্থ হয়েছে।",
+      "invalidPrice": "অকার্যকর মূল্য দেওয়া হয়েছে।",
+      "updatePriceFailed": "মূল্য আপডেট করতে ব্যর্থ হয়েছে।"
     },
-    "verification": {
-      "awaitingVerification": "যাচাইকরণের অপেক্ষায়",
-      "noPendingApprovals": "কোনো অপেক্ষমাণ অনুমোদন নেই।",
-      "pendingVerification": "যাচাইকরণ অপেক্ষমাণ",
-      "previouslyRejected": "পূর্বে প্রত্যাখ্যাত",
-      "previousRejectionReason": "পূর্ববর্তী প্রত্যাখ্যানের কারণ",
-      "reject": "প্রত্যাখ্যান করুন",
-      "approve": "অনুমোদন করুন",
-      "approved": "অনুমোদিত",
-      "rejected": "প্রত্যাখ্যাত",
-      "revokeApproval": "অনুমোদন বাতিল করুন",
-      "approveNow": "এখনই অনুমোদন করুন",
-      "ban": "নিষিদ্ধ করুন",
-      "unban": "নিষেধাজ্ঞা তুলুন"
+    "messages": {
+      "priceUpdated": "{category} এর মূল্য ৳{price} এ আপডেট করা হয়েছে।"
+    },
+    "categories": {
+      "PLASTIC": "প্লাস্টিক",
+      "PAPER": "কাগজ",
+      "GLASS": "গ্লাস",
+      "METAL": "ধাতু",
+      "ELECTRONIC": "ইলেকট্রনিক্স",
+      "ORGANIC": "জৈব বর্জ্য",
+      "OTHER": "অন্যান্য"
     }
   },
   "adminComplaints": {
@@ -1607,6 +1636,12 @@
     "empty": {
       "title": "কোনো অভিযোগ পাওয়া যায়নি",
       "description": "এই মুহূর্তে কোনো অভিযোগ দায়ের করা হয়নি।"
+    },
+    "filters": {
+      "searchPlaceholder": "অভিযোগকারী বা কালেক্টর দিয়ে খুঁজুন",
+      "statusLabel": "অবস্থা",
+      "statusAll": "সব",
+      "apply": "প্রয়োগ করুন"
     },
     "statuses": {
       "OPEN": "উন্মুক্ত",
@@ -1701,6 +1736,18 @@
       "condition": "অবস্থা",
       "objectType": "বস্তুর ধরন",
       "visibleDamage": "দৃশ্যমান ক্ষতি",
+      "valuationOptions": "মূল্যায়ন বিকল্প",
+      "scrapValue": "তাৎক্ষণিক স্ক্র্যাপ মূল্য",
+      "resaleRange": "রিসেল রেঞ্জ",
+      "notAvailable": "প্রযোজ্য নয়",
+      "unableToEstimate": "অনুমান করা সম্ভব নয়",
+      "valueBasis": "ভিত্তি",
+      "environmentalImpact": "পরিবেশগত প্রভাব",
+      "landfillDiversion": "ল্যান্ডফিল ডাইভারসন",
+      "co2Benefit": "CO₂ সুবিধা",
+      "recyclable": "রিসাইকেলযোগ্য",
+      "notRecyclable": "রিসাইকেলযোগ্য নয়",
+      "preparationTip": "প্রস্তুতির টিপস",
       "whyNeedsReview": "পর্যালোচনার কারণ",
       "aiSummary": "এআই সারাংশ",
       "userDescription": "ব্যবহারকারীর বিবরণ",
@@ -1887,6 +1934,9 @@
     "qrDescription": "মতামত সংগ্রহ করতে এই QR কোড বা লিঙ্ক শেয়ার করুন।",
     "close": "বন্ধ করুন",
     "copy": "কপি করুন",
+    "showLink": "লিঙ্ক দেখান",
+    "hideLink": "লিঙ্ক লুকান",
+    "linkHiddenHint": "লিঙ্কটি ডিফল্টভাবে লুকানো থাকে যাতে QR কোড প্রদর্শনের সময় এটি স্ক্রিনে দেখা না যায় — এটি দেখতে চোখের আইকনে ক্লিক করুন।",
     "loading": "লোড হচ্ছে...",
     "errorLoading": "মতামত লোড করতে সমস্যা হয়েছে",
     "noFeedback": "এখনও কোনো মতামত পাওয়া যায়নি।",

@@ -553,7 +553,21 @@
       "complaintIdLabel": "Complaint ID:",
       "pickupLabel": "Pickup Request #{id}",
       "generalComplaint": "General Complaint",
-      "adminResolution": "Admin Resolution:"
+      "adminResolution": "Admin Resolution:",
+      "statuses": {
+        "OPEN": "Open",
+        "IN_REVIEW": "In Review",
+        "RESOLVED": "Resolved",
+        "DISMISSED": "Dismissed"
+      },
+      "filedBy": "Filed by {name}",
+      "resolvedBy": "Resolved by {name} on {date}",
+      "filedByYouTitle": "Complaints You Filed",
+      "filedByYouSubtitle": "Issues you've reported to Circuvo.",
+      "noneFiledByYou": "You haven't filed any complaints yet.",
+      "againstYouTitle": "Complaints Filed Against You",
+      "againstYouSubtitle": "Issues someone else has reported involving you.",
+      "noneAgainstYou": "No complaints have been filed against you."
     },
     "newModal": {
       "title": "File a Complaint",
@@ -1434,7 +1448,8 @@
       "items": "items",
       "earned": "Payable Amount",
       "na": "N/A",
-      "viewDetails": "View Details"
+      "viewDetails": "View Details",
+      "idLabel": "ID:"
     },
     "modal": {
       "title": "Collection Details",
@@ -1462,11 +1477,17 @@
   "adminLayout": {
     "portalLabel": "Admin Portal",
     "nav": {
+      "overview": "Overview",
+      "collectors": "Collectors",
+      "marketPrices": "Market Prices",
       "verifications": "Verifications",
       "complaints": "Complaints",
       "payments": "Payments",
       "wasteAnalysis": "Waste Analysis",
       "feedback": "Feedback"
+    },
+    "sections": {
+      "operations": "Operations"
     },
     "loggedInAs": "Logged in as",
     "logOut": "Log out"
@@ -1482,78 +1503,79 @@
     "logIn": "Sign in"
   },
   "adminOverview": {
-    "tabs": {
-      "overview": "Overview",
-      "marketPrices": "Market Prices",
-      "aiReviews": "AI Reviews",
-      "collectors": "Collectors",
-      "banned": "Banned"
-    },
+    "loading": "Loading admin dashboard...",
+    "pageTitle": "Admin Dashboard",
+    "pageSubtitle": "System overview and moderation.",
+    "actionFailed": "Action Failed",
     "errors": {
-      "loadFailed": "Failed to load dashboard data.",
+      "loadFailed": "Failed to load dashboard data."
+    },
+    "stats": {
+      "activeRoutes": "Active Routes",
+      "pendingPickups": "Pending Pickups",
+      "completedToday": "Completed Today",
+      "pendingCollectors": "Pending Collectors",
+      "pendingWasteReviews": "Pending Waste Reviews"
+    },
+    "trends": {
+      "title": "Activity Trends",
+      "subtitle": "Pickups completed and complaints filed over the last 30 days.",
+      "pickupsLabel": "Pickups completed",
+      "complaintsLabel": "Complaints filed",
+      "empty": "Not enough data yet to show a trend."
+    }
+  },
+  "adminCollectors": {
+    "loading": "Loading collectors...",
+    "pageTitle": "Collectors",
+    "pageSubtitle": "Verify, manage, and moderate collector accounts.",
+    "actionFailed": "Action Failed",
+    "confirm": "Confirm",
+    "cancel": "Cancel",
+    "confirmApprove": "Approve {name} as a verified collector?",
+    "confirmBan": "Ban {name}? They will no longer be able to log in.",
+    "confirmUnban": "Unban {name}? They will be able to log in again.",
+    "errors": {
+      "loadFailed": "Failed to load collectors.",
       "updateCollectorFailed": "Failed to update collector.",
       "rejectCollectorFailed": "Failed to reject collector.",
-      "invalidPrice": "Invalid price entered.",
-      "updatePriceFailed": "Failed to update price.",
-      "updateReportFailed": "Failed to update report."
+      "banFailed": "Failed to update ban status."
     },
     "messages": {
       "collectorApproved": "Collector approved successfully.",
       "collectorRejected": "Collector rejected.",
       "collectorBanned": "Collector banned. They can no longer log in.",
-      "collectorUnbanned": "Collector unbanned. They can log in again.",
-      "priceUpdated": "{category} price updated to ৳{price}.",
-      "reportMarkedAs": "Report marked as {status}."
+      "collectorUnbanned": "Collector unbanned. They can log in again."
     },
-    "wasteCategories": {
-      "PLASTIC": "Plastic",
-      "PAPER": "Paper",
-      "GLASS": "Glass",
-      "METAL": "Metal",
-      "ELECTRONIC": "Electronics",
-      "ORGANIC": "Organic",
-      "OTHER": "Other"
+    "filters": {
+      "searchPlaceholder": "Search by name or email",
+      "statusLabel": "Status",
+      "statusAll": "All",
+      "statusPending": "Pending",
+      "statusApproved": "Approved",
+      "statusRejected": "Rejected",
+      "bannedLabel": "Account",
+      "bannedAll": "All",
+      "activeOnly": "Active only",
+      "bannedOnly": "Banned only",
+      "apply": "Apply"
     },
-    "reportStatusLabels": {
-      "reviewed": "Reviewed",
-      "dismissed": "Dismissed"
+    "empty": {
+      "title": "No collectors found",
+      "description": "Try adjusting your search or filters."
     },
-    "loading": "Loading admin dashboard...",
-    "pageTitle": "Admin Dashboard",
-    "pageSubtitle": "System overview and moderation.",
-    "actionFailed": "Action Failed",
-    "stats": {
-      "activeRoutes": "Active Routes",
-      "pendingPickups": "Pending Pickups",
-      "completedToday": "Completed Today",
-      "pendingCollectors": "Pending Collectors"
-    },
-    "marketPrices": {
-      "title": "Market Prices",
-      "subtitle": "Update base per-kg prices for waste categories.",
-      "cancel": "Cancel",
-      "notSet": "Not set"
-    },
-    "aiReviews": {
-      "title": "AI Condition Reviews",
-      "subtitle": "Review flagged condition reports from AI.",
-      "emptyTitle": "No flagged reports",
-      "emptySubtitle": "All AI condition reports look good.",
-      "noPhoto": "No photo available",
-      "unknownCategory": "Unknown Category",
-      "confidence": "{value}% Confidence",
-      "needsReview": "Needs Review",
-      "objectType": "Detected Object",
-      "visualCondition": "Visual Condition",
-      "reasonForFlag": "Reason for Flag",
-      "defaultReviewReason": "Needs manual review.",
-      "dismiss": "Dismiss",
-      "approve": "Mark Reviewed"
-    },
-    "collectorsSection": {
-      "title": "Collector Management",
-      "emptyPending": "No collectors waiting for verification.",
-      "emptyVerified": "No verified collectors found.",
+    "card": {
+      "pendingVerification": "Pending Verification",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "banned": "Banned",
+      "previousRejectionReason": "Previous Rejection Reason",
+      "reject": "Reject",
+      "approve": "Approve",
+      "revokeApproval": "Revoke Approval",
+      "approveNow": "Approve Now",
+      "ban": "Ban",
+      "unban": "Unban",
       "vehicle": "Vehicle",
       "driverLicense": "Driver License",
       "nidNumber": "NID Number",
@@ -1563,11 +1585,6 @@
       "complaints": "Complaints",
       "complaintsCount": "{count} complaint(s)"
     },
-    "bannedSection": {
-      "title": "Banned Collectors",
-      "empty": "No banned collectors.",
-      "bannedOn": "Banned on {date}"
-    },
     "rejectModal": {
       "title": "Reject Collector",
       "description": "Please provide a reason for rejecting this collector's application.",
@@ -1575,21 +1592,33 @@
       "reasonPlaceholder": "e.g. Invalid NID photo",
       "cancel": "Cancel",
       "confirm": "Reject Collector"
+    }
+  },
+  "adminMarketPrices": {
+    "loading": "Loading market prices...",
+    "pageTitle": "Market Prices",
+    "pageSubtitle": "Update base per-kg prices for waste categories.",
+    "actionFailed": "Action Failed",
+    "cancel": "Cancel",
+    "notSet": "Not set",
+    "priceInputLabel": "New price for {category}",
+    "editPriceAlt": "Edit {category} price",
+    "errors": {
+      "loadFailed": "Failed to load market prices.",
+      "invalidPrice": "Invalid price entered.",
+      "updatePriceFailed": "Failed to update price."
     },
-    "verification": {
-      "awaitingVerification": "Awaiting Verification",
-      "noPendingApprovals": "No pending approvals.",
-      "pendingVerification": "Pending Verification",
-      "previouslyRejected": "Previously Rejected",
-      "previousRejectionReason": "Previous Rejection Reason",
-      "reject": "Reject",
-      "approve": "Approve",
-      "approved": "Approved",
-      "rejected": "Rejected",
-      "revokeApproval": "Revoke Approval",
-      "approveNow": "Approve Now",
-      "ban": "Ban",
-      "unban": "Unban"
+    "messages": {
+      "priceUpdated": "{category} price updated to ৳{price}."
+    },
+    "categories": {
+      "PLASTIC": "Plastic",
+      "PAPER": "Paper",
+      "GLASS": "Glass",
+      "METAL": "Metal",
+      "ELECTRONIC": "Electronics",
+      "ORGANIC": "Organic",
+      "OTHER": "Other"
     }
   },
   "adminComplaints": {
@@ -1607,6 +1636,12 @@
     "empty": {
       "title": "No Complaints Found",
       "description": "There are no complaints filed at this time."
+    },
+    "filters": {
+      "searchPlaceholder": "Search by complainant or collector",
+      "statusLabel": "Status",
+      "statusAll": "All",
+      "apply": "Apply"
     },
     "statuses": {
       "OPEN": "Open",
@@ -1701,6 +1736,18 @@
       "condition": "Condition",
       "objectType": "Object Type",
       "visibleDamage": "Visible Damage",
+      "valuationOptions": "Valuation Options",
+      "scrapValue": "Instant Scrap Value",
+      "resaleRange": "Resale Range",
+      "notAvailable": "N/A",
+      "unableToEstimate": "Unable to estimate",
+      "valueBasis": "Basis",
+      "environmentalImpact": "Environmental Impact",
+      "landfillDiversion": "Landfill diversion",
+      "co2Benefit": "CO₂ benefit",
+      "recyclable": "Recyclable",
+      "notRecyclable": "Not Recyclable",
+      "preparationTip": "Preparation Tip",
       "whyNeedsReview": "Reason for Review",
       "aiSummary": "AI Summary",
       "userDescription": "User Description",
@@ -1887,6 +1934,9 @@
     "qrDescription": "Share this QR code or link to collect feedback.",
     "close": "Close",
     "copy": "Copy",
+    "showLink": "Show link",
+    "hideLink": "Hide link",
+    "linkHiddenHint": "The link is hidden by default so it isn't visible on screen when you display the QR code — click the eye icon to reveal it.",
     "loading": "Loading...",
     "errorLoading": "Error loading feedback",
     "noFeedback": "No feedback received yet.",

@@ -148,7 +148,8 @@ export function PickupCard({
                 <h3 className="text-lg font-bold text-neutral-900 leading-tight truncate">
                   {t('card.types.smart')}
                 </h3>
-                <span className="text-xs font-data text-neutral-400 bg-neutral-100 px-2 py-0.5 rounded-full">#{pickup.id.slice(-6).toUpperCase()}</span>
+                <span className="text-xs font-medium text-neutral-400 uppercase tracking-wide">{t('card.details.idLabel')}</span>
+                <span className="text-sm font-data font-semibold text-neutral-600 bg-neutral-100 px-2.5 py-1 rounded-full">#{pickup.id.slice(-6).toUpperCase()}</span>
               </div>
               <p className="text-sm font-medium text-neutral-500 mt-0.5">
                 {new Date(pickup.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}

@@ -144,8 +144,11 @@ complaintsRouter.get(
   requireAuth,
   asyncHandler(async (req: Request, res: Response) => {
     const complaints = await prisma.complaint.findMany({
-      where: { complainantId: req.user!.id },
+      where: {
+        OR: [{ complainantId: req.user!.id }, { againstUserId: req.user!.id }],
+      },
       include: {
+        complainant: { select: { id: true, fullName: true } },
         againstUser: { select: { id: true, fullName: true, email: true } },
         pickupRequest: { select: { id: true, status: true, pickupDate: true, pickupFormattedAddress: true } },
 
