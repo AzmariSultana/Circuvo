@@ -459,6 +459,7 @@ enum Role {
   USER
   COLLECTOR
   ADMIN
+  GOVERNMENT
 }
 
 enum MembershipLevel {
