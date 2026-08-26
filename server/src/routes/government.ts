@@ -33,8 +33,21 @@ governmentRouter.get(
       activeHouseholds,
       greenPointsData
     ] = await Promise.all([
-      prisma.user.count({ where: { role: Role.USER } }),
-      prisma.user.count({ where: { role: Role.COLLECTOR } }),
+      prisma.user.count({ 
+        where: { 
+          role: Role.USER, 
+          accountType: "HOUSEHOLD", 
+          isBanned: false,
+          NOT: { email: { contains: "test", mode: "insensitive" } }
+        } 
+      }),
+      prisma.user.count({ 
+        where: { 
+          role: Role.COLLECTOR,
+          isBanned: false,
+          NOT: { email: { contains: "test", mode: "insensitive" } }
+        } 
+      }),
       prisma.pickupRequest.count({
         where: {
           status: { in: [PickupStatus.PENDING, PickupStatus.ASSIGNED, PickupStatus.EN_ROUTE, PickupStatus.ARRIVED, PickupStatus.VERIFYING_WEIGHTS] },
@@ -51,16 +64,27 @@ governmentRouter.get(
       prisma.collectorProfile.aggregate({ _avg: { averageRating: true } }),
       prisma.user.count({
         where: {
+          isBanned: false,
+          NOT: { email: { contains: "test", mode: "insensitive" } },
           OR: [
             { pickupRequestsMade: { some: { createdAt: { gte: thirtyDaysAgo } } } },
             { pickupRequestsAssigned: { some: { updatedAt: { gte: thirtyDaysAgo } } } }
           ]
         }
       }),
-      prisma.user.count({ where: { createdAt: { gte: sevenDaysAgo } } }),
+      prisma.user.count({ 
+        where: { 
+          createdAt: { gte: sevenDaysAgo },
+          isBanned: false,
+          NOT: { email: { contains: "test", mode: "insensitive" } }
+        } 
+      }),
       prisma.user.count({
         where: {
           role: Role.USER,
+          accountType: "HOUSEHOLD",
+          isBanned: false,
+          NOT: { email: { contains: "test", mode: "insensitive" } },
           pickupRequestsMade: { some: { status: PickupStatus.COMPLETED } }
         }
       }),
@@ -235,6 +259,9 @@ governmentRouter.get(
       prisma.user.count({
         where: {
           role: Role.USER,
+          accountType: "HOUSEHOLD",
+          isBanned: false,
+          NOT: { email: { contains: "test", mode: "insensitive" } },
           pickupRequestsMade: { some: { status: PickupStatus.COMPLETED } }
         }
       })
