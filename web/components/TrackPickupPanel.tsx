@@ -1,8 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Ban, Clock, Navigation, Phone, CheckCircle2, MessageSquare } from "lucide-react";
-import { Avatar } from "@/components/Avatar";
+import { Ban, Clock, Navigation, CheckCircle2, MessageSquare } from "lucide-react";
 import { Button } from "@/components/Button";
 import { ChatWidget } from "@/components/ChatWidget";
 import { ErrorBanner } from "@/components/ErrorBanner";
@@ -18,8 +17,6 @@ import {
   type PickupRequestDetail,
   type PickupRequestSummary,
 } from "@/lib/api/pickups";
-import { resolveAvatarUrl } from "@/lib/api/users";
-import { VEHICLE_TYPE_LABELS } from "@/lib/vehicleType";
 import { useTranslations } from "next-intl";
 import {
   getTrackingSocket,
@@ -173,35 +170,40 @@ export function TrackPickupPanel({
     return <ErrorBanner className="mt-4">{loadError}</ErrorBanner>;
   }
 
-  return (
-    <div className="mt-6 pt-6 border-t border-neutral-100 flex flex-col xl:flex-row gap-6 animate-slide-up">
-      
-      {/* Left Pane (40%): Collector Info & Chat */}
-      <div className="flex-1 flex flex-col gap-5 min-w-0">
-        
-        {collector && (
-          <div className="p-5 bg-white rounded-2xl border border-neutral-200 shadow-sm flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <Avatar src={resolveAvatarUrl(collector.avatarUrl)} name={collector.fullName} accent="collector" size="lg" className="ring-2 ring-emerald-50" />
-              <div>
-                <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-600 mb-0.5">{t("tracking.yourCollector")}</p>
-                <p className="text-base font-bold text-neutral-900">{collector.fullName}</p>
-                <p className="text-xs font-medium text-neutral-500 mt-0.5">
-                  {collector.vehicleType ? VEHICLE_TYPE_LABELS[collector.vehicleType] : t("card.details.standardVehicle")}
-                </p>
-              </div>
-            </div>
-            {collector.phone && (
-              <a
-                href={`tel:${collector.phone}`}
-                className="h-10 w-10 flex items-center justify-center rounded-full bg-emerald-50 text-emerald-600 hover:bg-emerald-600 hover:text-white transition-colors border border-emerald-100"
-                title={`Call ${collector.phone}`}
-              >
-                <Icon icon={Phone} size="sm" />
-              </a>
-            )}
+  // Nothing to map yet (collector hasn't started the route) — the collector's
+  // contact details live in the card header above, so give chat the full space
+  // here instead of an idle "waiting" placeholder.
+  if (status === "ASSIGNED" && collector) {
+    return (
+      <div className="mt-6 pt-6 border-t border-neutral-100 flex flex-col gap-5 animate-slide-up">
+        {routeQueue && (
+          <div className="p-4 bg-blue-50 text-blue-700 rounded-xl text-sm font-medium border border-blue-100/50 flex items-center gap-3">
+            <Icon icon={Navigation} size="sm" className="text-blue-500" />
+            {t("tracking.queueStatus", { queuePosition: routeQueue.queuePosition, stopsRemaining: routeQueue.stopsRemaining })}
           </div>
         )}
+
+        <div className="flex-1 flex flex-col bg-white rounded-2xl border border-neutral-200 shadow-sm overflow-hidden min-h-[400px]">
+          <div className="px-4 py-3 border-b border-neutral-100 bg-neutral-50 flex items-center gap-2">
+            <Icon icon={MessageSquare} size="sm" className="text-neutral-400" />
+            <span className="text-xs font-bold text-neutral-600 uppercase tracking-widest">{t("tracking.chatWith", { name: collector.fullName.split(' ')[0] })}</span>
+          </div>
+          <ChatWidget
+            targetUserId={collector.id}
+            targetUserName={collector.fullName}
+            isActive={true}
+            className="flex-1 border-0 rounded-none h-full"
+          />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mt-6 pt-6 border-t border-neutral-100 flex flex-col xl:flex-row gap-6 animate-slide-up">
+
+      {/* Left Pane (40%): Chat & Status */}
+      <div className="flex-1 flex flex-col gap-5 min-w-0">
 
         {status === "ASSIGNED" && routeQueue && (
           <div className="p-4 bg-blue-50 text-blue-700 rounded-xl text-sm font-medium border border-blue-100/50 flex items-center gap-3">
@@ -260,7 +262,7 @@ export function TrackPickupPanel({
         )}
 
         {collector && status !== "COMPLETED" && status !== "CANCELLED" && status !== "VERIFYING_WEIGHTS" && (
-          <div className="flex-1 flex flex-col bg-white rounded-2xl border border-neutral-200 shadow-sm overflow-hidden min-h-[300px]">
+          <div className="flex-1 flex flex-col bg-white rounded-2xl border border-neutral-200 shadow-sm overflow-hidden min-h-[400px]">
             <div className="px-4 py-3 border-b border-neutral-100 bg-neutral-50 flex items-center gap-2">
               <Icon icon={MessageSquare} size="sm" className="text-neutral-400" />
               <span className="text-xs font-bold text-neutral-600 uppercase tracking-widest">{t("tracking.chatWith", { name: collector.fullName.split(' ')[0] })}</span>
@@ -269,7 +271,7 @@ export function TrackPickupPanel({
               targetUserId={collector.id}
               targetUserName={collector.fullName}
               isActive={true}
-              className="flex-1 border-0 rounded-none h-[300px]"
+              className="flex-1 border-0 rounded-none h-full"
             />
           </div>
         )}
@@ -277,7 +279,14 @@ export function TrackPickupPanel({
 
       {/* Right Pane (60%): Immersive Map */}
       <div className="w-full xl:w-[55%] shrink-0 flex flex-col">
-        {status !== "COMPLETED" && status !== "CANCELLED" && (
+        {status === "ASSIGNED" && (
+          <div className="relative h-[400px] xl:h-full min-h-[400px] rounded-2xl overflow-hidden border border-neutral-200 bg-neutral-100 shadow-sm flex flex-col items-center justify-center gap-3 text-center px-8">
+            <Icon icon={Clock} size="md" className="text-neutral-400" />
+            <p className="text-sm font-medium text-neutral-500 max-w-xs">{t("tracking.awaitingRouteStart")}</p>
+          </div>
+        )}
+
+        {status !== "COMPLETED" && status !== "CANCELLED" && status !== "ASSIGNED" && (
           <div className="relative h-[400px] xl:h-full min-h-[400px] rounded-2xl overflow-hidden border border-neutral-200 bg-neutral-100 shadow-sm">
             <Map
               center={collectorLocation ?? DHAKA_FALLBACK_CENTER}

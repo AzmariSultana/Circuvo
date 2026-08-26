@@ -111,18 +111,71 @@ adminRouter.get(
     });
     const { items, nextCursor } = paginateResults(collectors, query.limit);
 
+    const complaintCounts = await prisma.complaint.groupBy({
+      by: ["againstUserId"],
+      where: { againstUserId: { in: items.map((c) => c.user.id) } },
+      _count: true,
+    });
+    const complaintCountByUserId = new Map(complaintCounts.map((c) => [c.againstUserId, c._count]));
+
     const publicCollectors = items.map((c) => ({
       ...toPublicCollectorProfile(c),
+      complaintCount: complaintCountByUserId.get(c.user.id) ?? 0,
       user: {
         id: c.user.id,
         email: c.user.email,
         phone: c.user.phone,
         fullName: c.user.fullName,
         avatarUrl: c.user.avatarUrl,
+        isBanned: c.user.isBanned,
+        bannedAt: c.user.bannedAt,
       },
     }));
 
     sendPaginated(res, 200, publicCollectors, nextCursor);
+  }),
+);
+
+const banSchema = z.object({
+  action: z.enum(["BAN", "UNBAN"]),
+});
+
+adminRouter.post(
+  "/collectors/:id/ban",
+  requireAuth,
+  requireRole("ADMIN"),
+  requireCsrf,
+  asyncHandler(async (req: Request, res: Response) => {
+    const parsed = banSchema.safeParse(req.body);
+    if (!parsed.success) {
+      sendError(res, 400, "VALIDATION_ERROR", parsed.error.issues[0]?.message ?? "Invalid input");
+      return;
+    }
+
+    const { id } = req.params;
+    const { action } = parsed.data;
+
+    const collector = await prisma.collectorProfile.findUnique({ where: { userId: id } });
+    if (!collector) {
+      sendError(res, 404, "NOT_FOUND", "Collector not found.");
+      return;
+    }
+
+    const updated = await prisma.user.update({
+      where: { id },
+      data: {
+        isBanned: action === "BAN",
+        bannedAt: action === "BAN" ? new Date() : null,
+      },
+    });
+
+    sendData(res, 200, {
+      user: {
+        id: updated.id,
+        isBanned: updated.isBanned,
+        bannedAt: updated.bannedAt,
+      },
+    });
   }),
 );
 
@@ -198,8 +251,16 @@ adminRouter.get(
       include: {
         complainant: { select: { id: true, fullName: true, email: true, role: true } },
         againstUser: { select: { id: true, fullName: true, email: true, role: true } },
-        pickupRequest: { select: { id: true, status: true } },
-
+        pickupRequest: {
+          select: {
+            id: true,
+            status: true,
+            stopEvents: {
+              orderBy: { createdAt: "desc" },
+              include: { collector: { select: { id: true, fullName: true } } },
+            },
+          },
+        },
         resolvedByAdmin: { select: { id: true, fullName: true } },
       },
       orderBy: { createdAt: "desc" },

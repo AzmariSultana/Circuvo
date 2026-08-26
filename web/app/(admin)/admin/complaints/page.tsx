@@ -16,6 +16,8 @@ import { Megaphone, MessageSquare } from "lucide-react";
 import { Modal } from "@/components/Modal";
 import { useRequireRole } from "@/lib/auth/AuthContext";
 import { useTranslations } from "next-intl";
+import { usePickupStopReasonLabel, formatPickupStopReason } from "@/lib/pickupStatus";
+import type { PickupStopReason } from "@/lib/api/pickups";
 
 export default function AdminComplaintsPage() {
   const { user, isLoading: isAuthLoading } = useRequireRole(["ADMIN"], {
@@ -23,6 +25,7 @@ export default function AdminComplaintsPage() {
     forbiddenRedirectTo: "/admin/login",
   });
   const t = useTranslations("adminComplaints");
+  const STOP_REASON_LABEL = usePickupStopReasonLabel();
   const [successMsg, setSuccessMsg] = React.useState<string | null>(null);
   const [actionError, setActionError] = React.useState<string | null>(null);
 
@@ -170,6 +173,30 @@ export default function AdminComplaintsPage() {
                       )}
                     </div>
                   </div>
+
+                  {c.pickupRequest?.stopEvents && c.pickupRequest.stopEvents.length > 0 && (
+                    <div className="mb-4">
+                      <span className="text-xs font-semibold text-neutral-500 uppercase block mb-1">{t("card.collectorStopReasons")}</span>
+                      <div className="flex flex-col gap-2">
+                        {c.pickupRequest.stopEvents.map((event) => (
+                          <div key={event.id} className="text-body-sm text-amber-900 bg-amber-50 p-4 rounded-xl border border-amber-100">
+                            <p>
+                              {formatPickupStopReason(
+                                { reason: event.reason as PickupStopReason, customReason: event.customReason },
+                                STOP_REASON_LABEL,
+                              )}
+                            </p>
+                            <div className="text-xs text-amber-700 mt-1">
+                              {t("card.stopReasonBy", {
+                                name: event.collector.fullName,
+                                date: new Date(event.createdAt).toLocaleString(),
+                              })}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
                   {c.resolutionNotes && (
                     <div className="mb-4">

@@ -9,6 +9,7 @@ import { optimizeRouteAsync } from "./routeOptimizationAsync";
 import { getRoutingMatrix } from "./osrmClient";
 import { distanceKm, MAX_COLLECTOR_MATCH_DISTANCE_KM, type LatLng } from "./geoDistance";
 import { getVehicleCapacityKg, getPickupEstimatedMaxWeight } from "./vehicleCapacity";
+import { startOfTomorrowInDhaka } from "./dhakaTime";
 
 const ROUTE_CANDIDATE_LIMIT = 30;
 const NEARBY_OPEN_PICKUP_LIMIT = 5;
@@ -91,7 +92,7 @@ export interface SuggestedStop {
 }
 
 export type SuggestedRouteResult =
-  | { ok: true; origin: LatLng; stops: SuggestedStop[]; nearbyOpenPickupIds: string[] }
+  | { ok: true; origin: LatLng; stops: SuggestedStop[]; nearbyOpenPickupIds: string[]; upcomingPickupIds: string[] }
   | { ok: false; reason: "no_origin" };
 
 /** Stateless — computed fresh every call, nothing persisted. */
@@ -104,6 +105,7 @@ export async function getSuggestedRoute(collectorId: string): Promise<SuggestedR
     select: { pickupRequestId: true },
   });
   const excludeIds = alreadyRouted.map((s) => s.pickupRequestId);
+  const tomorrowInDhaka = startOfTomorrowInDhaka();
 
   const assignedPickups = await prisma.pickupRequest.findMany({
     where: {
@@ -112,7 +114,23 @@ export async function getSuggestedRoute(collectorId: string): Promise<SuggestedR
       id: { notIn: excludeIds },
       latitude: { not: null },
       longitude: { not: null },
+      // A pickup scheduled for a future day isn't due yet — don't let it into
+      // today's route just because the collector already holds the job.
+      pickupDate: { lt: tomorrowInDhaka },
     },
+    take: ROUTE_CANDIDATE_LIMIT,
+  });
+
+  // Held out of today's route (not due yet), but still worth surfacing to the
+  // collector so an assigned job never just disappears from their view.
+  const upcomingPickups = await prisma.pickupRequest.findMany({
+    where: {
+      assignedCollectorId: collectorId,
+      status: PickupStatus.ASSIGNED,
+      id: { notIn: excludeIds },
+      pickupDate: { gte: tomorrowInDhaka },
+    },
+    orderBy: { pickupDate: "asc" },
     take: ROUTE_CANDIDATE_LIMIT,
   });
 
@@ -132,7 +150,7 @@ export async function getSuggestedRoute(collectorId: string): Promise<SuggestedR
     [...excludeIds, ...stops.map((s) => s.pickupRequestId)],
   );
 
-  return { ok: true, origin, stops, nearbyOpenPickupIds };
+  return { ok: true, origin, stops, nearbyOpenPickupIds, upcomingPickupIds: upcomingPickups.map((p) => p.id) };
 }
 
 export type StartRouteResult =
@@ -167,6 +185,9 @@ export async function startRoute(collectorId: string, pickupRequestIds: string[]
       status: PickupStatus.ASSIGNED,
       latitude: { not: null },
       longitude: { not: null },
+      // Re-validated server-side: a future-dated pickup can't be smuggled into
+      // today's route even if the client submits its id directly.
+      pickupDate: { lt: startOfTomorrowInDhaka() },
     },
     include: { items: true },
   });
@@ -204,7 +225,7 @@ export async function startRoute(collectorId: string, pickupRequestIds: string[]
     if (first) {
       const claimed = await tx.pickupRequest.updateMany({
         where: { id: first.pickupRequestId, status: PickupStatus.ASSIGNED },
-        data: { status: PickupStatus.EN_ROUTE },
+        data: { status: PickupStatus.EN_ROUTE, stoppedAt: null },
       });
       if (claimed.count > 0) {
         await tx.pickupTrackingEvent.create({
@@ -247,6 +268,56 @@ export async function startRoute(collectorId: string, pickupRequestIds: string[]
   return { ok: true, routePlanId, firstPickupRequestId };
 }
 
+/** Promotes the next QUEUED stop to EN_ROUTE, or completes the plan if none remain. */
+async function promoteNextQueuedStopOrComplete(routePlanId: string): Promise<void> {
+  const nextStop = await prisma.routeStop.findFirst({
+    where: { routePlanId, status: RouteStopStatus.QUEUED },
+    orderBy: { sequence: "asc" },
+  });
+
+  if (!nextStop) {
+    await prisma.routePlan.update({
+      where: { id: routePlanId },
+      data: { status: RoutePlanStatus.COMPLETED, completedAt: new Date() },
+    });
+    return;
+  }
+
+  const claimed = await prisma.pickupRequest.updateMany({
+    where: { id: nextStop.pickupRequestId, status: PickupStatus.ASSIGNED },
+    data: { status: PickupStatus.EN_ROUTE, stoppedAt: null },
+  });
+
+  if (claimed.count > 0) {
+    const updatedPickup = await prisma.pickupRequest.findUniqueOrThrow({
+      where: { id: nextStop.pickupRequestId },
+    });
+    await prisma.pickupTrackingEvent.create({
+      data: { pickupRequestId: nextStop.pickupRequestId, status: PickupStatus.EN_ROUTE },
+    });
+
+    try {
+      emitToRoom(nextStop.pickupRequestId, PICKUP_STATUS_EVENT, {
+        pickupRequestId: nextStop.pickupRequestId,
+        status: PickupStatus.EN_ROUTE,
+        createdAt: updatedPickup.updatedAt,
+        routePlanId,
+      });
+    } catch (err) {
+      logger.debug({ err, pickupRequestId: nextStop.pickupRequestId }, "Skipped real-time broadcast for route advance");
+    }
+
+    void createNotification({
+      userId: updatedPickup.requesterId,
+      type: "PICKUP_STATUS_UPDATE",
+      title: "Collector On The Way",
+      message: "Your collector has started their route and is on the way to you.",
+      relatedPickupRequestId: nextStop.pickupRequestId,
+      emailPreference: "emailNotificationsEnabled",
+    });
+  }
+}
+
 /**
  * Idempotent — no-ops unless `pickupRequestId` is the current stop on an active route.
  * Called both when a route stop's pickup completes naturally and after a skip.
@@ -266,52 +337,33 @@ export async function advanceRouteIfNeeded(pickupRequestId: string): Promise<voi
     data: { status: RouteStopStatus.VISITED, visitedAt: new Date() },
   });
 
-  const nextStop = await prisma.routeStop.findFirst({
-    where: { routePlanId: stop.routePlanId, status: RouteStopStatus.QUEUED },
-    orderBy: { sequence: "asc" },
+  await promoteNextQueuedStopOrComplete(stop.routePlanId);
+
+  await broadcastQueuePositions(stop.routePlanId);
+}
+
+/**
+ * Idempotent — no-ops unless `pickupRequestId` is a QUEUED stop on an active route.
+ * Called whenever a pickup leaves the route without completing it — a household
+ * cancelling a mid-route/expired pickup, or a collector stopping one they can't
+ * finish — so the route drops that stop rather than get stuck waiting on it forever.
+ */
+export async function removePickupFromActiveRoute(pickupRequestId: string): Promise<void> {
+  const stop = await prisma.routeStop.findFirst({
+    where: {
+      pickupRequestId,
+      status: RouteStopStatus.QUEUED,
+      routePlan: { status: RoutePlanStatus.ACTIVE },
+    },
+  });
+  if (!stop) return;
+
+  await prisma.routeStop.update({
+    where: { id: stop.id },
+    data: { status: RouteStopStatus.SKIPPED, skippedAt: new Date() },
   });
 
-  if (!nextStop) {
-    await prisma.routePlan.update({
-      where: { id: stop.routePlanId },
-      data: { status: RoutePlanStatus.COMPLETED, completedAt: new Date() },
-    });
-    return;
-  }
-
-  const claimed = await prisma.pickupRequest.updateMany({
-    where: { id: nextStop.pickupRequestId, status: PickupStatus.ASSIGNED },
-    data: { status: PickupStatus.EN_ROUTE },
-  });
-
-  if (claimed.count > 0) {
-    const updatedPickup = await prisma.pickupRequest.findUniqueOrThrow({
-      where: { id: nextStop.pickupRequestId },
-    });
-    await prisma.pickupTrackingEvent.create({
-      data: { pickupRequestId: nextStop.pickupRequestId, status: PickupStatus.EN_ROUTE },
-    });
-
-    try {
-      emitToRoom(nextStop.pickupRequestId, PICKUP_STATUS_EVENT, {
-        pickupRequestId: nextStop.pickupRequestId,
-        status: PickupStatus.EN_ROUTE,
-        createdAt: updatedPickup.updatedAt,
-        routePlanId: stop.routePlanId,
-      });
-    } catch (err) {
-      logger.debug({ err, pickupRequestId: nextStop.pickupRequestId }, "Skipped real-time broadcast for route advance");
-    }
-
-    void createNotification({
-      userId: updatedPickup.requesterId,
-      type: "PICKUP_STATUS_UPDATE",
-      title: "Collector On The Way",
-      message: "Your collector has started their route and is on the way to you.",
-      relatedPickupRequestId: nextStop.pickupRequestId,
-      emailPreference: "emailNotificationsEnabled",
-    });
-  }
+  await promoteNextQueuedStopOrComplete(stop.routePlanId);
 
   await broadcastQueuePositions(stop.routePlanId);
 }

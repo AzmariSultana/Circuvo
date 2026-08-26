@@ -7,8 +7,8 @@ import { createNotification } from "../lib/notifications";
 import { authorizePickupAccess } from "../lib/pickupAccess";
 import { calculateGreenPointsForPickup, calculateMembershipLevel, getMembershipBadge } from "../lib/rewards";
 import { getIO, pickupRoomName, type Server, type Socket } from "./socket";
-import { PICKUP_STATUS_EVENT } from "./events";
-export { PICKUP_STATUS_EVENT };
+import { PICKUP_STATUS_EVENT, PICKUP_OFFER_CREATED_EVENT, JOB_ASSIGNED_EVENT } from "./events";
+export { PICKUP_STATUS_EVENT, PICKUP_OFFER_CREATED_EVENT, JOB_ASSIGNED_EVENT };
 import { advanceRouteIfNeeded } from "../lib/routeService";
 import {
   joinPickupRoomSchema,
@@ -256,8 +256,10 @@ async function handleStatusUpdate(socket: Socket, payload: unknown): Promise<voi
     return;
   }
 
+  // Any forward move out of ASSIGNED resolves a prior collector-initiated stop —
+  // the household's Cancel/Report gate should drop once the collector is back on it.
   const [updatedPickup, trackingEvent] = (await prisma.$transaction([
-    prisma.pickupRequest.update({ where: { id: pickupRequestId }, data: { status } }),
+    prisma.pickupRequest.update({ where: { id: pickupRequestId }, data: { status, stoppedAt: null } }),
     prisma.pickupTrackingEvent.create({ data: { pickupRequestId, status } }),
   ])) as [PickupRequest, PickupTrackingEvent];
 

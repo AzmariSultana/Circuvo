@@ -10,7 +10,8 @@ import { Icon } from "@/components/Icon";
 import { Input } from "@/components/Input";
 import { ChatWidget } from "@/components/ChatWidget";
 import { Avatar } from "@/components/Avatar";
-import { formatAddressParts } from "@/lib/utils";
+import { Modal } from "@/components/Modal";
+import { formatAddressParts, cn } from "@/lib/utils";
 
 import { StatusPill } from "@/components/StatusPill";
 import { StatusTimeline, type PickupTrackingStatus } from "@/components/StatusTimeline";
@@ -19,15 +20,18 @@ import { Map as MapView } from "@/components/Map";
 import { AuthApiError } from "@/lib/api/auth";
 import {
   listAssignedPickups,
+  stopPickupRequest,
   formatEstimatedWeightRange,
   type PickupRequestSummary,
   type PickupStatus,
+  type PickupStopReason,
 } from "@/lib/api/pickups";
 import { getActiveRoute } from "@/lib/api/routes";
 import { resolveAvatarUrl } from "@/lib/api/users";
-import { PICKUP_STATUS_TONE, usePickupStatusLabel } from "@/lib/pickupStatus";
+import { PICKUP_STATUS_TONE, usePickupStatusLabel, usePickupStopReasonLabel } from "@/lib/pickupStatus";
 import {
   getTrackingSocket,
+  JOB_ASSIGNED_EVENT,
   PICKUP_ERROR_EVENT,
   PICKUP_JOIN_EVENT,
   PICKUP_LOCATION_EVENT,
@@ -35,6 +39,7 @@ import {
   PICKUP_STATUS_EVENT,
   PICKUP_STATUS_UPDATE_EVENT,
   PICKUP_SUBMIT_WEIGHTS_EVENT,
+  type JobAssignedPayload,
   type PickupErrorPayload,
   type PickupLocationPayload,
   type PickupStatusPayload,
@@ -42,6 +47,24 @@ import {
 import { useTranslations } from "next-intl";
 
 type LoadState = "loading" | "ready" | "error";
+
+/** Future-dated assigned pickups aren't due yet — the backend won't let them into today's
+ * route, so the collector shouldn't be able to Start or Stop them here either. */
+function isPickupDueToday(pickupDateIso: string): boolean {
+  const startOfTomorrow = new Date();
+  startOfTomorrow.setHours(0, 0, 0, 0);
+  startOfTomorrow.setDate(startOfTomorrow.getDate() + 1);
+  return new Date(pickupDateIso) < startOfTomorrow;
+}
+
+const STOP_REASONS: PickupStopReason[] = [
+  "UNABLE_TO_COMPLETE",
+  "CUSTOMER_UNAVAILABLE",
+  "VEHICLE_PROBLEM",
+  "EMERGENCY",
+  "ROUTE_SCHEDULING_ISSUE",
+  "OTHER",
+];
 
 function resolveLoadErrorMessage(err: unknown, t: ReturnType<typeof useTranslations>): string {
   if (err instanceof AuthApiError) {
@@ -109,9 +132,31 @@ export function ActiveJobTracker() {
     };
   }, [loadJobs]);
 
-  const handleJobCompleted = React.useCallback((pickupId: string) => {
+  // Pull in newly-assigned pickups the instant a household accepts this
+  // collector's offer, so the job (and its chat) shows up without a manual
+  // refresh instead of waiting until the collector happens to reload.
+  React.useEffect(() => {
+    const socket = getTrackingSocket();
+    function handleJobAssigned(_payload: JobAssignedPayload) {
+      void loadJobs().catch(() => {});
+    }
+    socket.on(JOB_ASSIGNED_EVENT, handleJobAssigned);
+    return () => {
+      socket.off(JOB_ASSIGNED_EVENT, handleJobAssigned);
+    };
+  }, [loadJobs]);
+
+  // A completed job truly leaves the assigned set, so a local filter is enough.
+  const handleJobRemoved = React.useCallback((pickupId: string) => {
     setJobs((prev) => prev.filter((job) => job.id !== pickupId));
   }, []);
+
+  // A stopped job stays assigned (just drops back to ASSIGNED) and may also
+  // reshuffle who's "current" on the route, so re-fetch everything rather than
+  // trying to patch the list locally.
+  const handleJobStopped = React.useCallback(() => {
+    void loadJobs().catch(() => {});
+  }, [loadJobs]);
 
   if (loadState === "loading") {
     return (
@@ -141,16 +186,21 @@ export function ActiveJobTracker() {
     );
   }
 
+  // Future-dated pickups aren't actionable yet — keep them out of hero/current
+  // selection entirely so a collector can't Start or Stop a job that isn't due.
+  const dueJobs = jobs.filter(j => isPickupDueToday(j.pickupDate));
+  const notDueJobs = jobs.filter(j => !isPickupDueToday(j.pickupDate));
+
   // Determine current hero job and others
   const inProgressStatuses = ["EN_ROUTE", "ARRIVED", "VERIFYING_WEIGHTS"];
-  let currentJob = jobs.find(j => inProgressStatuses.includes(j.status));
+  let currentJob = dueJobs.find(j => inProgressStatuses.includes(j.status));
   if (!currentJob) {
     // fallback to first assigned job in route
-    currentJob = jobs.find(j => j.status === "ASSIGNED" && routeSequenceByPickupId?.has(j.id)) || jobs[0];
+    currentJob = dueJobs.find(j => j.status === "ASSIGNED" && routeSequenceByPickupId?.has(j.id)) || dueJobs[0];
   }
 
-  const upcomingRouteJobs = jobs.filter(j => j.id !== currentJob?.id && routeSequenceByPickupId?.has(j.id));
-  const otherJobs = jobs.filter(j => j.id !== currentJob?.id && !routeSequenceByPickupId?.has(j.id));
+  const upcomingRouteJobs = dueJobs.filter(j => j.id !== currentJob?.id && routeSequenceByPickupId?.has(j.id));
+  const otherJobs = dueJobs.filter(j => j.id !== currentJob?.id && !routeSequenceByPickupId?.has(j.id));
 
   return (
     <div className="w-full flex flex-col gap-8 pb-12">
@@ -159,7 +209,8 @@ export function ActiveJobTracker() {
           <h2 className="text-sm font-bold text-neutral-400 uppercase tracking-wider">{t("currentStop")}</h2>
           <ActiveJobCard
             job={currentJob}
-            onCompleted={handleJobCompleted}
+            onRemoved={handleJobRemoved}
+            onStopped={handleJobStopped}
             routeBadge={routeSequenceByPickupId?.has(currentJob.id) ? { sequence: routeSequenceByPickupId.get(currentJob.id)!, total: routeStopsTotal } : null}
             isHero={true}
           />
@@ -174,7 +225,8 @@ export function ActiveJobTracker() {
               <ActiveJobCard
                 key={job.id}
                 job={job}
-                onCompleted={handleJobCompleted}
+                onRemoved={handleJobRemoved}
+                onStopped={handleJobStopped}
                 routeBadge={routeSequenceByPickupId?.has(job.id) ? { sequence: routeSequenceByPickupId.get(job.id)!, total: routeStopsTotal } : null}
                 isHero={false}
               />
@@ -191,9 +243,29 @@ export function ActiveJobTracker() {
               <ActiveJobCard
                 key={job.id}
                 job={job}
-                onCompleted={handleJobCompleted}
+                onRemoved={handleJobRemoved}
+                onStopped={handleJobStopped}
                 routeBadge={null}
                 isHero={false}
+              />
+            ))}
+          </div>
+        </div>
+      )}
+
+      {notDueJobs.length > 0 && (
+        <div className="flex flex-col gap-4 mt-8 pt-8 border-t border-neutral-200">
+          <h2 className="text-sm font-bold text-neutral-400 uppercase tracking-wider">{t("notDueYet")}</h2>
+          <div className="flex flex-col gap-3 opacity-70">
+            {notDueJobs.map(job => (
+              <ActiveJobCard
+                key={job.id}
+                job={job}
+                onRemoved={handleJobRemoved}
+                onStopped={handleJobStopped}
+                routeBadge={null}
+                isHero={false}
+                isDueToday={false}
               />
             ))}
           </div>
@@ -248,19 +320,35 @@ function resolveSocketErrorMessage(code: string, t: ReturnType<typeof useTransla
   return t("socketErrors.fallback");
 }
 
+function resolveStopPickupErrorMessage(err: unknown, t: ReturnType<typeof useTranslations>): string {
+  if (err instanceof AuthApiError) {
+    if (err.code === "INVALID_STATUS_TRANSITION") return t("stopErrors.INVALID_STATUS_TRANSITION");
+    if (err.code === "FORBIDDEN") return t("stopErrors.FORBIDDEN");
+    if (err.code === "NOT_FOUND") return t("stopErrors.NOT_FOUND");
+    return t("stopErrors.UNKNOWN");
+  }
+  return t("stopErrors.UNKNOWN");
+}
+
 function ActiveJobCard({
   job,
-  onCompleted,
+  onRemoved,
+  onStopped,
   routeBadge,
   isHero,
+  isDueToday = true,
 }: {
   job: PickupRequestSummary;
-  onCompleted: (pickupId: string) => void;
+  onRemoved: (pickupId: string) => void;
+  onStopped: () => void;
   routeBadge?: { sequence: number; total: number } | null;
   isHero: boolean;
+  /** False for a future-dated assigned pickup — hides Start/Stop, since it isn't actionable yet. */
+  isDueToday?: boolean;
 }) {
   const t = useTranslations("activeJobTracker");
   const PICKUP_STATUS_LABEL = usePickupStatusLabel();
+  const STOP_REASON_LABEL = usePickupStopReasonLabel();
   const [status, setStatus] = React.useState<PickupStatus>(job.status);
   const [isExpanded, setIsExpanded] = React.useState(false);
   const statusRef = React.useRef<PickupStatus>(job.status);
@@ -272,6 +360,94 @@ function ActiveJobCard({
   const [submittingWeights, setSubmittingWeights] = React.useState(false);
   const [exactWeights, setExactWeights] = React.useState<Record<string, string>>({});
   const [statusError, setStatusError] = React.useState<string | null>(null);
+
+  const [isStopModalOpen, setIsStopModalOpen] = React.useState(false);
+  const [stopReason, setStopReason] = React.useState<PickupStopReason | "">("");
+  const [stopCustomReason, setStopCustomReason] = React.useState("");
+  const [isStopping, setIsStopping] = React.useState(false);
+  const [stopError, setStopError] = React.useState<string | null>(null);
+
+  function openStopModal() {
+    setStopReason("");
+    setStopCustomReason("");
+    setStopError(null);
+    setIsStopModalOpen(true);
+  }
+
+  function handleStopPickup() {
+    if (!stopReason) return;
+    if (stopReason === "OTHER" && !stopCustomReason.trim()) {
+      setStopError(t("stopModal.customReasonRequired"));
+      return;
+    }
+    setStopError(null);
+    setIsStopping(true);
+    stopPickupRequest(job.id, {
+      reason: stopReason,
+      customReason: stopReason === "OTHER" ? stopCustomReason.trim() : undefined,
+    })
+      .then(() => {
+        setIsStopping(false);
+        setIsStopModalOpen(false);
+        onStopped();
+      })
+      .catch((err: unknown) => {
+        setIsStopping(false);
+        setStopError(resolveStopPickupErrorMessage(err, t));
+      });
+  }
+
+  const stopModal = (
+    <Modal isOpen={isStopModalOpen} onClose={() => !isStopping && setIsStopModalOpen(false)} title={t("stopModal.title")}>
+      <p className="text-sm text-neutral-500 mb-4">{t("stopModal.description")}</p>
+      <div className="flex flex-col gap-2 mb-4">
+        {STOP_REASONS.map((r) => (
+          <label
+            key={r}
+            className={cn(
+              "flex items-center gap-2.5 p-3 rounded-xl border cursor-pointer transition-colors",
+              stopReason === r ? "border-role-collector-500 bg-role-collector-500/5" : "border-neutral-200 hover:bg-neutral-50",
+            )}
+          >
+            <input
+              type="radio"
+              name={`stopReason-${job.id}`}
+              value={r}
+              checked={stopReason === r}
+              onChange={() => setStopReason(r)}
+              className="accent-role-collector-500"
+            />
+            <span className="text-sm font-medium text-neutral-800">{STOP_REASON_LABEL[r]}</span>
+          </label>
+        ))}
+      </div>
+
+      {stopReason === "OTHER" && (
+        <div className="mb-4">
+          <label className="block text-xs font-semibold text-neutral-600 mb-1">{t("stopModal.customReasonLabel")}</label>
+          <textarea
+            rows={3}
+            value={stopCustomReason}
+            onChange={(e) => setStopCustomReason(e.target.value)}
+            placeholder={t("stopModal.customReasonPlaceholder")}
+            className="w-full rounded-xl border-neutral-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 text-sm"
+            disabled={isStopping}
+          />
+        </div>
+      )}
+
+      {stopError && <ErrorBanner className="mb-4 text-xs p-2">{stopError}</ErrorBanner>}
+
+      <div className="flex justify-end gap-3">
+        <Button variant="secondary" onClick={() => setIsStopModalOpen(false)} disabled={isStopping}>
+          {t("stopModal.cancel")}
+        </Button>
+        <Button variant="destructive" onClick={handleStopPickup} disabled={isStopping || !stopReason}>
+          {isStopping ? t("stopModal.submitting") : t("stopModal.submit")}
+        </Button>
+      </div>
+    </Modal>
+  );
 
   const [geoError, setGeoError] = React.useState<string | null>(null);
   const [myLocation, setMyLocation] = React.useState<{ lat: number; lng: number } | null>(null);
@@ -342,7 +518,7 @@ function ActiveJobCard({
       setAdvancing(false);
       setSubmittingWeights(false);
       if (payload.status === "COMPLETED") {
-        onCompleted(job.id);
+        onRemoved(job.id);
       }
     }
 
@@ -365,7 +541,7 @@ function ActiveJobCard({
       socket.off(PICKUP_STATUS_EVENT, handleStatus);
       socket.off(PICKUP_ERROR_EVENT, handleError);
     };
-  }, [job.id, onCompleted, t]);
+  }, [job.id, onRemoved, t]);
 
   React.useEffect(() => {
     if (status === "EN_ROUTE") {
@@ -407,86 +583,108 @@ function ActiveJobCard({
   if (!isHero) {
     // Compact View for Queue
     return (
-      <div className="bg-white border border-neutral-200 rounded-xl p-4 shadow-sm flex flex-col gap-4">
-        <div className="flex items-center justify-between cursor-pointer group" onClick={() => setIsExpanded(!isExpanded)}>
-          <div className="flex items-center gap-4">
-            {routeBadge ? (
-              <div className="flex shrink-0 items-center justify-center w-8 h-8 rounded-full font-bold text-sm bg-neutral-100 text-neutral-500">
-                {routeBadge.sequence < 10 ? `0${routeBadge.sequence}` : routeBadge.sequence}
-              </div>
-            ) : (
-              <div className="flex shrink-0 items-center justify-center w-8 h-8 rounded-full font-bold text-sm bg-neutral-100 text-neutral-500">
-                -
-              </div>
-            )}
-            
-            <div className="flex flex-col">
-              <h3 className="text-sm font-bold text-[#1A1A1A] truncate">{formatAddressParts(job.pickupFormattedAddress).title}</h3>
-              <div className="flex items-center gap-2 text-xs text-neutral-500 mt-0.5">
-                <span>{job.items.map(i => i.category).join(" · ")}</span>
-                {formatEstimatedWeightRange(job.estimatedMinKg, job.estimatedMaxKg, job.items) && (
-                  <>
-                    <span>•</span>
-                    <span>{formatEstimatedWeightRange(job.estimatedMinKg, job.estimatedMaxKg, job.items)}</span>
-                  </>
-                )}
-              </div>
-            </div>
-          </div>
-          
-          <div className="flex items-center gap-2">
-            {status === "ASSIGNED" && nextStatus && (
-              <Button 
-                variant="ghost"
-                size="sm"
-                onClick={(e) => { e.stopPropagation(); handleAdvanceStatus(); }}
-                disabled={advancing}
-                className="text-[#16A34A] hover:bg-[#16A34A]/10 text-xs font-bold"
-              >
-                {advancing ? t("startBusy") : t("start")}
-              </Button>
-            )}
-            <div className="p-1 text-neutral-400 group-hover:text-neutral-600 transition-colors">
-              <Icon icon={isExpanded ? ChevronUp : ChevronDown} />
-            </div>
-          </div>
-        </div>
+      <>
+        <div className="bg-white border border-neutral-200 rounded-xl p-4 shadow-sm flex flex-col gap-4">
+          <div className="flex items-center justify-between cursor-pointer group" onClick={() => setIsExpanded(!isExpanded)}>
+            <div className="flex items-center gap-4">
+              {routeBadge ? (
+                <div className="flex shrink-0 items-center justify-center w-8 h-8 rounded-full font-bold text-sm bg-neutral-100 text-neutral-500">
+                  {routeBadge.sequence < 10 ? `0${routeBadge.sequence}` : routeBadge.sequence}
+                </div>
+              ) : (
+                <div className="flex shrink-0 items-center justify-center w-8 h-8 rounded-full font-bold text-sm bg-neutral-100 text-neutral-500">
+                  -
+                </div>
+              )}
 
-        {isExpanded && (
-          <div className="flex flex-col gap-4 border-t border-neutral-100 pt-4 mt-2 animate-in fade-in slide-in-from-top-2">
-            {job.requester && (
-              <div className="flex items-center gap-3 mb-2">
-                <Avatar src={resolveAvatarUrl(job.requester.avatarUrl ?? null)} name={job.requester.fullName} size="md" />
-                <div className="flex flex-col">
-                  <span className="text-sm font-bold text-[#1A1A1A]">{job.requester.fullName}</span>
-                  {job.requester.phone ? (
-                    <div className="flex items-center gap-1 text-xs">
-                      <Icon icon={Phone} size="sm" className="text-[#16A34A]" />
-                      <a href={`tel:${job.requester.phone}`} onClick={e => e.stopPropagation()} className="text-[#16A34A] hover:underline font-medium">
-                        {job.requester.phone}
-                      </a>
-                    </div>
-                  ) : (
-                    <span className="text-xs text-neutral-400 italic">{t("noPhoneProvided")}</span>
+              <div className="flex flex-col">
+                <h3 className="text-sm font-bold text-[#1A1A1A] truncate">{formatAddressParts(job.pickupFormattedAddress).title}</h3>
+                <div className="flex items-center gap-2 text-xs text-neutral-500 mt-0.5">
+                  <span>{job.items.map(i => i.category).join(" · ")}</span>
+                  {formatEstimatedWeightRange(job.estimatedMinKg, job.estimatedMaxKg, job.items) && (
+                    <>
+                      <span>•</span>
+                      <span>{formatEstimatedWeightRange(job.estimatedMinKg, job.estimatedMaxKg, job.items)}</span>
+                    </>
                   )}
                 </div>
               </div>
-            )}
+            </div>
 
-            <ChatWidget
-              targetUserId={job.requesterId}
-              targetUserName={job.requester?.fullName ?? t("requesterFallback")}
-              isActive={status !== "COMPLETED" && status !== "CANCELLED"}
-              className="border border-neutral-200 rounded-xl bg-neutral-50/50 max-h-[350px]"
-            />
+            <div className="flex items-center gap-2">
+              {!isDueToday && (
+                <span className="text-[10px] font-bold uppercase tracking-wide text-amber-700 bg-amber-50 border border-amber-100 rounded-md px-2 py-1">
+                  {t("notDueYetBadge", { date: formatDate(job.pickupDate) })}
+                </span>
+              )}
+              {isDueToday && status === "ASSIGNED" && nextStatus && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={(e) => { e.stopPropagation(); handleAdvanceStatus(); }}
+                  disabled={advancing}
+                  className="text-[#16A34A] hover:bg-[#16A34A]/10 text-xs font-bold"
+                >
+                  {advancing ? t("startBusy") : t("start")}
+                </Button>
+              )}
+              <div className="p-1 text-neutral-400 group-hover:text-neutral-600 transition-colors">
+                <Icon icon={isExpanded ? ChevronUp : ChevronDown} />
+              </div>
+            </div>
           </div>
-        )}
-      </div>
+
+          {isExpanded && (
+            <div className="flex flex-col gap-4 border-t border-neutral-100 pt-4 mt-2 animate-in fade-in slide-in-from-top-2">
+              {job.requester && (
+                <div className="flex items-center gap-3 mb-2">
+                  <Avatar src={resolveAvatarUrl(job.requester.avatarUrl ?? null)} name={job.requester.fullName} size="md" />
+                  <div className="flex flex-col">
+                    <span className="text-sm font-bold text-[#1A1A1A]">{job.requester.fullName}</span>
+                    {job.requester.phone ? (
+                      <div className="flex items-center gap-1 text-xs">
+                        <Icon icon={Phone} size="sm" className="text-[#16A34A]" />
+                        <a href={`tel:${job.requester.phone}`} onClick={e => e.stopPropagation()} className="text-[#16A34A] hover:underline font-medium">
+                          {job.requester.phone}
+                        </a>
+                      </div>
+                    ) : (
+                      <span className="text-xs text-neutral-400 italic">{t("noPhoneProvided")}</span>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              <ChatWidget
+                targetUserId={job.requesterId}
+                targetUserName={job.requester?.fullName ?? t("requesterFallback")}
+                isActive={status !== "COMPLETED" && status !== "CANCELLED"}
+                className="border border-neutral-200 rounded-xl bg-neutral-50/50 max-h-[350px]"
+              />
+
+              {isDueToday && (
+                <div className="flex items-center justify-end pt-1">
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    onClick={(e) => { e.stopPropagation(); openStopModal(); }}
+                  >
+                    <Icon icon={Ban} size="sm" className="w-4 h-4" />
+                    {t("stopPickup")}
+                  </Button>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+        {stopModal}
+      </>
     );
   }
 
   // Hero View for Current Job
   return (
+    <>
     <div className="bg-white border border-neutral-200 shadow-sm flex flex-col rounded-xl overflow-hidden">
       {/* Header Info */}
       <div className="p-5 md:p-6 flex flex-col md:flex-row items-start justify-between gap-4 border-b border-neutral-100">
@@ -690,7 +888,20 @@ function ActiveJobCard({
         isActive={status !== "COMPLETED" && status !== "CANCELLED"}
         className="mt-4 border-t-0 border-x-0 border-b-0 rounded-none bg-neutral-50/50"
       />
-    
+
+      <div className="flex flex-col items-stretch sm:items-end gap-2 px-5 md:px-6 py-4 border-t border-neutral-100">
+        <Button
+          variant="destructive"
+          size="md"
+          onClick={openStopModal}
+          className="w-full sm:w-auto"
+        >
+          <Icon icon={Ban} size="sm" className="w-4 h-4" />
+          {t("stopPickup")}
+        </Button>
+      </div>
     </div>
+    {stopModal}
+    </>
   );
 }

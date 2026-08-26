@@ -1,6 +1,6 @@
 import { io, type Socket } from "socket.io-client";
 import { publicEnv } from "./env";
-import type { PickupStatus } from "./api/pickups";
+import type { PickupStatus, PickupOffer } from "./api/pickups";
 
 const SOCKET_ORIGIN = new URL(publicEnv.NEXT_PUBLIC_API_URL).origin;
 
@@ -12,6 +12,8 @@ export const PICKUP_JOINED_EVENT = "pickup:joined";
 export const PICKUP_LOCATION_EVENT = "pickup:location";
 export const PICKUP_STATUS_EVENT = "pickup:status";
 export const PICKUP_ERROR_EVENT = "pickup:error";
+export const PICKUP_OFFER_CREATED_EVENT = "pickup:offer-created";
+export const JOB_ASSIGNED_EVENT = "job:assigned";
 
 export const PICKUP_SUBMIT_WEIGHTS_EVENT = "pickup:submit-weights";
 export const PICKUP_ACCEPT_WEIGHTS_EVENT = "pickup:accept-weights";
@@ -60,6 +62,10 @@ export interface PickupErrorPayload {
   event: string;
   pickupRequestId?: string;
   error: { code: string; message: string };
+}
+export type PickupOfferCreatedPayload = PickupOffer;
+export interface JobAssignedPayload {
+  pickupRequestId: string;
 }
 
 let socket: Socket | null = null;

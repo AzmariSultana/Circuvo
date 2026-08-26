@@ -16,6 +16,8 @@ model User {
   fullName                         String
   role                             Role                        @default(USER)
   isEmailVerified                  Boolean                     @default(false)
+  isBanned                         Boolean                     @default(false)
+  bannedAt                         DateTime?
   createdAt                        DateTime                    @default(now())
   updatedAt                        DateTime                    @updatedAt
   accountType                      AccountType?
@@ -77,6 +79,7 @@ model User {
   wasteAnalysisReportsReviewed     WasteAnalysisReport[]       @relation("WasteAnalysisReviewer")
   weightRecordsLogged              WeightRecord[]              @relation("WeightLogger")
   ignoredPickups                   PickupRequest[]             @relation("IgnoredPickups")
+  pickupStopEvents                 PickupStopEvent[]           @relation("PickupStopReporter")
 }
 
 model OAuthAccount {
@@ -184,6 +187,10 @@ model PickupRequest {
   wasteDescription        String?
   wasteAnalysisId         String?                  @unique
   isBulk                  Boolean                  @default(false)
+  // Set when a collector stops an in-progress pickup instead of completing it;
+  // cleared once they resume (advance status forward again). Null means "not
+  // currently stopped" — gates the household's Cancel/Report actions.
+  stoppedAt               DateTime?
   complaints              Complaint[]
   greenPointsTransactions GreenPointsTransaction[]
   notifications           Notification[]
@@ -198,10 +205,34 @@ model PickupRequest {
   routeStops              RouteStop[]
   weightRecord            WeightRecord?
   ignoredByCollectors     User[]                   @relation("IgnoredPickups")
+  stopEvents              PickupStopEvent[]
 
   @@index([status])
   @@index([assignedCollectorId])
   @@index([requesterId, createdAt])
+}
+
+enum PickupStopReason {
+  UNABLE_TO_COMPLETE
+  CUSTOMER_UNAVAILABLE
+  VEHICLE_PROBLEM
+  EMERGENCY
+  ROUTE_SCHEDULING_ISSUE
+  OTHER
+}
+
+/// Append-only history of every time a collector stopped a pickup — kept even after they resume, so admins can see the full story behind a complaint.
+model PickupStopEvent {
+  id              String            @id @default(cuid())
+  pickupRequestId String
+  collectorId     String
+  reason          PickupStopReason
+  customReason    String?
+  createdAt       DateTime          @default(now())
+  pickupRequest   PickupRequest     @relation(fields: [pickupRequestId], references: [id], onDelete: Cascade)
+  collector       User              @relation("PickupStopReporter", fields: [collectorId], references: [id])
+
+  @@index([pickupRequestId])
 }
 
 model PickupRequestItem {

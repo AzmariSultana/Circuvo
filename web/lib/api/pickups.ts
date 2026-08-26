@@ -54,6 +54,7 @@ export interface CollectorLocation {
 export interface TrackedCollector {
   id: string;
   fullName: string;
+  email: string;
   phone: string | null;
   vehicleType: VehicleType | null;
   /** A Cloudinary public_id, not a full URL — resolve via `resolveAvatarUrl` before rendering. */
@@ -124,6 +125,17 @@ export interface PickupRequestSummary {
   collector?: {
     fullName: string;
     avatarUrl: string | null;
+    phone: string | null;
+    email: string | null;
+    vehicleType: VehicleType | null;
+  } | null;
+  /** Set when the collector stopped this pickup instead of completing it; cleared once they resume. */
+  stoppedAt?: string | null;
+  /** The most recent time a collector stopped this pickup, whether or not it's still unresolved. */
+  latestStopReason?: {
+    reason: PickupStopReason;
+    customReason: string | null;
+    createdAt: string;
   } | null;
 }
 
@@ -236,6 +248,34 @@ export function createPickupRequest(input: CreatePickupRequestInput): Promise<{ 
 export function cancelPickupRequest(pickupRequestId: string): Promise<{ pickup: PickupRequestSummary }> {
   return authFetch<{ pickup: PickupRequestSummary }>(`/pickups/${encodeURIComponent(pickupRequestId)}/cancel`, {
     method: "POST",
+    headers: { "x-csrf-token": readCsrfToken() },
+  });
+}
+
+export function reschedulePickupRequest(pickupRequestId: string, pickupDate: string): Promise<{ pickup: PickupRequestSummary }> {
+  return authFetch<{ pickup: PickupRequestSummary }>(`/pickups/${encodeURIComponent(pickupRequestId)}/reschedule`, {
+    method: "POST",
+    body: JSON.stringify({ pickupDate }),
+    headers: { "x-csrf-token": readCsrfToken() },
+  });
+}
+
+export type PickupStopReason =
+  | "UNABLE_TO_COMPLETE"
+  | "CUSTOMER_UNAVAILABLE"
+  | "VEHICLE_PROBLEM"
+  | "EMERGENCY"
+  | "ROUTE_SCHEDULING_ISSUE"
+  | "OTHER";
+
+/** Collector pauses a pickup they can't complete right now — it stays assigned to them, the household is notified with the reason, and the reason is logged for admin review. */
+export function stopPickupRequest(
+  pickupRequestId: string,
+  data: { reason: PickupStopReason; customReason?: string },
+): Promise<{ pickup: PickupRequestSummary }> {
+  return authFetch<{ pickup: PickupRequestSummary }>(`/pickups/${encodeURIComponent(pickupRequestId)}/stop`, {
+    method: "POST",
+    body: JSON.stringify(data),
     headers: { "x-csrf-token": readCsrfToken() },
   });
 }

@@ -26,7 +26,11 @@ export interface PublicCollectorProfile {
 }
 
 export interface CollectorWithUser extends PublicCollectorProfile {
-  user: Pick<AuthUser, "id" | "email" | "phone" | "fullName" | "avatarUrl">;
+  complaintCount: number;
+  user: Pick<AuthUser, "id" | "email" | "phone" | "fullName" | "avatarUrl"> & {
+    isBanned: boolean;
+    bannedAt: string | null;
+  };
 }
 
 export function getCollectors(params?: {
@@ -34,6 +38,14 @@ export function getCollectors(params?: {
   limit?: number;
 }): Promise<PaginatedResult<CollectorWithUser>> {
   return authFetch(`/admin/collectors${buildPaginationQuery(params)}`);
+}
+
+export function banCollector(id: string, action: "BAN" | "UNBAN"): Promise<{ user: { id: string; isBanned: boolean; bannedAt: string | null } }> {
+  return authFetch(`/admin/collectors/${id}/ban`, {
+    method: "POST",
+    body: JSON.stringify({ action }),
+    headers: { "x-csrf-token": readCsrfToken() },
+  });
 }
 
 export interface AdminOverview {

@@ -425,7 +425,7 @@ router.get("/history", requireAuth, async (req: Request, res: Response) => {
 router.get("/receipt/:id", requireAuth, async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
-    const { type } = req.query; // 'bulk' or 'smart'
+    const { type } = req.query;
     const userId = req.user!.id;
     const userRole = req.user!.role;
 

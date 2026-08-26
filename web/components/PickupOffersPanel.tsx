@@ -13,6 +13,11 @@ import {
   type PickupRequestSummary,
 } from "@/lib/api/pickups";
 import { resolveAvatarUrl } from "@/lib/api/users";
+import {
+  getTrackingSocket,
+  PICKUP_OFFER_CREATED_EVENT,
+  type PickupOfferCreatedPayload,
+} from "@/lib/socket";
 import { useTranslations } from "next-intl";
 
 function resolveAcceptErrorMessage(err: unknown, t: any): string {
@@ -62,6 +67,23 @@ export function PickupOffersPanel({
   React.useEffect(() => {
     void fetchOffers();
   }, [fetchOffers]);
+
+  React.useEffect(() => {
+    const socket = getTrackingSocket();
+
+    function handleOfferCreated(payload: PickupOfferCreatedPayload) {
+      if (payload.pickupRequestId !== pickup.id) return;
+      setOffers((prev) => {
+        if (prev.some((offer) => offer.id === payload.id)) return prev;
+        return [payload, ...prev];
+      });
+    }
+
+    socket.on(PICKUP_OFFER_CREATED_EVENT, handleOfferCreated);
+    return () => {
+      socket.off(PICKUP_OFFER_CREATED_EVENT, handleOfferCreated);
+    };
+  }, [pickup.id]);
 
   async function handleAcceptOffer(offerId: string) {
     setAcceptErrors((prev) => {

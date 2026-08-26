@@ -15,6 +15,7 @@ export interface SuggestedRoute {
   origin: { lat: number; lng: number };
   stops: SuggestedRouteStop[];
   nearbyOpenPickups: PickupRequestSummary[];
+  upcomingPickups: PickupRequestSummary[];
 }
 
 export function getSuggestedRoute(): Promise<SuggestedRoute> {

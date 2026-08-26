@@ -19,6 +19,14 @@ export function toPickupSummary(pickup: any, currentCollectorId?: string) {
     })) || [],
     pickupDate: pickup.pickupDate,
     status: pickup.status,
+    stoppedAt: pickup.stoppedAt ?? null,
+    latestStopReason: pickup.stopEvents?.[0]
+      ? {
+          reason: pickup.stopEvents[0].reason,
+          customReason: pickup.stopEvents[0].customReason,
+          createdAt: pickup.stopEvents[0].createdAt,
+        }
+      : null,
     placeId: pickup.placeId,
     pickupFormattedAddress: pickup.pickupFormattedAddress,
     latitude: pickup.latitude,
@@ -56,6 +64,9 @@ export function toPickupSummary(pickup: any, currentCollectorId?: string) {
       ? {
           fullName: pickup.assignedCollector.fullName,
           avatarUrl: pickup.assignedCollector.avatarUrl,
+          phone: pickup.assignedCollector.phone ?? null,
+          email: pickup.assignedCollector.email ?? null,
+          vehicleType: pickup.assignedCollector.collectorProfile?.vehicleType ?? null,
         }
       : null,
   };

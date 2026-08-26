@@ -48,7 +48,7 @@ routesRouter.get(
     }
 
     const pickupIds = result.stops.map((s) => s.pickupRequestId);
-    const [stopPickups, nearbyPickups] = await Promise.all([
+    const [stopPickups, nearbyPickups, upcomingPickups] = await Promise.all([
       prisma.pickupRequest.findMany({
         where: { id: { in: pickupIds } },
         include: { items: true, offers: { where: { status: OfferStatus.ACCEPTED } }, weightRecord: true, requester: { select: { fullName: true, phone: true, avatarUrl: true } } },
@@ -56,6 +56,11 @@ routesRouter.get(
       prisma.pickupRequest.findMany({
         where: { id: { in: result.nearbyOpenPickupIds } },
         include: { items: true, offers: { where: { status: OfferStatus.ACCEPTED } }, weightRecord: true, requester: { select: { fullName: true, phone: true, avatarUrl: true } } },
+      }),
+      prisma.pickupRequest.findMany({
+        where: { id: { in: result.upcomingPickupIds } },
+        include: { items: true, offers: { where: { status: OfferStatus.ACCEPTED } }, weightRecord: true, requester: { select: { fullName: true, phone: true, avatarUrl: true } } },
+        orderBy: { pickupDate: "asc" },
       }),
     ]);
     const pickupById = new Map(stopPickups.map((p) => [p.id, p]));
@@ -79,6 +84,7 @@ routesRouter.get(
         .map((id) => nearbyById.get(id))
         .filter((p): p is NonNullable<typeof p> => p !== undefined)
         .map((p) => toPickupSummary(p)),
+      upcomingPickups: upcomingPickups.map((p) => toPickupSummary(p)),
     });
   }),
 );

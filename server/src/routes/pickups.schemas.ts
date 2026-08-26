@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { PickupStatus, WasteCategory, LoadSize } from "@prisma/client";
+import { PickupStatus, PickupStopReason, WasteCategory, LoadSize } from "@prisma/client";
 
 const pickupRequestItemSchema = z
   .object({
@@ -22,6 +22,24 @@ const isoDateTimeSchema = z.string().datetime({ message: "must be an ISO 8601 da
 
 const placeIdSchema = z.string().trim().min(1, "placeId is required").max(300);
 
+function rejectPastPickupDate(data: { pickupDate: string }, ctx: z.RefinementCtx): void {
+  const pickup = new Date(data.pickupDate);
+  const now = new Date();
+
+  // Allow scheduling from today onwards
+  now.setHours(0, 0, 0, 0);
+  const pickupDay = new Date(pickup);
+  pickupDay.setHours(0, 0, 0, 0);
+
+  if (pickupDay < now) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "pickupDate cannot be in the past",
+      path: ["pickupDate"],
+    });
+  }
+}
+
 export const createPickupRequestSchema = z
   .object({
     items: itemsSchema,
@@ -39,24 +57,16 @@ export const createPickupRequestSchema = z
     wasteDescription: z.string().optional(),
   })
   .strict()
-  .superRefine((data, ctx) => {
-    const pickup = new Date(data.pickupDate);
-    const now = new Date();
-    
-    // Allow scheduling from today onwards
-    now.setHours(0, 0, 0, 0);
-    const pickupDay = new Date(pickup);
-    pickupDay.setHours(0, 0, 0, 0);
-
-    if (pickupDay < now) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: "pickupDate cannot be in the past",
-        path: ["pickupDate"],
-      });
-    }
-  });
+  .superRefine(rejectPastPickupDate);
 export type CreatePickupRequestInput = z.infer<typeof createPickupRequestSchema>;
+
+export const reschedulePickupSchema = z
+  .object({
+    pickupDate: isoDateTimeSchema,
+  })
+  .strict()
+  .superRefine(rejectPastPickupDate);
+export type ReschedulePickupInput = z.infer<typeof reschedulePickupSchema>;
 
 const pickupIdSchema = z.string().trim().min(1, "pickupRequestId is required");
 
@@ -101,6 +111,23 @@ export const rejectWeightsSchema = z.object({
   pickupRequestId: pickupIdSchema,
 });
 export type RejectWeightsInput = z.infer<typeof rejectWeightsSchema>;
+
+export const stopPickupSchema = z
+  .object({
+    reason: z.nativeEnum(PickupStopReason, { required_error: "reason is required" }),
+    customReason: z.string().trim().max(500).optional(),
+  })
+  .strict()
+  .superRefine((data, ctx) => {
+    if (data.reason === PickupStopReason.OTHER && !data.customReason?.trim()) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "customReason is required when reason is OTHER",
+        path: ["customReason"],
+      });
+    }
+  });
+export type StopPickupInput = z.infer<typeof stopPickupSchema>;
 
 export const ratePickupSchema = z.object({
   score: z.number().int().min(1).max(5),

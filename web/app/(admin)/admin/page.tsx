@@ -4,6 +4,7 @@ import * as React from "react";
 import {
   getCollectors,
   verifyCollector,
+  banCollector,
   getOverview,
   getMarketPrices,
   updateMarketPrice,
@@ -27,16 +28,24 @@ import { Avatar } from "@/components/Avatar";
 import { resolveAvatarUrl, type VerificationStatus } from "@/lib/api/users";
 import { cn } from "@/lib/utils";
 import { useRequireRole } from "@/lib/auth/AuthContext";
-import { Activity, BarChart, FileText, CheckCircle, Clock, Trash2, Edit3, Save } from "lucide-react";
+import { Activity, BarChart, FileText, CheckCircle, Clock, Trash2, Edit3, Save, Ban } from "lucide-react";
 import { Icon } from "@/components/Icon";
 import { useTranslations } from "next-intl";
 
-type TabKind = "OVERVIEW" | "MARKET_PRICES" | "AI_REVIEWS" | "COLLECTOR";
+type TabKind = "OVERVIEW" | "MARKET_PRICES" | "AI_REVIEWS" | "COLLECTOR" | "BANNED";
 
 interface VerifiableUser {
   verificationStatus: VerificationStatus;
   verificationRejectionReason?: string | null;
-  user: { id: string; email: string; phone: string | null; fullName: string; avatarUrl: string | null };
+  user: {
+    id: string;
+    email: string;
+    phone: string | null;
+    fullName: string;
+    avatarUrl: string | null;
+    isBanned?: boolean;
+    bannedAt?: string | null;
+  };
 }
 
 function PropertyItem({ label, value }: { label: string; value: React.ReactNode }) {
@@ -55,6 +64,7 @@ function VerificationSection<T extends VerifiableUser>({
   emptyVerifiedLabel,
   renderDetails,
   onAction,
+  onBanAction,
 }: {
   title: string;
   items: T[];
@@ -62,6 +72,7 @@ function VerificationSection<T extends VerifiableUser>({
   emptyVerifiedLabel: string;
   renderDetails: (item: T) => React.ReactNode;
   onAction: (id: string, action: "APPROVE" | "REJECT") => void;
+  onBanAction?: (id: string, action: "BAN" | "UNBAN") => void;
 }) {
   const t = useTranslations("adminOverview.verification");
   const pending = items.filter((c) => c.verificationStatus === "PENDING");
@@ -117,6 +128,15 @@ function VerificationSection<T extends VerifiableUser>({
                   </div>
 
                   <div className="flex items-center gap-3 w-full md:w-auto mt-2 md:mt-0">
+                    {onBanAction && (
+                      <Button
+                        variant="destructive"
+                        className="flex-1 md:flex-none"
+                        onClick={() => onBanAction(item.user.id, item.user.isBanned ? "UNBAN" : "BAN")}
+                      >
+                        {item.user.isBanned ? t("unban") : t("ban")}
+                      </Button>
+                    )}
                     <Button variant="secondary" className="bg-white flex-1 md:flex-none" onClick={() => onAction(item.user.id, "REJECT")}>
                       {t("reject")}
                     </Button>
@@ -183,6 +203,15 @@ function VerificationSection<T extends VerifiableUser>({
                   </div>
                   
                   <div className="flex items-center gap-3 w-full md:w-auto mt-2 md:mt-0">
+                    {onBanAction && (
+                      <Button
+                        variant="destructive"
+                        className="flex-1 md:flex-none"
+                        onClick={() => onBanAction(item.user.id, item.user.isBanned ? "UNBAN" : "BAN")}
+                      >
+                        {item.user.isBanned ? t("unban") : t("ban")}
+                      </Button>
+                    )}
                     {item.verificationStatus === "APPROVED" ? (
                       <Button variant="secondary" className="bg-white flex-1 md:flex-none" onClick={() => onAction(item.user.id, "REJECT")}>
                         {t("revokeApproval")}
@@ -221,6 +250,7 @@ export default function AdminDashboardPage() {
     { key: "MARKET_PRICES", label: t("tabs.marketPrices"), icon: Activity },
     { key: "AI_REVIEWS", label: t("tabs.aiReviews"), icon: FileText },
     { key: "COLLECTOR", label: t("tabs.collectors"), icon: CheckCircle },
+    { key: "BANNED", label: t("tabs.banned"), icon: Ban },
   ];
 
   const [activeTab, setActiveTab] = React.useState<TabKind>("OVERVIEW");
@@ -273,6 +303,16 @@ export default function AdminDashboardPage() {
     try {
       await verifyCollector(id, action);
       setSuccessMsg(t("messages.collectorApproved"));
+      fetchAll();
+    } catch (err: any) {
+      setError(err.message || t("errors.updateCollectorFailed"));
+    }
+  };
+
+  const handleBanAction = async (id: string, action: "BAN" | "UNBAN") => {
+    try {
+      await banCollector(id, action);
+      setSuccessMsg(action === "BAN" ? t("messages.collectorBanned") : t("messages.collectorUnbanned"));
       fetchAll();
     } catch (err: any) {
       setError(err.message || t("errors.updateCollectorFailed"));
@@ -333,6 +373,7 @@ export default function AdminDashboardPage() {
     // grows past that page.
     AI_REVIEWS: overview?.pendingWasteAnalysisReviews ?? 0,
     COLLECTOR: overview?.pendingCollectors ?? 0,
+    BANNED: 0,
   };
 
   return (
@@ -509,6 +550,7 @@ export default function AdminDashboardPage() {
             emptyPendingLabel={t("collectorsSection.emptyPending")}
             emptyVerifiedLabel={t("collectorsSection.emptyVerified")}
             onAction={handleCollectorAction}
+            onBanAction={handleBanAction}
             renderDetails={(c) => (
               <>
                 <PropertyItem label={t("collectorsSection.vehicle")} value={`${VEHICLE_TYPE_LABELS[c.vehicleType as keyof typeof VEHICLE_TYPE_LABELS] || c.vehicleType} (${c.vehicleNumber})`} />
@@ -517,9 +559,56 @@ export default function AdminDashboardPage() {
                 <PropertyItem label={t("collectorsSection.presentAddress")} value={c.presentAddress} />
                 <PropertyItem label={t("collectorsSection.permanentAddress")} value={c.permanentAddress} />
                 <PropertyItem label={t("collectorsSection.serviceArea")} value={c.serviceArea} />
+                {c.complaintCount > 0 && (
+                  <PropertyItem
+                    label={t("collectorsSection.complaints")}
+                    value={<span className="text-error-700">{t("collectorsSection.complaintsCount", { count: c.complaintCount })}</span>}
+                  />
+                )}
               </>
             )}
           />
+        </div>
+      )}
+
+      {activeTab === "BANNED" && (
+        <div className="animate-slide-up">
+          <h2 className="text-h3 text-neutral-900 mb-4">{t("bannedSection.title")}</h2>
+          {collectors.filter((c) => c.user.isBanned).length === 0 ? (
+            <Card className="py-12 text-center flex flex-col items-center justify-center bg-neutral-50 border border-dashed border-neutral-300 shadow-none rounded-2xl">
+              <p className="text-body font-medium text-neutral-500">{t("bannedSection.empty")}</p>
+            </Card>
+          ) : (
+            <div className="flex flex-col gap-4">
+              {collectors.filter((c) => c.user.isBanned).map((c) => (
+                <Card key={c.user.id} className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-6 bg-white border-2 border-error-100">
+                  <div className="flex items-center gap-4">
+                    <Avatar src={resolveAvatarUrl(c.user.avatarUrl)} name={c.user.fullName} size="lg" />
+                    <div>
+                      <h3 className="text-h4 font-bold text-neutral-900">{c.user.fullName}</h3>
+                      <div className="text-body-sm text-neutral-600 flex flex-wrap gap-x-4 gap-y-1">
+                        <span>{c.user.email}</span>
+                        {c.user.phone && (
+                          <>
+                            <span className="text-neutral-300">•</span>
+                            <span>{c.user.phone}</span>
+                          </>
+                        )}
+                      </div>
+                      {c.user.bannedAt && (
+                        <p className="text-body-sm text-error-700 mt-1">
+                          {t("bannedSection.bannedOn", { date: new Date(c.user.bannedAt).toLocaleDateString() })}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  <Button variant="secondary" className="bg-white" onClick={() => handleBanAction(c.user.id, "UNBAN")}>
+                    {t("verification.unban")}
+                  </Button>
+                </Card>
+              ))}
+            </div>
+          )}
         </div>
       )}
 

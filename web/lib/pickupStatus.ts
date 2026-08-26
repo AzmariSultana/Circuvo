@@ -1,6 +1,6 @@
 import * as React from "react";
 import { useTranslations } from "next-intl";
-import type { PickupStatus } from "@/lib/api/pickups";
+import type { PickupStatus, PickupStopReason } from "@/lib/api/pickups";
 
 export type PickupStatusTone = "warning" | "info" | "success" | "error";
 
@@ -13,6 +13,13 @@ export const PICKUP_STATUS_TONE: Record<PickupStatus, PickupStatusTone> = {
   COMPLETED: "success",
   CANCELLED: "error",
 };
+
+/** Whether a pickup's scheduled date has already passed (calendar day, local time). */
+export function isPickupDateExpired(pickupDateIso: string): boolean {
+  const startOfToday = new Date();
+  startOfToday.setHours(0, 0, 0, 0);
+  return new Date(pickupDateIso) < startOfToday;
+}
 
 /** Locale-aware pickup status labels. Call inside a component; falls back to English if used outside next-intl's provider. */
 export function usePickupStatusLabel(): Record<PickupStatus, string> {
@@ -29,4 +36,33 @@ export function usePickupStatusLabel(): Record<PickupStatus, string> {
     }),
     [t]
   );
+}
+
+/** Locale-aware labels for why a collector stopped a pickup. Call inside a component. */
+export function usePickupStopReasonLabel(): Record<PickupStopReason, string> {
+  const t = useTranslations("pickupStopReason");
+  return React.useMemo(
+    () => ({
+      UNABLE_TO_COMPLETE: t("UNABLE_TO_COMPLETE"),
+      CUSTOMER_UNAVAILABLE: t("CUSTOMER_UNAVAILABLE"),
+      VEHICLE_PROBLEM: t("VEHICLE_PROBLEM"),
+      EMERGENCY: t("EMERGENCY"),
+      ROUTE_SCHEDULING_ISSUE: t("ROUTE_SCHEDULING_ISSUE"),
+      OTHER: t("OTHER"),
+    }),
+    [t]
+  );
+}
+
+/** "<label>" or "<label>: <custom text>" for OTHER when a custom reason was given. */
+export function formatPickupStopReason(
+  stopReason: { reason: PickupStopReason; customReason: string | null } | null | undefined,
+  labels: Record<PickupStopReason, string>,
+): string | null {
+  if (!stopReason) return null;
+  const label = labels[stopReason.reason];
+  if (stopReason.reason === "OTHER" && stopReason.customReason) {
+    return `${label}: ${stopReason.customReason}`;
+  }
+  return label;
 }

@@ -2,18 +2,22 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { Compass, MapPin, Navigation, Route as RouteIcon, Clock, Package } from "lucide-react";
+import { Compass, MapPin, Navigation, Route as RouteIcon, Clock, Package, MessageSquare, Phone } from "lucide-react";
 import { Button } from "@/components/Button";
 import { CollectorEmptyState } from "@/components/CollectorEmptyState";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { Icon } from "@/components/Icon";
+import { Avatar } from "@/components/Avatar";
 import { Map } from "@/components/Map";
+import { ChatWidget } from "@/components/ChatWidget";
 import { formatDate } from "@/components/AvailableJobListItem";
 import { ActiveJobTracker } from "@/components/ActiveJobTracker";
 import { AuthApiError } from "@/lib/api/auth";
 import { formatEstimatedWeightRange } from "@/lib/api/pickups";
+import { resolveAvatarUrl } from "@/lib/api/users";
 import { formatAddressParts } from "@/lib/utils";
 import { getActiveRoute, getSuggestedRoute, startRoute, type SuggestedRoute } from "@/lib/api/routes";
+import { groupRouteStopsByHouseholdAndDate, buildRouteMapWaypoints, type GroupedRouteStop } from "@/lib/routeGrouping";
 import { useTranslations } from "next-intl";
 
 type LoadState = "loading" | "ready" | "error" | "already_active" | "no_origin";
@@ -28,6 +32,7 @@ export function RoutePlannerView() {
   const [starting, setStarting] = React.useState(false);
   const [startError, setStartError] = React.useState<string | null>(null);
   const [isNearbyOpen, setIsNearbyOpen] = React.useState(false);
+  const [openChatRequesterId, setOpenChatRequesterId] = React.useState<string | null>(null);
 
   const fetchRoute = React.useCallback(() => {
     setLoadState("loading");
@@ -68,11 +73,17 @@ export function RoutePlannerView() {
     fetchRoute();
   }, [fetchRoute]);
 
-  function toggleStop(pickupRequestId: string) {
+  // A grouped stop is one visit — toggling it includes/excludes every pickup
+  // in the group together, since there's no separate travel cost to save by
+  // splitting them.
+  function toggleGroup(group: GroupedRouteStop) {
+    const allExcluded = group.pickups.every((p) => excludedPickupIds.has(p.id));
     setExcludedPickupIds((prev) => {
       const next = new Set(prev);
-      if (next.has(pickupRequestId)) next.delete(pickupRequestId);
-      else next.add(pickupRequestId);
+      for (const pickup of group.pickups) {
+        if (allExcluded) next.delete(pickup.id);
+        else next.add(pickup.id);
+      }
       return next;
     });
   }
@@ -132,17 +143,96 @@ export function RoutePlannerView() {
 
   if (!route) return null;
 
+  // Assigned but not due yet — held out of today's route, so surface it here
+  // instead of letting the job disappear from the collector's view entirely.
+  const upcomingPickupsPanel = route.upcomingPickups.length > 0 && (
+    <div className="mt-4 border border-neutral-200 rounded-lg overflow-hidden bg-white">
+      <div className="p-3 bg-amber-50 border-b border-amber-100">
+        <h3 className="text-sm font-bold text-[#1A1A1A] flex items-center justify-between">
+          {t("upcomingPickups.title")}
+          <span className="text-xs font-normal text-amber-700 bg-amber-100 px-2 py-0.5 rounded-full">
+            {t("upcomingPickups.count", { count: route.upcomingPickups.length })}
+          </span>
+        </h3>
+        <p className="text-xs text-neutral-500 mt-1">{t("upcomingPickups.description")}</p>
+      </div>
+      <div className="p-3 flex flex-col gap-2">
+        {route.upcomingPickups.map((pickup) => (
+          <div key={pickup.id} className="flex flex-col gap-2 p-2 border border-neutral-100 rounded bg-neutral-50">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2 min-w-0">
+                <Avatar
+                  src={resolveAvatarUrl(pickup.requester?.avatarUrl ?? null)}
+                  name={pickup.requester?.fullName ?? t("householdFallback")}
+                  size="sm"
+                  className="shrink-0"
+                />
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <p className="text-xs font-bold text-[#1A1A1A] truncate">{pickup.requester?.fullName ?? t("householdFallback")}</p>
+                    {pickup.requester?.phone && (
+                      <a
+                        href={`tel:${pickup.requester.phone}`}
+                        className="shrink-0 flex items-center justify-center w-5 h-5 rounded-full bg-[#16A34A]/10 text-[#16A34A] hover:bg-[#16A34A] hover:text-white transition-colors"
+                      >
+                        <Icon icon={Phone} size="sm" className="w-3 h-3" />
+                      </a>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setOpenChatRequesterId((prev) => (prev === pickup.requesterId ? null : pickup.requesterId))
+                      }
+                      aria-label={
+                        openChatRequesterId === pickup.requesterId
+                          ? t("hideChat")
+                          : t("messageHousehold", { name: pickup.requester?.fullName?.split(" ")[0] ?? t("householdFallback") })
+                      }
+                      className={`shrink-0 flex items-center justify-center w-5 h-5 rounded-full transition-colors ${
+                        openChatRequesterId === pickup.requesterId
+                          ? "bg-[#16A34A] text-white"
+                          : "bg-[#16A34A]/10 text-[#16A34A] hover:bg-[#16A34A] hover:text-white"
+                      }`}
+                    >
+                      <Icon icon={MessageSquare} size="sm" className="w-3 h-3" />
+                    </button>
+                  </div>
+                  <p className="text-[11px] text-neutral-500 truncate">{formatAddressParts(pickup.pickupFormattedAddress).title}</p>
+                </div>
+              </div>
+              <span className="shrink-0 text-xs font-semibold text-neutral-700 bg-white border border-neutral-200 px-2 py-0.5 rounded-md">
+                {formatDate(pickup.pickupDate)}
+              </span>
+            </div>
+
+            {openChatRequesterId === pickup.requesterId && (
+              <ChatWidget
+                targetUserId={pickup.requesterId}
+                targetUserName={pickup.requester?.fullName ?? t("householdFallback")}
+                isActive={true}
+                className="border border-neutral-200 rounded-xl bg-white h-[280px]"
+              />
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
   if (route.stops.length === 0) {
     return (
-      <CollectorEmptyState
-        icon={Compass}
-        title={t("allClear.title")}
-        description={t("allClear.description")}
-      >
-        {route.nearbyOpenPickups.length === 0 && (
-          <Button href="/collector/jobs" className="px-8 bg-[#16A34A] hover:bg-[#15803d] text-white border-0">{t("allClear.findJobs")}</Button>
-        )}
-      </CollectorEmptyState>
+      <div className="flex flex-col gap-2">
+        <CollectorEmptyState
+          icon={Compass}
+          title={t("allClear.title")}
+          description={t("allClear.description")}
+        >
+          {route.nearbyOpenPickups.length === 0 && (
+            <Button href="/collector/jobs" className="px-8 bg-[#16A34A] hover:bg-[#15803d] text-white border-0">{t("allClear.findJobs")}</Button>
+          )}
+        </CollectorEmptyState>
+        {upcomingPickupsPanel}
+      </div>
     );
   }
 
@@ -153,6 +243,11 @@ export function RoutePlannerView() {
   const totalIncludedEta = route.stops
     .filter(s => !excludedPickupIds.has(s.pickup.id))
     .reduce((acc, curr) => acc + curr.etaMinutes, 0);
+
+  // Same household, same scheduled date → one physical visit, so collapse
+  // those into a single stop card (and a single map marker) even though
+  // each pickup keeps its own offer/weight/payment underneath.
+  const groupedStops = groupRouteStopsByHouseholdAndDate(route.stops);
 
   return (
     <div className="flex flex-col gap-6">
@@ -186,9 +281,9 @@ export function RoutePlannerView() {
         <div className="lg:w-[60%] flex flex-col h-[400px] lg:h-full relative rounded-xl overflow-hidden border border-neutral-200 shadow-sm bg-neutral-100">
           <Map
             center={route.origin}
-            waypoints={route.stops
-              .filter((s) => !excludedPickupIds.has(s.pickup.id))
-              .map((s) => ({ lat: s.pickup.latitude ?? 0, lng: s.pickup.longitude ?? 0, label: String(s.sequence) }))}
+            waypoints={buildRouteMapWaypoints(
+              groupedStops.filter((g) => g.pickups.some((p) => !excludedPickupIds.has(p.id))),
+            )}
             routeOrigin={route.origin}
             className="absolute inset-0 w-full h-full border-0 shadow-none"
           />
@@ -202,67 +297,132 @@ export function RoutePlannerView() {
 
           <div className="flex-1 overflow-y-auto p-2">
             <div className="flex flex-col gap-2">
-              {route.stops.map((stop) => {
-                const isExcluded = excludedPickupIds.has(stop.pickup.id);
+              {groupedStops.map((group) => {
+                const isGroupExcluded = group.pickups.every((p) => excludedPickupIds.has(p.id));
+                const isGrouped = group.pickups.length > 1;
+                const primary = group.pickups[0];
+
                 return (
                   <div
-                    key={stop.pickup.id}
-                    className={`group relative flex items-start p-3 rounded-lg border transition-colors ${
-                      isExcluded ? "bg-neutral-50 border-transparent opacity-60" : "bg-white border-neutral-100 hover:border-neutral-300 shadow-sm"
+                    key={group.key}
+                    className={`group relative p-3 rounded-lg border transition-colors ${
+                      isGroupExcluded ? "bg-neutral-50 border-transparent opacity-60" : "bg-white border-neutral-100 hover:border-neutral-300 shadow-sm"
                     }`}
                   >
-                    {/* Sequence Number */}
-                    <div className={`flex shrink-0 items-center justify-center w-8 h-8 rounded-full font-bold text-sm mr-3 ${
-                      isExcluded ? "bg-neutral-200 text-neutral-500" : "bg-[#1A1A1A] text-white"
-                    }`}>
-                      {stop.sequence < 10 ? `0${stop.sequence}` : stop.sequence}
-                    </div>
+                    <div className="flex items-start gap-3">
+                      <Avatar
+                        src={resolveAvatarUrl(primary.requester?.avatarUrl ?? null)}
+                        name={primary.requester?.fullName ?? t("householdFallback")}
+                        size="sm"
+                        className="shrink-0"
+                      />
 
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-start justify-between">
-                        <div className="truncate pr-4">
-                          <p className="text-sm font-bold text-[#1A1A1A] truncate">{formatAddressParts(stop.pickup.pickupFormattedAddress).title}</p>
-                          {formatAddressParts(stop.pickup.pickupFormattedAddress).subtitle && (
-                            <p className="text-xs text-neutral-500 truncate">{formatAddressParts(stop.pickup.pickupFormattedAddress).subtitle}</p>
-                          )}
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2.5">
+                              <p className="text-sm font-bold text-[#1A1A1A] truncate">{primary.requester?.fullName ?? t("householdFallback")}</p>
+                              {primary.requester?.phone && (
+                                <a
+                                  href={`tel:${primary.requester.phone}`}
+                                  className="shrink-0 flex items-center justify-center w-5 h-5 rounded-full bg-[#16A34A]/10 text-[#16A34A] hover:bg-[#16A34A] hover:text-white transition-colors"
+                                >
+                                  <Icon icon={Phone} size="sm" className="w-3 h-3" />
+                                </a>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setOpenChatRequesterId((prev) => (prev === primary.requesterId ? null : primary.requesterId))
+                                }
+                                aria-label={
+                                  openChatRequesterId === primary.requesterId
+                                    ? t("hideChat")
+                                    : t("messageHousehold", { name: primary.requester?.fullName?.split(" ")[0] ?? t("householdFallback") })
+                                }
+                                className={`shrink-0 flex items-center justify-center w-5 h-5 rounded-full transition-colors ${
+                                  openChatRequesterId === primary.requesterId
+                                    ? "bg-[#16A34A] text-white"
+                                    : "bg-[#16A34A]/10 text-[#16A34A] hover:bg-[#16A34A] hover:text-white"
+                                }`}
+                              >
+                                <Icon icon={MessageSquare} size="sm" className="w-3 h-3" />
+                              </button>
+                            </div>
+                            <p className="text-xs text-neutral-500 truncate">{formatAddressParts(primary.pickupFormattedAddress).title}</p>
+                          </div>
+                          <label className="flex items-center cursor-pointer shrink-0 mt-1">
+                            <input
+                              type="checkbox"
+                              checked={!isGroupExcluded}
+                              onChange={() => toggleGroup(group)}
+                              className="h-4 w-4 rounded border-neutral-300 text-[#16A34A] focus:ring-[#16A34A] transition-colors"
+                            />
+                          </label>
                         </div>
-                        <label className="flex items-center cursor-pointer shrink-0 mt-1">
-                          <input
-                            type="checkbox"
-                            checked={!isExcluded}
-                            onChange={() => toggleStop(stop.pickup.id)}
-                            className="h-4 w-4 rounded border-neutral-300 text-[#16A34A] focus:ring-[#16A34A] transition-colors"
-                          />
-                        </label>
-                      </div>
 
-                      <div className="mt-2 flex items-center flex-wrap gap-2 text-xs">
-                        <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-neutral-100 text-neutral-700 font-medium">
-                          {stop.pickup.items.map(i => i.category).join(" · ")}
-                        </span>
-                        
-                        {formatEstimatedWeightRange(stop.pickup.estimatedMinKg, stop.pickup.estimatedMaxKg, stop.pickup.items) && (
-                          <span className="flex items-center text-neutral-500">
-                            <Package className="w-3 h-3 mr-1" />
-                            {formatEstimatedWeightRange(stop.pickup.estimatedMinKg, stop.pickup.estimatedMaxKg, stop.pickup.items)}
-                          </span>
+                        {!isGrouped && (
+                          <div className="mt-2 flex items-center flex-wrap gap-2 text-xs">
+                            <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-neutral-100 text-neutral-700 font-medium">
+                              {primary.items.map(i => i.category).join(" · ")}
+                            </span>
+
+                            {formatEstimatedWeightRange(primary.estimatedMinKg, primary.estimatedMaxKg, primary.items) && (
+                              <span className="flex items-center text-neutral-500">
+                                <Package className="w-3 h-3 mr-1" />
+                                {formatEstimatedWeightRange(primary.estimatedMinKg, primary.estimatedMaxKg, primary.items)}
+                              </span>
+                            )}
+                          </div>
                         )}
-                      </div>
 
-                      <div className="mt-2 flex items-center justify-between text-xs text-neutral-500">
-                        <div className="flex items-center gap-3">
+                        {isGrouped && (
+                          <div className="mt-2 flex flex-col gap-2">
+                            {group.pickups.map((pickup, idx) => (
+                              <div key={pickup.id} className="flex items-center gap-2 pl-3.5 border-l-2 border-neutral-200">
+                                <span className="shrink-0 w-4 h-4 rounded-full bg-[#F0FDF4] text-[#16A34A] text-[10px] font-bold flex items-center justify-center">
+                                  {String.fromCharCode(65 + idx)}
+                                </span>
+                                <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-neutral-100 text-neutral-700 font-medium text-xs">
+                                  {pickup.items.map(i => i.category).join(" · ")}
+                                </span>
+                                {formatEstimatedWeightRange(pickup.estimatedMinKg, pickup.estimatedMaxKg, pickup.items) && (
+                                  <span className="flex items-center text-neutral-500 text-xs">
+                                    <Package className="w-3 h-3 mr-1" />
+                                    {formatEstimatedWeightRange(pickup.estimatedMinKg, pickup.estimatedMaxKg, pickup.items)}
+                                  </span>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+
+                        <div className="mt-2 flex items-center justify-between text-xs text-neutral-500">
                           <span className="flex items-center gap-1">
                             <Navigation className="w-3 h-3" />
-                            {stop.distanceFromPrevKm.toFixed(1)} km · ~{stop.etaMinutes} min
+                            {group.distanceFromPrevKm.toFixed(1)} km · ~{group.etaMinutes} min
                           </span>
+                          <span className="font-semibold text-neutral-900">{formatDate(primary.pickupDate)}</span>
                         </div>
-                        <span className="font-semibold text-neutral-900">{formatDate(stop.pickup.pickupDate)}</span>
+
+                        {openChatRequesterId === primary.requesterId && (
+                          <div className="mt-3">
+                            <ChatWidget
+                              targetUserId={primary.requesterId}
+                              targetUserName={primary.requester?.fullName ?? t("householdFallback")}
+                              isActive={true}
+                              className="border border-neutral-200 rounded-xl bg-neutral-50/50 h-[320px]"
+                            />
+                          </div>
+                        )}
                       </div>
                     </div>
                   </div>
                 );
               })}
             </div>
+
+            {upcomingPickupsPanel}
 
             {/* Nearby Jobs Expandable Panel */}
             {route.nearbyOpenPickups.length > 0 && (

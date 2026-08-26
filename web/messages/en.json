@@ -26,6 +26,7 @@
     "errors": {
       "INVALID_CREDENTIALS": "That email/phone or password isn't right. Please try again.",
       "OAUTH_ONLY_ACCOUNT": "This account was created with Google and doesn't have a password. Please continue with Google instead.",
+      "ACCOUNT_BANNED": "This account has been banned and can no longer sign in.",
       "UNKNOWN": "Something went wrong logging you in. Please try again."
     },
     "orContinueWithEmail": "or continue with email",
@@ -38,7 +39,8 @@
       "oauth_email_required": "That account doesn't have a verified email address on file, so we can't create a Circuvo account from it. Please sign up with email instead.",
       "oauth_failed": "Something went wrong signing you in. Please try again.",
       "oauth_account_not_found": "No account found with this email. Please sign up instead.",
-      "oauth_email_unverified": "An account with this email already exists but hasn't verified it yet. Please log in with your password and verify your email before using Google sign-in."
+      "oauth_email_unverified": "An account with this email already exists but hasn't verified it yet. Please log in with your password and verify your email before using Google sign-in.",
+      "account_banned": "This account has been banned and can no longer sign in."
     }
   },
   "signup": {
@@ -192,9 +194,17 @@
     },
     "cancelErrors": {
       "INVALID_STATUS_TRANSITION": "This pickup can no longer be cancelled — its status changed (e.g. a collector may have already accepted it). The list below has been refreshed.",
+      "PICKUP_NOT_YET_CANCELLABLE": "A collector is already assigned to this pickup. You can cancel it once the scheduled date has passed.",
       "FORBIDDEN": "You're not able to cancel this pickup.",
       "NOT_FOUND": "This pickup no longer exists. The list below has been refreshed.",
       "UNKNOWN": "Couldn't cancel this pickup. Try again."
+    },
+    "rescheduleErrors": {
+      "VALIDATION_ERROR": "Please choose a valid date that isn't in the past.",
+      "INVALID_STATUS_TRANSITION": "This pickup can no longer be rescheduled — its status changed. The list below has been refreshed.",
+      "FORBIDDEN": "You're not able to reschedule this pickup.",
+      "NOT_FOUND": "This pickup no longer exists. The list below has been refreshed.",
+      "UNKNOWN": "Couldn't reschedule this pickup. Try again."
     },
     "card": {
       "timeline": {
@@ -216,7 +226,9 @@
         "address": "Address",
         "idLabel": "ID:",
         "schedule": "Schedule",
-        "noAddress": "No address provided"
+        "noAddress": "No address provided",
+        "yourCollector": "Your Collector",
+        "standardVehicle": "Standard vehicle"
       },
       "statusMessage": {
         "completed": "Pickup successfully completed.",
@@ -233,7 +245,20 @@
         "yesCancel": "Yes, cancel",
         "neverMind": "Never mind",
         "hideTracking": "Hide tracking",
-        "trackPickup": "Track pickup"
+        "trackPickup": "Track pickup",
+        "changeDate": "Change date",
+        "newDateLabel": "New pickup date",
+        "saveDate": "Save date",
+        "savingDate": "Saving…",
+        "complain": "Complain",
+        "complainPrompt": "File a complaint against the collector? This goes straight to our team for review — no details needed from you.",
+        "yesComplain": "Yes, file complaint",
+        "filingComplaint": "Filing…",
+        "complaintFiled": "Complaint filed. Our team will review it.",
+        "complaintError": "Couldn't file the complaint. Try again.",
+        "complaintDescription": "The collector accepted this pickup but never started it, and the scheduled date has passed.",
+        "complaintDescriptionStopped": "The collector stopped this pickup. Reason given: {reason}",
+        "stoppedBannerLabel": "Your collector reported:"
       }
     },
     "offers": {
@@ -281,7 +306,8 @@
       "acceptComplete": "Accept & Complete",
       "chatWith": "Chat with {name}",
       "eta": "ETA",
-      "waitingForLocation": "Waiting for location"
+      "waitingForLocation": "Waiting for location",
+      "awaitingRouteStart": "Live location will appear once your collector starts the route"
     }
   },
   "notifications": {
@@ -426,7 +452,7 @@
     "couldntDetectAddress": "Couldn't detect your address.",
     "couldntGetLocation": "Couldn't get your location: {message}",
     "couldntResolveAddress": "Couldn't resolve this address.",
-    "bulkWeightError": "Weight exceeds limit for smart pickup. Use bulk pickup.",
+    "bulkWeightError": "Weight exceeds limit for smart pickup.",
     "errors": {
       "VALIDATION_ERROR": "Please check your inputs.",
       "GEOCODING_NOT_CONFIGURED": "Geocoding is not configured.",
@@ -1316,7 +1342,15 @@
     "nearbyOpportunities": "Nearby Opportunities",
     "available": "{count} available",
     "openPickupsAlongRoute": "Open pickups along your route",
-    "viewJobs": "View Jobs"
+    "viewJobs": "View Jobs",
+    "messageHousehold": "Message {name}",
+    "hideChat": "Hide chat",
+    "householdFallback": "the household",
+    "upcomingPickups": {
+      "title": "Upcoming Pickups",
+      "count": "{count} upcoming",
+      "description": "Assigned to you, but not due yet — they'll join your route once their date arrives."
+    }
   },
   "collectorJobs": {
     "loading": "Loading jobs...",
@@ -1459,7 +1493,8 @@
       "overview": "Overview",
       "marketPrices": "Market Prices",
       "aiReviews": "AI Reviews",
-      "collectors": "Collectors"
+      "collectors": "Collectors",
+      "banned": "Banned"
     },
     "errors": {
       "loadFailed": "Failed to load dashboard data.",
@@ -1472,6 +1507,8 @@
     "messages": {
       "collectorApproved": "Collector approved successfully.",
       "collectorRejected": "Collector rejected.",
+      "collectorBanned": "Collector banned. They can no longer log in.",
+      "collectorUnbanned": "Collector unbanned. They can log in again.",
       "priceUpdated": "{category} price updated to ৳{price}.",
       "reportMarkedAs": "Report marked as {status}."
     },
@@ -1529,7 +1566,14 @@
       "nidNumber": "NID Number",
       "presentAddress": "Present Address",
       "permanentAddress": "Permanent Address",
-      "serviceArea": "Service Area"
+      "serviceArea": "Service Area",
+      "complaints": "Complaints",
+      "complaintsCount": "{count} complaint(s)"
+    },
+    "bannedSection": {
+      "title": "Banned Collectors",
+      "empty": "No banned collectors.",
+      "bannedOn": "Banned on {date}"
     },
     "rejectModal": {
       "title": "Reject Collector",
@@ -1550,7 +1594,9 @@
       "approved": "Approved",
       "rejected": "Rejected",
       "revokeApproval": "Revoke Approval",
-      "approveNow": "Approve Now"
+      "approveNow": "Approve Now",
+      "ban": "Ban",
+      "unban": "Unban"
     }
   },
   "adminComplaints": {
@@ -1585,6 +1631,8 @@
       "generalComplaint": "General System Complaint",
       "against": "Against: {name} ({email})",
       "description": "Description",
+      "collectorStopReasons": "Collector's Stated Reason",
+      "stopReasonBy": "Reported by {name} on {date}",
       "resolutionNotes": "Resolution Notes",
       "resolvedBy": "Resolved by {name} on {date}",
       "updateStatus": "Update Status"
@@ -1869,5 +1917,87 @@
       "suggestions": "Suggestions",
       "dislikes": "Dislikes"
     }
+  },
+  "activeJobTracker": {
+    "loadingActiveJob": "Loading your active job...",
+    "loadErrors": {
+      "FORBIDDEN": "You're not authorized to view this job.",
+      "fallback": "Failed to load your active job.",
+      "generic": "Failed to load your active job."
+    },
+    "empty": {
+      "title": "No Active Jobs",
+      "description": "You don't have any assigned pickups right now.",
+      "browseJobs": "Browse Jobs",
+      "checkForUpdates": "Check for Updates"
+    },
+    "currentStop": "Current Stop",
+    "nextUp": "Next Up",
+    "otherAssignedPickups": "Other Assigned Pickups",
+    "notDueYet": "Not Due Yet",
+    "notDueYetBadge": "Due {date}",
+    "locationDenied": "Location access denied. Enable it to share your live location.",
+    "locationUnavailable": "Your location is currently unavailable.",
+    "locationTimeout": "Timed out getting your location.",
+    "locationGenericError": "Something went wrong getting your location.",
+    "geolocationNotSupported": "Geolocation isn't supported by your browser.",
+    "gpsWeak": "GPS signal is weak. Trying again...",
+    "socketErrors": {
+      "FORBIDDEN": "You're not authorized to update this pickup.",
+      "NOT_FOUND": "Pickup not found.",
+      "VALIDATION_ERROR": "That update isn't valid right now.",
+      "COLLECTOR_PROFILE_NOT_FOUND": "Complete your collector profile first.",
+      "fallback": "Something went wrong. Please try again."
+    },
+    "start": "Start",
+    "startBusy": "Starting...",
+    "noPhoneProvided": "No phone number provided",
+    "requesterFallback": "the requester",
+    "pickupRequestFallback": "Pickup Request",
+    "amount": "Amount",
+    "window": "Window",
+    "youMarkerLabel": "You",
+    "away": "{distance} away",
+    "arrived": "I've Arrived",
+    "updatingEllipsis": "Updating...",
+    "recordWeightTitle": "Record Exact Weights",
+    "recordWeightSubtitle": "Weigh each item and enter the exact amount.",
+    "bulk": "Bulk item",
+    "pending": "Pending",
+    "enterValidWeight": "Please enter a valid weight for {category}.",
+    "backToEnRoute": "Back to En Route",
+    "submitWeights": "Submit Weights",
+    "submittingEllipsis": "Submitting...",
+    "waitingConfirmationTitle": "Waiting for Confirmation",
+    "waitingConfirmationDescription": "The household is reviewing the weights you submitted. This page will update automatically once they respond.",
+    "readyToCollectTitle": "Ready to Collect",
+    "readyToCollectDescription": "Head over when you're ready — starting your drive begins sharing your live location with the household.",
+    "startDriving": "Start Driving",
+    "startingEllipsis": "Starting...",
+    "stopPickup": "Stop pickup",
+    "stopModal": {
+      "title": "Why are you stopping this pickup?",
+      "description": "This pickup stays assigned to you — it won't go to anyone else. The household will be notified with your reason and can cancel or file a complaint if they need to.",
+      "customReasonLabel": "Tell us more",
+      "customReasonPlaceholder": "Describe what happened...",
+      "customReasonRequired": "Please describe the reason.",
+      "cancel": "Never mind",
+      "submit": "Stop Pickup",
+      "submitting": "Stopping..."
+    },
+    "stopErrors": {
+      "INVALID_STATUS_TRANSITION": "This pickup can no longer be stopped.",
+      "FORBIDDEN": "Only the assigned collector can stop this pickup.",
+      "NOT_FOUND": "Pickup not found.",
+      "UNKNOWN": "Failed to stop the pickup. Please try again."
+    }
+  },
+  "pickupStopReason": {
+    "UNABLE_TO_COMPLETE": "Unable to complete the pickup",
+    "CUSTOMER_UNAVAILABLE": "Customer unavailable",
+    "VEHICLE_PROBLEM": "Vehicle or transportation problem",
+    "EMERGENCY": "Emergency",
+    "ROUTE_SCHEDULING_ISSUE": "Route or scheduling issue",
+    "OTHER": "Other"
   }
 }

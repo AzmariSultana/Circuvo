@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { OfferStatus, PickupStatus, VerificationStatus, WasteAnalysisReviewStatus } from "@prisma/client";
+import { OfferStatus, PickupStatus, PickupStopReason, VerificationStatus, WasteAnalysisReviewStatus } from "@prisma/client";
 import type { PickupRequest, PickupRequestItem, WeightRecord } from "@prisma/client";
 import { requireAuth, requireRole } from "../lib/rbac";
 import { requireCsrf } from "../lib/csrf";
@@ -21,7 +21,9 @@ import { PICKUP_STATUS_EVENT } from "../realtime/pickupEvents";
 import { computeRecyclingReminder } from "../lib/recyclingPattern";
 import { isWithinRadiusKm, distanceKm, MAX_COLLECTOR_MATCH_DISTANCE_KM } from "../lib/geoDistance";
 import { analyzeWasteSubmission } from "../lib/wasteAnalysis";
-import { createPickupRequestSchema, ratePickupSchema } from "./pickups.schemas";
+import { createPickupRequestSchema, ratePickupSchema, reschedulePickupSchema, stopPickupSchema } from "./pickups.schemas";
+import { startOfTodayInDhaka } from "../lib/dhakaTime";
+import { removePickupFromActiveRoute } from "../lib/routeService";
 
 
 
@@ -220,7 +222,7 @@ pickupsRouter.get(
       where: { requesterId: req.user!.id },
       orderBy: { createdAt: "desc" },
       ...paginationArgs(query),
-      include: { items: true, offers: { where: { status: OfferStatus.ACCEPTED } }, rating: true, weightRecord: true, requester: { select: { fullName: true, phone: true, avatarUrl: true } }, assignedCollector: { select: { fullName: true, avatarUrl: true } }, payments: { where: { status: "COMPLETED" }, select: { id: true } }, wasteAnalysisReport: { select: { photoUrls: true, objectType: true, visualCondition: true, visibleDamage: true, aiSummary: true } } },
+      include: { items: true, offers: { where: { status: OfferStatus.ACCEPTED } }, rating: true, weightRecord: true, requester: { select: { fullName: true, phone: true, avatarUrl: true } }, assignedCollector: { select: { fullName: true, avatarUrl: true, phone: true, email: true, collectorProfile: { select: { vehicleType: true } } } }, payments: { where: { status: "COMPLETED" }, select: { id: true } }, wasteAnalysisReport: { select: { photoUrls: true, objectType: true, visualCondition: true, visibleDamage: true, aiSummary: true } }, stopEvents: { orderBy: { createdAt: "desc" }, take: 1 } },
     });
     const { items, nextCursor } = paginateResults(pickups, query.limit);
 
@@ -454,7 +456,32 @@ pickupsRouter.post(
       sendError(res, 403, "FORBIDDEN", "Only the requester can cancel this pickup.");
       return;
     }
-    if (access.pickup.status !== PickupStatus.PENDING) {
+
+    // A collector can advance a pickup through EN_ROUTE/ARRIVED/VERIFYING_WEIGHTS without
+    // completing it, so a household must still be able to cancel/complain about a missed
+    // date after those transitions — not just while the pickup is still ASSIGNED. The same
+    // applies the moment a collector stops the pickup themselves (stoppedAt set), regardless
+    // of whether the scheduled date has actually passed yet.
+    const activeUncompletedStatuses: PickupStatus[] = [
+      PickupStatus.ASSIGNED,
+      PickupStatus.EN_ROUTE,
+      PickupStatus.ARRIVED,
+      PickupStatus.VERIFYING_WEIGHTS,
+    ];
+    const isAssignedAndExpired =
+      activeUncompletedStatuses.includes(access.pickup.status) &&
+      (access.pickup.stoppedAt !== null || access.pickup.pickupDate < startOfTodayInDhaka());
+
+    if (access.pickup.status !== PickupStatus.PENDING && !isAssignedAndExpired) {
+      if (activeUncompletedStatuses.includes(access.pickup.status)) {
+        sendError(
+          res,
+          409,
+          "PICKUP_NOT_YET_CANCELLABLE",
+          "A collector is already assigned to this pickup. You can cancel it once the scheduled date has passed.",
+        );
+        return;
+      }
       sendError(
         res,
         409,
@@ -463,6 +490,47 @@ pickupsRouter.post(
       );
       return;
     }
+
+    if (isAssignedAndExpired) {
+      const assignedCollectorId = access.pickup.assignedCollectorId;
+
+      const [updatedPickup] = await prisma.$transaction([
+        prisma.pickupRequest.update({
+          where: { id },
+          data: { status: PickupStatus.CANCELLED },
+          include: { items: true, offers: { where: { status: OfferStatus.ACCEPTED } }, wasteAnalysisReport: { select: { photoUrls: true, objectType: true, visualCondition: true, visibleDamage: true, aiSummary: true } } },
+        }),
+        prisma.pickupTrackingEvent.create({
+          data: { pickupRequestId: id, status: PickupStatus.CANCELLED },
+        }),
+      ]);
+
+      if (assignedCollectorId) {
+        void createNotification({
+          userId: assignedCollectorId,
+          type: "PICKUP_STATUS_UPDATE",
+          title: "Pickup Cancelled",
+          message: "The household cancelled this pickup since the scheduled date passed.",
+          relatedPickupRequestId: id,
+        });
+      }
+
+      await removePickupFromActiveRoute(id);
+
+      try {
+        emitToRoom(id, PICKUP_STATUS_EVENT, {
+          pickupRequestId: id,
+          status: updatedPickup.status,
+          createdAt: updatedPickup.updatedAt,
+        });
+      } catch (err) {
+        logger.debug({ err, pickupRequestId: id }, "Skipped real-time broadcast for REST pickup cancel");
+      }
+
+      sendData(res, 200, { pickup: toPickupSummary(updatedPickup) });
+      return;
+    }
+
     // Grab pending bidders *before* the transaction rejects them, so we know
     // who to notify that their offer fell through.
     const pendingOffers = await prisma.offer.findMany({
@@ -509,6 +577,154 @@ pickupsRouter.post(
   }),
 );
 
+const PICKUP_STOP_REASON_LABEL: Record<PickupStopReason, string> = {
+  UNABLE_TO_COMPLETE: "Unable to complete the pickup",
+  CUSTOMER_UNAVAILABLE: "Customer unavailable",
+  VEHICLE_PROBLEM: "Vehicle or transportation problem",
+  EMERGENCY: "Emergency",
+  ROUTE_SCHEDULING_ISSUE: "Route or scheduling issue",
+  OTHER: "Other",
+};
+
+pickupsRouter.post(
+  "/:id/stop",
+  requireAuth,
+  requireCsrf,
+  asyncHandler(async (req, res) => {
+    const { id } = req.params;
+
+    const parsed = stopPickupSchema.safeParse(req.body);
+    if (!parsed.success) {
+      sendError(res, 400, "VALIDATION_ERROR", parsed.error.issues[0]?.message ?? "Invalid input");
+      return;
+    }
+    const { reason, customReason } = parsed.data;
+
+    const access = await authorizePickupAccess(req.user!.id, id);
+    if (!access.ok) {
+      if (access.reason === "not_found") {
+        sendError(res, 404, "NOT_FOUND", "Pickup not found.");
+        return;
+      }
+      sendError(res, 403, "FORBIDDEN", "You are not authorized to stop this pickup.");
+      return;
+    }
+    if (access.role !== "collector" && access.role !== "both") {
+      sendError(res, 403, "FORBIDDEN", "Only the assigned collector can stop this pickup.");
+      return;
+    }
+
+    const stoppableStatuses: PickupStatus[] = [
+      PickupStatus.ASSIGNED,
+      PickupStatus.EN_ROUTE,
+      PickupStatus.ARRIVED,
+      PickupStatus.VERIFYING_WEIGHTS,
+    ];
+    if (!stoppableStatuses.includes(access.pickup.status)) {
+      sendError(
+        res,
+        409,
+        "INVALID_STATUS_TRANSITION",
+        `This pickup can no longer be stopped (current status: ${access.pickup.status}).`,
+      );
+      return;
+    }
+
+    const requesterId = access.pickup.requesterId;
+    const collectorId = req.user!.id;
+
+    // Stays assigned to this collector — stopping is a pause, not a handoff. The
+    // pickup drops back to ASSIGNED (out of whatever in-progress status it was in)
+    // and `stoppedAt` marks it as unresolved until the collector resumes or the
+    // household cancels; the PickupStopEvent row is the permanent history record.
+    const [updatedPickup] = await prisma.$transaction([
+      prisma.pickupRequest.update({
+        where: { id },
+        data: { status: PickupStatus.ASSIGNED, stoppedAt: new Date() },
+        include: { items: true, offers: { where: { status: OfferStatus.ACCEPTED } }, wasteAnalysisReport: { select: { photoUrls: true, objectType: true, visualCondition: true, visibleDamage: true, aiSummary: true } } },
+      }),
+      prisma.pickupTrackingEvent.create({
+        data: { pickupRequestId: id, status: PickupStatus.ASSIGNED },
+      }),
+      prisma.pickupStopEvent.create({
+        data: { pickupRequestId: id, collectorId, reason, customReason: reason === "OTHER" ? customReason : null },
+      }),
+    ]);
+
+    await removePickupFromActiveRoute(id);
+
+    const reasonLabel = PICKUP_STOP_REASON_LABEL[reason];
+    const reasonText = reason === "OTHER" && customReason ? `${reasonLabel}: ${customReason}` : reasonLabel;
+
+    void createNotification({
+      userId: requesterId,
+      type: "PICKUP_STATUS_UPDATE",
+      title: "Your Collector Stopped This Pickup",
+      message: `Your collector reported: "${reasonText}". You can message them in chat, cancel the pickup, or file a complaint from your dashboard.`,
+      relatedPickupRequestId: id,
+      emailPreference: "emailNotificationsEnabled",
+    });
+
+    try {
+      emitToRoom(id, PICKUP_STATUS_EVENT, {
+        pickupRequestId: id,
+        status: updatedPickup.status,
+        createdAt: updatedPickup.updatedAt,
+      });
+    } catch (err) {
+      logger.debug({ err, pickupRequestId: id }, "Skipped real-time broadcast for REST pickup stop");
+    }
+
+    sendData(res, 200, { pickup: toPickupSummary(updatedPickup) });
+  }),
+);
+
+pickupsRouter.post(
+  "/:id/reschedule",
+  requireAuth,
+  requireCsrf,
+  asyncHandler(async (req, res) => {
+    const { id } = req.params;
+
+    const access = await authorizePickupAccess(req.user!.id, id);
+    if (!access.ok) {
+      if (access.reason === "not_found") {
+        sendError(res, 404, "NOT_FOUND", "Pickup not found.");
+        return;
+      }
+      sendError(res, 403, "FORBIDDEN", "You are not authorized to reschedule this pickup.");
+      return;
+    }
+    if (access.role !== "requester") {
+      sendError(res, 403, "FORBIDDEN", "Only the requester can reschedule this pickup.");
+      return;
+    }
+    if (access.pickup.status !== PickupStatus.PENDING) {
+      sendError(
+        res,
+        409,
+        "INVALID_STATUS_TRANSITION",
+        `This pickup can no longer be rescheduled (current status: ${access.pickup.status}).`,
+      );
+      return;
+    }
+
+    const parsed = reschedulePickupSchema.safeParse(req.body);
+    if (!parsed.success) {
+      sendError(res, 400, "VALIDATION_ERROR", parsed.error.issues[0]?.message ?? "Invalid input");
+      return;
+    }
+
+    const updatedPickup = await prisma.pickupRequest.update({
+      where: { id },
+      data: { pickupDate: parsed.data.pickupDate },
+      include: { items: true, offers: { where: { status: OfferStatus.ACCEPTED } }, wasteAnalysisReport: { select: { photoUrls: true, objectType: true, visualCondition: true, visibleDamage: true, aiSummary: true } } },
+    });
+
+    sendData(res, 200, { pickup: toPickupSummary(updatedPickup) });
+  }),
+);
+
 pickupsRouter.get(
   "/:id/tracking",
   requireAuth,
@@ -529,6 +745,7 @@ pickupsRouter.get(
     let collector: {
       id: string;
       fullName: string;
+      email: string;
       phone: string | null;
       vehicleType: string | null;
       avatarUrl: string | null;
@@ -540,7 +757,7 @@ pickupsRouter.get(
         }),
         prisma.user.findUnique({
           where: { id: access.pickup.assignedCollectorId },
-          select: { id: true, fullName: true, phone: true, avatarUrl: true },
+          select: { id: true, fullName: true, email: true, phone: true, avatarUrl: true },
         }),
       ]);
       const isCollectorApproved = collectorProfile?.verificationStatus === VerificationStatus.APPROVED;
@@ -561,6 +778,7 @@ pickupsRouter.get(
         collector = {
           id: collectorUser.id,
           fullName: collectorUser.fullName,
+          email: collectorUser.email,
           phone: collectorUser.phone,
           vehicleType: collectorProfile?.vehicleType ?? null,
           avatarUrl: collectorUser.avatarUrl,

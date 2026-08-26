@@ -33,6 +33,13 @@ export interface Complaint {
     timeSlotStart?: string;
     timeSlotEnd?: string;
     pickupFormattedAddress?: string;
+    stopEvents?: {
+      id: string;
+      reason: string;
+      customReason: string | null;
+      createdAt: string;
+      collector: { id: string; fullName: string };
+    }[];
   } | null;
   bulkRequest?: {
     id: string;

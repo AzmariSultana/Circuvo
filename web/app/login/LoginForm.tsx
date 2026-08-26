@@ -20,6 +20,7 @@ export function LoginForm() {
     if (err instanceof AuthApiError) {
       if (err.code === "INVALID_CREDENTIALS") return t('errors.INVALID_CREDENTIALS');
       if (err.code === "OAUTH_ONLY_ACCOUNT") return t('errors.OAUTH_ONLY_ACCOUNT');
+      if (err.code === "ACCOUNT_BANNED") return t('errors.ACCOUNT_BANNED');
     }
     return t('errors.UNKNOWN');
   }

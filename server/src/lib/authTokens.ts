@@ -64,6 +64,9 @@ export async function rotateRefreshToken(rawToken: string): Promise<TokenPair> {
   if (!user) {
     throw new RefreshTokenError("User no longer exists");
   }
+  if (user.isBanned) {
+    throw new RefreshTokenError("This account has been banned");
+  }
 
   const newPair = await issueTokenPair(user);
   const newJti = verifyRefreshToken(newPair.refreshToken).jti;

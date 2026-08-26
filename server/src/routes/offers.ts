@@ -10,7 +10,8 @@ import { logger } from "../lib/logger";
 import { createNotification } from "../lib/notifications";
 import { attachPickupToActiveRouteIfAny } from "../lib/routeService";
 import { emitToRoom } from "../realtime/emitToRoom";
-import { PICKUP_STATUS_EVENT } from "../realtime/pickupEvents";
+import { PICKUP_STATUS_EVENT, PICKUP_OFFER_CREATED_EVENT, JOB_ASSIGNED_EVENT } from "../realtime/pickupEvents";
+import { getIO, userRoomName } from "../realtime/socket";
 import { submitOfferSchema } from "./offers.schemas";
 
 export const offersRouter = Router();
@@ -70,7 +71,7 @@ offersRouter.post(
       return;
     }
 
-    let offer: Offer;
+    let offer: Offer & { collector: { fullName: string; avatarUrl: string | null } };
     try {
       offer = await prisma.offer.create({
         data: {
@@ -80,6 +81,7 @@ offersRouter.post(
           bidAmountsPerKg,
           message,
         },
+        include: { collector: { select: { fullName: true, avatarUrl: true } } },
       });
     } catch (err) {
       if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
@@ -93,7 +95,28 @@ offersRouter.post(
       }
       throw err;
     }
-    
+
+    try {
+      emitToRoom(pickupRequestId, PICKUP_OFFER_CREATED_EVENT, {
+        id: offer.id,
+        pickupRequestId: offer.pickupRequestId,
+        bidAmount: offer.bidAmount,
+        bidAmountsPerKg: offer.bidAmountsPerKg as Record<string, number> | null,
+        message: offer.message,
+        status: offer.status,
+        createdAt: offer.createdAt,
+        updatedAt: offer.updatedAt,
+        collector: {
+          id: offer.collectorId,
+          fullName: offer.collector.fullName,
+          vehicleType: collectorProfile.vehicleType,
+          avatarUrl: offer.collector.avatarUrl,
+        },
+      });
+    } catch (err) {
+      logger.debug({ err, pickupRequestId }, "Skipped real-time broadcast for new offer");
+    }
+
     // Notify the requester about the new offer
     void createNotification({
       userId: pickup.requesterId,
@@ -199,13 +222,18 @@ offersRouter.post(
         status: result.pickup.status,
         createdAt: result.pickup.updatedAt,
       });
+
+      const emitter = getIO().to(userRoomName(offer.collectorId)) as unknown as {
+        emit: (event: string, payload: unknown) => void;
+      };
+      emitter.emit(JOB_ASSIGNED_EVENT, { pickupRequestId: offer.pickupRequestId });
     } catch (err) {
       logger.debug(
         { err, pickupRequestId: offer.pickupRequestId },
         "Skipped real-time broadcast for REST offer accept",
       );
     }
-    
+
     void attachPickupToActiveRouteIfAny(offer.collectorId, offer.pickupRequestId);
 
     // Notify the collector that their offer was accepted

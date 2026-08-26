@@ -278,6 +278,11 @@ authRouter.post(
       return;
     }
 
+    if (user.isBanned) {
+      sendError(res, 403, "ACCOUNT_BANNED", "This account has been banned.");
+      return;
+    }
+
     const tokens = await issueTokenPair(user);
     setAuthCookies(res, tokens);
     sendData(res, 200, { user: toPublicUser(user) });
@@ -414,7 +419,7 @@ authRouter.get(
   requireAuth,
   asyncHandler(async (req, res) => {
     const user = await prisma.user.findUnique({ where: { id: req.user!.id } });
-    if (!user) {
+    if (!user || user.isBanned) {
       clearAuthCookies(res);
       sendError(res, 401, "UNAUTHENTICATED", "Sign in to continue.");
       return;
@@ -524,6 +529,9 @@ async function completeOAuthLogin(
     const result = await findOrCreateOAuthUser(provider, profile, roleChoice);
     if ("error" in result) {
       return { redirectUrl: loginErrorRedirect(result.error) };
+    }
+    if (result.user.isBanned) {
+      return { redirectUrl: loginErrorRedirect("account_banned") };
     }
     const tokens = await issueTokenPair(result.user);
     return { redirectUrl: `${FRONTEND_ORIGIN}${POST_LOGIN_REDIRECT_PATH}`, tokens };
