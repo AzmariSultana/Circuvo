@@ -14,15 +14,18 @@ import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/Button";
 import { FileText, FileSpreadsheet, Download } from "lucide-react";
 
-const ReportMetricRow = ({ label, value, highlightColor = 'gray' }: { label: string, value: string | number, highlightColor?: 'green' | 'blue' | 'gray' }) => {
+const ReportMetricRow = ({ label, value, highlightColor = 'gray', desc }: { label: string, value: string | number, highlightColor?: 'green' | 'blue' | 'gray', desc?: string }) => {
   const valueColor = highlightColor === 'green' ? 'text-[#059669]' : 
                      highlightColor === 'blue' ? 'text-[#2563EB]' : 
                      'text-[#0F172A]';
                      
   return (
-    <div className="flex justify-between items-center py-3.5 border-b border-[#F1F5F9] last:border-0 hover:bg-[#F8FAFC] transition-colors -mx-6 px-6">
-      <span className="text-[14px] font-medium text-[#475569]">{label}</span>
-      <span className={`text-[15px] md:text-[16px] font-semibold ${valueColor}`}>{value}</span>
+    <div className="flex justify-between items-center py-3 border-b border-[#F1F5F9] last:border-0 hover:bg-[#F8FAFC] transition-colors -mx-4 px-4">
+      <div className="flex flex-col">
+        <span className="text-[14px] font-medium text-[#475569]">{label}</span>
+        {desc && <span className="text-[11px] text-[#94A3B8] mt-0.5">{desc}</span>}
+      </div>
+      <span className={`text-[16px] md:text-[18px] font-semibold ${valueColor}`}>{value}</span>
     </div>
   );
 };
@@ -62,13 +65,13 @@ export default function GovernmentReportsPage() {
     const headers = ["Category", "Metric", "Value"];
     const rows = [
       ["Network Size", "Total Households", overview.totalHouseholds],
-      ["Network Size", "Active Households", overview.activeHouseholds],
+      ["Network Size", "Participating Households", overview.activeHouseholds],
       ["Network Size", "Total Collectors", overview.totalCollectors],
       ["Network Size", "Active Users (30d)", overview.activeUsers],
       ["Operations", "Total Pickups Processed", overview.totalPickups],
       ["Operations", "Completed Pickups", overview.completedPickups],
-      ["Operations", "Pending Pickups", overview.totalPendingPickups],
-      ["Operations", "Cancelled Pickups", overview.totalCancelledPickups],
+      ["Operations", "Pending Requests", overview.totalPendingPickups],
+      ["Operations", "Cancelled Requests", overview.totalCancelledPickups],
       ["Operations", "Average Completion (Hours)", overview.completedPickups > 0 ? overview.averageCompletionHours.toFixed(1) : "N/A"],
       ["Operations", "Total Waste Recovered (kg)", overview.completedPickups > 0 ? overview.totalWasteCollected : "N/A"],
       ["Operations", "Avg. Pickups per Household", overview.completedPickups > 0 && overview.totalHouseholds > 0 ? overview.averagePickupsPerHousehold.toFixed(1) : "N/A"],
@@ -98,24 +101,25 @@ export default function GovernmentReportsPage() {
 
   const calculatedCompletionRate = overview.totalPickups > 0 
     ? `${((overview.completedPickups / overview.totalPickups) * 100).toFixed(1)}%` 
-    : "N/A";
+    : "Insufficient data for calculation";
 
   return (
-    <div className="space-y-8 animate-slide-up bg-[#F1F5F9] -m-6 md:-m-8 p-6 md:p-8 rounded-3xl min-h-[calc(100vh-4rem)] print:m-0 print:space-y-4 print:bg-white print:rounded-none font-sans">
+    <div className="flex flex-col gap-4 animate-slide-up bg-[#F8FAFC] -m-4 md:-m-6 p-4 md:p-5 min-h-[calc(100vh-4rem)] font-sans">
       
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8 print:hidden">
+      {/* Header */}
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 bg-white p-5 rounded-md border border-[#E2E8F0] shadow-sm print:hidden">
         <div>
-          <h1 className="text-[28px] md:text-[32px] font-bold text-[#0F172A]">Analytics Reports</h1>
-          <p className="text-[14px] md:text-[16px] text-[#64748B] mt-2">Generate and export system-wide operational reports.</p>
+          <h1 className="text-[28px] md:text-[32px] font-bold text-[#0F172A] leading-tight">Analytics Reports</h1>
+          <p className="text-[14px] md:text-[15px] text-[#64748B] mt-1">Generate and export system-wide operational reports.</p>
         </div>
-        <div className="flex items-center gap-4">
-          <Button onClick={handlePrintPDF} className="bg-[#166534] hover:bg-[#14532D] text-white flex items-center gap-2 border-none px-6 py-2.5 rounded-lg shadow-sm font-medium transition-colors">
-            <FileText size={18} />
-            Generate PDF Report
+        <div className="flex items-center gap-3">
+          <Button onClick={handlePrintPDF} className="bg-[#166534] hover:bg-[#14532D] text-white flex items-center gap-2 border-none px-5 py-2.5 rounded-md shadow-sm font-medium transition-colors h-10">
+            <FileText size={16} />
+            <span className="text-[13px] md:text-[14px]">Generate PDF</span>
           </Button>
-          <Button onClick={handleDownloadCSV} variant="secondary" className="flex items-center gap-2 border-2 border-[#E2E8F0] text-[#0F172A] hover:bg-[#F8FAFC] bg-white px-6 py-2.5 rounded-lg font-medium transition-colors">
-            <Download size={18} />
-            Export CSV
+          <Button onClick={handleDownloadCSV} variant="secondary" className="flex items-center gap-2 border border-[#E2E8F0] text-[#0F172A] hover:bg-[#F8FAFC] bg-white px-5 py-2.5 rounded-md shadow-sm font-medium transition-colors h-10">
+            <Download size={16} />
+            <span className="text-[13px] md:text-[14px]">Export CSV</span>
           </Button>
         </div>
       </div>
@@ -128,76 +132,76 @@ export default function GovernmentReportsPage() {
       </div>
 
       {/* Report Information Section */}
-      <Card className="p-0 bg-white border border-[#E2E8F0] shadow-sm rounded-xl overflow-hidden mb-8">
-        <div className="grid grid-cols-2 md:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-[#E2E8F0]">
-          <div className="p-5 lg:p-6 bg-[#F8FAFC]">
+      <Card className="p-0 bg-white border border-[#E2E8F0] shadow-sm rounded-md overflow-hidden print:border-none print:shadow-none print:rounded-none">
+        <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-[#E2E8F0]">
+          <div className="p-4 lg:p-5 bg-[#F8FAFC]">
             <p className="text-[12px] font-bold text-[#64748B] uppercase tracking-wider mb-2">Report Period</p>
             <p className="text-[15px] font-bold text-[#0F172A]">Last 30 Days</p>
           </div>
-          <div className="p-5 lg:p-6 bg-[#F8FAFC]">
+          <div className="p-4 lg:p-5 bg-[#F8FAFC]">
             <p className="text-[12px] font-bold text-[#64748B] uppercase tracking-wider mb-2">Generated Date</p>
             <p className="text-[15px] font-bold text-[#0F172A]">{new Date().toLocaleDateString()}</p>
           </div>
-          <div className="p-5 lg:p-6 bg-[#F8FAFC]">
+          <div className="p-4 lg:p-5 bg-[#F8FAFC]">
             <p className="text-[12px] font-bold text-[#64748B] uppercase tracking-wider mb-2">Report Type</p>
-            <p className="text-[15px] font-bold text-[#0F172A]">Municipal Analytics</p>
+            <p className="text-[15px] font-bold text-[#0F172A]">Municipal Waste Management Analytics</p>
           </div>
-          <div className="p-5 lg:p-6 bg-[#F8FAFC]">
+          <div className="p-4 lg:p-5 bg-[#F8FAFC]">
             <p className="text-[12px] font-bold text-[#64748B] uppercase tracking-wider mb-2">Data Source</p>
-            <p className="text-[15px] font-bold text-[#0F172A]">Circuvo Enterprise DB</p>
+            <p className="text-[15px] font-bold text-[#0F172A]">Circuvo Analytics Database</p>
           </div>
         </div>
       </Card>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         
         {/* Network Overview */}
-        <Card className="p-6 bg-white border border-[#E2E8F0] shadow-sm rounded-xl overflow-hidden">
-          <div className="border-b border-[#E2E8F0] pb-4 mb-2">
-            <h2 className="text-[18px] md:text-[20px] font-semibold text-[#0F172A]">Network Overview</h2>
+        <Card className="p-4 bg-white border border-[#E2E8F0] shadow-sm rounded-md overflow-hidden flex flex-col h-full hover:shadow-md transition-shadow">
+          <div className="border-b border-[#F1F5F9] pb-3 mb-1">
+            <h2 className="text-[18px] md:text-[19px] font-semibold text-[#0F172A]">Network Overview</h2>
           </div>
           <div className="flex flex-col">
             <ReportMetricRow label="Registered Households" value={overview.totalHouseholds.toLocaleString()} />
-            <ReportMetricRow label="Active Households" value={overview.activeHouseholds.toLocaleString()} highlightColor="blue" />
-            <ReportMetricRow label="Active Users (30d)" value={overview.activeUsers.toLocaleString()} />
+            <ReportMetricRow label="Participating Households" value={overview.activeHouseholds.toLocaleString()} highlightColor="blue" desc="Households with verified recycling activity" />
+            <ReportMetricRow label="Pickup Requests" value={overview.recentPickupRequests.toLocaleString()} />
             <ReportMetricRow label="Registered Collectors" value={overview.totalCollectors.toLocaleString()} />
           </div>
         </Card>
 
         {/* Operations Summary */}
-        <Card className="p-6 bg-white border border-[#E2E8F0] shadow-sm rounded-xl overflow-hidden">
-          <div className="border-b border-[#E2E8F0] pb-4 mb-2">
-            <h2 className="text-[18px] md:text-[20px] font-semibold text-[#0F172A]">Operations Summary</h2>
+        <Card className="p-4 bg-white border border-[#E2E8F0] shadow-sm rounded-md overflow-hidden flex flex-col h-full hover:shadow-md transition-shadow">
+          <div className="border-b border-[#F1F5F9] pb-3 mb-1">
+            <h2 className="text-[18px] md:text-[19px] font-semibold text-[#0F172A]">Operations Summary</h2>
           </div>
           <div className="flex flex-col">
             <ReportMetricRow label="Total Pickup Requests" value={overview.totalPickups.toLocaleString()} />
             <ReportMetricRow label="Completed Pickups" value={overview.completedPickups.toLocaleString()} highlightColor="blue" />
-            <ReportMetricRow label="Pending Pickups" value={overview.totalPendingPickups.toLocaleString()} />
-            <ReportMetricRow label="Cancelled Pickups" value={overview.totalCancelledPickups.toLocaleString()} />
-            <ReportMetricRow label="Average Completion Time" value={overview.completedPickups > 0 ? `${overview.averageCompletionHours.toFixed(1)} hrs` : "N/A"} />
+            <ReportMetricRow label="Pending Requests" value={overview.totalPendingPickups.toLocaleString()} />
+            <ReportMetricRow label="Cancelled Requests" value={overview.totalCancelledPickups.toLocaleString()} />
+            <ReportMetricRow label="Average Completion Time" value={overview.completedPickups > 0 ? `${overview.averageCompletionHours.toFixed(1)} hrs` : "No data available"} />
           </div>
         </Card>
 
         {/* Sustainability Performance */}
-        <Card className="p-6 bg-white border border-[#E2E8F0] shadow-sm rounded-xl overflow-hidden h-fit">
-          <div className="border-b border-[#E2E8F0] pb-4 mb-2">
-            <h2 className="text-[18px] md:text-[20px] font-semibold text-[#0F172A]">Sustainability Performance</h2>
+        <Card className="p-4 bg-white border border-[#E2E8F0] shadow-sm rounded-md overflow-hidden flex flex-col h-full hover:shadow-md transition-shadow">
+          <div className="border-b border-[#F1F5F9] pb-3 mb-1">
+            <h2 className="text-[18px] md:text-[19px] font-semibold text-[#0F172A]">Sustainability Performance</h2>
           </div>
           <div className="flex flex-col">
-            <ReportMetricRow label="Total Waste Recovered" value={overview.completedPickups > 0 ? `${overview.totalWasteCollected.toLocaleString()} kg` : "N/A"} highlightColor="green" />
+            <ReportMetricRow label="Total Waste Recovered" value={overview.completedPickups > 0 ? `${overview.totalWasteCollected.toLocaleString()} kg` : "No data available"} highlightColor="green" />
             <ReportMetricRow label="Verified Recycling Activities" value={metrics.verifiedRecyclingActivities.toLocaleString()} highlightColor="green" />
             <ReportMetricRow label="Green Points Issued" value={overview.totalGreenPointsIssued.toLocaleString()} highlightColor="green" />
           </div>
         </Card>
 
         {/* Quality Metrics */}
-        <Card className="p-6 bg-white border border-[#E2E8F0] shadow-sm rounded-xl overflow-hidden h-fit">
-          <div className="border-b border-[#E2E8F0] pb-4 mb-2">
-            <h2 className="text-[18px] md:text-[20px] font-semibold text-[#0F172A]">Quality Metrics</h2>
+        <Card className="p-4 bg-white border border-[#E2E8F0] shadow-sm rounded-md overflow-hidden flex flex-col h-full hover:shadow-md transition-shadow">
+          <div className="border-b border-[#F1F5F9] pb-3 mb-1">
+            <h2 className="text-[18px] md:text-[19px] font-semibold text-[#0F172A]">Quality Metrics</h2>
           </div>
           <div className="flex flex-col">
-            <ReportMetricRow label="Pickup Completion Rate" value={calculatedCompletionRate} highlightColor="blue" />
-            <ReportMetricRow label="Average Collector Rating" value={overview.averageCollectorRating > 0 ? `${overview.averageCollectorRating.toFixed(2)} / 5.0` : "N/A"} />
+            <ReportMetricRow label="Pickup Completion Rate" value={calculatedCompletionRate} highlightColor="blue" desc="Completed Requests ÷ Total Requests" />
+            <ReportMetricRow label="Average Collector Rating" value={overview.averageCollectorRating > 0 ? `${overview.averageCollectorRating.toFixed(2)} / 5.0` : "No data available"} />
           </div>
         </Card>
 
