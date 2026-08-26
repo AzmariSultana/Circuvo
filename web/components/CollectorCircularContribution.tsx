@@ -81,7 +81,7 @@ export function CollectorCircularContribution() {
           
           <div className="shrink-0 pt-2 md:pt-0">
             <Button 
-              variant="outline" 
+              variant="secondary" 
               className="border-emerald-200 text-emerald-700 hover:bg-emerald-50 w-full md:w-auto"
               onClick={() => setIsModalOpen(true)}
             >
