@@ -1079,7 +1079,7 @@
       "cta": "Get Started for Free"
     },
     "footer": {
-      "tagline": "Empowering communities for a cleaner tomorrow.",
+      "tagline": "Building a cleaner, greener, and smarter Bangladesh.",
       "copyright": "© {year} Circuvo. All rights reserved."
     }
   },
@@ -1093,64 +1093,64 @@
   "howItWorks": {
     "heading": {
       "title": "How Circuvo Works",
-      "description": "A seamless process from identifying your waste to earning rewards."
+      "description": "From waste identification to collection, everything happens in a few simple steps."
     },
     "stepIndicator": {
-      "step": "Step",
-      "of": "of"
+      "step": "STEP",
+      "of": "OF"
     },
     "steps": {
       "createRequest": {
         "title": "Create a Pickup Request",
-        "description": "Use our AI Vision to instantly identify your recyclable waste and get an estimated value."
+        "description": "Select the waste type, estimated weight, pickup location, and preferred collection date."
       },
       "receiveOffers": {
-        "title": "Receive Collector Offers",
-        "description": "Verified local collectors will review your request and send you competitive offers."
+        "title": "Receive Offers",
+        "description": "Available collectors review your request and submit offers based on the waste and pickup details."
       },
       "chooseOffer": {
         "title": "Choose the Best Offer",
-        "description": "Compare offers based on price, collector rating, and estimated pickup time."
+        "description": "Compare available offers, prices, schedules, and relevant collector information before selecting an offer."
       },
       "collection": {
-        "title": "Smart Collection",
-        "description": "Track your collector in real-time. Secure OTP verification ensures a safe handover."
+        "title": "Collection & Verification",
+        "description": "The selected collector picks up the waste, verifies the collected weight, and completes the pickup."
       },
       "getPaid": {
-        "title": "Get Paid & Rewarded",
-        "description": "Receive instant payment and earn Green Rewards for your environmental impact."
+        "title": "Get Paid & Track Your Impact",
+        "description": "Receive your payment and track the value and environmental impact generated through your recovered waste."
       }
     },
     "controls": {
       "previous": "Previous",
       "continue": "Continue",
-      "getStarted": "Get Started Now"
+      "getStarted": "Get Started"
     }
   },
   "features": {
-    "badge": "Smart Technology",
+    "badge": "Powered by Circuvo Vision AI",
     "heading": {
-      "title": "Built for a <highlight>sustainable</highlight> future",
-      "description": "We combine advanced AI with smart logistics to make recycling effortless and rewarding."
+      "title": "Technology That <highlight>Understands Waste</highlight>",
+      "description": "Circuvo Vision AI analyzes waste from a simple image, helping turn what you see into useful, actionable information."
     },
     "mockup": {
-      "analyzing": "Analyzing...",
+      "analyzing": "Analyzing Image...",
       "detected": "Detected",
-      "detectedValue": "Plastic Bottle",
+      "detectedValue": "Laptop",
       "category": "Category",
-      "categoryValue": "PET",
+      "categoryValue": "E-Waste",
       "condition": "Condition",
-      "conditionValue": "Clean, Intact",
+      "conditionValue": "Used",
       "confidence": "Confidence",
-      "estimatedValue": "৳15.00/kg"
+      "estimatedValue": "Estimated Value"
     },
     "vision": {
-      "title": "AI-Powered Waste Recognition",
-      "description": "Simply point your camera at your waste. Our advanced AI instantly identifies materials, estimates weight, and calculates potential earnings.",
+      "title": "Turn Images into Useful Insights",
+      "description": "Circuvo Vision AI analyzes uploaded waste images to recognize materials and provide relevant information about what they are worth.",
       "list": {
-        "identify": "Instantly identify 50+ recyclable materials",
-        "estimate": "Get real-time market value estimates",
-        "prepare": "Receive smart preparation guidelines"
+        "identify": "Identify categories of recyclable materials",
+        "estimate": "Get estimated values based on current market data",
+        "prepare": "Understand how identified materials can be prepared for collection"
       }
     },
     "trust": {
@@ -1171,14 +1171,14 @@
   },
   "impactSection": {
     "stats": {
-      "wasteRecycled": "Total Waste Recycled",
-      "pickups": "Completed Pickups",
-      "partners": "Verified Collectors",
-      "co2Reduced": "CO₂ Emissions Reduced"
+      "wasteRecycled": "KG WASTE RECYCLED",
+      "pickups": "SUCCESSFUL PICKUPS",
+      "partners": "VERIFIED PARTNERS",
+      "co2Reduced": "KG CO₂ REDUCED"
     },
     "heading": {
-      "title": "Our Collective Impact",
-      "description": "Every bottle recycled and every pickup completed brings us closer to a cleaner, greener tomorrow."
+      "title": "Circuvo by the Numbers",
+      "description": "Turning everyday activity into measurable progress."
     }
   },
   "authShell": {
@@ -1669,43 +1669,43 @@
       "about": "About"
     },
     "hero": {
-      "badge": "Circuvo Solutions",
-      "headline": "A smarter way to manage waste for a <highlight>greener future</highlight>.",
-      "description": "Empowering households and collectors to recycle better, earn more, and make a real difference."
+      "badge": "Platform Solutions",
+      "headline": "Tools Built for <highlight>Smarter Waste Management</highlight>",
+      "description": "From AI-powered waste identification to collection management and material valuation, Circuvo provides purpose-built tools for every stage of waste handling."
     },
     "individuals": {
-      "title": "For Households",
-      "description": "Make recycling effortless and rewarding with smart tools designed for you.",
+      "title": "For Individuals",
+      "description": "Recycle easily from your doorstep. Use our user-friendly tools to estimate the value of your waste and get rewarded instantly.",
       "features": {
         "aiRecognition": {
-          "title": "AI Vision Scanner",
-          "description": "Instantly identify waste materials and their value using just your phone's camera."
+          "title": "AI Waste Recognition",
+          "description": "Snap a photo and our AI instantly categorizes the waste and estimates its market value."
         },
         "smartPickup": {
-          "title": "Smart Pickups",
-          "description": "Schedule a pickup with a single tap and we'll handle the rest."
+          "title": "Smart Pickup Request",
+          "description": "Schedule a pickup at your convenience and track the collector live on the map."
         },
         "greenRewards": {
           "title": "Green Rewards",
-          "description": "Earn points for every pickup and redeem them for eco-friendly gifts and discounts."
+          "description": "Earn points for every kilogram recycled. Redeem them for vouchers or eco-friendly gifts."
         }
       }
     },
     "collectors": {
       "title": "For Collectors",
-      "description": "Optimize your routes, increase your earnings, and build a trusted reputation.",
+      "description": "Formalize your daily operations. Stop wandering the streets and get guaranteed, scheduled pickups optimized directly for your route.",
       "features": {
         "routeOptimization": {
-          "title": "Smart Routing",
-          "description": "Get optimized routes to minimize travel time and maximize your daily collections."
+          "title": "AI Route Optimization",
+          "description": "Our app analyzes multiple pickup requests and plans the shortest, most profitable route."
         },
         "earningsTracker": {
           "title": "Earnings Tracker",
-          "description": "Track your daily, weekly, and monthly earnings with detailed analytics."
+          "description": "Keep a digital record of all collections, payments, and total weight gathered over time."
         },
         "verifiedStatus": {
           "title": "Verified Status",
-          "description": "Build trust with households through our verification system and rating program."
+          "description": "Build trust through user ratings and a verified collector badge, ensuring more collection jobs."
         }
       }
     },
@@ -1727,32 +1727,62 @@
       "about": "About"
     },
     "hero": {
-      "badge": "About Circuvo",
-      "headline": "Empowering communities for a <highlight>sustainable tomorrow</highlight>",
-      "description": "We are on a mission to transform waste management through technology, transparency, and community action."
+      "badge": "Our Story",
+      "headline": "Creating a <highlight>Sustainable</highlight> Tomorrow",
+      "description": "Circuvo is building a smarter way to recycle — using AI to identify waste, understand its value, connect people with collectors, and turn everyday recycling into measurable environmental impact."
     },
     "mission": {
       "title": "Our Mission",
-      "description": "To create a seamless, rewarding, and tech-driven waste management ecosystem that connects households, collectors, and recyclers to build a circular economy."
+      "description": "To create a culture where waste is no longer seen as something to discard, but as a resource worth recovering — inspiring individuals and communities to make more responsible choices for a cleaner future."
     },
     "vision": {
       "title": "Our Vision",
-      "description": "A world where waste is not a burden but a valuable resource, and where everyone is empowered and rewarded for making sustainable choices."
+      "description": "A future where every piece of recoverable waste finds its way back into the cycle of value — creating cleaner communities, stronger recycling systems, and a world where nothing useful is wasted."
     },
     "goals": {
-      "title": "Our Goals",
-      "subtitle": "What drives us every single day.",
+      "title": "Environmental & Community Goals",
+      "subtitle": "Technology is only a tool. Our success is measured by the environmental and community impact we create through a more connected waste recovery system.",
       "carbon": {
-        "title": "Reduce Carbon Footprint",
-        "description": "Divert thousands of tons of recyclable materials from landfills to significantly lower greenhouse gas emissions."
+        "title": "Reduce Carbon Emissions",
+        "description": "Circuvo calculates the estimated CO₂ impact of recovered materials, helping users understand the environmental value created through responsible waste recovery and recycling."
       },
       "collectors": {
-        "title": "Empower Collectors",
-        "description": "Provide waste collectors with better tools, optimized routes, and fair compensation to elevate their livelihoods."
+        "title": "Empower Local Collectors",
+        "description": "Circuvo connects households and businesses with local collectors, making collection more organized and helping collectors participate in the recycling network."
       },
       "transparency": {
-        "title": "Ensure Transparency",
-        "description": "Build a traceable and accountable recycling chain from the moment waste leaves your home until it is processed."
+        "title": "Data Transparency",
+        "description": "Circuvo turns waste activity into measurable data, helping users and partners understand collected materials, their value, and the environmental impact of recovery."
+      }
+    },
+    "circularEconomy": {
+      "title": "The Circular Economy Flow",
+      "subtitle": "\"Keeping valuable materials in use through a more efficient recovery cycle.\"",
+      "steps": {
+        "waste": "Waste",
+        "collection": "Collection",
+        "processing": "Processing",
+        "recovery": "Recovery",
+        "resourcesReenter": "Resources\nRe-enter"
+      }
+    },
+    "sdgs": {
+      "title": "Our Contribution to the SDGs",
+      "subtitle": "Where Circuvo's work aligns with global sustainability goals.",
+      "sdg8": {
+        "badge": "SDG 8",
+        "title": "Decent Work & Economic Growth",
+        "description": "Creating more accessible earning opportunities for local collectors through Circuvo's organized collection network."
+      },
+      "sdg11": {
+        "badge": "SDG 11",
+        "title": "Sustainable Cities & Communities",
+        "description": "Helping communities manage recyclable waste through organized collection and recovery."
+      },
+      "sdg12": {
+        "badge": "SDG 12",
+        "title": "Responsible Consumption & Production",
+        "description": "Helping users recover recyclable materials and make more responsible choices about waste."
       }
     },
     "footer": {

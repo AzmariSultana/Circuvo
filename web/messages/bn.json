@@ -1128,29 +1128,29 @@
     }
   },
   "features": {
-    "badge": "স্মার্ট প্রযুক্তি",
+    "badge": "Powered by Circuvo Vision AI",
     "heading": {
-      "title": "একটি <highlight>টেকসই</highlight> ভবিষ্যতের জন্য তৈরি",
-      "description": "আমরা উন্নত এআই এবং স্মার্ট লজিস্টিকসকে একত্রিত করি যাতে রিসাইক্লিং সহজ এবং পুরস্কৃত হয়।"
+      "title": "এমন প্রযুক্তি যা বর্জ্য <highlight>বোঝে</highlight>",
+      "description": "Circuvo Vision AI সাধারণ ছবি থেকে বর্জ্য বিশ্লেষণ করে, যা দেখছেন তাকে কার্যকর তথ্যে পরিণত করতে সাহায্য করে।"
     },
     "mockup": {
-      "analyzing": "বিশ্লেষণ করা হচ্ছে...",
+      "analyzing": "ছবি বিশ্লেষণ করা হচ্ছে...",
       "detected": "শনাক্ত হয়েছে",
-      "detectedValue": "প্লাস্টিকের বোতল",
+      "detectedValue": "ল্যাপটপ",
       "category": "বিভাগ",
-      "categoryValue": "পিইটি",
+      "categoryValue": "ই-বর্জ্য",
       "condition": "শর্ত",
-      "conditionValue": "পরিষ্কার, অক্ষত",
+      "conditionValue": "ব্যবহৃত",
       "confidence": "আত্মবিশ্বাস",
-      "estimatedValue": "৳১৫.০০/কেজি"
+      "estimatedValue": "আনুমানিক মূল্য"
     },
     "vision": {
-      "title": "এআই-চালিত বর্জ্য স্বীকৃতি",
-      "description": "কেবল আপনার বর্জ্যের দিকে আপনার ক্যামেরা নির্দেশ করুন। আমাদের উন্নত এআই তাৎক্ষণিকভাবে উপাদান সনাক্ত করে, ওজন অনুমান করে এবং সম্ভাব্য উপার্জনের হিসাব করে।",
+      "title": "ছবিকে দরকারী তথ্যে পরিণত করুন",
+      "description": "Circuvo Vision AI আপলোড করা বর্জ্যের ছবি বিশ্লেষণ করে উপকরণগুলি সনাক্ত করে এবং সেগুলির মূল্য সম্পর্কে প্রাসঙ্গিক তথ্য সরবরাহ করে।",
       "list": {
-        "identify": "তাৎক্ষণিকভাবে ৫০+ পুনর্ব্যবহারযোগ্য উপকরণ সনাক্ত করুন",
-        "estimate": "রিয়েল-টাইম বাজার মূল্যের অনুমান পান",
-        "prepare": "স্মার্ট প্রস্তুতির নির্দেশিকা পান"
+        "identify": "পুনর্ব্যবহারযোগ্য উপকরণের বিভাগ সনাক্ত করুন",
+        "estimate": "বর্তমান বাজারের তথ্যের ভিত্তিতে আনুমানিক মূল্য পান",
+        "prepare": "শনাক্ত করা উপকরণগুলি কীভাবে সংগ্রহের জন্য প্রস্তুত করা যেতে পারে তা বুঝুন"
       }
     },
     "trust": {
@@ -1171,18 +1171,18 @@
   },
   "impactSection": {
     "stats": {
-      "wasteRecycled": "মোট বর্জ্য রিসাইকেল হয়েছে",
-      "pickups": "সম্পন্ন পিকআপ",
-      "partners": "যাচাইকৃত কালেক্টর",
-      "co2Reduced": "CO₂ নির্গমন হ্রাস"
+      "wasteRecycled": "কেজি বর্জ্য রিসাইকেল হয়েছে",
+      "pickups": "সফল পিকআপ",
+      "partners": "যাচাইকৃত পার্টনার",
+      "co2Reduced": "কেজি CO₂ হ্রাস"
     },
     "heading": {
-      "title": "আমাদের সম্মিলিত প্রভাব",
-      "description": "প্রতিটি বোতল পুনর্ব্যবহৃত করা এবং প্রতিটি পিকআপ সম্পন্ন করা আমাদের আরও পরিষ্কার, সবুজ ভবিষ্যতের কাছাকাছি নিয়ে আসে।"
+      "title": "সংখ্যায় সার্কুভো",
+      "description": "প্রাত্যহিক কার্যকলাপকে পরিমাপযোগ্য অগ্রগতিতে পরিণত করা।"
     }
   },
   "authShell": {
-    "headline": "আপনার বর্জ্যকে দিন একটি <highlight>দ্বিতীয় জীবন।</highlight>",
+    "headline": "আপনার বর্জ্যকে একটি <highlight>দ্বিতীয় জীবন</highlight> দিন।",
     "paragraph1": "প্রতিটি পুনর্ব্যবহারযোগ্য বর্জ্যের সম্ভাবনা রয়েছে। Circuvo সেই সম্ভাবনাকে মূল্যে রূপান্তর করা সহজ করে তোলে।",
     "paragraph2": "বর্জ্য কমান। আরও উদ্ধার করুন। Circuvo দিয়ে শুরু করুন।",
     "footer": "একসাথে, একটি সবুজ ভবিষ্যৎ গড়ে তুলছি।"
@@ -1669,43 +1669,43 @@
       "about": "About"
     },
     "hero": {
-      "badge": "Circuvo Solutions",
-      "headline": "A smarter way to manage waste for a <highlight>greener future</highlight>.",
-      "description": "Empowering households and collectors to recycle better, earn more, and make a real difference."
+      "badge": "প্ল্যাটফর্ম সলিউশনস",
+      "headline": "<highlight>স্মার্ট বর্জ্য ব্যবস্থাপনার</highlight> জন্য নির্মিত সরঞ্জাম",
+      "description": "এআই-চালিত বর্জ্য সনাক্তকরণ থেকে শুরু করে সংগ্রহ পরিচালনা এবং উপাদানের মূল্যায়ন পর্যন্ত, Circuvo বর্জ্য পরিচালনার প্রতিটি পর্যায়ের জন্য উদ্দেশ্য-নির্মিত সরঞ্জাম সরবরাহ করে।"
     },
     "individuals": {
-      "title": "For Households",
-      "description": "Make recycling effortless and rewarding with smart tools designed for you.",
+      "title": "ব্যক্তিদের জন্য",
+      "description": "আপনার দোরগোড়া থেকে সহজেই রিসাইকেল করুন। আপনার বর্জ্যের মূল্য অনুমান করতে এবং তাত্ক্ষণিকভাবে পুরস্কৃত হতে আমাদের ব্যবহারকারী-বান্ধব সরঞ্জামগুলি ব্যবহার করুন।",
       "features": {
         "aiRecognition": {
-          "title": "AI Vision Scanner",
-          "description": "Instantly identify waste materials and their value using just your phone's camera."
+          "title": "এআই বর্জ্য সনাক্তকরণ",
+          "description": "একটি ছবি তুলুন এবং আমাদের এআই তাৎক্ষণিকভাবে বর্জ্যটিকে শ্রেণীবদ্ধ করে এবং এর বাজার মূল্যের অনুমান দেয়।"
         },
         "smartPickup": {
-          "title": "Smart Pickups",
-          "description": "Schedule a pickup with a single tap and we'll handle the rest."
+          "title": "স্মার্ট পিকআপ রিকোয়েস্ট",
+          "description": "আপনার সুবিধামতো একটি পিকআপ নির্ধারণ করুন এবং ম্যাপে লাইভ কালেক্টরকে ট্র্যাক করুন।"
         },
         "greenRewards": {
-          "title": "Green Rewards",
-          "description": "Earn points for every pickup and redeem them for eco-friendly gifts and discounts."
+          "title": "গ্রিন রিওয়ার্ডস",
+          "description": "রিসাইকেল করা প্রতিটি কিলোগ্রামের জন্য পয়েন্ট অর্জন করুন। ভাউচার বা পরিবেশবান্ধব উপহারের জন্য সেগুলি রিডিম করুন।"
         }
       }
     },
     "collectors": {
-      "title": "For Collectors",
-      "description": "Optimize your routes, increase your earnings, and build a trusted reputation.",
+      "title": "কালেক্টরদের জন্য",
+      "description": "আপনার দৈনন্দিন কাজগুলোকে আনুষ্ঠানিক রূপ দিন। রাস্তায় ঘোরাঘুরি বন্ধ করুন এবং সরাসরি আপনার রুটের জন্য অপ্টিমাইজ করা গ্যারান্টিযুক্ত, নির্ধারিত পিকআপ পান।",
       "features": {
         "routeOptimization": {
-          "title": "Smart Routing",
-          "description": "Get optimized routes to minimize travel time and maximize your daily collections."
+          "title": "এআই রুট অপ্টিমাইজেশন",
+          "description": "আমাদের অ্যাপ একাধিক পিকআপ রিকোয়েস্ট বিশ্লেষণ করে এবং সবচেয়ে ছোট, লাভজনক রুটের পরিকল্পনা করে।"
         },
         "earningsTracker": {
-          "title": "Earnings Tracker",
-          "description": "Track your daily, weekly, and monthly earnings with detailed analytics."
+          "title": "উপার্জন ট্র্যাকার",
+          "description": "সমস্ত কালেকশন, পেমেন্ট এবং সময়ের সাথে সংগৃহীত মোট ওজনের একটি ডিজিটাল রেকর্ড রাখুন।"
         },
         "verifiedStatus": {
-          "title": "Verified Status",
-          "description": "Build trust with households through our verification system and rating program."
+          "title": "যাচাইকৃত স্ট্যাটাস",
+          "description": "ব্যবহারকারীর রেটিং এবং একটি যাচাইকৃত কালেক্টর ব্যাজের মাধ্যমে আস্থা তৈরি করুন, যা আরও বেশি কালেকশন কাজ নিশ্চিত করে।"
         }
       }
     },
@@ -1727,32 +1727,62 @@
       "about": "About"
     },
     "hero": {
-      "badge": "About Circuvo",
-      "headline": "Empowering communities for a <highlight>sustainable tomorrow</highlight>",
-      "description": "We are on a mission to transform waste management through technology, transparency, and community action."
+      "badge": "আমাদের গল্প",
+      "headline": "একটি <highlight>টেকসই</highlight> আগামী তৈরি করা",
+      "description": "Circuvo রিসাইকেল করার একটি স্মার্ট উপায় তৈরি করছে — এআই ব্যবহার করে বর্জ্য শনাক্ত করতে, এর মূল্য বুঝতে, কালেক্টরদের সাথে মানুষকে সংযুক্ত করতে এবং দৈনন্দিন রিসাইক্লিংকে পরিমাপযোগ্য পরিবেশগত প্রভাবে পরিণত করতে।"
     },
     "mission": {
-      "title": "Our Mission",
-      "description": "To create a seamless, rewarding, and tech-driven waste management ecosystem that connects households, collectors, and recyclers to build a circular economy."
+      "title": "আমাদের মিশন",
+      "description": "এমন একটি সংস্কৃতি তৈরি করা যেখানে বর্জ্যকে আর ফেলে দেওয়ার মতো কিছু হিসাবে দেখা হয় না, বরং পুনরুদ্ধার করার মতো একটি সম্পদ হিসাবে দেখা হয় — একটি পরিচ্ছন্ন ভবিষ্যতের জন্য আরও দায়িত্বশীল পছন্দ করতে ব্যক্তি এবং সম্প্রদায়কে অনুপ্রাণিত করা।"
     },
     "vision": {
-      "title": "Our Vision",
-      "description": "A world where waste is not a burden but a valuable resource, and where everyone is empowered and rewarded for making sustainable choices."
+      "title": "আমাদের ভিশন",
+      "description": "এমন একটি ভবিষ্যৎ যেখানে পুনরুদ্ধারযোগ্য বর্জ্যের প্রতিটি অংশ ফিরে আসে মূল্যের চক্রে — পরিচ্ছন্ন সম্প্রদায়, শক্তিশালী রিসাইক্লিং ব্যবস্থা এবং এমন একটি বিশ্ব তৈরি করা যেখানে দরকারী কিছু নষ্ট হয় না।"
     },
     "goals": {
-      "title": "Our Goals",
-      "subtitle": "What drives us every single day.",
+      "title": "পরিবেশগত এবং সম্প্রদায়ের লক্ষ্য",
+      "subtitle": "প্রযুক্তি কেবল একটি হাতিয়ার। আমাদের সাফল্য পরিমাপ করা হয় সেই পরিবেশগত এবং সম্প্রদায়ের প্রভাবের মাধ্যমে যা আমরা একটি আরও সংযুক্ত বর্জ্য পুনরুদ্ধার ব্যবস্থার মাধ্যমে তৈরি করি।",
       "carbon": {
-        "title": "Reduce Carbon Footprint",
-        "description": "Divert thousands of tons of recyclable materials from landfills to significantly lower greenhouse gas emissions."
+        "title": "কার্বন নির্গমন হ্রাস",
+        "description": "Circuvo উদ্ধারকৃত উপকরণগুলির আনুমানিক CO₂ প্রভাব গণনা করে, যা ব্যবহারকারীদের দায়িত্বশীল বর্জ্য পুনরুদ্ধার এবং রিসাইক্লিংয়ের মাধ্যমে তৈরি পরিবেশগত মূল্য বুঝতে সহায়তা করে।"
       },
       "collectors": {
-        "title": "Empower Collectors",
-        "description": "Provide waste collectors with better tools, optimized routes, and fair compensation to elevate their livelihoods."
+        "title": "স্থানীয় কালেক্টরদের ক্ষমতায়ন",
+        "description": "Circuvo পরিবার এবং ব্যবসাগুলিকে স্থানীয় কালেক্টরদের সাথে সংযুক্ত করে, সংগ্রহকে আরও সংগঠিত করে এবং কালেক্টরদের রিসাইক্লিং নেটওয়ার্কে অংশগ্রহণ করতে সহায়তা করে।"
       },
       "transparency": {
-        "title": "Ensure Transparency",
-        "description": "Build a traceable and accountable recycling chain from the moment waste leaves your home until it is processed."
+        "title": "ডেটা স্বচ্ছতা",
+        "description": "Circuvo বর্জ্য কার্যকলাপকে পরিমাপযোগ্য ডেটাতে পরিণত করে, ব্যবহারকারী এবং অংশীদারদের সংগৃহীত উপকরণ, তাদের মান এবং পুনরুদ্ধারের পরিবেশগত প্রভাব বুঝতে সহায়তা করে।"
+      }
+    },
+    "circularEconomy": {
+      "title": "সার্কুলার ইকোনমি ফ্লো",
+      "subtitle": "\"একটি আরও দক্ষ পুনরুদ্ধার চক্রের মাধ্যমে মূল্যবান উপকরণগুলি ব্যবহারযোগ্য রাখা।\"",
+      "steps": {
+        "waste": "বর্জ্য",
+        "collection": "সংগ্রহ",
+        "processing": "প্রক্রিয়াকরণ",
+        "recovery": "পুনরুদ্ধার",
+        "resourcesReenter": "সম্পদ পুনরায়\nপ্রবেশ"
+      }
+    },
+    "sdgs": {
+      "title": "SDG-তে আমাদের অবদান",
+      "subtitle": "যেখানে Circuvo-এর কাজ বৈশ্বিক টেকসই লক্ষ্যমাত্রার সাথে মিলে যায়।",
+      "sdg8": {
+        "badge": "SDG 8",
+        "title": "শোভন কাজ এবং অর্থনৈতিক প্রবৃদ্ধি",
+        "description": "Circuvo-এর সংগঠিত সংগ্রহ নেটওয়ার্কের মাধ্যমে স্থানীয় কালেক্টরদের জন্য আরও বেশি অ্যাক্সেসযোগ্য উপার্জনের সুযোগ তৈরি করা।"
+      },
+      "sdg11": {
+        "badge": "SDG 11",
+        "title": "টেকসই শহর এবং সম্প্রদায়",
+        "description": "সংগঠিত সংগ্রহ এবং পুনরুদ্ধারের মাধ্যমে সম্প্রদায়গুলিকে পুনর্ব্যবহারযোগ্য বর্জ্য পরিচালনা করতে সহায়তা করা।"
+      },
+      "sdg12": {
+        "badge": "SDG 12",
+        "title": "দায়িত্বশীল ভোগ এবং উৎপাদন",
+        "description": "ব্যবহারকারীদের পুনর্ব্যবহারযোগ্য উপকরণ পুনরুদ্ধার করতে এবং বর্জ্য সম্পর্কে আরও দায়িত্বশীল পছন্দ করতে সহায়তা করা।"
       }
     },
     "footer": {
