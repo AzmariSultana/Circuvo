@@ -1660,5 +1660,104 @@
       "deselectAll": "Deselect All",
       "deleteSelected": "Delete Selected"
     }
+  },
+  "solutions": {
+    "nav": {
+      "howItWorks": "How it works",
+      "impact": "Impact",
+      "solution": "Solutions",
+      "about": "About"
+    },
+    "hero": {
+      "badge": "Circuvo Solutions",
+      "headline": "A smarter way to manage waste for a <highlight>greener future</highlight>.",
+      "description": "Empowering households and collectors to recycle better, earn more, and make a real difference."
+    },
+    "individuals": {
+      "title": "For Households",
+      "description": "Make recycling effortless and rewarding with smart tools designed for you.",
+      "features": {
+        "aiRecognition": {
+          "title": "AI Vision Scanner",
+          "description": "Instantly identify waste materials and their value using just your phone's camera."
+        },
+        "smartPickup": {
+          "title": "Smart Pickups",
+          "description": "Schedule a pickup with a single tap and we'll handle the rest."
+        },
+        "greenRewards": {
+          "title": "Green Rewards",
+          "description": "Earn points for every pickup and redeem them for eco-friendly gifts and discounts."
+        }
+      }
+    },
+    "collectors": {
+      "title": "For Collectors",
+      "description": "Optimize your routes, increase your earnings, and build a trusted reputation.",
+      "features": {
+        "routeOptimization": {
+          "title": "Smart Routing",
+          "description": "Get optimized routes to minimize travel time and maximize your daily collections."
+        },
+        "earningsTracker": {
+          "title": "Earnings Tracker",
+          "description": "Track your daily, weekly, and monthly earnings with detailed analytics."
+        },
+        "verifiedStatus": {
+          "title": "Verified Status",
+          "description": "Build trust with households through our verification system and rating program."
+        }
+      }
+    },
+    "cta": {
+      "heading": "Ready to make a difference?",
+      "description": "Join the growing community of individuals and collectors working towards a cleaner, greener future.",
+      "button": "Get Started Now"
+    },
+    "footer": {
+      "tagline": "A cleaner world, one pickup at a time.",
+      "copyright": "© {year} Circuvo. All rights reserved."
+    }
+  },
+  "about": {
+    "nav": {
+      "howItWorks": "How it works",
+      "impact": "Impact",
+      "solution": "Solutions",
+      "about": "About"
+    },
+    "hero": {
+      "badge": "About Circuvo",
+      "headline": "Empowering communities for a <highlight>sustainable tomorrow</highlight>",
+      "description": "We are on a mission to transform waste management through technology, transparency, and community action."
+    },
+    "mission": {
+      "title": "Our Mission",
+      "description": "To create a seamless, rewarding, and tech-driven waste management ecosystem that connects households, collectors, and recyclers to build a circular economy."
+    },
+    "vision": {
+      "title": "Our Vision",
+      "description": "A world where waste is not a burden but a valuable resource, and where everyone is empowered and rewarded for making sustainable choices."
+    },
+    "goals": {
+      "title": "Our Goals",
+      "subtitle": "What drives us every single day.",
+      "carbon": {
+        "title": "Reduce Carbon Footprint",
+        "description": "Divert thousands of tons of recyclable materials from landfills to significantly lower greenhouse gas emissions."
+      },
+      "collectors": {
+        "title": "Empower Collectors",
+        "description": "Provide waste collectors with better tools, optimized routes, and fair compensation to elevate their livelihoods."
+      },
+      "transparency": {
+        "title": "Ensure Transparency",
+        "description": "Build a traceable and accountable recycling chain from the moment waste leaves your home until it is processed."
+      }
+    },
+    "footer": {
+      "tagline": "A cleaner world, one pickup at a time.",
+      "copyright": "© {year} Circuvo. All rights reserved."
+    }
   }
 }
