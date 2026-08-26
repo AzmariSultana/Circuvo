@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { Button } from "@/components/Button";
@@ -45,7 +44,9 @@ export default function GovernmentLogin() {
 
       <div className="w-full max-w-md relative z-10">
         <div className="mb-8 flex flex-col items-center">
-          <Image src="/images/circuvo-white.png" alt="Circuvo" width={160} height={32} className="h-8 w-auto mb-6" />
+          <h1 className="font-brand text-4xl font-bold tracking-wide text-white drop-shadow-md leading-none mb-6">
+            Circuvo
+          </h1>
           <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#166534]/50 border border-[#166534]/50 text-[#34D399] text-sm font-medium">
             <Building2 size={16} />
             <span>Government Portal</span>
