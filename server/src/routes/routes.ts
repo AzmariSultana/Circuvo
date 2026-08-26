@@ -78,7 +78,7 @@ routesRouter.get(
       nearbyOpenPickups: result.nearbyOpenPickupIds
         .map((id) => nearbyById.get(id))
         .filter((p): p is NonNullable<typeof p> => p !== undefined)
-        .map(toPickupSummary),
+        .map((p) => toPickupSummary(p)),
     });
   }),
 );

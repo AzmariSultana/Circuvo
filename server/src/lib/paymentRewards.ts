@@ -91,11 +91,8 @@ export async function processGreenPointsForPickup(pickupRequestId: string) {
 
     const totalVerifiedWeight = validItems.reduce((sum, i) => sum + i.exactWeightKg, 0);
     if (userToUpdate.referredById && !userToUpdate.referralRewardClaimed && totalVerifiedWeight >= 5) {
-      referralRewardsProcessed = true;
-      referrerId = userToUpdate.referredById;
-
-      await tx.user.update({
-        where: { id: pickup.requesterId },
+      const claimResult = await tx.user.updateMany({
+        where: { id: pickup.requesterId, referralRewardClaimed: false },
         data: {
           greenPointsBalance: { increment: 50 },
           totalGreenPoints: { increment: 50 },
@@ -104,70 +101,80 @@ export async function processGreenPointsForPickup(pickupRequestId: string) {
         },
       });
 
-      await tx.greenPointsTransaction.create({
-        data: {
-          userId: pickup.requesterId,
-          pickupRequestId,
-          points: 50,
-          type: GreenPointsTransactionType.EARNED,
-          category: "REFERRAL",
-          description: "Referral signup reward",
-        },
-      });
+      if (claimResult.count === 1) {
+        referralRewardsProcessed = true;
+        referrerId = userToUpdate.referredById;
 
-      const referrer = await tx.user.update({
-        where: { id: userToUpdate.referredById },
-        data: {
-          greenPointsBalance: { increment: 100 },
-          totalGreenPoints: { increment: 100 },
-          referralPointsEarned: { increment: 100 },
-          successfulReferrals: { increment: 1 },
-        },
-        select: { successfulReferrals: true, milestonesClaimed: true, id: true }
-      });
+        await tx.greenPointsTransaction.create({
+          data: {
+            userId: pickup.requesterId,
+            pickupRequestId,
+            points: 50,
+            type: GreenPointsTransactionType.EARNED,
+            category: "REFERRAL",
+            description: "Referral signup reward",
+          },
+        });
 
-      await tx.greenPointsTransaction.create({
-        data: {
-          userId: referrer.id,
-          pickupRequestId,
-          points: 100,
-          type: GreenPointsTransactionType.EARNED,
-          category: "REFERRAL",
-          description: "Friend referral reward",
-        },
-      });
+        const referrer = await tx.user.update({
+          where: { id: userToUpdate.referredById },
+          data: {
+            greenPointsBalance: { increment: 100 },
+            totalGreenPoints: { increment: 100 },
+            referralPointsEarned: { increment: 100 },
+            successfulReferrals: { increment: 1 },
+          },
+          select: { successfulReferrals: true, milestonesClaimed: true, id: true }
+        });
 
-      const milestones = [
-        { count: 10, points: 100 },
-        { count: 20, points: 300 },
-        { count: 30, physical: "Eco-friendly Tote Bag" },
-        { count: 50, physical: "Tree Sapling + Community Recognition Badge" },
-      ];
+        await tx.greenPointsTransaction.create({
+          data: {
+            userId: referrer.id,
+            pickupRequestId,
+            points: 100,
+            type: GreenPointsTransactionType.EARNED,
+            category: "REFERRAL",
+            description: "Friend referral reward",
+          },
+        });
 
-      for (const m of milestones) {
-        if (referrer.successfulReferrals >= m.count && !referrer.milestonesClaimed.includes(m.count)) {
-          newMilestones.push(m.count);
-          await tx.user.update({
-            where: { id: referrer.id },
-            data: {
-              milestonesClaimed: { push: m.count },
-              ...(m.points ? {
-                greenPointsBalance: { increment: m.points },
-                totalGreenPoints: { increment: m.points },
-              } : {})
-            }
-          });
+        const milestones = [
+          { count: 10, points: 100 },
+          { count: 20, points: 300 },
+          { count: 30, physical: "Eco-friendly Tote Bag" },
+          { count: 50, physical: "Tree Sapling + Community Recognition Badge" },
+        ];
 
-          if (m.points) {
-            await tx.greenPointsTransaction.create({
+        for (const m of milestones) {
+          if (referrer.successfulReferrals >= m.count && !referrer.milestonesClaimed.includes(m.count)) {
+            // Same atomic-guard pattern: a referrer can have multiple
+            // referred users complete their first pickup around the same
+            // time, each crossing this milestone independently.
+            const milestoneResult = await tx.user.updateMany({
+              where: { id: referrer.id, NOT: { milestonesClaimed: { has: m.count } } },
               data: {
-                userId: referrer.id,
-                points: m.points,
-                type: GreenPointsTransactionType.EARNED,
-                category: "REFERRAL",
-                description: `Referral milestone reward (${m.count} friends)`,
+                milestonesClaimed: { push: m.count },
+                ...(m.points ? {
+                  greenPointsBalance: { increment: m.points },
+                  totalGreenPoints: { increment: m.points },
+                } : {})
               }
             });
+
+            if (milestoneResult.count === 1) {
+              newMilestones.push(m.count);
+              if (m.points) {
+                await tx.greenPointsTransaction.create({
+                  data: {
+                    userId: referrer.id,
+                    points: m.points,
+                    type: GreenPointsTransactionType.EARNED,
+                    category: "REFERRAL",
+                    description: `Referral milestone reward (${m.count} friends)`,
+                  }
+                });
+              }
+            }
           }
         }
       }

@@ -61,7 +61,7 @@ export function CollectorCircularContribution() {
             </div>
             <div>
               <h3 className="text-h3 font-heading text-neutral-900 mb-2">Circular Contribution</h3>
-              <p className="text-body text-neutral-600">Your verified pickups have helped recover:</p>
+              <p className="text-body text-neutral-600">Your pickups have helped recover:</p>
               
               <div className="my-4">
                 {isLoading ? (

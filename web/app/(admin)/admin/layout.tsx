@@ -80,6 +80,15 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               >
                 {t("nav.wasteAnalysis")}
               </Link>
+              <Link
+                href="/admin/feedback"
+                className={cn(
+                  "text-body-sm font-medium transition-colors",
+                  pathname.startsWith("/admin/feedback") ? "text-primary-600" : "text-neutral-500 hover:text-neutral-900"
+                )}
+              >
+                {t("nav.feedback")}
+              </Link>
             </nav>
           )}
           {user && user.role === "ADMIN" && (
@@ -90,8 +99,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 variant="secondary"
                 size="sm"
                 onClick={async () => {
-                  await logout();
-                  router.push("/admin/login");
+                  try {
+                    await logout();
+                    router.push("/admin/login");
+                  } catch {
+                    window.alert("Logout failed. Please check your connection and try again.");
+                  }
                 }}
               >
                 {t("logOut")}

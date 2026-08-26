@@ -178,7 +178,7 @@ export function AvailableJobsBoard() {
       {loadState === "ready" && jobs.length > 0 && (
         <div className="mt-8 flex flex-col gap-4">
           {jobs.map((job) => {
-            const alreadySubmitted = submittedJobIds.has(job.id);
+            const alreadySubmitted = job.hasSubmittedOffer || submittedJobIds.has(job.id);
             const isExpanded = expandedJobId === job.id;
             const isSubmitting = submittingJobId === job.id;
 

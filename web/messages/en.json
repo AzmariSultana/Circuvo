@@ -1,4 +1,22 @@
 {
+  "verifyEmail": {
+    "title": "Verify your email",
+    "description": "We've sent a 6-digit code to <highlight>{email}</highlight>. Please enter it below to verify your account.",
+    "codeLabel": "Verification code",
+    "verifyButton": "Verify email",
+    "verifying": "Verifying...",
+    "resendCode": "Resend code",
+    "resendCodeIn": "Resend code in {cooldown}s",
+    "sending": "Sending...",
+    "resendMessage": "A new verification code has been sent to your email.",
+    "loading": "Loading...",
+    "errors": {
+      "INVALID_CODE": "That code is invalid or has expired. Please try again.",
+      "VALIDATION_ERROR": "Please enter a valid 6-digit code.",
+      "verifyFailed": "Couldn't verify your email. Please try again.",
+      "resendFailed": "Couldn't resend the verification code. Please try again later."
+    }
+  },
   "auth": {
     "login": "Log in",
     "emailOrPhone": "Email or phone",
@@ -19,7 +37,8 @@
       "oauth_state_mismatch": "Your sign-in attempt expired or looked suspicious. Please try again.",
       "oauth_email_required": "That account doesn't have a verified email address on file, so we can't create a Circuvo account from it. Please sign up with email instead.",
       "oauth_failed": "Something went wrong signing you in. Please try again.",
-      "oauth_account_not_found": "No account found with this email. Please sign up instead."
+      "oauth_account_not_found": "No account found with this email. Please sign up instead.",
+      "oauth_email_unverified": "An account with this email already exists but hasn't verified it yet. Please log in with your password and verify your email before using Google sign-in."
     }
   },
   "signup": {
@@ -1419,7 +1438,8 @@
       "verifications": "Verifications",
       "complaints": "Complaints",
       "payments": "Payments",
-      "wasteAnalysis": "Waste Analysis"
+      "wasteAnalysis": "Waste Analysis",
+      "feedback": "Feedback"
     },
     "loggedInAs": "Logged in as",
     "logOut": "Log out"
@@ -1800,6 +1820,54 @@
     "footer": {
       "tagline": "A cleaner world, one pickup at a time.",
       "copyright": "© {year} Circuvo. All rights reserved."
+    }
+  },
+  "feedback": {
+    "pageTitle": "Share Your Feedback",
+    "pageDescription": "Help us improve by sharing your thoughts.",
+    "willUse": "Will you use it?",
+    "helpInRealLife": "Do you think it will help you in real life?",
+    "positiveImpact": "Do you think it will have a positive impact in our city?",
+    "suggestions": "Any suggestions or improvements?",
+    "dislikes": "Anything you don't like?",
+    "rating": "How would you rate it?",
+    "submit": "Submit Feedback",
+    "submitting": "Submitting...",
+    "successMessage": "Thank you for your feedback!",
+    "options": {
+      "yes": "Yes",
+      "no": "No",
+      "maybe": "Maybe"
+    }
+  },
+  "adminFeedback": {
+    "title": "System Feedback",
+    "subtitle": "View feedback from users",
+    "generateQR": "Generate QR Code",
+    "qrTitle": "Feedback QR Code",
+    "qrDescription": "Share this QR code or link to collect feedback.",
+    "close": "Close",
+    "copy": "Copy",
+    "loading": "Loading...",
+    "errorLoading": "Error loading feedback",
+    "noFeedback": "No feedback received yet.",
+    "averageScores": "Average Scores",
+    "submissions": "{count} submissions",
+    "helpfulLabel": "Helpful",
+    "impactLabel": "Impact",
+    "ratingLabel": "Rating",
+    "writtenFeedback": "Written Feedback",
+    "noWrittenFeedback": "No written suggestions or dislikes have been submitted yet.",
+    "suggestionsHeading": "Suggestions & Improvements",
+    "dislikesHeading": "Dislikes / Issues",
+    "table": {
+      "date": "Date",
+      "willUse": "Will Use?",
+      "help": "Helpful?",
+      "impact": "Impact?",
+      "rating": "Rating",
+      "suggestions": "Suggestions",
+      "dislikes": "Dislikes"
     }
   }
 }

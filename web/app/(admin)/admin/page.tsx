@@ -259,7 +259,7 @@ export default function AdminDashboardPage() {
   }, [t]);
 
   React.useEffect(() => {
-    if (!isAuthLoading && user) {
+    if (!isAuthLoading && user && user.role === "ADMIN") {
       fetchAll();
     }
   }, [fetchAll, isAuthLoading, user]);
@@ -316,7 +316,7 @@ export default function AdminDashboardPage() {
     }
   };
 
-  if (isAuthLoading || isDataLoading || !user) {
+  if (isAuthLoading || isDataLoading || !user || user.role !== "ADMIN") {
     return (
       <PageContainer className="flex min-h-[60vh] items-center justify-center py-16">
         <p className="text-body-sm text-neutral-500">{t("loading")}</p>
