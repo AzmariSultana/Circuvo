@@ -19,6 +19,7 @@ import { Button } from "@/components/Button";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { StatusPill } from "@/components/StatusPill";
 import { Sparkles, ScanSearch, X } from "lucide-react";
+import { useRequireRole } from "@/lib/auth/AuthContext";
 import { useTranslations } from "next-intl";
 
 const UPLOAD_BASE_URL = publicEnv.NEXT_PUBLIC_API_URL.replace("/api/v1", "");
@@ -31,6 +32,10 @@ function formatLabel(value: string): string {
 }
 
 export default function AdminWasteAnalysisPage() {
+  const { user, isLoading: isAuthLoading } = useRequireRole(["ADMIN"], {
+    loginRedirectTo: "/admin/login",
+    forbiddenRedirectTo: "/admin/login",
+  });
   const t = useTranslations("adminWasteAnalysis");
   const [reports, setReports] = React.useState<WasteAnalysisReport[]>([]);
   const [summary, setSummary] = React.useState<WasteAnalysisSummary>(EMPTY_SUMMARY);
@@ -144,6 +149,12 @@ export default function AdminWasteAnalysisPage() {
     return Array.from(groups.entries()).sort((a, b) => b[1].length - a[1].length);
   }, [reports]);
 
+  if (isAuthLoading) {
+    return <div className="p-8 text-neutral-500">{t("loading")}</div>;
+  }
+  if (!user || user.role !== "ADMIN") {
+    return null;
+  }
   if (isLoading) {
     return <div className="p-8 text-neutral-500">{t("loading")}</div>;
   }

@@ -27,6 +27,20 @@ const PHOTO_MIME_EXTENSIONS: Record<string, string> = {
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 const MAX_PHOTOS = 4;
 
+// photoUrls only ever come from our own Cloudinary uploads (the mobile-upload
+// flow) — restrict server-side fetches to that host so a client can't make
+// the server issue requests to internal services or cloud metadata endpoints.
+const ALLOWED_PHOTO_URL_HOSTS = new Set(["res.cloudinary.com"]);
+
+function isAllowedPhotoUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "https:" && ALLOWED_PHOTO_URL_HOSTS.has(parsed.hostname);
+  } catch {
+    return false;
+  }
+}
+
 function detectImageSignature(buffer: Buffer): { ext: string } | null {
   if (buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
     return { ext: "jpg" };
@@ -158,6 +172,11 @@ wasteAnalysisRouter.post(
     // 2. Process external URLs (e.g. from mobile upload) — compress before encoding
     if (photoUrls.length > 0) {
       for (const url of photoUrls) {
+        if (!isAllowedPhotoUrl(url)) {
+          logger.warn({ url }, "Rejected photoUrl outside the allowed host allowlist");
+          sendError(res, 400, "INVALID_PHOTO_URL", "Couldn't process one of the provided photo URLs.");
+          return;
+        }
         try {
           const fetchRes = await fetch(url);
           if (!fetchRes.ok) throw new Error(`HTTP error ${fetchRes.status}`);

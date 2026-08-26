@@ -1,4 +1,22 @@
 {
+  "verifyEmail": {
+    "title": "Verify your email",
+    "description": "We've sent a 6-digit code to <highlight>{email}</highlight>. Please enter it below to verify your account.",
+    "codeLabel": "Verification code",
+    "verifyButton": "Verify email",
+    "verifying": "Verifying...",
+    "resendCode": "Resend code",
+    "resendCodeIn": "Resend code in {cooldown}s",
+    "sending": "Sending...",
+    "resendMessage": "A new verification code has been sent to your email.",
+    "loading": "Loading...",
+    "errors": {
+      "INVALID_CODE": "That code is invalid or has expired. Please try again.",
+      "VALIDATION_ERROR": "Please enter a valid 6-digit code.",
+      "verifyFailed": "Couldn't verify your email. Please try again.",
+      "resendFailed": "Couldn't resend the verification code. Please try again later."
+    }
+  },
   "auth": {
     "login": "Log in",
     "emailOrPhone": "Email or phone",
@@ -19,7 +37,8 @@
       "oauth_state_mismatch": "Your sign-in attempt expired or looked suspicious. Please try again.",
       "oauth_email_required": "That account doesn't have a verified email address on file, so we can't create a Circuvo account from it. Please sign up with email instead.",
       "oauth_failed": "Something went wrong signing you in. Please try again.",
-      "oauth_account_not_found": "No account found with this email. Please sign up instead."
+      "oauth_account_not_found": "No account found with this email. Please sign up instead.",
+      "oauth_email_unverified": "An account with this email already exists but hasn't verified it yet. Please log in with your password and verify your email before using Google sign-in."
     }
   },
   "signup": {

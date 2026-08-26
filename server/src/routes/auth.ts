@@ -445,12 +445,20 @@ async function findOrCreateOAuthUser(
     return { user: existingAccount.user };
   }
 
-  if (!profile.email) {
+  if (!profile.email || !profile.emailVerified) {
     return { error: "oauth_email_required" };
   }
 
   const existingUserByEmail = await prisma.user.findUnique({ where: { email: profile.email } });
   if (existingUserByEmail) {
+    // Don't silently attach this Google identity to an account whose email
+    // was never confirmed as belonging to whoever controls it (e.g. it was
+    // just set via account settings) — that would hand a same-named
+    // pre-existing account to whoever actually owns the address.
+    if (!existingUserByEmail.isEmailVerified) {
+      return { error: "oauth_email_unverified" };
+    }
+
     await prisma.oAuthAccount.create({
       data: {
         provider,

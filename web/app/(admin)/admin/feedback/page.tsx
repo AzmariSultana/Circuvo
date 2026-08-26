@@ -6,14 +6,17 @@ import { QRCodeSVG } from "qrcode.react";
 import { Card } from "@/components/Card";
 import { Button } from "@/components/Button";
 import { LoadMoreButton } from "@/components/LoadMoreButton";
-import { useAuth } from "@/lib/auth/AuthContext";
+import { useRequireRole } from "@/lib/auth/AuthContext";
 import { listFeedback, getFeedbackStats, type FeedbackStats } from "@/lib/api/feedback";
 import { useCursorPagination } from "@/hooks/useCursorPagination";
 import { cn } from "@/lib/utils";
 
 export default function AdminFeedbackPage() {
   const t = useTranslations("adminFeedback");
-  const { user } = useAuth();
+  const { user, isLoading: isAuthLoading } = useRequireRole(["ADMIN"], {
+    loginRedirectTo: "/admin/login",
+    forbiddenRedirectTo: "/admin/login",
+  });
 
   const fetchPage = React.useCallback((cursor: string | undefined) => listFeedback({ cursor }), []);
   const { items: feedbackList, isInitialLoading, isLoading: isLoadingMore, hasMore, loadMore, error: listError } =
@@ -33,6 +36,12 @@ export default function AdminFeedbackPage() {
       .catch(() => setStatsError(t("errorLoading")));
   }, [user, t]);
 
+  if (isAuthLoading) {
+    return <div className="p-8 text-center text-neutral-500">{t("loading")}</div>;
+  }
+  if (!user || user.role !== "ADMIN") {
+    return null;
+  }
   if (isInitialLoading) {
     return <div className="p-8 text-center text-neutral-500">{t("loading")}</div>;
   }

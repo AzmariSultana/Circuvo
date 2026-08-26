@@ -65,6 +65,7 @@ export async function exchangeGoogleCode(code: string): Promise<OAuthProfile> {
   return {
     providerAccountId: profile.sub,
     email: profile.email ?? null,
+    emailVerified: Boolean(profile.email_verified),
     fullName: profile.name ?? profile.given_name ?? "Google User",
     avatarUrl: profile.picture,
   };

@@ -107,9 +107,6 @@ router.post("/initiate", requireAuth, async (req: Request, res: Response) => {
       }
     });
 
-    // SSLCommerz's "cus_*" fields describe whoever is completing THIS checkout,
-    // i.e. the payer (the collector paying out for the pickup), not the
-    // customer/requester who ultimately receives the money.
     const payerUser = await prisma.user.findUnique({
       where: { id: payerId },
       select: {
@@ -223,24 +220,26 @@ router.post("/cod", requireAuth, async (req: Request, res: Response) => {
       });
     }
 
-    if (existingPayment.status === "COMPLETED") {
-      return res.status(400).json({ error: "BAD_REQUEST", message: "Payment already completed for this request." });
-    }
-
-    const payment = await prisma.payment.update({
-      where: { id: existingPayment.id },
+    const updateResult = await prisma.payment.updateMany({
+      where: { id: existingPayment.id, status: { not: PaymentStatus.COMPLETED } },
       data: {
         paymentMethod: PaymentMethod.COD,
         status: PaymentStatus.COMPLETED,
       }
     });
 
+    if (updateResult.count === 0) {
+      return res.status(400).json({ error: "BAD_REQUEST", message: "Payment already completed for this request." });
+    }
+
+    const payment = await prisma.payment.findUniqueOrThrow({ where: { id: existingPayment.id } });
+
     // Process Green Points for smart pickup
     if (pickupId) {
       await processGreenPointsForPickup(pickupId);
     }
 
-    
+
     res.json({ message: "COD Payment Recorded", payment });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "Failed to record COD payment";
@@ -282,22 +281,27 @@ router.post("/ssl-success", async (req: Request, res: Response) => {
 
     logger.info({ validationData }, "SSLCommerz validation response");
 
-    if (validationData?.status === "VALID" || validationData?.status === "VALIDATED") {
-      const payment = await prisma.payment.findUniqueOrThrow({ where: { id: tran_id } });
-      if (payment.status !== PaymentStatus.COMPLETED) {
-        await prisma.payment.update({
-          where: { id: tran_id },
-          data: { status: PaymentStatus.COMPLETED, transactionId: val_id },
-        });
+    // Require the validated transaction to actually be the one we're being
+    // asked to complete — otherwise a cheap, genuinely-validatable payment
+    // could be replayed to mark a different (larger) tran_id as paid.
+    const isValidated =
+      (validationData?.status === "VALID" || validationData?.status === "VALIDATED") &&
+      validationData?.tran_id === tran_id;
 
-        if (payment.pickupId) {
-          await processGreenPointsForPickup(payment.pickupId);
-        }
-              }
+    if (isValidated) {
+      const payment = await prisma.payment.findUniqueOrThrow({ where: { id: tran_id } });
+      const updateResult = await prisma.payment.updateMany({
+        where: { id: tran_id, status: { not: PaymentStatus.COMPLETED } },
+        data: { status: PaymentStatus.COMPLETED, transactionId: val_id },
+      });
+
+      if (updateResult.count === 1 && payment.pickupId) {
+        await processGreenPointsForPickup(payment.pickupId);
+      }
       const redirectUrl = await getRedirectUrl(tran_id, "success");
       return res.send(`<html><head><meta http-equiv="refresh" content="0; url=${redirectUrl}"></head><body><script>window.location.href="${redirectUrl}";</script><p>Redirecting to Circuvo...</p></body></html>`);
     } else {
-      logger.error({ validationData }, "SSLCommerz validation failed");
+      logger.error({ validationData, tran_id }, "SSLCommerz validation failed or transaction ID mismatch");
       const redirectUrl = await getRedirectUrl(tran_id, "fail");
       return res.send(`<html><head><meta http-equiv="refresh" content="0; url=${redirectUrl}"></head><body><script>window.location.href="${redirectUrl}";</script><p>Redirecting to Circuvo...</p></body></html>`);
     }
@@ -343,21 +347,37 @@ router.post("/ssl-ipn", async (req: Request, res: Response) => {
   const { tran_id, status, val_id } = req.body;
   logger.info({ body: req.body }, "Received ssl-ipn webhook");
   try {
-    if (status === "VALID") {
-      const payment = await prisma.payment.findUniqueOrThrow({ where: { id: tran_id } });
-      if (payment.status !== PaymentStatus.COMPLETED) {
-        await prisma.payment.update({
-          where: { id: tran_id },
+    if (status === "VALID" && tran_id && val_id) {
+      // IPN bodies are not signed — SSLCommerz expects the receiver to
+      // independently confirm the transaction via their validation API
+      // before trusting it, exactly like /ssl-success already does.
+      // Trusting `status` from the POST body directly let anyone mark any
+      // known payment id as paid without ever paying.
+      const sslcz = new SSLCommerzPayment(STORE_ID, STORE_PASS, IS_LIVE);
+      const validationData = await sslcz.validate({ val_id });
+      logger.info({ validationData }, "SSLCommerz IPN validation response");
+
+      const isValidated =
+        (validationData?.status === "VALID" || validationData?.status === "VALIDATED") &&
+        validationData?.tran_id === tran_id;
+
+      if (isValidated) {
+        const payment = await prisma.payment.findUniqueOrThrow({ where: { id: tran_id } });
+        const updateResult = await prisma.payment.updateMany({
+          where: { id: tran_id, status: { not: PaymentStatus.COMPLETED } },
           data: { status: PaymentStatus.COMPLETED, transactionId: val_id },
         });
 
-        if (payment.pickupId) {
+        if (updateResult.count === 1 && payment.pickupId) {
           await processGreenPointsForPickup(payment.pickupId);
         }
-              }
+      } else {
+        logger.error({ validationData, tran_id }, "SSLCommerz IPN validation failed or transaction ID mismatch");
+      }
     }
     res.status(200).send("OK");
-  } catch {
+  } catch (err) {
+    logger.error({ err }, "Error processing ssl-ipn");
     res.status(500).send("Error processing IPN");
   }
 });

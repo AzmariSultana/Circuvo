@@ -35,7 +35,7 @@ export default function AdminPaymentHistoryPage() {
     );
   }
 
-  if (!user) return null;
+  if (!user || user.role !== "ADMIN") return null;
 
   return (
     <PageContainer className="py-8 lg:py-10 max-w-6xl">

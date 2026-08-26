@@ -14,9 +14,14 @@ import { StatusPill } from "@/components/StatusPill";
 import { PageContainer } from "@/components/PageContainer";
 import { Megaphone, MessageSquare } from "lucide-react";
 import { Modal } from "@/components/Modal";
+import { useRequireRole } from "@/lib/auth/AuthContext";
 import { useTranslations } from "next-intl";
 
 export default function AdminComplaintsPage() {
+  const { user, isLoading: isAuthLoading } = useRequireRole(["ADMIN"], {
+    loginRedirectTo: "/admin/login",
+    forbiddenRedirectTo: "/admin/login",
+  });
   const t = useTranslations("adminComplaints");
   const [successMsg, setSuccessMsg] = React.useState<string | null>(null);
   const [actionError, setActionError] = React.useState<string | null>(null);
@@ -68,6 +73,12 @@ export default function AdminComplaintsPage() {
     }
   };
 
+  if (isAuthLoading) {
+    return <div className="p-8 text-neutral-500">{t("loading")}</div>;
+  }
+  if (!user || user.role !== "ADMIN") {
+    return null;
+  }
   if (isLoading) {
     return <div className="p-8 text-neutral-500">{t("loading")}</div>;
   }
