@@ -12,7 +12,7 @@ export interface GovernmentOverview {
   totalWasteCollected: number;
   averagePickupsPerHousehold: number;
   averageCollectorRating: number;
-  activeUsers: number;
+  recentPickupRequests: number;
   newUsersLast7Days: number;
   activeHouseholds: number;
   totalGreenPointsIssued: number;

@@ -28,7 +28,7 @@ governmentRouter.get(
       totalWasteCollectedRecords,
       totalPickups,
       totalCollectorRating,
-      activeUsers,
+      recentPickupRequests,
       newUsersLast7Days,
       activeHouseholds,
       greenPointsData
@@ -62,13 +62,9 @@ governmentRouter.get(
       }),
       prisma.pickupRequest.count(),
       prisma.collectorProfile.aggregate({ _avg: { averageRating: true } }),
-      prisma.user.count({
+      prisma.pickupRequest.count({
         where: {
-          role: Role.USER,
-          accountType: "HOUSEHOLD",
-          isBanned: false,
-          NOT: { email: { contains: "test", mode: "insensitive" } },
-          pickupRequestsMade: { some: { createdAt: { gte: thirtyDaysAgo } } }
+          createdAt: { gte: thirtyDaysAgo }
         }
       }),
       prisma.user.count({ 
@@ -127,7 +123,7 @@ governmentRouter.get(
       totalWasteCollected,
       averagePickupsPerHousehold,
       averageCollectorRating,
-      activeUsers,
+      recentPickupRequests,
       newUsersLast7Days,
       activeHouseholds,
       totalGreenPointsIssued,

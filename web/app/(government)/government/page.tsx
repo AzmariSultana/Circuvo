@@ -153,7 +153,7 @@ export default function GovernmentDashboard() {
             icon={Users} 
             trend={`${overview.activeHouseholds} Participating`}
             color="blue"
-            description="Households with verified recycling activity"
+            description="Total registered household accounts"
           />
           <StatCard 
             title="Collectors" 
@@ -198,12 +198,11 @@ export default function GovernmentDashboard() {
             description="Aborted operations"
           />
           <StatCard 
-            title="Participating (30d)" 
-            value={overview.activeUsers.toLocaleString()} 
+            title="Pickup Requests (30d)" 
+            value={overview.recentPickupRequests.toLocaleString()} 
             icon={Activity} 
-            trend={overview.newUsersLast7Days > 0 ? `+${overview.newUsersLast7Days} new` : undefined}
             color="blue"
-            description="30-day recycling participation"
+            description="Requests in last 30 days"
           />
         </div>
       </section>
