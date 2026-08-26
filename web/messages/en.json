@@ -1330,6 +1330,10 @@
     "alreadySubmitted": "Offer Submitted",
     "bidErrors": {
       "COLLECTOR_NOT_VERIFIED": "You must be verified to submit an offer.",
+      "PICKUP_NOT_OPEN": "This pickup is no longer open for offers.",
+      "OFFER_ALREADY_EXISTS": "You have already submitted an offer on this pickup.",
+      "NOT_FOUND": "This pickup request could not be found.",
+      "VALIDATION_ERROR": "Invalid offer details provided.",
       "UNKNOWN": "An unknown error occurred while submitting your offer."
     },
     "loadErrors": {
