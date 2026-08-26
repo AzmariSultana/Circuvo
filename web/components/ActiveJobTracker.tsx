@@ -807,7 +807,7 @@ function ActiveJobCard({
 
               <div className="flex flex-col gap-4 mb-8">
                 {job.items.map((item) => {
-                  const quantityLabel = item.exactWeightKg ? `${item.exactWeightKg} kg` : (job.isBulk ? t("bulk") : (item.quantity && item.quantityUnit ? `${item.quantity} ${item.quantityUnit}` : t("pending")));
+                  const quantityLabel = item.exactWeightKg ? `${item.exactWeightKg} kg` : (item.quantity && item.quantityUnit ? `${item.quantity} ${item.quantityUnit}` : t("pending"));
                   return (
                     <div key={item.category} className="flex flex-col sm:flex-row sm:items-center justify-between p-4 bg-neutral-50 border border-neutral-100 rounded-lg gap-4">
                       <div className="flex flex-col">

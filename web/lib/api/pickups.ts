@@ -98,7 +98,6 @@ export interface PickupRequestSummary {
   serviceArea: string | null;
   preferredCollectorId: string | null;
   isExclusiveToPreferred: boolean;
-  isBulk: boolean;
   photoUrls: string[];
   aiConditionReport?: {
     objectType: string | null;
@@ -231,7 +230,6 @@ export interface CreatePickupRequestInput {
   serviceArea?: string;
   preferredCollectorId?: string;
   isExclusiveToPreferred?: boolean;
-  isBulk?: boolean;
   wasteAnalysisId?: string;
   photoUrls?: string[];
   wasteDescription?: string;

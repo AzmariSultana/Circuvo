@@ -5,13 +5,12 @@ import { authFetch } from "@/lib/api/auth";
 
 interface MakePaymentModalProps {
   pickupId?: string;
-  bulkRequestId?: string;
   amount: number;
   onClose: () => void;
   onSuccess: () => void;
 }
 
-export function MakePaymentModal({ pickupId, bulkRequestId, amount, onClose, onSuccess }: MakePaymentModalProps) {
+export function MakePaymentModal({ pickupId, amount, onClose, onSuccess }: MakePaymentModalProps) {
   const [isLoading, setIsLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [selectedMethod, setSelectedMethod] = React.useState<"SSLCOMMERZ" | "COD" | null>(null);
@@ -26,7 +25,7 @@ export function MakePaymentModal({ pickupId, bulkRequestId, amount, onClose, onS
       try {
         const res = await authFetch<{ gatewayUrl?: string }>("/payments/initiate", {
           method: "POST",
-          body: JSON.stringify({ pickupId, bulkRequestId }),
+          body: JSON.stringify({ pickupId }),
         });
         
         console.log("SSLCommerz Initiate Response:", res);
@@ -44,7 +43,7 @@ export function MakePaymentModal({ pickupId, bulkRequestId, amount, onClose, onS
       try {
         await authFetch("/payments/cod", {
           method: "POST",
-          body: JSON.stringify({ pickupId, bulkRequestId }),
+          body: JSON.stringify({ pickupId }),
         });
         onSuccess();
       } catch (err: any) {

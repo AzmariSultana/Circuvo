@@ -242,7 +242,7 @@ export default function UserDashboardPage() {
                       </div>
                       <div className="pb-4">
                         <div className="font-semibold text-neutral-900 mb-0.5 flex items-center gap-2">
-                          {rp.isBulk ? t('sidebar.bulkPickup') : t('sidebar.smartPickup')}
+                          {t('sidebar.smartPickup')}
                           {!isCompleted && (
                             <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${isPending ? 'bg-amber-100 text-amber-700' : 'bg-primary-100 text-primary-700'}`}>
                               {PICKUP_STATUS_LABEL[rp.status]}

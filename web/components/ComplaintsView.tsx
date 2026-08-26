@@ -102,8 +102,7 @@ export function ComplaintsView({ limitedOptions = false }: ComplaintsViewProps) 
                   </div>
                   <div className="text-body font-medium text-neutral-900">
                     {c.pickupRequestId && t("pickupLabel", { id: c.pickupRequestId.slice(-6).toUpperCase() })}
-                    {c.bulkRequestId && t("bulkRequestLabel", { id: c.bulkRequestId.slice(0, 8).toUpperCase() })}
-                    {!c.pickupRequestId && !c.bulkRequestId && t("generalComplaint")}
+                    {!c.pickupRequestId && t("generalComplaint")}
                   </div>
                 </div>
                 <StatusPill tone={getStatusTone(c.status)}>

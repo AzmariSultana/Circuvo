@@ -14,8 +14,7 @@ import { useTranslations } from "next-intl";
 
 function isPickupDetailRoute(pathname: string | null, segment: "track" | "offers"): boolean {
   if (!pathname) return false;
-  return new RegExp(`^/dashboard/pickups/[^/]+/${segment}$`).test(pathname) ||
-    new RegExp(`^/dashboard/bulk-pickups/[^/]+/${segment}$`).test(pathname);
+  return new RegExp(`^/dashboard/pickups/[^/]+/${segment}$`).test(pathname);
 }
 
 export function DashboardShell({ children }: { children: React.ReactNode }) {

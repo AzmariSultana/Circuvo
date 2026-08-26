@@ -9,77 +9,77 @@ datasource db {
 }
 
 model User {
-  id                               String                      @id @default(cuid())
-  email                            String                      @unique
-  phone                            String?                     @unique
+  id                               String                   @id @default(cuid())
+  email                            String                   @unique
+  phone                            String?                  @unique
   passwordHash                     String?
   fullName                         String
-  role                             Role                        @default(USER)
-  isEmailVerified                  Boolean                     @default(false)
-  isBanned                         Boolean                     @default(false)
+  role                             Role                     @default(USER)
+  isEmailVerified                  Boolean                  @default(false)
+  isBanned                         Boolean                  @default(false)
   bannedAt                         DateTime?
-  createdAt                        DateTime                    @default(now())
-  updatedAt                        DateTime                    @updatedAt
+  createdAt                        DateTime                 @default(now())
+  updatedAt                        DateTime                 @updatedAt
   accountType                      AccountType?
   avatarUrl                        String?
-  emailNotificationsEnabled        Boolean                     @default(true)
-  smsNotificationsEnabled          Boolean                     @default(true)
+  emailNotificationsEnabled        Boolean                  @default(true)
+  smsNotificationsEnabled          Boolean                  @default(true)
   formattedAddress                 String?
   latitude                         Float?
   longitude                        Float?
   placeId                          String?
-  greenPointsBalance               Int                         @default(0)
-  discountCouponClaimed            Boolean                     @default(false)
+  greenPointsBalance               Int                      @default(0)
+  discountCouponClaimed            Boolean                  @default(false)
   giftClaimDate                    DateTime?
-  giftClaimed                      Boolean                     @default(false)
+  giftClaimed                      Boolean                  @default(false)
   lastDiscountClaimDate            DateTime?
-  membershipBadge                  String                      @default("Bronze Badge")
-  membershipLevel                  MembershipLevel             @default(BRONZE)
-  milestonesClaimed                Int[]                       @default([])
+  membershipBadge                  String                   @default("Bronze Badge")
+  membershipLevel                  MembershipLevel          @default(BRONZE)
+  milestonesClaimed                Int[]                    @default([])
   nextDiscountEligibleDate         DateTime?
   nextGiftEligibleDate             DateTime?
-  referralCode                     String?                     @unique
-  referralPointsEarned             Int                         @default(0)
-  referralRewardClaimed            Boolean                     @default(false)
+  referralCode                     String?                  @unique
+  referralPointsEarned             Int                      @default(0)
+  referralRewardClaimed            Boolean                  @default(false)
   referredById                     String?
   selectedGift                     PlatinumGift?
-  successfulReferrals              Int                         @default(0)
-  totalGreenPoints                 Int                         @default(0)
+  successfulReferrals              Int                      @default(0)
+  totalGreenPoints                 Int                      @default(0)
   emailVerificationReminderSentAt  DateTime?
-  rewardsEmailNotificationsEnabled Boolean                     @default(true)
+  rewardsEmailNotificationsEnabled Boolean                  @default(true)
   lastTreePlantationClaimDate      DateTime?
   nextTreePlantationEligibleDate   DateTime?
   sustainabilityCertificateUrl     String?
-  treePlantationClaimed            Boolean                     @default(false)
-  collectorProfile                 CollectorProfile?           @relation("CollectorProfileUser")
-  collectorVerificationsReviewed   CollectorProfile[]          @relation("CollectorVerificationReviewer")
-  complaintsAgainst                Complaint[]                 @relation("ComplaintTarget")
-  complaintsFiled                  Complaint[]                 @relation("ComplaintFiler")
-  complaintsResolved               Complaint[]                 @relation("ComplaintResolver")
+  treePlantationClaimed            Boolean                  @default(false)
+  collectorProfile                 CollectorProfile?        @relation("CollectorProfileUser")
+  collectorVerificationsReviewed   CollectorProfile[]       @relation("CollectorVerificationReviewer")
+  complaintsAgainst                Complaint[]              @relation("ComplaintTarget")
+  complaintsFiled                  Complaint[]              @relation("ComplaintFiler")
+  complaintsResolved               Complaint[]              @relation("ComplaintResolver")
   emailVerificationCodes           EmailVerificationCode[]
-  greenPointsTransactions          GreenPointsTransaction[]    @relation("GreenPointsTransactions")
-  receivedMessages                 Message[]                   @relation("ReceivedMessages")
-  sentMessages                     Message[]                   @relation("SentMessages")
+  greenPointsTransactions          GreenPointsTransaction[] @relation("GreenPointsTransactions")
+  receivedMessages                 Message[]                @relation("ReceivedMessages")
+  sentMessages                     Message[]                @relation("SentMessages")
   mobileUploadSessions             MobileUploadSession[]
   notifications                    Notification[]
   oauthAccounts                    OAuthAccount[]
-  offers                           Offer[]                     @relation("CollectorOffers")
+  offers                           Offer[]                  @relation("CollectorOffers")
   passwordResetCodes               PasswordResetCode[]
-  paymentsReceived                 Payment[]                   @relation("PaymentsReceived")
-  paymentsMade                     Payment[]                   @relation("PaymentsMade")
-  pickupRequestsAssigned           PickupRequest[]             @relation("AssignedCollector")
-  pickupRequestsMade               PickupRequest[]             @relation("PickupRequester")
-  ratingsReceived                  Rating[]                    @relation("CollectorRatings")
-  ratingsGiven                     Rating[]                    @relation("RaterRatings")
+  paymentsReceived                 Payment[]                @relation("PaymentsReceived")
+  paymentsMade                     Payment[]                @relation("PaymentsMade")
+  pickupRequestsAssigned           PickupRequest[]          @relation("AssignedCollector")
+  pickupRequestsMade               PickupRequest[]          @relation("PickupRequester")
+  ratingsReceived                  Rating[]                 @relation("CollectorRatings")
+  ratingsGiven                     Rating[]                 @relation("RaterRatings")
   refreshTokens                    RefreshToken[]
-  routePlans                       RoutePlan[]                 @relation("CollectorRoutePlans")
-  referredBy                       User?                       @relation("Referrals", fields: [referredById], references: [id])
-  referredUsers                    User[]                      @relation("Referrals")
-  wasteAnalysisReportsRequested    WasteAnalysisReport[]       @relation("WasteAnalysisRequester")
-  wasteAnalysisReportsReviewed     WasteAnalysisReport[]       @relation("WasteAnalysisReviewer")
-  weightRecordsLogged              WeightRecord[]              @relation("WeightLogger")
-  ignoredPickups                   PickupRequest[]             @relation("IgnoredPickups")
-  pickupStopEvents                 PickupStopEvent[]           @relation("PickupStopReporter")
+  routePlans                       RoutePlan[]              @relation("CollectorRoutePlans")
+  referredBy                       User?                    @relation("Referrals", fields: [referredById], references: [id])
+  referredUsers                    User[]                   @relation("Referrals")
+  wasteAnalysisReportsRequested    WasteAnalysisReport[]    @relation("WasteAnalysisRequester")
+  wasteAnalysisReportsReviewed     WasteAnalysisReport[]    @relation("WasteAnalysisReviewer")
+  weightRecordsLogged              WeightRecord[]           @relation("WeightLogger")
+  ignoredPickups                   PickupRequest[]          @relation("IgnoredPickups")
+  pickupStopEvents                 PickupStopEvent[]        @relation("PickupStopReporter")
 }
 
 model OAuthAccount {
@@ -186,7 +186,6 @@ model PickupRequest {
   photoUrls               String[]                 @default([])
   wasteDescription        String?
   wasteAnalysisId         String?                  @unique
-  isBulk                  Boolean                  @default(false)
   // Set when a collector stops an in-progress pickup instead of completing it;
   // cleared once they resume (advance status forward again). Null means "not
   // currently stopped" — gates the household's Cancel/Report actions.
@@ -223,14 +222,14 @@ enum PickupStopReason {
 
 /// Append-only history of every time a collector stopped a pickup — kept even after they resume, so admins can see the full story behind a complaint.
 model PickupStopEvent {
-  id              String            @id @default(cuid())
+  id              String           @id @default(cuid())
   pickupRequestId String
   collectorId     String
   reason          PickupStopReason
   customReason    String?
-  createdAt       DateTime          @default(now())
-  pickupRequest   PickupRequest     @relation(fields: [pickupRequestId], references: [id], onDelete: Cascade)
-  collector       User              @relation("PickupStopReporter", fields: [collectorId], references: [id])
+  createdAt       DateTime         @default(now())
+  pickupRequest   PickupRequest    @relation(fields: [pickupRequestId], references: [id], onDelete: Cascade)
+  collector       User             @relation("PickupStopReporter", fields: [collectorId], references: [id])
 
   @@index([pickupRequestId])
 }
@@ -384,21 +383,21 @@ model WasteAnalysisReport {
 }
 
 model GreenPointsTransaction {
-  id                        String                     @id @default(cuid())
-  userId                    String
-  pickupRequestId           String?
-  points                    Int
-  type                      GreenPointsTransactionType
-  description               String
-  createdAt                 DateTime                   @default(now())
-  updatedAt                 DateTime                   @updatedAt
-  basePoints                Int?
-  bonusPoints               Int?
-  category                  TransactionCategory        @default(OTHER)
-  rewardReason              Json?
-  totalPoints               Int?
-  pickupRequest             PickupRequest?             @relation(fields: [pickupRequestId], references: [id])
-  user                      User                       @relation("GreenPointsTransactions", fields: [userId], references: [id], onDelete: Cascade)
+  id              String                     @id @default(cuid())
+  userId          String
+  pickupRequestId String?
+  points          Int
+  type            GreenPointsTransactionType
+  description     String
+  createdAt       DateTime                   @default(now())
+  updatedAt       DateTime                   @updatedAt
+  basePoints      Int?
+  bonusPoints     Int?
+  category        TransactionCategory        @default(OTHER)
+  rewardReason    Json?
+  totalPoints     Int?
+  pickupRequest   PickupRequest?             @relation(fields: [pickupRequestId], references: [id])
+  user            User                       @relation("GreenPointsTransactions", fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@index([userId, createdAt])
@@ -653,10 +652,10 @@ enum MobileUploadStatus {
 }
 
 model ScrapMarketPrice {
-  id        String        @id @default(cuid())
-  category  WasteCategory @unique
+  id         String        @id @default(cuid())
+  category   WasteCategory @unique
   pricePerKg Float
-  updatedAt DateTime      @updatedAt
+  updatedAt  DateTime      @updatedAt
 }
 
 model GeocodeCache {
@@ -670,13 +669,13 @@ model GeocodeCache {
 }
 
 model SystemFeedback {
-  id              String   @id @default(cuid())
-  willUse         String   // YES, NO, MAYBE
-  helpInRealLife  Int      // 1-5
-  positiveImpact  Int      // 1-5
-  suggestions     String?
-  dislikes        String?
-  rating          Int      // 1-5
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  id             String   @id @default(cuid())
+  willUse        String // YES, NO, MAYBE
+  helpInRealLife Int // 1-5
+  positiveImpact Int // 1-5
+  suggestions    String?
+  dislikes       String?
+  rating         Int // 1-5
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
 }

@@ -123,8 +123,6 @@ export default function MyPickupsView() {
   const filteredPickups = React.useMemo(() => {
     const sorted = [...pickups].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
     return sorted.filter((p) => {
-      if (p.isBulk) return false; // Force only Smart Pickups
-      
       // Only show past (historical) pickups
       if (p.status !== "COMPLETED" && p.status !== "CANCELLED") return false;
       
@@ -143,8 +141,7 @@ export default function MyPickupsView() {
   }, [pickups, statusFilter, searchQuery, PICKUP_STATUS_LABEL]);
 
   // Statistics
-  const smartPickupsOnly = pickups.filter(p => !p.isBulk);
-  const historicalPickups = smartPickupsOnly.filter(p => p.status === "COMPLETED" || p.status === "CANCELLED");
+  const historicalPickups = pickups.filter(p => p.status === "COMPLETED" || p.status === "CANCELLED");
   const totalRequests = historicalPickups.length;
   const completedCount = historicalPickups.filter(p => p.status === "COMPLETED").length;
   const cancelledCount = historicalPickups.filter(p => p.status === "CANCELLED").length;

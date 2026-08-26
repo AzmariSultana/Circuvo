@@ -47,7 +47,7 @@ pickupsRouter.post(
       sendError(res, 400, "VALIDATION_ERROR", parsed.error.issues[0]?.message ?? "Invalid input");
       return;
     }
-    const { items, pickupDate, placeId, formattedAddress, latitude, longitude, serviceArea, preferredCollectorId, isExclusiveToPreferred, isBulk, wasteAnalysisId, photoUrls, wasteDescription } = parsed.data;
+    const { items, pickupDate, placeId, formattedAddress, latitude, longitude, serviceArea, preferredCollectorId, isExclusiveToPreferred, wasteAnalysisId, photoUrls, wasteDescription } = parsed.data;
 
 
 
@@ -149,7 +149,6 @@ pickupsRouter.post(
         serviceArea,
         preferredCollectorId,
         isExclusiveToPreferred,
-        isBulk,
         wasteAnalysisId,
         photoUrls: photoUrls || [],
         wasteDescription,
@@ -288,7 +287,6 @@ pickupsRouter.get(
       where: {
         status: PickupStatus.PENDING,
         ignoredByCollectors: { none: { id: req.user!.id } },
-        isBulk: false,
         AND: [
           {
             OR: [
@@ -362,7 +360,6 @@ pickupsRouter.get(
     const pickups = await prisma.pickupRequest.findMany({
       where: {
         assignedCollectorId: req.user!.id,
-        isBulk: false,
         status: { in: [PickupStatus.ASSIGNED, PickupStatus.EN_ROUTE, PickupStatus.ARRIVED, PickupStatus.VERIFYING_WEIGHTS] },
       },
       orderBy: { createdAt: "desc" },
@@ -384,7 +381,6 @@ pickupsRouter.get(
     const pickups = await prisma.pickupRequest.findMany({
       where: {
         assignedCollectorId: req.user!.id,
-        isBulk: false,
         status: PickupStatus.COMPLETED,
       },
       orderBy: { createdAt: "desc" },

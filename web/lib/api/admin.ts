@@ -104,7 +104,6 @@ export function updateComplaintStatus(
 export interface WasteAnalysisReport {
   id: string;
   pickupRequestId: string | null;
-  bulkRequestId: string | null;
   requesterId: string;
   photoUrls: string[];
   description: string | null;
@@ -122,7 +121,6 @@ export interface WasteAnalysisReport {
   createdAt: string;
   requester: Pick<AuthUser, "id" | "fullName" | "email"> & { role: string };
   pickupRequest: { id: string; status: string; pickupDate: string; pickupFormattedAddress: string } | null;
-  bulkRequest: { id: string; status: string; pickupAddress: string } | null;
   reviewedByAdmin: { id: string; fullName: string } | null;
 }
 

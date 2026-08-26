@@ -17,7 +17,6 @@ export default function ReceiptPage() {
   const router = useRouter();
   
   const pickupId = params.pickupId as string;
-  const isBulk = searchParams.get("type") === "bulk";
   const shouldPrint = searchParams.get("download") === "true";
 
   const [loading, setLoading] = useState(true);
@@ -27,7 +26,7 @@ export default function ReceiptPage() {
   useEffect(() => {
     async function fetchReceipt() {
       try {
-        const receiptData = await authFetch<any>(`/payments/receipt/${pickupId}${isBulk ? '?type=bulk' : ''}`);
+        const receiptData = await authFetch<any>(`/payments/receipt/${pickupId}`);
         setReceipt(receiptData);
       } catch (err: any) {
         setError(err.message);
@@ -36,7 +35,7 @@ export default function ReceiptPage() {
       }
     }
     fetchReceipt();
-  }, [pickupId, isBulk]);
+  }, [pickupId]);
 
   useEffect(() => {
     if (!loading && receipt && shouldPrint) {
@@ -137,12 +136,12 @@ export default function ReceiptPage() {
               <div className="flex justify-between items-center py-3 border-b border-neutral-200">
                 <span className="text-neutral-600">{t("service")}</span>
                 <span className="font-medium text-neutral-900">
-                  {isBulk ? t("bulkWasteCollection") : t("smartWastePickup")}
+                  {t("smartWastePickup")}
                 </span>
               </div>
               <div className="flex justify-between items-center py-3 border-b border-neutral-200">
                 <span className="text-neutral-600">{t("referenceId")}</span>
-                <span className="font-mono text-sm text-neutral-900">{isBulk ? receipt.bulkRequestId?.slice(0, 8) : receipt.pickupId?.slice(0, 8)}</span>
+                <span className="font-mono text-sm text-neutral-900">{receipt.pickupId?.slice(0, 8)}</span>
               </div>
               <div className="flex justify-between items-center py-3 border-b border-neutral-200">
                 <span className="text-neutral-600">{t("paymentMethod")}</span>
