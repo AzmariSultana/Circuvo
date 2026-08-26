@@ -9,10 +9,12 @@ import { PageContainer } from "@/components/PageContainer";
 import { Card } from "@/components/Card";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { publicEnv } from "@/lib/env";
+import { useTranslations } from "next-intl";
 
 const MAX_PHOTOS = 4;
 
 export default function MobileUploadPage() {
+  const t = useTranslations("mobileUpload");
   const params = useParams();
   const token = params.token as string;
   
@@ -45,11 +47,11 @@ export default function MobileUploadPage() {
       .then(async (res) => {
         if (!res.ok) {
           const err = await res.json();
-          throw new Error(err.message || "Invalid session");
+          throw new Error(err.message || t("invalidSession"));
         }
         const data = await res.json();
         if (data.data.status !== "PENDING") {
-          throw new Error("This session is no longer active.");
+          throw new Error(t("sessionInactive"));
         }
       })
       .catch((err) => {
@@ -64,7 +66,7 @@ export default function MobileUploadPage() {
     if (!files || files.length === 0) return;
     const remaining = MAX_PHOTOS - photos.length;
     if (remaining <= 0) {
-      setUploadError(`You can attach at most ${MAX_PHOTOS} photos.`);
+      setUploadError(t("maxPhotosError", { max: MAX_PHOTOS }));
       return;
     }
 
@@ -88,7 +90,7 @@ export default function MobileUploadPage() {
 
   async function handleSubmit() {
     if (photos.length === 0) {
-      setUploadError("Please add at least one photo.");
+      setUploadError(t("addOnePhoto"));
       return;
     }
     
@@ -109,12 +111,12 @@ export default function MobileUploadPage() {
       
       if (!res.ok) {
         const err = await res.json();
-        throw new Error(err.message || "Failed to submit photos");
+        throw new Error(err.message || t("submitFailed"));
       }
       
       setIsSuccess(true);
     } catch (err) {
-      setUploadError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
+      setUploadError(err instanceof Error ? err.message : t("genericError"));
       setIsSubmitting(false);
     }
   }
@@ -123,7 +125,7 @@ export default function MobileUploadPage() {
     return (
       <PageContainer className="flex min-h-[60vh] flex-col items-center justify-center p-4">
         <Icon icon={Loader2} className="w-10 h-10 text-emerald-500 animate-spin mb-4" />
-        <p className="text-neutral-500 font-medium">Verifying secure link...</p>
+        <p className="text-neutral-500 font-medium">{t("verifyingLink")}</p>
       </PageContainer>
     );
   }
@@ -132,9 +134,9 @@ export default function MobileUploadPage() {
     return (
       <PageContainer className="flex min-h-[60vh] flex-col items-center justify-center p-4">
         <div className="bg-red-50 text-red-700 p-6 rounded-2xl w-full max-w-md text-center border border-red-100 shadow-sm">
-          <p className="text-xl font-bold mb-2">Link Expired or Invalid</p>
+          <p className="text-xl font-bold mb-2">{t("linkExpiredTitle")}</p>
           <p className="text-sm mb-6">{sessionError}</p>
-          <p className="text-sm">Please generate a new QR code or link on your computer and try again.</p>
+          <p className="text-sm">{t("linkExpiredHint")}</p>
         </div>
       </PageContainer>
     );
@@ -147,12 +149,12 @@ export default function MobileUploadPage() {
           <div className="mx-auto w-20 h-20 bg-green-100 text-green-600 rounded-full flex items-center justify-center mb-6 shadow-sm">
             <CheckCircle className="w-10 h-10" />
           </div>
-          <h2 className="text-2xl font-bold font-heading text-neutral-900 mb-2">Upload Complete!</h2>
+          <h2 className="text-2xl font-bold font-heading text-neutral-900 mb-2">{t("uploadCompleteTitle")}</h2>
           <p className="text-neutral-500 mb-6">
-            Your photos have been successfully sent to your computer session.
+            {t("uploadCompleteDescription")}
           </p>
           <p className="text-sm font-medium text-neutral-900">
-            You can now close this tab on your phone and continue on your computer.
+            {t("uploadCompleteHint")}
           </p>
         </div>
       </PageContainer>
@@ -162,9 +164,9 @@ export default function MobileUploadPage() {
   return (
     <PageContainer className="py-8 px-4 max-w-md mx-auto">
       <div className="mb-6 text-center">
-        <h1 className="text-2xl font-bold font-heading text-neutral-900 mb-2">Upload Photos</h1>
+        <h1 className="text-2xl font-bold font-heading text-neutral-900 mb-2">{t("uploadPhotosTitle")}</h1>
         <p className="text-body-sm text-neutral-500">
-          Take photos of your waste items right now and send them straight to your computer.
+          {t("uploadPhotosSubtitle")}
         </p>
       </div>
 
@@ -219,8 +221,8 @@ export default function MobileUploadPage() {
                   </svg>
                 </div>
                 <div>
-                  <p className="font-semibold text-lg text-neutral-900">Upload Photos</p>
-                  <p className="mt-1 text-sm text-neutral-500">{MAX_PHOTOS - photos.length} left</p>
+                  <p className="font-semibold text-lg text-neutral-900">{t("uploadPhotosTitle")}</p>
+                  <p className="mt-1 text-sm text-neutral-500">{t("photosLeft", { count: MAX_PHOTOS - photos.length })}</p>
                 </div>
               </button>
               <input
@@ -246,19 +248,19 @@ export default function MobileUploadPage() {
               }}
               className="text-sm font-semibold text-primary-600 hover:underline"
             >
-              Try again
+              {t("tryAgain")}
             </button>
           </div>
         )}
 
         <div className="mt-6 pt-6 border-t border-neutral-100">
           <label className="text-sm font-semibold text-neutral-900 mb-2 block">
-            Add a description (Optional)
+            {t("descriptionLabel")}
           </label>
           <textarea
             className="w-full rounded-2xl border border-neutral-200 bg-neutral-50 px-4 py-3 text-sm text-neutral-900 focus:bg-white focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 transition-colors"
             rows={3}
-            placeholder="e.g. Broken office chair..."
+            placeholder={t("descriptionPlaceholder")}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             disabled={isSubmitting}
@@ -267,7 +269,7 @@ export default function MobileUploadPage() {
         </div>
 
         <div className="mt-6">
-          <Button 
+          <Button
             className="w-full rounded-full h-14 text-lg font-bold shadow-md"
             onClick={handleSubmit}
             disabled={isSubmitting || photos.length === 0}
@@ -275,10 +277,10 @@ export default function MobileUploadPage() {
             {isSubmitting ? (
               <span className="flex items-center gap-2">
                 <Icon icon={Loader2} className="w-5 h-5 animate-spin" />
-                Sending...
+                {t("sending")}
               </span>
             ) : (
-              "Send to Computer"
+              t("sendToComputer")
             )}
           </Button>
         </div>

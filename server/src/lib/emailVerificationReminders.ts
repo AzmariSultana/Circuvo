@@ -1,8 +1,11 @@
 import { prisma } from "./prisma";
 import { createNotification } from "./notifications";
 import { logger } from "./logger";
+import { runWithLock } from "./schedulerLock";
 
 const REMINDER_INTERVAL_MS = 24 * 60 * 60 * 1000;
+const LOCK_KEY = "lock:scheduler:email-verification-reminder";
+const LOCK_TTL_MS = 10 * 60 * 1000; // 10 minutes — well under the hourly sweep interval
 
 /**
  * Nudges users who signed up with a password (not OAuth) and still haven't
@@ -22,31 +25,41 @@ export async function runEmailVerificationReminderSweep(): Promise<void> {
     select: { id: true },
   });
 
+  // createNotification does a required per-row Socket.IO emit, so this
+  // stays a loop — but it already catches and logs its own errors and
+  // returns undefined on failure (see lib/notifications.ts), so track
+  // success by return value rather than a try/catch that would never
+  // actually fire on a notification-creation failure.
+  const sweepTimestamp = new Date();
+  const successUserIds: string[] = [];
   for (const user of dueUsers) {
-    try {
-      await createNotification({
-        userId: user.id,
-        type: "REMINDER",
-        title: "Verify your email",
-        message: "Please verify your email address to keep your Circuvo account secure.",
-      });
-      await prisma.user.update({
-        where: { id: user.id },
-        data: { emailVerificationReminderSentAt: new Date() },
-      });
-    } catch (err) {
-      logger.error({ err, userId: user.id }, "Failed to send email verification reminder");
-    }
+    const created = await createNotification({
+      userId: user.id,
+      type: "REMINDER",
+      title: "Verify your email",
+      message: "Please verify your email address to keep your Circuvo account secure.",
+    });
+    if (created) successUserIds.push(user.id);
   }
 
-  if (dueUsers.length > 0) {
-    logger.info({ count: dueUsers.length }, "Sent email verification reminders");
+  // Every success sets the same field to the same value, so this is a
+  // legitimate single batched write instead of N sequential updates.
+  if (successUserIds.length > 0) {
+    await prisma.user.updateMany({
+      where: { id: { in: successUserIds } },
+      data: { emailVerificationReminderSentAt: sweepTimestamp },
+    });
+    logger.info({ count: successUserIds.length }, "Sent email verification reminders");
   }
 }
 
 export function startEmailVerificationReminderScheduler(): void {
-  void runEmailVerificationReminderSweep();
-  setInterval(() => {
-    void runEmailVerificationReminderSweep();
-  }, 60 * 60 * 1000);
+  const sweep = () => {
+    void runWithLock(LOCK_KEY, LOCK_TTL_MS, runEmailVerificationReminderSweep).catch((err) => {
+      logger.error({ err }, "Email verification reminder sweep failed");
+    });
+  };
+
+  sweep();
+  setInterval(sweep, 60 * 60 * 1000);
 }

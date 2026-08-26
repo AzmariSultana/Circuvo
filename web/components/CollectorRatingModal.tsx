@@ -6,6 +6,7 @@ import { Icon } from "@/components/Icon";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { Button } from "@/components/Button";
 import { ratePickup } from "@/lib/api/pickups";
+import { useTranslations } from "next-intl";
 import { z } from "zod";
 
 const ratingSchema = z.object({
@@ -28,11 +29,12 @@ export function CollectorRatingModal({ pickupId, collectorName, onClose, onSucce
   const [comment, setComment] = React.useState("");
   const [submitState, setSubmitState] = React.useState<RatingSubmitState>("idle");
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
+  const t = useTranslations("collectorRating");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (score === 0) {
-      setErrorMsg("Please select a star rating.");
+      setErrorMsg(t("errors.selectStar"));
       return;
     }
 
@@ -51,7 +53,7 @@ export function CollectorRatingModal({ pickupId, collectorName, onClose, onSucce
       onSuccess();
     } catch (err: any) {
       setSubmitState("error");
-      setErrorMsg(err.message || "Failed to submit rating. Please try again.");
+      setErrorMsg(err.message || t("errors.submitFailed"));
     }
   };
 
@@ -74,17 +76,23 @@ export function CollectorRatingModal({ pickupId, collectorName, onClose, onSucce
             <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-success-50 text-success-500">
               <Icon icon={Star} className="h-8 w-8 fill-current" />
             </div>
-            <h3 className="text-h3 text-neutral-900 mb-2">Thank you!</h3>
+            <h3 className="text-h3 text-neutral-900 mb-2">{t("successTitle")}</h3>
             <p className="text-body text-neutral-600 mb-8">
-              Your feedback helps us keep the Circuvo community safe and reliable.
+              {t("successMessage")}
             </p>
-            <Button onClick={onClose}>Close</Button>
+            <Button onClick={onClose}>{t("close")}</Button>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="flex flex-col p-6 sm:p-8">
-            <h2 className="text-h2 text-neutral-900 mb-2">Rate your collector</h2>
+            <h2 className="text-h2 text-neutral-900 mb-2">{t("title")}</h2>
             <p className="text-body text-neutral-600 mb-8">
-              How was your experience with {collectorName ? <strong>{collectorName}</strong> : "the collector"}?
+              {collectorName ? (
+                t.rich("subtitleNamed", {
+                  name: () => <strong>{collectorName}</strong>
+                })
+              ) : (
+                t("subtitle")
+              )}
             </p>
 
             <div className="flex justify-center gap-2 mb-8" onMouseLeave={() => setHoveredScore(0)}>
@@ -113,13 +121,13 @@ export function CollectorRatingModal({ pickupId, collectorName, onClose, onSucce
 
             <div className="mb-8">
               <label htmlFor="comment" className="block text-body-sm font-medium text-neutral-700 mb-2">
-                Leave a comment (optional)
+                {t("commentLabel")}
               </label>
               <textarea
                 id="comment"
                 rows={3}
                 className="w-full rounded-md border border-neutral-300 px-4 py-3 text-body focus:border-role-user-500 focus:outline-none focus:ring-1 focus:ring-role-user-500"
-                placeholder="What did they do well? How could they improve?"
+                placeholder={t("commentPlaceholder")}
                 value={comment}
                 onChange={(e) => setComment(e.target.value)}
                 maxLength={500}
@@ -144,10 +152,10 @@ export function CollectorRatingModal({ pickupId, collectorName, onClose, onSucce
               {submitState === "submitting" ? (
                 <>
                   <Icon icon={Loader2} className="mr-2 animate-spin" />
-                  Submitting...
+                  {t("submitting")}
                 </>
               ) : (
-                "Submit Rating"
+                t("submitRating")
               )}
             </Button>
           </form>

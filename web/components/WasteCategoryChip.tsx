@@ -18,8 +18,11 @@ export interface WasteCategoryChipProps {
   className?: string;
 }
 
+import { useTranslations } from "next-intl";
+
 export function WasteCategoryChip({ category, className }: WasteCategoryChipProps) {
-  const label = WASTE_CATEGORIES.find((meta) => meta.value === category)?.label ?? category;
+  const t = useTranslations("wasteCategories");
+  const label = t(`${category}.label`);
 
   return (
     <span

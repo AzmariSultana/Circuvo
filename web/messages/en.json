@@ -1,0 +1,1664 @@
+{
+  "auth": {
+    "login": "Log in",
+    "emailOrPhone": "Email or phone",
+    "password": "Password",
+    "forgotPassword": "Forgot password?",
+    "loggingIn": "Logging in…",
+    "errors": {
+      "INVALID_CREDENTIALS": "That email/phone or password isn't right. Please try again.",
+      "OAUTH_ONLY_ACCOUNT": "This account was created with Google and doesn't have a password. Please continue with Google instead.",
+      "UNKNOWN": "Something went wrong logging you in. Please try again."
+    },
+    "orContinueWithEmail": "or continue with email",
+    "subtitle": "Welcome back — pick up where you left off.",
+    "footerNote": "Don't have an account?",
+    "footerAction": "Sign up",
+    "resetSuccess": "Your password has been reset. Log in with your new password.",
+    "oauthErrors": {
+      "oauth_state_mismatch": "Your sign-in attempt expired or looked suspicious. Please try again.",
+      "oauth_email_required": "That account doesn't have a verified email address on file, so we can't create a Circuvo account from it. Please sign up with email instead.",
+      "oauth_failed": "Something went wrong signing you in. Please try again.",
+      "oauth_account_not_found": "No account found with this email. Please sign up instead."
+    }
+  },
+  "signup": {
+    "roles": {
+      "HOUSEHOLD": {
+        "label": "Household",
+        "description": "Schedule pickups for your home"
+      },
+      "COLLECTOR": {
+        "label": "Collector",
+        "description": "Pick up and deliver waste"
+      }
+    },
+    "errors": {
+      "VALIDATION_ERROR": "Please check your details — make sure your email is valid and your password is at least 8 characters.",
+      "ACCOUNT_EXISTS": "An account with that email or phone number already exists. Try logging in instead.",
+      "INVALID_REFERRAL_CODE": "The referral code you entered is invalid or expired.",
+      "UNKNOWN": "Something went wrong creating your account. Please try again.",
+      "PASSWORDS_DO_NOT_MATCH": "Passwords do not match."
+    },
+    "fields": {
+      "fullName": "Full name",
+      "phone": "Phone",
+      "phoneOptional": "Phone (optional)",
+      "email": "Email",
+      "password": "Password",
+      "confirmPassword": "Confirm password",
+      "referralCode": "Referral Code (Optional)"
+    },
+    "creatingAccount": "Creating account…",
+    "createAccount": "Create account",
+    "title": "Create your account",
+    "subtitle": "Select your role below to get started.",
+    "footerNote": "Already have an account?",
+    "footerAction": "Log in",
+    "loading": "Loading signup..."
+  },
+  "forgotPassword": {
+    "errors": {
+      "INVALID_CODE": "That code is invalid or has expired. Request a new one below.",
+      "VALIDATION_ERROR": "Please check that value and try again.",
+      "sendFailed": "Couldn't send that code. Please try again.",
+      "resendFailed": "Couldn't resend the code. Please try again shortly.",
+      "resetFailed": "Couldn't reset your password. Please try again."
+    },
+    "info": {
+      "codeSent": "If an account exists for that email, we've sent a 6-digit code.",
+      "codeResent": "We've sent a new code to your email."
+    },
+    "stepEmail": {
+      "title": "Forgot your password?",
+      "description": "Enter your account email and we'll send you a 6-digit code to reset your password.",
+      "emailLabel": "Email",
+      "sending": "Sending…",
+      "sendCode": "Send reset code"
+    },
+    "stepReset": {
+      "title": "Reset your password",
+      "description": "Enter the 6-digit code we sent to <highlight>{email}</highlight> along with your new password.",
+      "codeLabel": "Reset code",
+      "newPasswordLabel": "New password",
+      "newPasswordHelper": "At least 8 characters.",
+      "confirmPasswordLabel": "Confirm new password",
+      "resetting": "Resetting…",
+      "resetPassword": "Reset password",
+      "useDifferentEmail": "Use a different email",
+      "resendCodeIn": "Resend code in {cooldown}s",
+      "resendCode": "Resend code"
+    },
+    "remembered": {
+      "text": "Remembered your password?",
+      "login": "Log in"
+    }
+  },
+  "dashboard": {
+    "greeting": {
+      "morning": "Good morning",
+      "afternoon": "Good afternoon",
+      "evening": "Good evening",
+      "defaultUser": "User",
+      "subtitle": "Here's what's happening with your recycling today."
+    },
+    "quickActions": {
+      "title": "What would you like to do?",
+      "schedulePickup": {
+        "label": "Schedule pickup",
+        "description": "Arrange a smart collection"
+      },
+      "scanWaste": {
+        "label": "Scan waste",
+        "description": "AI identifies materials"
+      },
+      "findCollector": {
+        "label": "Find a collector",
+        "description": "Discover trusted partners"
+      }
+    },
+    "sidebar": {
+      "points": "Points",
+      "earned": "Earned",
+      "activityTitle": "Your activity",
+      "viewAll": "View all",
+      "bulkPickup": "Bulk Pickup",
+      "smartPickup": "Smart Pickup",
+      "emptyActivity": "Your recycling journey starts here.",
+      "scheduleEmpty": "Schedule a pickup"
+    },
+    "primaryAction": {
+      "activeTitle": "Your pickup is active",
+      "activeSubtitle": "{materials} materials • ID: {id}",
+      "trackPickup": "Track Pickup",
+      "inactiveTitle": "Schedule a pickup",
+      "inactiveSubtitle": "Have recyclable materials ready? Arrange for a collector to pick them up and start earning rewards.",
+      "scheduleNow": "Schedule Now"
+    },
+    "impactSnapshot": {
+      "title": "Your Impact",
+      "unit": "kg",
+      "totalWaste": "Total waste recycled with Circuvo",
+      "goal": "2026 Goal",
+      "co2Avoided": "CO₂ Avoided",
+      "treesPlanted": "Trees Planted"
+    }
+  },
+  "pickups": {
+    "history": {
+      "title": "Pickup History",
+      "subtitle": "View your completed and cancelled pickup requests.",
+      "loading": "Loading your pickups…",
+      "loadError": "Couldn't load your pickups. Try refreshing the page.",
+      "empty": {
+        "title": "No past pickups",
+        "description": "Your completed and cancelled pickups will appear here.",
+        "action": "Request your first pickup"
+      },
+      "stats": {
+        "total": "Total Pickups",
+        "completed": "Completed",
+        "cancelled": "Cancelled"
+      },
+      "filters": {
+        "allStatuses": "All Statuses",
+        "completed": "Completed",
+        "cancelled": "Cancelled",
+        "searchPlaceholder": "Search material, ID, location..."
+      },
+      "noMatches": {
+        "title": "No matches found",
+        "description": "Try adjusting your filters or search query."
+      }
+    },
+    "cancelErrors": {
+      "INVALID_STATUS_TRANSITION": "This pickup can no longer be cancelled — its status changed (e.g. a collector may have already accepted it). The list below has been refreshed.",
+      "FORBIDDEN": "You're not able to cancel this pickup.",
+      "NOT_FOUND": "This pickup no longer exists. The list below has been refreshed.",
+      "UNKNOWN": "Couldn't cancel this pickup. Try again."
+    },
+    "card": {
+      "timeline": {
+        "submitted": "Submitted",
+        "assigned": "Assigned",
+        "inProgress": "In Progress",
+        "completed": "Completed"
+      },
+      "types": {
+        "bulk": "Bulk Waste Pickup",
+        "smart": "Smart Pickup"
+      },
+      "details": {
+        "materialsWeight": "Materials & Weight",
+        "bulkWeight": "Bulk Weight",
+        "pendingWeighIn": "Pending weigh-in",
+        "descriptionNotes": "Description / Notes",
+        "timeWindow": "Time window",
+        "address": "Address",
+        "idLabel": "ID:",
+        "schedule": "Schedule",
+        "noAddress": "No address provided"
+      },
+      "statusMessage": {
+        "completed": "Pickup successfully completed.",
+        "cancelled": "This pickup was cancelled."
+      },
+      "actions": {
+        "rateCollector": "Rate collector",
+        "viewReceipt": "View receipt",
+        "hideOffers": "Hide offers",
+        "viewOffers": "View offers",
+        "cancelRequest": "Cancel request",
+        "cancelling": "Cancelling…",
+        "cancelPrompt": "Cancel this pickup request? This can't be undone.",
+        "yesCancel": "Yes, cancel",
+        "neverMind": "Never mind",
+        "hideTracking": "Hide tracking",
+        "trackPickup": "Track pickup"
+      }
+    },
+    "offers": {
+      "acceptErrors": {
+        "FORBIDDEN": "You're not able to accept this offer.",
+        "NOT_FOUND": "This offer no longer exists. The list below has been refreshed.",
+        "PICKUP_NOT_OPEN": "This request has already been assigned to another collector. The list below has been refreshed.",
+        "OFFER_NOT_PENDING": "This offer is no longer pending. The list below has been refreshed.",
+        "UNKNOWN": "Couldn't accept this offer. Try again."
+      },
+      "loadErrors": {
+        "FORBIDDEN": "You don't have access to this pickup's offers.",
+        "NOT_FOUND": "We couldn't find this pickup request.",
+        "UNKNOWN": "Something went wrong loading offers. Try refreshing."
+      },
+      "loading": "Loading offers…",
+      "noOffersTitle": "No offers yet",
+      "noOffersDesc": "Collectors will appear here as they bid on your request.",
+      "availableOffers": "Available Offers",
+      "offersCount": "{count} offers",
+      "total": "Total",
+      "estTotal": "Est. Total",
+      "pickupClosed": "Pickup closed.",
+      "accepting": "Accepting…",
+      "acceptOffer": "Accept Offer",
+      "acceptPrompt": "Accept this offer?",
+      "yesAccept": "Yes, accept",
+      "cancel": "Cancel"
+    },
+    "tracking": {
+      "errors": {
+        "FORBIDDEN": "You don't have access to this pickup's tracking info.",
+        "NOT_FOUND": "We couldn't find this pickup request.",
+        "loadGeneric": "Couldn't load tracking info. Try refreshing the page.",
+        "connectGeneric": "Couldn't connect to live tracking updates. Try refreshing the page."
+      },
+      "loading": "Loading tracking info…",
+      "yourCollector": "Your Collector",
+      "queueStatus": "You're stop {queuePosition} of {stopsRemaining} on the route today.",
+      "pickupCancelled": "Pickup Cancelled",
+      "verifyWeights": "Verify Final Weights",
+      "verifyWeightsDesc": "Please verify the final weights entered by your collector to complete the pickup.",
+      "totalEarned": "Total Earned",
+      "reject": "Reject",
+      "acceptComplete": "Accept & Complete",
+      "chatWith": "Chat with {name}",
+      "eta": "ETA",
+      "waitingForLocation": "Waiting for location"
+    }
+  },
+  "notifications": {
+    "panel": {
+      "title": "Notifications",
+      "markAllAsRead": "Mark all as read",
+      "loading": "Loading...",
+      "allCaughtUp": "All caught up!",
+      "checkBackLater": "Check back later for new notifications.",
+      "markAsRead": "Mark as read"
+    },
+    "membership": {
+      "bronze": "You are currently a <strong>Bronze Member</strong>. Keep recycling to reach Silver (501 Green Points) and unlock 5% extra Green Points on every completed pickup!",
+      "silver": "Congratulations! You are now a <strong>Silver Member</strong>. You now earn 5% extra Green Points on every completed pickup. Keep recycling to reach Gold (1,501 Green Points) and unlock even more rewards!",
+      "goldEligible": "Your <strong>5% Eco Shop Discount</strong> is ready to claim!",
+      "goldNextDate": "Your next <strong>5% Eco Shop Discount</strong> will be available on <strong>{date}</strong>.",
+      "gold": "You're a <strong>Gold Member</strong>! You now earn 10% extra Green Points and enjoy a 5% discount in the Eco Shop. Keep going to reach Platinum (3,000 Green Points) for exclusive gifts and higher bonuses!",
+      "platinumEligible": "Your exclusive eco-friendly gift is ready to claim!",
+      "platinumNextDate": "Your next exclusive gift will be available on <strong>{date}</strong>.",
+      "platinum": "You are a <strong>Platinum Member</strong>! You earn 15% extra Green Points on every completed pickup.",
+      "dismiss": "Dismiss notification"
+    }
+  },
+  "paymentsPage": {
+    "title": "Payment History",
+    "subtitle": "Track your payments for all pickups",
+    "loading": "Loading payment history...",
+    "loadError": "Failed to load payment history",
+    "paymentSuccess": "Payment completed successfully!",
+    "paymentFailed": "Payment failed. Please try again.",
+    "paymentCancelled": "Payment was cancelled."
+  },
+  "paymentHistoryTable": {
+    "types": {
+      "smart": "Smart Pickup",
+      "bulk": "Bulk Pickup"
+    },
+    "stats": {
+      "total": "Total Payments",
+      "received": "Total Received",
+      "paid": "Total Paid",
+      "online": "Online Payments",
+      "cod": "Cash Payments",
+      "pending": "Pending",
+      "completed": "Completed"
+    },
+    "filters": {
+      "searchPlaceholder": "Search payments...",
+      "statusAll": "All Statuses",
+      "statusCompleted": "Completed",
+      "statusPending": "Pending",
+      "statusFailed": "Failed",
+      "statusCancelled": "Cancelled",
+      "methodAll": "All Methods",
+      "methodOnline": "Online",
+      "methodCod": "Cash"
+    },
+    "empty": {
+      "title": "No payments found",
+      "description": "You don't have any payment history matching your criteria."
+    },
+    "card": {
+      "methodOnline": "Online",
+      "methodNotSelected": "Not Selected",
+      "methodCash": "Cash",
+      "customer": "Customer",
+      "collector": "Collector",
+      "dateTime": "Date & Time",
+      "requestId": "Request ID",
+      "transactionId": "Transaction ID",
+      "notAvailable": "N/A",
+      "receiptButton": "Receipt",
+      "viewDetails": "Details"
+    },
+    "receiptPdf": {
+      "title": "Payment Receipt",
+      "transactionId": "Transaction ID: {value}",
+      "date": "Date: {value}",
+      "paymentMethod": "Method: {value}",
+      "status": "Status: {value}",
+      "from": "From: {name} ({email})",
+      "to": "To: {name} ({email})",
+      "relatedRequest": "Related: {type} #{id}",
+      "totalAmount": "Total Amount: ৳{amount}"
+    }
+  },
+  "activePickupsPage": {
+    "title": "Active Pickups",
+    "subtitle": "Track your ongoing pickups",
+    "loadingLiveData": "Loading live data...",
+    "emptyTitle": "No active pickups",
+    "emptyDescription": "You have no ongoing pickups at the moment.",
+    "requestPickup": "Request a pickup"
+  },
+  "analyzePage": {
+    "title": "Analyze Waste",
+    "subtitle": "Upload photos to automatically categorize your waste",
+    "uploadPhotosTitle": "Upload Photos",
+    "uploadPhotosSubtitle": "Take or upload clear photos of your items.",
+    "descriptionLabel": "Description (Optional)",
+    "descriptionPlaceholder": "Add any extra details...",
+    "enterManually": "Enter Manually",
+    "analyzing": "Analyzing...",
+    "analyzeWaste": "Analyze Waste",
+    "completeTitle": "Analysis Complete",
+    "completeSubtitle": "We have reviewed your waste.",
+    "suggestedCategory": "Suggested Category",
+    "unknown": "Unknown",
+    "objectType": "Object Type",
+    "condition": "Condition",
+    "notAvailable": "N/A",
+    "aiConfidence": "AI Confidence",
+    "proceedToSchedule": "Proceed to Schedule"
+  },
+  "collectorsSearchPage": {
+    "title": "Verified Collectors",
+    "subtitle": "Find highly rated collectors near you",
+    "ratingAny": "Any Rating",
+    "rating3": "3.0+ Stars",
+    "rating4": "4.0+ Stars",
+    "rating45": "4.5+ Stars",
+    "sortNearest": "Nearest First",
+    "sortTopRated": "Top Rated",
+    "allVehicles": "All Vehicles",
+    "vehicleFilterLabel": "Vehicle Type",
+    "sortFilterLabel": "Sort By",
+    "emptyLocationTitle": "Location needed",
+    "emptyLocationDescription": "Provide a location to find collectors near you.",
+    "noResultsTitle": "No collectors found",
+    "noResultsDescription": "Try adjusting your filters or location.",
+    "newCollector": "New",
+    "distanceAway": "{distance} km away",
+    "locationNotSet": "Location not set",
+    "requestButton": "Request"
+  },
+  "pickupNewPage": {
+    "profileLoadErrorAuth": "Please log in again.",
+    "profileLoadErrorGeneric": "Couldn't load your profile.",
+    "addressSearchUnavailable": "Address search unavailable.",
+    "addressSuggestionsError": "Couldn't load address suggestions.",
+    "geolocationUnsupported": "Geolocation is not supported by your browser.",
+    "couldntDetectAddress": "Couldn't detect your address.",
+    "couldntGetLocation": "Couldn't get your location: {message}",
+    "couldntResolveAddress": "Couldn't resolve this address.",
+    "bulkWeightError": "Weight exceeds limit for smart pickup. Use bulk pickup.",
+    "errors": {
+      "VALIDATION_ERROR": "Please check your inputs.",
+      "GEOCODING_NOT_CONFIGURED": "Geocoding is not configured.",
+      "GEOCODING_FAILED": "We couldn't verify this address.",
+      "FORBIDDEN": "You are not allowed to request a pickup.",
+      "UNKNOWN": "An unknown error occurred."
+    },
+    "title": "New Pickup Request",
+    "subtitle": "Schedule a new smart pickup",
+    "loadingAnalysis": "Loading analysis...",
+    "whatAreYouSelling": "What are you selling?",
+    "whatAreYouSellingSub": "Select every category that applies to this pickup.",
+    "quantitiesAndTime": "Quantities & time",
+    "quantitiesAndTimeSub": "Enter how much you have of each category, and pick a pickup window.",
+    "estimatedWeight": "Estimated Weight",
+    "totalWeight": "Total: {weight} kg",
+    "totalWeightSummary": "Total Weight: {weight} kg",
+    "selectMaterialsMsg": "Select materials above to enter their quantities.",
+    "units": {
+      "kg": "kg",
+      "pieces": "pieces",
+      "bags": "bags",
+      "boxes": "boxes"
+    },
+    "pickupDate": "Pickup date",
+    "pickupAddress": "Pickup address",
+    "savedAddress": "Saved Address",
+    "savedAddressSub": "Use the address from your profile",
+    "currentLocation": "Current Location",
+    "currentLocationSub": "Use your device's GPS",
+    "differentAddress": "Different Address",
+    "differentAddressSub": "Search for a new location",
+    "loadingSavedAddress": "Loading your saved address…",
+    "noSavedAddress": "You don't have a saved address yet. Add one from your profile, or enter a different one below.",
+    "useGpsMsg": "We'll use your device's GPS to find your address.",
+    "detectingLocation": "Detecting location…",
+    "addressLabel": "Address",
+    "addressPlaceholder": "Start typing your address…",
+    "requestSpecificCollector": "Optional: Request a Specific Collector",
+    "requestSpecificCollectorSub": "Choose a highly-rated collector near you to send this request directly to them.",
+    "preferredCollectorLabel": "Preferred Collector",
+    "broadcastEveryoneDefault": "Broadcast to everyone (Default)",
+    "sendOnlyToSelected": "Send this request ONLY to the selected collector.",
+    "requestingFrom": "Requesting from {name}",
+    "requestingFromSub": "Send it only to this collector, or open it up to every nearby verified collector.",
+    "onlyCollector": "Only {name}",
+    "broadcastEveryone": "Broadcast to everyone",
+    "requestSummary": "Request summary",
+    "postingRequest": "Posting request…",
+    "postPickupRequest": "Post pickup request",
+    "categoriesEstimatedWeight": "Categories & estimated weight",
+    "notSelectedYet": "Not selected yet",
+    "window": "Window"
+  },
+  "wasteCategories": {
+    "PLASTIC": {
+      "label": "Plastic",
+      "hint": "Bottles, containers"
+    },
+    "PAPER": {
+      "label": "Paper",
+      "hint": "Cardboard, newsprint"
+    },
+    "ORGANIC": {
+      "label": "Organic",
+      "hint": "Food, garden waste"
+    },
+    "GLASS": {
+      "label": "Glass",
+      "hint": "Bottles, jars"
+    },
+    "METAL": {
+      "label": "Metal",
+      "hint": "Cans, scrap"
+    },
+    "ELECTRONIC": {
+      "label": "E-waste",
+      "hint": "Cables, devices"
+    },
+    "MIXED": {
+      "label": "Mixed",
+      "hint": "Mixed waste"
+    },
+    "OTHER": {
+      "label": "Other",
+      "hint": "Other waste"
+    }
+  },
+  "complaints": {
+    "view": {
+      "loadError": "Failed to load complaints.",
+      "submitSuccess": "Your complaint has been submitted successfully.",
+      "loading": "Loading complaints...",
+      "title": "Complaints",
+      "subtitle": "Track and manage your complaints",
+      "fileComplaint": "File a Complaint",
+      "failedToLoad": "Failed to load",
+      "empty": {
+        "title": "No complaints found",
+        "description": "You haven't filed any complaints yet."
+      },
+      "complaintIdLabel": "Complaint ID:",
+      "pickupLabel": "Pickup Request #{id}",
+      "bulkRequestLabel": "Bulk Request #{id}",
+      "generalComplaint": "General Complaint",
+      "adminResolution": "Admin Resolution:"
+    },
+    "newModal": {
+      "title": "File a Complaint",
+      "errorTitle": "Could not submit complaint",
+      "cancel": "Cancel",
+      "submitting": "Submitting...",
+      "submit": "Submit Complaint",
+      "errors": {
+        "requestIdRequired": "A Request ID is required.",
+        "descriptionTooShort": "Description must be at least 10 characters.",
+        "submitFailed": "Failed to submit the complaint.",
+        "tooManyPhotos": "You can only upload up to 2 photos.",
+        "photoTooLarge": "Each photo must be under 2MB."
+      },
+      "fields": {
+        "requestId": "Request ID",
+        "requestIdPlaceholder": "e.g. PKP-12345 or BLK-98765",
+        "requestIdHelper": "The ID of the pickup or bulk request this relates to.",
+        "againstUserId": "Against User ID",
+        "optional": "(Optional)",
+        "againstUserIdPlaceholder": "e.g. USR-54321",
+        "description": "Description",
+        "descriptionPlaceholder": "Please describe the issue in detail...",
+        "attachments": "Attachments (Max 2 photos, 2MB each)",
+        "attachmentsHelper": "Upload clear photos as evidence."
+      }
+    }
+  },
+  "referralsPage": {
+    "title": "Referral Program",
+    "subtitle": "Invite your friends to Circuvo. They get 50 Green Points, and you get 100 Green Points after their first verified pickup (≥ 5kg).",
+    "loading": "Loading referral program...",
+    "errorGeneric": "Something went wrong",
+    "loadError": "Failed to load referral data",
+    "codeCopied": "Referral code copied successfully.",
+    "linkCopied": "Referral link copied successfully.",
+    "shareLinkTitle": "Join Circuvo",
+    "shareLinkText": "Use my referral code to join Circuvo and get 50 Green Points!",
+    "yourReferralCode": "Your Referral Code",
+    "yourReferralCodeSubtitle": "Share this code with your friends when they sign up.",
+    "copyCodeBtn": "Copy Code",
+    "shareLinkBtn": "Share Link",
+    "stats": {
+      "friendsInvited": "Friends Invited",
+      "successfulReferrals": "Successful Referrals",
+      "greenPointsEarned": "Green Points Earned"
+    },
+    "milestoneRewards": "Milestone Rewards",
+    "milestoneClaimed": "Claimed",
+    "milestoneAchieved": "Achieved!",
+    "milestoneMoreToGo": "{count} more to go",
+    "rewards": {
+      "greenPoints": "{points} Green Points",
+      "toteBag": "Eco-friendly Tote Bag",
+      "treeSapling": "Tree Sapling + Community Recognition Badge"
+    },
+    "history": {
+      "title": "Referral History",
+      "empty": "You haven't invited anyone yet. Share your code to get started!",
+      "columns": {
+        "friendName": "Friend Name",
+        "registrationDate": "Registration Date",
+        "firstPickupStatus": "First Pickup Status",
+        "rewardStatus": "Reward Status",
+        "greenPoints": "Green Points"
+      }
+    }
+  },
+  "pickupStatus": {
+    "PENDING": "Pending",
+    "ASSIGNED": "Assigned",
+    "EN_ROUTE": "En route",
+    "ARRIVED": "Arrived",
+    "VERIFYING_WEIGHTS": "Verifying weights",
+    "COMPLETED": "Completed",
+    "CANCELLED": "Cancelled"
+  },
+  "nav": {
+    "userPortal": "User Portal",
+    "dashboard": "Dashboard",
+    "smartPickup": "Smart Pickup",
+    "activePickups": "Active Pickups",
+    "visionAI": "Vision AI",
+    "collectors": "Collectors",
+    "recordsAndBilling": "Records & Billing",
+    "pickupHistory": "Pickup History",
+    "paymentHistory": "Payment History",
+    "rewards": "Rewards",
+    "greenRewards": "Green Rewards",
+    "referralProgram": "Referral Program",
+    "supportAndMore": "Support & More",
+    "complaints": "Complaints",
+    "loading": "Loading…"
+  },
+  "collectorRating": {
+    "title": "Rate your collector",
+    "subtitle": "How was your experience with the collector?",
+    "subtitleNamed": "How was your experience with <name>{name}</name>?",
+    "successTitle": "Thank you!",
+    "successMessage": "Your feedback helps us keep the Circuvo community safe and reliable.",
+    "close": "Close",
+    "commentLabel": "Leave a comment (optional)",
+    "commentPlaceholder": "What did they do well? How could they improve?",
+    "submitRating": "Submit Rating",
+    "submitting": "Submitting...",
+    "errors": {
+      "selectStar": "Please select a star rating.",
+      "submitFailed": "Failed to submit rating. Please try again."
+    }
+  },
+  "receiptModal": {
+    "loading": "Loading receipt...",
+    "loadError": "Couldn't load the receipt. Please try again later.",
+    "title": "Transaction Receipt",
+    "completed": "Completed",
+    "date": "Date",
+    "receiptId": "Receipt ID",
+    "collector": "Collector",
+    "itemsCollected": "Items Collected",
+    "totalPaid": "Total Paid",
+    "greenPointsEarned": "Green Points Earned",
+    "points": "Points",
+    "youRated": "You rated this collector",
+    "thankYou": "Thank you for recycling with Circuvo!",
+    "rateCollector": "Rate your collector"
+  },
+  "chatWidget": {
+    "chatWith": "Chat with {name}",
+    "loadingMessages": "Loading messages...",
+    "noMessages": "No messages yet.",
+    "messagingDisabled": "Messaging is disabled.",
+    "typeMessage": "Type a message...",
+    "send": "Send"
+  },
+  "common": {
+    "circuvo": "Circuvo"
+  },
+  "rewardsPage": {
+    "title": "Green Rewards",
+    "subtitle": "Earn Green Points, climb loyalty levels, and redeem rewards.",
+    "loading": "Loading your Green Rewards…",
+    "errors": {
+      "loadAuth": "Couldn't load your Green Rewards. Try refreshing the page.",
+      "loadGeneric": "Something went wrong loading your Green Rewards. Try refreshing the page.",
+      "claimDiscountFailed": "Failed to claim discount. Please try again."
+    },
+    "membershipStatus": "Membership Status",
+    "member": "{level} Member",
+    "totalLifetimePoints": "Total Lifetime Green Points",
+    "benefits": "Benefits",
+    "benefitsList": {
+      "bronzeBadge": "Bronze Badge",
+      "silverBadge": "Silver Badge",
+      "goldBadge": "Gold Badge",
+      "platinumBadge": "Platinum Badge",
+      "extraPoints5": "5% Extra Green Points",
+      "extraPoints10": "10% Extra Green Points",
+      "extraPoints15": "15% Extra Green Points",
+      "ecoShopDiscount": "5% discount in Eco Shop",
+      "exclusiveEcoGifts": "Exclusive Eco Gifts"
+    },
+    "progressToNext": "Progress to {level}",
+    "maxMembershipAchieved": "Maximum Membership Achieved",
+    "ecoShopDiscountTitle": "Eco Shop Discount",
+    "ecoShopDiscountDesc": "As a {level} member, you are eligible to claim a 5% OFF coupon for the Eco Shop every 6 months.",
+    "couponStatus": "Coupon Status",
+    "coupon5Off": "5% OFF Coupon",
+    "claimedOn": "Claimed on:",
+    "nextEligibleClaim": "Next eligible claim:",
+    "claimDiscount": "Claim Discount",
+    "claiming": "Claiming...",
+    "claimed": "Claimed",
+    "availableAgainOn": "Available again on {date}",
+    "exclusiveEcoGiftTitle": "Exclusive Eco Gift",
+    "exclusiveEcoGiftDesc": "As a Platinum member, you are eligible to claim one exclusive eco-friendly gift every 6 months.",
+    "giftStatus": "Gift Status",
+    "claimGift": "Claim Gift",
+    "availableBalance": "Available Balance",
+    "pts": "pts",
+    "historyTitle": "Rewards History",
+    "historySubtitle": "Track every Green Point earned, redeemed, and rewarded.",
+    "noHistoryYet": "No history yet",
+    "noHistoryDesc": "Complete a pickup or redeem a reward to see it here.",
+    "filters": {
+      "all": "All",
+      "pickup": "Pickup",
+      "referral": "Referral",
+      "loyalty": "Loyalty",
+      "bonus": "Bonus"
+    },
+    "groups": {
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "earlier": "Earlier"
+    },
+    "materials": "Materials",
+    "bonuses": "Bonuses",
+    "txDescriptions": {
+      "Pickup completed": "Pickup completed",
+      "Referral signup reward": "Referral signup reward",
+      "Friend referral reward": "Friend referral reward",
+      "Tree Plantation Reward Claimed": "Tree Plantation Reward Claimed",
+      "First Pickup of Month": "First Pickup of Month",
+      "Early Morning Pickup": "Early Morning Pickup",
+      "Late Night Pickup": "Late Night Pickup",
+      "Weekend Pickup": "Weekend Pickup",
+      "Bulk Volume": "Bulk Volume"
+    },
+    "txBonuses": {
+      "First Pickup of Month": "First Pickup of Month",
+      "Early Morning Pickup": "Early Morning Pickup",
+      "Late Night Pickup": "Late Night Pickup",
+      "Weekend Pickup": "Weekend Pickup",
+      "Bulk Volume": "Bulk Volume"
+    }
+  },
+  "platinumGiftModal": {
+    "gifts": {
+      "TREE_SAPLING": {
+        "name": "Tree Sapling",
+        "description": "A small tree sapling to plant and nurture."
+      },
+      "ECO_TOTE_BAG": {
+        "name": "Eco-friendly Tote Bag",
+        "description": "A reusable, sustainable canvas tote bag."
+      },
+      "REUSABLE_WATER_BOTTLE": {
+        "name": "Reusable Water Bottle",
+        "description": "A high-quality stainless steel water bottle."
+      }
+    },
+    "title": "Claim Your Platinum Gift",
+    "instructions": "Select one gift. You can only claim one gift per reward cycle (every 6 months).",
+    "genericError": "Something went wrong.",
+    "cancel": "Cancel",
+    "confirmSelection": "Confirm Selection"
+  },
+  "wastePhotoUpload": {
+    "browse": "Browse",
+    "uploadViaPhone": "Upload via Phone",
+    "uploadLimit": "You can attach at most {max} photos.",
+    "uploadError": "Couldn't upload that photo. Try again.",
+    "removePhoto": "Remove photo",
+    "uploadedPhotoAlt": "Uploaded waste photo",
+    "modal": {
+      "title": "Upload from Phone",
+      "generatingLink": "Generating secure link...",
+      "errorTitle": "Error",
+      "close": "Close",
+      "scanInstructions": "Scan this QR code with your phone's camera to securely upload photos straight to this session.",
+      "copyInstructions": "Or copy the link directly:",
+      "copied": "Copied!",
+      "copy": "Copy",
+      "waitingForUpload": "Waiting for upload from your phone...",
+      "sessionExpired": "Session expired. Please try again."
+    }
+  },
+  "wasteAnalysisPage": {
+    "title": "Circuvo Vision AI",
+    "subtitle": "Upload photos of your waste items to get a deep, instant AI analysis, including recyclability tips and estimated scrap or second-hand value.",
+    "errors": {
+      "unsupportedFileType": "Please upload JPEG, PNG, or WEBP images.",
+      "fileTooLarge": "Each image must be smaller than 5MB.",
+      "fileRequired": "Please choose at least one photo.",
+      "tooManyFiles": "You can upload a maximum of 4 photos.",
+      "noLabelsDetected": "Couldn't identify anything. Try a clearer shot.",
+      "visionNotConfigured": "Vision AI isn't available right now.",
+      "visionFailed": "Couldn't analyze that photo right now. Please try again.",
+      "estimationFailed": "Couldn't estimate value right now. Please try again.",
+      "loadHistoryFailed": "Couldn't load your scan history. Try refreshing.",
+      "maxImagesSelected": "You can only select up to 4 images.",
+      "analyzePhotosFailed": "Couldn't analyze photos. Try again.",
+      "answerAllQuestions": "Please answer all questions before proceeding.",
+      "estimateValueFailed": "Couldn't estimate value. Try again."
+    },
+    "upload": {
+      "uploadPhotos": "Upload Photos",
+      "uploadInstructions": "Add up to 4 clear photos of the item from different angles.",
+      "browseFiles": "Browse Files",
+      "uploadViaPhone": "Upload via Phone",
+      "selectedPhotos": "Selected Photos",
+      "addMore": "Add More",
+      "aiAnalyzing": "AI is analyzing...",
+      "detectingDetails": "Detecting object, condition, and damage.",
+      "runAnalysis": "Run Analysis"
+    },
+    "questions": {
+      "detectedObject": "Detected Object",
+      "unknown": "Unknown",
+      "fewQuickQuestions": "A few quick questions",
+      "typeAnswerPlaceholder": "Type your answer here...",
+      "processing": "Processing...",
+      "generateFinalReport": "Generate Final Report",
+      "calculatingValue": "Calculating value..."
+    },
+    "result": {
+      "analysisComplete": "Analysis Complete",
+      "analysisCompleteDesc": "AI has successfully processed your item and prepared a comprehensive analysis.",
+      "scanAnotherItem": "Scan Another Item",
+      "createSmartPickup": "Create Smart Pickup",
+      "pastAnalysis": "Past Analysis",
+      "pastAnalysisDesc": "You are viewing a previously saved report.",
+      "backToScanner": "Back to Scanner"
+    },
+    "report": {
+      "analysisReport": "Analysis Report",
+      "matchPercentage": "{percent}% Match",
+      "visualCondition": "Visual Condition",
+      "visibleDamage": "Visible Damage",
+      "noneVisible": "None visible",
+      "valuationOptions": "Valuation Options",
+      "option1Scrap": "Option 1: Instant Scrap",
+      "notAvailable": "N/A",
+      "guaranteedInstantCash": "Guaranteed instant cash based on the raw weight of the materials.",
+      "rawMaterialUnit": "/ raw material",
+      "option2Resale": "Option 2: Resale / Refurbish",
+      "recommended": "Recommended",
+      "unableToEstimate": "Unable to estimate",
+      "basedOnSecondHand": "Based on second-hand market value.",
+      "environmentalImpact": "Environmental Impact",
+      "estimatedLandfillDiversion": "Estimated landfill diversion:",
+      "estimatedCo2Benefit": "Estimated CO₂ benefit:",
+      "approxCo2Benefit": "Approximately {val} kg CO₂e*",
+      "co2Footnote": "*Estimate based on the identified material, estimated quantity, and Circuvo's environmental impact factors.",
+      "recyclable": "Recyclable",
+      "notRecyclable": "Not Recyclable",
+      "preparationTip": "Preparation Tip"
+    },
+    "recentScans": {
+      "title": "Recent Scans",
+      "noScansYet": "No scans yet. Try uploading an item!",
+      "unpriced": "Unpriced",
+      "upToValue": "Up to ৳{val}",
+      "yesRecyclable": "Recyclable",
+      "noRecyclable": "No"
+    }
+  },
+  "userLoadingPage": {
+    "loading": "Loading..."
+  },
+  "collectorShell": {
+    "loading": "Loading..."
+  },
+  "notFound": {
+    "title": "Page not found",
+    "description": "Sorry, we couldn't find the page you're looking for.",
+    "backToHome": "Go back home"
+  },
+  "avatarUpload": {
+    "errors": {
+      "invalidType": "Please upload a JPEG, PNG, or WEBP image.",
+      "tooLarge": "Image must be smaller than 10MB."
+    },
+    "uploading": "Uploading...",
+    "changeProfilePhoto": "Change profile photo",
+    "uploadProfilePhoto": "Upload profile photo",
+    "changePhoto": "Change Photo",
+    "uploadPhoto": "Upload Photo",
+    "fileHint": "JPEG, PNG, or WEBP, max 10MB"
+  },
+  "addressAutocomplete": {
+    "noMatches": "No matches found.",
+    "searching": "Searching...",
+    "addressSuggestions": "Address suggestions"
+  },
+  "changePasswordSection": {
+    "errors": {
+      "CURRENT_PASSWORD_REQUIRED": "Your current password is required.",
+      "INVALID_PASSWORD": "The current password you entered is incorrect.",
+      "VALIDATION_ERROR": "Please check the new password requirements."
+    },
+    "passwordsMismatch": "The new passwords do not match.",
+    "genericError": "Couldn't update your password. Please try again.",
+    "updatePasswordDescription": "Update your password to keep your account secure. If you forgot your password, sign out and use the 'Forgot Password' link on the login page.",
+    "setPasswordDescription": "Set a password to log in without relying on third-party providers.",
+    "successMessage": "Password updated successfully.",
+    "fields": {
+      "currentPassword": "Current password",
+      "newPassword": "New password",
+      "newPasswordHelper": "Must be at least 8 characters.",
+      "confirmNewPassword": "Confirm new password"
+    },
+    "saving": "Saving...",
+    "updatePasswordButton": "Update password",
+    "setPasswordButton": "Set password"
+  },
+  "deleteAccountSection": {
+    "errors": {
+      "PASSWORD_REQUIRED": "Please enter your password to confirm deletion.",
+      "INVALID_PASSWORD": "The password you entered is incorrect."
+    },
+    "genericError": "Couldn't delete your account right now. Please try again.",
+    "permanentWarning": "Deleting your account is permanent and cannot be undone. Please proceed with caution.",
+    "details": {
+      "loginAccess": "You will immediately lose access to your dashboard.",
+      "personalDetails": "Your personal details will be permanently removed.",
+      "sharedRecords": "Anonymized transaction records will be retained for legal compliance."
+    },
+    "deleteButton": "Delete my account",
+    "confirmPasswordLabel": "Confirm your password",
+    "deleting": "Deleting...",
+    "confirmDeletion": "Yes, delete my account",
+    "cancel": "Cancel"
+  },
+  "editableField": {
+    "notSet": "Not set",
+    "saving": "Saving...",
+    "save": "Save",
+    "cancel": "Cancel",
+    "edit": "Edit"
+  },
+  "profilePage": {
+    "title": "Your Profile",
+    "subtitle": "Manage your contact details, address, and notification preferences.",
+    "errors": {
+      "validationError": "Please check that value and try again.",
+      "phoneInUse": "That phone number is already linked to another account.",
+      "geocodingNotConfigured": "Address lookup isn't available right now. Please try again later.",
+      "geocodingFailed": "Couldn't verify that address right now. Please try again.",
+      "loadProfileFailed": "Couldn't load your profile details. Try refreshing the page.",
+      "addressSearchFailed": "Address search isn't available right now.",
+      "addressSuggestionsFailed": "Couldn't load address suggestions. Try again.",
+      "saveAddressFailed": "Couldn't save that address. Try again.",
+      "saveNameFailed": "Couldn't save your name. Try again.",
+      "savePhoneFailed": "Couldn't save your phone number. Try again.",
+      "uploadPhotoFailed": "Couldn't upload that photo. Try again.",
+      "savePreferenceFailed": "Couldn't save that preference. Try again.",
+      "saveEmailFailed": "Couldn't save your email. Try again."
+    },
+    "personalInformation": "Personal Information",
+    "userAccount": "User Account",
+    "fields": {
+      "fullName": "Full name",
+      "phone": "Phone",
+      "email": "Email",
+      "address": "Address",
+      "notSet": "Not set",
+      "loading": "Loading..."
+    },
+    "address": {
+      "placeholder": "Start typing your address...",
+      "cancel": "Cancel",
+      "saving": "Saving..."
+    },
+    "notifications": {
+      "title": "Notifications",
+      "emailPickupUpdates": "Email me about pickup updates",
+      "emailRewardsUpdates": "Email me about rewards & referral updates",
+      "loadingPreferences": "Loading your saved preferences..."
+    },
+    "language": {
+      "title": "Language Preferences",
+      "description": "Choose your preferred language for the application interface."
+    }
+  },
+  "collectorProfile": {
+    "title": "Collector Profile",
+    "subtitle": "Manage your contact info, vehicle details, and service area.",
+    "personalInfo": "Personal Information",
+    "collectorBadge": "Collector Account",
+    "fullName": "Full name",
+    "phone": "Phone",
+    "email": "Email",
+    "notSet": "Not set",
+    "loadingProfile": "Loading your profile...",
+    "collectorProfileTitle": "Collector Details",
+    "notSetUpYet": "Not set up yet",
+    "loadingEllipsis": "Loading...",
+    "setupIntro": "Complete your collector profile to start receiving pickup requests in your area.",
+    "reverifyNote": "If you change any of these details, your profile will be <strong>temporarily paused</strong> while we re-verify your new information. You will not receive any new pickup requests until verification is complete.",
+    "verificationRejectedTitle": "Verification Rejected",
+    "vehicleAndId": "Vehicle & ID",
+    "vehicleType": "Vehicle Type",
+    "vehicleNumber": "Vehicle Reg. Number",
+    "vehicleNumberPlaceholder": "e.g., Dhaka Metro-Tha-11-2233",
+    "vehicleNumberHelper": "Must match standard BD format",
+    "licenseNumber": "Driving License",
+    "licenseNumberPlaceholder": "e.g., DK 1234567890123",
+    "licenseNumberHelper": "Must be a valid Bangladeshi driving license",
+    "nidNumber": "NID Number",
+    "nidNumberPlaceholder": "e.g., 1234567890",
+    "serviceArea": "Service Area",
+    "presentAddress": "Present Address",
+    "presentAddressPlaceholder": "Your current residential address",
+    "permanentAddress": "Permanent Address",
+    "permanentAddressPlaceholder": "Your permanent residential address",
+    "serviceAreaBaseLocation": "Base Location",
+    "locating": "Locating...",
+    "radius": "Radius:",
+    "radiusValue": "{value} km",
+    "saving": "Saving...",
+    "saveCollectorDetails": "Save Collector Details",
+    "notifications": "Notifications",
+    "emailJobOffers": "Email me about new job offers",
+    "emailRatings": "Email me about ratings and performance",
+    "loadingPreferences": "Loading your saved preferences...",
+    "errors": {
+      "VALIDATION_ERROR": "Please check your details and try again.",
+      "PHONE_IN_USE": "That phone number is already linked to another account.",
+      "UNSUPPORTED_FILE_TYPE": "Please upload a JPEG, PNG, or WEBP image.",
+      "FILE_TOO_LARGE": "Image must be smaller than 10MB.",
+      "FILE_REQUIRED": "Please choose an image to upload.",
+      "loadProfileFailed": "Couldn't load your profile details. Try refreshing.",
+      "addressSearchUnavailable": "Address search isn't available right now.",
+      "addressSuggestionsFailed": "Couldn't load address suggestions.",
+      "mapLookupFailed": "Couldn't pinpoint that location on the map.",
+      "notificationSaveFailed": "Couldn't save that preference. Try again.",
+      "saveNameFailed": "Couldn't save your name. Try again.",
+      "saveEmailFailed": "Couldn't save your email. Try again.",
+      "savePhoneFailed": "Couldn't save your phone number. Try again.",
+      "uploadPhotoFailed": "Couldn't upload that photo. Try again.",
+      "saveDetailsFailed": "Couldn't save your collector details. Try again."
+    },
+    "language": {
+      "title": "Language Preferences",
+      "description": "Choose your preferred language for the application interface."
+    }
+  },
+  "home": {
+    "nav": {
+      "howItWorks": "How it works",
+      "impact": "Impact",
+      "solution": "Solution",
+      "about": "About"
+    },
+    "hero": {
+      "badge": "Smarter Waste Management",
+      "headline": "Turn your waste into <highlight>Green Rewards</highlight>",
+      "description": "Join the circular economy. Schedule pickups, track your environmental impact, and get rewarded for recycling your plastic waste.",
+      "ctaPrimary": "Get Started",
+      "ctaSecondary": "Learn More",
+      "trust": {
+        "verifiedCollectors": "Verified Collectors",
+        "smartTracking": "Smart Tracking",
+        "greenRewards": "Green Rewards"
+      },
+      "card": {
+        "aiVision": {
+          "label": "AI Vision",
+          "value": "Active"
+        },
+        "estimate": {
+          "label": "Estimate",
+          "value": "Live"
+        },
+        "logistics": {
+          "label": "Logistics",
+          "value": "Optimized"
+        },
+        "impact": {
+          "label": "Impact",
+          "value": "Tracked"
+        },
+        "scan": {
+          "name": "Plastic Bottle",
+          "match": "98% Match"
+        }
+      }
+    },
+    "finalCta": {
+      "heading": "Ready to make a difference?",
+      "description": "Join thousands of households making a positive impact on the environment while earning rewards.",
+      "cta": "Join Now"
+    },
+    "footer": {
+      "tagline": "Empowering communities for a cleaner tomorrow.",
+      "copyright": "© {year} Circuvo. All rights reserved."
+    }
+  },
+  "topNav": {
+    "primaryNavLabel": "Primary Navigation",
+    "closeMenu": "Close menu",
+    "openMenu": "Open menu",
+    "login": "Log in",
+    "getStarted": "Get Started"
+  },
+  "howItWorks": {
+    "heading": {
+      "title": "How Circuvo Works",
+      "description": "A seamless process from identifying your waste to earning rewards."
+    },
+    "stepIndicator": {
+      "step": "Step",
+      "of": "of"
+    },
+    "steps": {
+      "createRequest": {
+        "title": "Create a Pickup Request",
+        "description": "Use our AI Vision to instantly identify your recyclable waste and get an estimated value."
+      },
+      "receiveOffers": {
+        "title": "Receive Collector Offers",
+        "description": "Verified local collectors will review your request and send you competitive offers."
+      },
+      "chooseOffer": {
+        "title": "Choose the Best Offer",
+        "description": "Compare offers based on price, collector rating, and estimated pickup time."
+      },
+      "collection": {
+        "title": "Smart Collection",
+        "description": "Track your collector in real-time. Secure OTP verification ensures a safe handover."
+      },
+      "getPaid": {
+        "title": "Get Paid & Rewarded",
+        "description": "Receive instant payment and earn Green Rewards for your environmental impact."
+      }
+    },
+    "controls": {
+      "previous": "Previous",
+      "continue": "Continue",
+      "getStarted": "Get Started Now"
+    }
+  },
+  "features": {
+    "badge": "Smart Technology",
+    "heading": {
+      "title": "Built for a <highlight>sustainable</highlight> future",
+      "description": "We combine advanced AI with smart logistics to make recycling effortless and rewarding."
+    },
+    "mockup": {
+      "analyzing": "Analyzing...",
+      "detected": "Detected",
+      "detectedValue": "Plastic Bottle",
+      "category": "Category",
+      "categoryValue": "PET",
+      "condition": "Condition",
+      "conditionValue": "Clean, Intact",
+      "confidence": "Confidence",
+      "estimatedValue": "৳15.00/kg"
+    },
+    "vision": {
+      "title": "AI-Powered Waste Recognition",
+      "description": "Simply point your camera at your waste. Our advanced AI instantly identifies materials, estimates weight, and calculates potential earnings.",
+      "list": {
+        "identify": "Instantly identify 50+ recyclable materials",
+        "estimate": "Get real-time market value estimates",
+        "prepare": "Receive smart preparation guidelines"
+      }
+    },
+    "trust": {
+      "title": "Verified & Transparent Network",
+      "description": "Every collector in our network undergoes strict verification. Track your pickup in real-time and review collector ratings before accepting offers.",
+      "list": {
+        "profiles": "Verified collector profiles and ID checks",
+        "tracking": "Real-time GPS tracking of your pickup",
+        "payments": "Secure, dispute-free digital payments"
+      }
+    },
+    "mockup2": {
+      "collectorName": "Abdur Rahman",
+      "verifiedRating": "Verified Collector • 4.9 Rating",
+      "arriving": "Arriving in 15 mins",
+      "live": "LIVE"
+    }
+  },
+  "impactSection": {
+    "stats": {
+      "wasteRecycled": "Total Waste Recycled",
+      "pickups": "Completed Pickups",
+      "partners": "Verified Collectors",
+      "co2Reduced": "CO₂ Emissions Reduced"
+    },
+    "heading": {
+      "title": "Our Collective Impact",
+      "description": "Every bottle recycled and every pickup completed brings us closer to a cleaner, greener tomorrow."
+    }
+  },
+  "authShell": {
+    "headline": "Give Your Waste a <highlight>Second Life.</highlight>",
+    "paragraph1": "Every piece of recyclable waste has potential. Circuvo makes it easier to turn that potential into value.",
+    "paragraph2": "Waste less. Recover more. Start with Circuvo.",
+    "footer": "Building a greener future, together."
+  },
+  "map": {
+    "loading": "Loading map...",
+    "loadError": "Failed to load map.",
+    "checkConnection": "Please check your internet connection or try again later."
+  },
+  "collectorNav": {
+    "core": "Core",
+    "dashboard": "Dashboard",
+    "myRoute": "My Route",
+    "findJobs": "Find Jobs",
+    "recordsAndBilling": "Records & Billing",
+    "history": "History",
+    "paymentHistory": "Payment History",
+    "supportAndMore": "Support & More",
+    "complaints": "Complaints",
+    "loading": "Loading Collector Portal...",
+    "portalLabel": "Collector Portal"
+  },
+  "collectorDashboard": {
+    "loading": "Loading dashboard...",
+    "title": "Collector Dashboard",
+    "subtitle": "Welcome back, {name}",
+    "defaultName": "Collector",
+    "welcome": {
+      "title": "Welcome to Circuvo!",
+      "subtitle": "Complete your profile to start receiving pickup requests.",
+      "step1Title": "1. Update your vehicle details",
+      "step1Description": "Let us know what kind of vehicle you use to collect waste.",
+      "step2Title": "2. Verify your identity",
+      "step2Description": "Upload a photo of your NID to get the 'Verified' badge.",
+      "step3Title": "3. Start collecting",
+      "step3Description": "Browse active requests in your area and submit offers.",
+      "goToProfile": "Go to Profile Settings"
+    },
+    "rejected": {
+      "title": "Profile Needs Attention",
+      "description": "We couldn't verify your profile with the provided information.",
+      "fixProfile": "Update Profile Info"
+    },
+    "pending": {
+      "title": "Profile Under Review",
+      "description": "Our team is currently reviewing your application. You will be notified once you are approved to start collecting.",
+      "refreshStatus": "Refresh Status"
+    }
+  },
+  "collectorRatings": {
+    "noRatingsYet": "No ratings yet",
+    "noRatingsDescription": "Complete pickups and provide great service to earn ratings from households.",
+    "rating": "rating",
+    "ratings": "ratings",
+    "reputation": "Reputation",
+    "reputationDescription": "Based on feedback from households.",
+    "recentFeedback": "Recent Feedback",
+    "loadingReviews": "Loading reviews...",
+    "noCommentProvided": "No comment provided",
+    "noReviewsYet": "No written reviews yet",
+    "completeToEarnFeedback": "Complete more pickups to earn feedback."
+  },
+  "collectorStats": {
+    "loadingCharts": "Loading charts...",
+    "wasteCollectedTitle": "Waste Collected (Last 7 Days)",
+    "collected": "Collected",
+    "wasteByCategoryTitle": "Waste by Category",
+    "totalWeight": "Total Weight",
+    "noCategoriesYet": "No category data available yet."
+  },
+  "collectorRoute": {
+    "loading": "Loading route planner...",
+    "title": "My Route",
+    "subtitle": "Plan and optimize your daily pickups.",
+    "profileIncomplete": {
+      "title": "Profile Incomplete",
+      "description": "You must complete your profile with an operating address before you can plan routes.",
+      "completeProfile": "Complete Profile"
+    },
+    "verificationPending": {
+      "title": "Verification Pending",
+      "description": "Your account is still under review. You will be able to access routing features once approved.",
+      "checkAgain": "Check Again"
+    }
+  },
+  "routePlannerView": {
+    "loadErrors": {
+      "collectorNotVerified": "You must be verified to start a route.",
+      "generic": "Failed to load route planner.",
+      "withError": "Error: {message}"
+    },
+    "includeAtLeastOneStop": "You must include at least one stop to start a route.",
+    "startFailed": "Failed to start route.",
+    "calculating": "Calculating optimal route...",
+    "noOrigin": {
+      "title": "Missing Operating Address",
+      "description": "We need an operating address to calculate routes to your pickups.",
+      "goToProfile": "Go to Profile Settings"
+    },
+    "allClear": {
+      "title": "All Caught Up!",
+      "description": "You don't have any assigned pickups waiting for collection right now.",
+      "findJobs": "Find New Jobs"
+    },
+    "readyToStart": "Ready to start",
+    "stopsCount": "{count} stops",
+    "distanceKm": "{km} km",
+    "etaMin": "{min} min",
+    "starting": "Starting...",
+    "startRoute": "Start Route",
+    "routeSequence": "Route Sequence",
+    "nearbyOpportunities": "Nearby Opportunities",
+    "available": "{count} available",
+    "openPickupsAlongRoute": "Open pickups along your route",
+    "viewJobs": "View Jobs"
+  },
+  "collectorJobs": {
+    "loading": "Loading jobs...",
+    "title": "Find Jobs",
+    "subtitle": "Browse and bid on pickup requests in your area.",
+    "profileIncomplete": {
+      "title": "Profile Incomplete",
+      "description": "You must complete your profile with an operating address before you can view and bid on jobs.",
+      "completeProfile": "Complete Profile"
+    },
+    "verificationPending": {
+      "title": "Verification Pending",
+      "description": "Your account is still under review. You will be able to view and bid on jobs once approved.",
+      "checkAgain": "Check Again"
+    }
+  },
+  "availableJobsBoard": {
+    "loading": "Loading available jobs...",
+    "validBidError": "Please enter a valid bid amount for {category}.",
+    "toBeWeighedAtPickup": "To be weighed at pickup",
+    "notSpecified": "Not specified",
+    "alreadySubmitted": "Offer Submitted",
+    "bidErrors": {
+      "COLLECTOR_NOT_VERIFIED": "You must be verified to submit an offer.",
+      "UNKNOWN": "An unknown error occurred while submitting your offer."
+    },
+    "loadErrors": {
+      "authApi": "Authentication error. Please log in again.",
+      "generic": "Failed to load available jobs."
+    },
+    "verificationPending": {
+      "title": "Verification Required",
+      "description": "You must be verified to view and bid on jobs.",
+      "checkAgain": "Check Status"
+    },
+    "empty": {
+      "title": "No Jobs Available",
+      "description": "There are no pickup requests in your area right now. Check back later!"
+    },
+    "aiReport": {
+      "title": "AI Condition Report",
+      "visualCondition": "Visual Condition",
+      "unknown": "Unknown",
+      "visibleDamage": "Visible Damage",
+      "noneVisible": "None Visible"
+    },
+    "placeBid": {
+      "title": "Place an Offer",
+      "subtitle": "Enter your offer for this pickup request.",
+      "bidLabel": "Offer for {category} (per kg)",
+      "bidPlaceholder": "e.g. 15",
+      "messageLabel": "Message (Optional)",
+      "messagePlaceholder": "Add a note for the user...",
+      "cancel": "Cancel",
+      "submitting": "Submitting...",
+      "submitBid": "Submit Offer"
+    }
+  },
+  "collectorHistory": {
+    "loading": "Loading history...",
+    "loadError": "Failed to load collection history.",
+    "title": "Collection History",
+    "subtitle": "View your past collections and payment records.",
+    "pendingVerification": {
+      "title": "Verification Pending",
+      "description": "Once your account is verified and you start collecting, your history will appear here."
+    },
+    "empty": {
+      "title": "No Collections Yet",
+      "description": "Your completed collections will appear here."
+    },
+    "card": {
+      "completedDate": "Completed on {date}",
+      "materials": "Materials",
+      "item": "item",
+      "items": "items",
+      "earned": "Payable Amount",
+      "na": "N/A",
+      "viewDetails": "View Details"
+    },
+    "modal": {
+      "title": "Collection Details",
+      "pickupId": "Pickup ID: {id}",
+      "collectionCompleted": "Collection Completed",
+      "paymentStatus": "Payment Status",
+      "paymentCompleted": "Paid",
+      "paymentPending": "Payment Pending",
+      "viewReceipt": "View Receipt",
+      "downloadReceipt": "Download",
+      "makePayment": "Make Payment",
+      "location": "Location",
+      "collectionInfo": "Collection Info",
+      "payableAmount": "Payable Amount",
+      "na": "N/A",
+      "completedDate": "Completed Date"
+    }
+  },
+  "collectorPaymentHistory": {
+    "loading": "Loading payment history...",
+    "loadError": "Failed to load payment history.",
+    "title": "Payment History",
+    "subtitle": "View your past payments and earnings."
+  },
+  "adminLayout": {
+    "portalLabel": "Admin Portal",
+    "nav": {
+      "verifications": "Verifications",
+      "complaints": "Complaints",
+      "payments": "Payments",
+      "wasteAnalysis": "Waste Analysis"
+    },
+    "loggedInAs": "Logged in as",
+    "logOut": "Log out"
+  },
+  "adminLogin": {
+    "errorFallback": "Login failed.",
+    "title": "Admin Login",
+    "subtitle": "Sign in to the administration portal.",
+    "errorTitle": "Login Error",
+    "emailLabel": "Email Address",
+    "passwordLabel": "Password",
+    "loggingIn": "Signing in...",
+    "logIn": "Sign in"
+  },
+  "adminOverview": {
+    "tabs": {
+      "overview": "Overview",
+      "marketPrices": "Market Prices",
+      "aiReviews": "AI Reviews",
+      "collectors": "Collectors"
+    },
+    "errors": {
+      "loadFailed": "Failed to load dashboard data.",
+      "updateCollectorFailed": "Failed to update collector.",
+      "rejectCollectorFailed": "Failed to reject collector.",
+      "invalidPrice": "Invalid price entered.",
+      "updatePriceFailed": "Failed to update price.",
+      "updateReportFailed": "Failed to update report."
+    },
+    "messages": {
+      "collectorApproved": "Collector approved successfully.",
+      "collectorRejected": "Collector rejected.",
+      "priceUpdated": "{category} price updated to ৳{price}.",
+      "reportMarkedAs": "Report marked as {status}."
+    },
+    "wasteCategories": {
+      "PLASTIC": "Plastic",
+      "PAPER": "Paper",
+      "GLASS": "Glass",
+      "METAL": "Metal",
+      "ELECTRONIC": "Electronics",
+      "ORGANIC": "Organic",
+      "OTHER": "Other"
+    },
+    "reportStatusLabels": {
+      "reviewed": "Reviewed",
+      "dismissed": "Dismissed"
+    },
+    "loading": "Loading admin dashboard...",
+    "pageTitle": "Admin Dashboard",
+    "pageSubtitle": "System overview and moderation.",
+    "actionFailed": "Action Failed",
+    "stats": {
+      "activeRoutes": "Active Routes",
+      "pendingPickups": "Pending Pickups",
+      "completedToday": "Completed Today",
+      "pendingCollectors": "Pending Collectors"
+    },
+    "marketPrices": {
+      "title": "Market Prices",
+      "subtitle": "Update base per-kg prices for waste categories.",
+      "cancel": "Cancel",
+      "notSet": "Not set"
+    },
+    "aiReviews": {
+      "title": "AI Condition Reviews",
+      "subtitle": "Review flagged condition reports from AI.",
+      "emptyTitle": "No flagged reports",
+      "emptySubtitle": "All AI condition reports look good.",
+      "noPhoto": "No photo available",
+      "unknownCategory": "Unknown Category",
+      "confidence": "{value}% Confidence",
+      "needsReview": "Needs Review",
+      "objectType": "Detected Object",
+      "visualCondition": "Visual Condition",
+      "reasonForFlag": "Reason for Flag",
+      "defaultReviewReason": "Needs manual review.",
+      "dismiss": "Dismiss",
+      "approve": "Mark Reviewed"
+    },
+    "collectorsSection": {
+      "title": "Collector Management",
+      "emptyPending": "No collectors waiting for verification.",
+      "emptyVerified": "No verified collectors found.",
+      "vehicle": "Vehicle",
+      "driverLicense": "Driver License",
+      "nidNumber": "NID Number",
+      "presentAddress": "Present Address",
+      "permanentAddress": "Permanent Address",
+      "serviceArea": "Service Area"
+    },
+    "rejectModal": {
+      "title": "Reject Collector",
+      "description": "Please provide a reason for rejecting this collector's application.",
+      "reasonLabel": "Rejection Reason",
+      "reasonPlaceholder": "e.g. Invalid NID photo",
+      "cancel": "Cancel",
+      "confirm": "Reject Collector"
+    },
+    "verification": {
+      "awaitingVerification": "Awaiting Verification",
+      "noPendingApprovals": "No pending approvals.",
+      "pendingVerification": "Pending Verification",
+      "previouslyRejected": "Previously Rejected",
+      "previousRejectionReason": "Previous Rejection Reason",
+      "reject": "Reject",
+      "approve": "Approve",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "revokeApproval": "Revoke Approval",
+      "approveNow": "Approve Now"
+    }
+  },
+  "adminComplaints": {
+    "loading": "Loading complaints...",
+    "pageTitle": "User Complaints",
+    "pageSubtitle": "Manage and resolve issues reported by users and collectors.",
+    "actionFailed": "Action Failed",
+    "errors": {
+      "loadFailed": "Failed to load complaints.",
+      "updateFailed": "Failed to update complaint status."
+    },
+    "messages": {
+      "updated": "Complaint updated successfully."
+    },
+    "empty": {
+      "title": "No Complaints Found",
+      "description": "There are no complaints filed at this time."
+    },
+    "statuses": {
+      "OPEN": "Open",
+      "IN_REVIEW": "In Review",
+      "RESOLVED": "Resolved",
+      "DISMISSED": "Dismissed"
+    },
+    "card": {
+      "idLabel": "Complaint #{id}",
+      "complainant": "Complainant",
+      "unknown": "Unknown User",
+      "pickupRequestAgainst": "Related To / Against",
+      "pickupLabel": "Smart Pickup #{id}",
+      "bulkRequestLabel": "Bulk Pickup #{id}",
+      "generalComplaint": "General System Complaint",
+      "against": "Against: {name} ({email})",
+      "description": "Description",
+      "resolutionNotes": "Resolution Notes",
+      "resolvedBy": "Resolved by {name} on {date}",
+      "updateStatus": "Update Status"
+    },
+    "modal": {
+      "title": "Update Complaint",
+      "statusLabel": "Status",
+      "notesLabel": "Resolution Notes",
+      "notesPlaceholder": "Explain how this was resolved or why it was dismissed...",
+      "notesHelper": "These notes will be visible to the user who filed the complaint.",
+      "cancel": "Cancel",
+      "saving": "Saving...",
+      "save": "Save Changes"
+    }
+  },
+  "adminPayments": {
+    "loadError": "Failed to load payment history.",
+    "pageTitle": "Payment History",
+    "pageSubtitle": "View all platform transactions and payouts.",
+    "statusBanners": {
+      "success": "Payment processed successfully.",
+      "fail": "Payment failed. Please try again or contact support.",
+      "cancel": "Payment was cancelled."
+    }
+  },
+  "adminWasteAnalysis": {
+    "loading": "Loading waste analysis...",
+    "pageTitle": "Waste Analysis",
+    "pageSubtitle": "AI condition reports and manual reviews.",
+    "actionFailed": "Action Failed",
+    "errors": {
+      "loadFailed": "Failed to load reports.",
+      "updateFailed": "Failed to update report.",
+      "deleteFailed": "Failed to delete reports."
+    },
+    "messages": {
+      "dismissedAndRemoved": "Report dismissed and removed from list.",
+      "markedReviewed": "Report marked as reviewed.",
+      "deletedReports": "Deleted {count} report(s)."
+    },
+    "confidentlyClassified": {
+      "title": "Confidently Classified",
+      "subtitle": "High confidence reports automatically accepted by AI.",
+      "empty": "No confident reports available.",
+      "byCategory": "By Category",
+      "byCondition": "By Condition",
+      "byObjectType": "By Object Type",
+      "galleryCaption": "Showing {shown} of {total} items"
+    },
+    "needsReview": {
+      "title": "Needs Manual Review",
+      "subtitle": "Reports flagged by AI for human verification.",
+      "emptyTitle": "No flagged reports",
+      "emptySubtitle": "All AI condition reports look good.",
+      "noCategorySuggested": "No Category Suggested",
+      "review": "Review",
+      "update": "Update"
+    },
+    "reviewStatuses": {
+      "PENDING": "Pending",
+      "REVIEWED": "Reviewed",
+      "DISMISSED": "Dismissed"
+    },
+    "detail": {
+      "unknown": "Unknown",
+      "title": "Report Details",
+      "close": "Close details",
+      "idLabel": "Report #{id}",
+      "suggested": "Suggested: {category}",
+      "confidencePercent": "{value}% Confidence",
+      "requester": "Requester",
+      "relatedRequest": "Related Request",
+      "pickupLabel": "Smart Pickup #{id}",
+      "bulkRequestLabel": "Bulk Pickup #{id}",
+      "condition": "Condition",
+      "objectType": "Object Type",
+      "visibleDamage": "Visible Damage",
+      "whyNeedsReview": "Reason for Review",
+      "aiSummary": "AI Summary",
+      "userDescription": "User Description",
+      "attachmentAlt": "Attachment {index}",
+      "previousAdminNotes": "Previous Admin Notes",
+      "reviewedBy": "Reviewed by {name} on {date}"
+    },
+    "form": {
+      "decisionLabel": "Decision",
+      "decisionReviewed": "Mark as Reviewed",
+      "decisionDismissed": "Dismiss Report",
+      "notesLabel": "Review Notes",
+      "notesPlaceholder": "Add notes about this review...",
+      "cancel": "Cancel",
+      "saving": "Saving...",
+      "save": "Save Changes"
+    },
+    "preview": {
+      "closeAlt": "Close preview",
+      "imageAlt": "Enlarged attachment"
+    },
+    "bulkBar": {
+      "selected": "{count} selected",
+      "confirmDelete": "Are you sure you want to delete {count} selected report(s)?",
+      "cancel": "Cancel",
+      "deleting": "Deleting...",
+      "deleteConfirm": "Confirm Delete",
+      "deselectAll": "Deselect All",
+      "deleteSelected": "Delete Selected"
+    }
+  }
+}

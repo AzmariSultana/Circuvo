@@ -4,6 +4,7 @@ import * as React from "react";
 import { Input } from "@/components/Input";
 import { Button } from "@/components/Button";
 import { FieldDisplayRow } from "@/components/FieldDisplayRow";
+import { useTranslations } from "next-intl";
 
 export interface EditableFieldProps {
   label: string;
@@ -30,6 +31,7 @@ export function EditableField({
   type = "text",
   className,
 }: EditableFieldProps) {
+  const t = useTranslations("editableField");
   const [isEditing, setIsEditing] = React.useState(false);
   const [draftValue, setDraftValue] = React.useState(value);
   const inputRef = React.useRef<HTMLInputElement>(null);
@@ -81,7 +83,7 @@ export function EditableField({
         className={className}
         label={label}
         value={value}
-        placeholder={placeholder ?? "Not set"}
+        placeholder={placeholder ?? t("notSet")}
         onEdit={handleEdit}
         editDisabled={disabled}
         editButtonRef={editButtonRef}
@@ -113,10 +115,10 @@ export function EditableField({
       />
       <div className="mt-2 flex items-center gap-2">
         <Button size="sm" disabled={isSaving} onClick={handleSave}>
-          {isSaving ? "Saving…" : "Save"}
+          {isSaving ? t("saving") : t("save")}
         </Button>
         <Button variant="ghost" size="sm" disabled={isSaving} onClick={handleCancel}>
-          Cancel
+          {t("cancel")}
         </Button>
       </div>
     </div>

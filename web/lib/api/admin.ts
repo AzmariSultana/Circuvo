@@ -1,6 +1,15 @@
 import { authFetch, readCsrfToken } from "./auth";
 import type { AuthUser } from "./auth";
 import type { VerificationStatus } from "./users";
+import type { PaginatedResult } from "@/hooks/useCursorPagination";
+
+function buildPaginationQuery(params?: { cursor?: string; limit?: number }): string {
+  const qs = new URLSearchParams();
+  if (params?.cursor) qs.set("cursor", params.cursor);
+  if (params?.limit) qs.set("limit", String(params.limit));
+  const query = qs.toString();
+  return query ? `?${query}` : "";
+}
 
 export interface PublicCollectorProfile {
   vehicleType: string;
@@ -20,8 +29,11 @@ export interface CollectorWithUser extends PublicCollectorProfile {
   user: Pick<AuthUser, "id" | "email" | "phone" | "fullName" | "avatarUrl">;
 }
 
-export function getCollectors(): Promise<{ collectors: CollectorWithUser[] }> {
-  return authFetch<{ collectors: CollectorWithUser[] }>("/admin/collectors");
+export function getCollectors(params?: {
+  cursor?: string;
+  limit?: number;
+}): Promise<PaginatedResult<CollectorWithUser>> {
+  return authFetch(`/admin/collectors${buildPaginationQuery(params)}`);
 }
 
 export interface AdminOverview {
@@ -29,6 +41,7 @@ export interface AdminOverview {
   pendingPickups: number;
   completedPickupsToday: number;
   pendingCollectors: number;
+  pendingWasteAnalysisReviews: number;
 }
 
 export function getOverview(): Promise<AdminOverview> {
@@ -57,8 +70,11 @@ export function verifyCollector(id: string, action: "APPROVE" | "REJECT", reject
 
 import type { Complaint } from "./complaints";
 
-export function getAllComplaints(): Promise<{ complaints: Complaint[] }> {
-  return authFetch<{ complaints: Complaint[] }>("/admin/complaints");
+export function getAllComplaints(params?: {
+  cursor?: string;
+  limit?: number;
+}): Promise<PaginatedResult<Complaint>> {
+  return authFetch(`/admin/complaints${buildPaginationQuery(params)}`);
 }
 
 export function updateComplaintStatus(
@@ -98,8 +114,11 @@ export interface WasteAnalysisReport {
   reviewedByAdmin: { id: string; fullName: string } | null;
 }
 
-export function getWasteAnalysisReports(): Promise<{ reports: WasteAnalysisReport[] }> {
-  return authFetch<{ reports: WasteAnalysisReport[] }>("/admin/waste-analysis-reports");
+export function getWasteAnalysisReports(params?: {
+  cursor?: string;
+  limit?: number;
+}): Promise<PaginatedResult<WasteAnalysisReport>> {
+  return authFetch(`/admin/waste-analysis-reports${buildPaginationQuery(params)}`);
 }
 
 export interface WasteAnalysisSummaryBucket {

@@ -1,5 +1,6 @@
 import { logger } from "./logger";
 import { distanceKm, type LatLng } from "./geoDistance";
+import { env } from "./env";
 
 export interface RoutingMatrix {
   distancesKm: number[][]; // [fromIndex][toIndex]
@@ -26,6 +27,76 @@ function createHaversineFallbackMatrix(points: LatLng[]): RoutingMatrix {
   return { distancesKm, durationsMin };
 }
 
+function chunk<T>(arr: T[], size: number): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < arr.length; i += size) out.push(arr.slice(i, i + size));
+  return out;
+}
+
+const DISTANCE_MATRIX_ENDPOINT = "https://maps.googleapis.com/maps/api/distancematrix/json";
+
+// Google's Distance Matrix API caps requests at 25 origins or 25
+// destinations per call (separate from any elements-per-request/QPS caps —
+// verify against Google's current Distance Matrix API limits page before
+// changing this, since both the limits and pricing drift between doc
+// revisions). 10x10 keeps every chunk comfortably under that on both axes.
+const MATRIX_CHUNK_SIZE = 10;
+
+interface GoogleDistanceMatrixElement {
+  status: string;
+  distance?: { value: number };
+  duration?: { value: number };
+}
+
+interface GoogleDistanceMatrixResponse {
+  status: string;
+  rows?: Array<{ elements: GoogleDistanceMatrixElement[] }>;
+}
+
+/**
+ * Fetches one origins-chunk x destinations-chunk sub-matrix from Google's
+ * Distance Matrix API and writes it into `distancesKm`/`durationsMin` at
+ * the correct global offsets.
+ */
+async function fetchMatrixChunk(
+  originChunk: LatLng[],
+  destChunk: LatLng[],
+  originOffset: number,
+  destOffset: number,
+  distancesKm: number[][],
+  durationsMin: number[][],
+): Promise<void> {
+  const params = new URLSearchParams({
+    origins: originChunk.map((p) => `${p.lat},${p.lng}`).join("|"),
+    destinations: destChunk.map((p) => `${p.lat},${p.lng}`).join("|"),
+    key: env.GOOGLE_MAPS_SERVER_API_KEY,
+  });
+
+  const response = await fetch(`${DISTANCE_MATRIX_ENDPOINT}?${params.toString()}`);
+  if (!response.ok) {
+    throw new Error(`Google Distance Matrix API error: ${response.status} ${response.statusText}`);
+  }
+
+  const data = (await response.json()) as GoogleDistanceMatrixResponse;
+  if (data.status !== "OK" || !data.rows) {
+    throw new Error(`Google Distance Matrix API returned status: ${data.status}`);
+  }
+
+  data.rows.forEach((row, ri) => {
+    row.elements.forEach((el, ci) => {
+      const globalI = originOffset + ri;
+      const globalJ = destOffset + ci;
+      if (el.status === "OK" && el.distance && el.duration) {
+        distancesKm[globalI][globalJ] = el.distance.value / 1000;
+        durationsMin[globalI][globalJ] = el.duration.value / 60;
+      } else {
+        distancesKm[globalI][globalJ] = Infinity;
+        durationsMin[globalI][globalJ] = Infinity;
+      }
+    });
+  });
+}
+
 export async function getRoutingMatrix(origin: LatLng, candidates: LatLng[]): Promise<RoutingMatrix> {
   const points = [origin, ...candidates];
   if (points.length < 2) {
@@ -33,48 +104,33 @@ export async function getRoutingMatrix(origin: LatLng, candidates: LatLng[]): Pr
   }
 
   try {
-    // Coordinates must be longitude,latitude separated by semicolon
-    const coordinatesStr = points.map((p) => `${p.lng},${p.lat}`).join(";");
-    
-    // OSRM Public API limits table to 100 coordinates
-    if (points.length > 100) {
-      logger.warn("OSRM limit exceeded (max 100 coordinates), using Haversine fallback");
-      return createHaversineFallbackMatrix(points);
-    }
+    const distancesKm: number[][] = Array(points.length).fill(0).map(() => Array(points.length).fill(0));
+    const durationsMin: number[][] = Array(points.length).fill(0).map(() => Array(points.length).fill(0));
 
-    const url = `https://router.project-osrm.org/table/v1/driving/${coordinatesStr}?annotations=distance,duration`;
-    
-    const response = await fetch(url, {
-      // OSRM requires a valid user-agent, or it might reject requests
-      headers: {
-        "User-Agent": "WasteWise-Routing-App/1.0"
-      }
-    });
+    const originChunks = chunk(points, MATRIX_CHUNK_SIZE);
+    const destChunks = chunk(points, MATRIX_CHUNK_SIZE);
 
-    if (!response.ok) {
-      throw new Error(`OSRM API error: ${response.status} ${response.statusText}`);
-    }
-
-    const data = await response.json() as any;
-
-    if (data.code !== "Ok" || !data.distances || !data.durations) {
-      throw new Error(`OSRM API returned non-Ok code or missing data: ${data.code}`);
-    }
-
-    // Convert distances from meters to km
-    const distancesKm = data.distances.map((row: number[]) => 
-      row.map((meters: number | null) => (meters !== null ? meters / 1000 : Infinity))
-    );
-
-    // Convert durations from seconds to minutes
-    const durationsMin = data.durations.map((row: number[]) => 
-      row.map((seconds: number | null) => (seconds !== null ? seconds / 60 : Infinity))
+    await Promise.all(
+      originChunks.flatMap((originChunk, oi) =>
+        destChunks.map((destChunk, di) =>
+          fetchMatrixChunk(
+            originChunk,
+            destChunk,
+            oi * MATRIX_CHUNK_SIZE,
+            di * MATRIX_CHUNK_SIZE,
+            distancesKm,
+            durationsMin,
+          ),
+        ),
+      ),
     );
 
     return { distancesKm, durationsMin };
-
   } catch (error) {
-    logger.error({ err: error }, "Failed to fetch routing matrix from OSRM, falling back to Haversine distance");
+    logger.error(
+      { err: error },
+      "Failed to fetch routing matrix from Google Distance Matrix API, falling back to Haversine distance",
+    );
     return createHaversineFallbackMatrix(points);
   }
 }

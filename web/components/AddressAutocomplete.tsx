@@ -3,6 +3,7 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/Input";
+import { useTranslations } from "next-intl";
 
 export interface AddressSuggestion {
   placeId: string;
@@ -37,9 +38,11 @@ export function AddressAutocomplete({
   placeholder,
   name,
   id,
-  noResultsText = "No matches found.",
+  noResultsText,
   className,
 }: AddressAutocompleteProps) {
+  const t = useTranslations("addressAutocomplete");
+  const resolvedNoResultsText = noResultsText ?? t("noMatches");
   const generatedId = React.useId();
   const inputId = id ?? generatedId;
   const listboxId = `${inputId}-listbox`;
@@ -151,16 +154,16 @@ export function AddressAutocomplete({
           <div className="absolute left-0 right-0 top-full z-20 mt-1 overflow-hidden rounded-lg border border-neutral-200 bg-neutral-0 shadow-md">
             {isLoading && (
               <p className="px-3 py-2 text-body-sm text-neutral-500" aria-live="polite">
-                Searching…
+                {t("searching")}
               </p>
             )}
 
-            {showEmptyState && <p className="px-3 py-2 text-body-sm text-neutral-500">{noResultsText}</p>}
+            {showEmptyState && <p className="px-3 py-2 text-body-sm text-neutral-500">{resolvedNoResultsText}</p>}
 
             <ul
               id={listboxId}
               role="listbox"
-              aria-label="Address suggestions"
+              aria-label={t("addressSuggestions")}
               className={cn("max-h-64 overflow-y-auto", suggestions.length > 0 && "py-1")}
             >
               {suggestions.map((suggestion, index) => {

@@ -6,6 +6,7 @@ import { publicEnv } from "@/lib/env";
 import { Icon } from "@/components/Icon";
 import { cn } from "@/lib/utils";
 import { uberLikeMapStyle } from "./mapStyle";
+import { useTranslations } from "next-intl";
 
 interface MapMarker {
   lat: number;
@@ -33,7 +34,6 @@ export interface MapProps {
   /** Draws a coverage circle centered on `marker` (falls back to `center`). Meters. */
   circleRadiusMeters?: number;
   onMapClick?: (position: { lat: number; lng: number }) => void;
-  onWaypointsOptimized?: (optimizedOrderIndices: number[]) => void;
 }
 
 function formatDistanceKm(meters: number): string {
@@ -109,7 +109,8 @@ function loadGoogleMapsApi(apiKey: string): Promise<typeof google.maps> {
   return mapsApiPromise;
 }
 
-export function Map({ center, marker, zoom = 14, className, routeOrigin, routeDestination, onRouteCalculated, waypoints, onLegsCalculated, circleRadiusMeters, onMapClick, onWaypointsOptimized }: MapProps) {
+export function Map({ center, marker, zoom = 14, className, routeOrigin, routeDestination, onRouteCalculated, waypoints, onLegsCalculated, circleRadiusMeters, onMapClick }: MapProps) {
+  const t = useTranslations("map");
   const containerRef = React.useRef<HTMLDivElement | null>(null);
   const mapsApiRef = React.useRef<typeof google.maps | null>(null);
   const mapRef = React.useRef<google.maps.Map | null>(null);
@@ -122,6 +123,7 @@ export function Map({ center, marker, zoom = 14, className, routeOrigin, routeDe
   const routeOriginMarkerRef = React.useRef<google.maps.marker.AdvancedMarkerElement | null>(null);
   const routeDestinationMarkerRef = React.useRef<google.maps.marker.AdvancedMarkerElement | null>(null);
   const waypointMarkersRef = React.useRef<google.maps.marker.AdvancedMarkerElement[]>([]);
+  const directionsServiceRef = React.useRef<google.maps.DirectionsService | null>(null);
   const [loadState, setLoadState] = React.useState<LoadState>("loading");
 
   const apiKey = publicEnv.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
@@ -325,55 +327,50 @@ export function Map({ center, marker, zoom = 14, className, routeOrigin, routeDe
       const lastStop = stops[stops.length - 1];
       const intermediateStops = stops.slice(0, -1);
 
-      const allPoints = [routeOrigin, ...intermediateStops, lastStop];
-      const coordsString = allPoints.map(p => `${p.lng},${p.lat}`).join(";");
-      const isOptimizing = !!onWaypointsOptimized;
-      
-      const baseUrl = isOptimizing ? 'https://router.project-osrm.org/trip/v1/driving' : 'https://router.project-osrm.org/route/v1/driving';
-      const url = isOptimizing 
-        ? `${baseUrl}/${coordsString}?source=first&destination=last&overview=full&geometries=geojson`
-        : `${baseUrl}/${coordsString}?overview=full&geometries=geojson`;
+      if (!directionsServiceRef.current) {
+        directionsServiceRef.current = new mapsApiRef.current.DirectionsService();
+      }
 
-      fetch(url)
-        .then(res => res.json())
-        .then(data => {
-          if (data.code !== 'Ok') throw new Error(data.code);
-          
-          const routeData = isOptimizing ? data.trips[0] : data.routes[0];
-          const coords = routeData.geometry.coordinates;
-          const pathLatLngs = coords.map(([lng, lat]: [number, number]) => ({ lat, lng }));
-          
+      directionsServiceRef.current
+        .route({
+          origin: routeOrigin,
+          destination: lastStop,
+          waypoints: intermediateStops.map((s) => ({ location: s, stopover: true })),
+          // Never reorder client-side — the server already computed the
+          // optimal stop sequence (routeService.ts/optimizeRouteAsync); this
+          // just draws the best route for that fixed order.
+          optimizeWaypoints: false,
+          travelMode: mapsApiRef.current!.TravelMode.DRIVING,
+        })
+        .then((result) => {
+          const route = result.routes[0];
+          const pathLatLngs = route.overview_path;
+
           routePolylineRef.current?.setPath(pathLatLngs);
-          
+
           const bounds = new mapsApiRef.current!.LatLngBounds();
-          pathLatLngs.forEach((p: {lat: number, lng: number}) => bounds.extend(p));
+          pathLatLngs.forEach((p) => bounds.extend(p));
           mapRef.current?.fitBounds(bounds, { top: 60, bottom: 60, left: 60, right: 60 });
-          
-          if (onLegsCalculated && routeData.legs) {
-            onLegsCalculated(routeData.legs.map((leg: any) => ({
-              distance: formatDistanceKm(leg.distance),
-              duration: formatDurationMinutes(leg.duration)
-            })));
+
+          if (onLegsCalculated) {
+            onLegsCalculated(
+              route.legs.map((leg) => ({
+                distance: formatDistanceKm(leg.distance?.value ?? 0),
+                duration: formatDurationMinutes(leg.duration?.value ?? 0),
+              })),
+            );
           }
-          
+
           if (onRouteCalculated) {
+            const totalDistanceMeters = route.legs.reduce((sum, leg) => sum + (leg.distance?.value ?? 0), 0);
+            const totalDurationSeconds = route.legs.reduce((sum, leg) => sum + (leg.duration?.value ?? 0), 0);
             onRouteCalculated({
-              distance: formatDistanceKm(routeData.distance),
-              duration: formatDurationMinutes(routeData.duration)
+              distance: formatDistanceKm(totalDistanceMeters),
+              duration: formatDurationMinutes(totalDurationSeconds),
             });
           }
-          
-          if (isOptimizing && data.waypoints) {
-            const intermediateWps = data.waypoints.slice(1, -1);
-            const optimizedOrder = intermediateWps
-              .map((wp: any, i: number) => ({ originalIndex: i, newIndex: wp.waypoint_index }))
-              .sort((a: any, b: any) => a.newIndex - b.newIndex)
-              .map((item: any) => item.originalIndex);
-            
-            onWaypointsOptimized([...optimizedOrder, stops.length - 1]);
-          }
         })
-        .catch(err => console.error("OSRM route computation failed", err));
+        .catch((err) => console.error("Google Directions route computation failed", err));
       return;
     }
 
@@ -395,32 +392,35 @@ export function Map({ center, marker, zoom = 14, className, routeOrigin, routeDe
     routeDestinationMarkerRef.current.map = mapRef.current;
     routeDestinationMarkerRef.current.position = routeDestination!;
 
-    const coordsString = `${routeOrigin.lng},${routeOrigin.lat};${routeDestination!.lng},${routeDestination!.lat}`;
-    const url = `https://router.project-osrm.org/route/v1/driving/${coordsString}?overview=full&geometries=geojson`;
+    if (!directionsServiceRef.current) {
+      directionsServiceRef.current = new mapsApiRef.current.DirectionsService();
+    }
 
-    fetch(url)
-      .then(res => res.json())
-      .then(data => {
-        if (data.code !== 'Ok') throw new Error(data.code);
-        
-        const routeData = data.routes[0];
-        const coords = routeData.geometry.coordinates;
-        const pathLatLngs = coords.map(([lng, lat]: [number, number]) => ({ lat, lng }));
-        
+    directionsServiceRef.current
+      .route({
+        origin: routeOrigin,
+        destination: routeDestination!,
+        travelMode: mapsApiRef.current.TravelMode.DRIVING,
+      })
+      .then((result) => {
+        const route = result.routes[0];
+        const pathLatLngs = route.overview_path;
+
         routePolylineRef.current?.setPath(pathLatLngs);
 
         if (onRouteCalculated) {
+          const leg = route.legs[0];
           onRouteCalculated({
-            distance: formatDistanceKm(routeData.distance),
-            duration: formatDurationMinutes(routeData.duration)
+            distance: formatDistanceKm(leg.distance?.value ?? 0),
+            duration: formatDurationMinutes(leg.duration?.value ?? 0),
           });
         }
 
         const bounds = new mapsApiRef.current!.LatLngBounds();
-        pathLatLngs.forEach((p: {lat: number, lng: number}) => bounds.extend(p));
+        pathLatLngs.forEach((p) => bounds.extend(p));
         mapRef.current?.fitBounds(bounds, { top: 60, bottom: 60, left: 60, right: 60 });
       })
-      .catch(err => console.error("OSRM route computation failed", err));
+      .catch((err) => console.error("Google Directions route computation failed", err));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional track primitive fields
   }, [loadState, routeOrigin?.lat, routeOrigin?.lng, routeDestination?.lat, routeDestination?.lng, hasWaypoints, waypointsKey]);
 
@@ -430,15 +430,15 @@ export function Map({ center, marker, zoom = 14, className, routeOrigin, routeDe
 
       {loadState === "loading" && (
         <div className="flex h-full w-full items-center justify-center p-6">
-          <p className="text-body-sm text-neutral-500">Loading map…</p>
+          <p className="text-body-sm text-neutral-500">{t("loading")}</p>
         </div>
       )}
 
       {loadState === "error" && (
         <div className="flex h-full w-full flex-col items-center justify-center gap-2 p-6 text-center">
           <Icon icon={AlertTriangle} size="lg" className="text-error-500" aria-hidden />
-          <p className="text-body-sm text-neutral-600">Couldn&apos;t load the map.</p>
-          <p className="text-body-sm text-neutral-500">Check your connection and try again.</p>
+          <p className="text-body-sm text-neutral-600">{t("loadError")}</p>
+          <p className="text-body-sm text-neutral-500">{t("checkConnection")}</p>
         </div>
       )}
     </div>

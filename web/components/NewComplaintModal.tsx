@@ -5,6 +5,7 @@ import { Modal } from "./Modal";
 import { Button } from "./Button";
 import { ErrorBanner } from "./ErrorBanner";
 import { createComplaint } from "@/lib/api/complaints";
+import { useTranslations } from "next-intl";
 
 interface NewComplaintModalProps {
   isOpen: boolean;
@@ -14,6 +15,7 @@ interface NewComplaintModalProps {
 }
 
 export function NewComplaintModal({ isOpen, onClose, onSuccess, limitedOptions }: NewComplaintModalProps) {
+  const t = useTranslations("complaints.newModal");
   const [requestId, setRequestId] = React.useState("");
   const [description, setDescription] = React.useState("");
   const [againstUserId, setAgainstUserId] = React.useState("");
@@ -24,11 +26,11 @@ export function NewComplaintModal({ isOpen, onClose, onSuccess, limitedOptions }
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!requestId.trim()) {
-      setError("Please provide a Request ID.");
+      setError(t("errors.requestIdRequired"));
       return;
     }
     if (description.trim().length < 10) {
-      setError("Description must be at least 10 characters long.");
+      setError(t("errors.descriptionTooShort"));
       return;
     }
 
@@ -55,20 +57,20 @@ export function NewComplaintModal({ isOpen, onClose, onSuccess, limitedOptions }
       setAgainstUserId("");
       setPhotos([]);
     } catch (err: any) {
-      setError(err.message || "Failed to submit complaint.");
+      setError(err.message || t("errors.submitFailed"));
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="File a Complaint">
+    <Modal isOpen={isOpen} onClose={onClose} title={t("title")}>
       <form onSubmit={handleSubmit} className="flex flex-col gap-4 mt-4">
-        {error && <ErrorBanner title="Error">{error}</ErrorBanner>}
+        {error && <ErrorBanner title={t("errorTitle")}>{error}</ErrorBanner>}
 
         <div>
           <label htmlFor="requestId" className="block text-body-sm font-medium text-neutral-700 mb-1">
-            Request ID <span className="text-red-500">*</span>
+            {t("fields.requestId")} <span className="text-red-500">*</span>
           </label>
           <input
             id="requestId"
@@ -76,19 +78,19 @@ export function NewComplaintModal({ isOpen, onClose, onSuccess, limitedOptions }
             className="w-full rounded-xl border-neutral-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 text-body"
             value={requestId}
             onChange={(e) => setRequestId(e.target.value)}
-            placeholder="e.g. A1B2C3"
+            placeholder={t("fields.requestIdPlaceholder")}
             disabled={isSubmitting}
             required
           />
           <p className="text-xs text-neutral-500 mt-1">
-            You must link this complaint to a specific pickup or bulk request.
+            {t("fields.requestIdHelper")}
           </p>
         </div>
 
         {!limitedOptions && (
           <div>
             <label htmlFor="againstUserId" className="block text-body-sm font-medium text-neutral-700 mb-1">
-              Complaint Against (User ID) <span className="text-neutral-400 font-normal">(Optional)</span>
+              {t("fields.againstUserId")} <span className="text-neutral-400 font-normal">{t("fields.optional")}</span>
             </label>
             <input
               id="againstUserId"
@@ -96,7 +98,7 @@ export function NewComplaintModal({ isOpen, onClose, onSuccess, limitedOptions }
               className="w-full rounded-xl border-neutral-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 text-body"
               value={againstUserId}
               onChange={(e) => setAgainstUserId(e.target.value)}
-              placeholder="If this is about a specific person"
+              placeholder={t("fields.againstUserIdPlaceholder")}
               disabled={isSubmitting}
             />
           </div>
@@ -104,7 +106,7 @@ export function NewComplaintModal({ isOpen, onClose, onSuccess, limitedOptions }
 
         <div>
           <label htmlFor="description" className="block text-body-sm font-medium text-neutral-700 mb-1">
-            Description <span className="text-red-500">*</span>
+            {t("fields.description")} <span className="text-red-500">*</span>
           </label>
           <textarea
             id="description"
@@ -112,7 +114,7 @@ export function NewComplaintModal({ isOpen, onClose, onSuccess, limitedOptions }
             className="w-full rounded-xl border-neutral-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 text-body"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            placeholder="Please describe the issue in detail..."
+            placeholder={t("fields.descriptionPlaceholder")}
             disabled={isSubmitting}
             required
             minLength={10}
@@ -122,7 +124,7 @@ export function NewComplaintModal({ isOpen, onClose, onSuccess, limitedOptions }
 
         <div>
           <label htmlFor="photos" className="block text-body-sm font-medium text-neutral-700 mb-1">
-            Attachments (Optional)
+            {t("fields.attachments")}
           </label>
           <input
             id="photos"
@@ -134,13 +136,13 @@ export function NewComplaintModal({ isOpen, onClose, onSuccess, limitedOptions }
             onChange={(e) => {
               const files = Array.from(e.target.files || []);
               if (files.length > 2) {
-                setError("You can only attach a maximum of 2 photos.");
+                setError(t("errors.tooManyPhotos"));
                 e.target.value = "";
                 return;
               }
               const oversized = files.find(f => f.size > 2 * 1024 * 1024);
               if (oversized) {
-                setError("Each photo must be 2MB or smaller.");
+                setError(t("errors.photoTooLarge"));
                 e.target.value = "";
                 return;
               }
@@ -149,16 +151,16 @@ export function NewComplaintModal({ isOpen, onClose, onSuccess, limitedOptions }
             }}
           />
           <p className="text-xs text-neutral-500 mt-1">
-            Max 2 photos, up to 2MB each (JPEG, PNG, or WebP).
+            {t("fields.attachmentsHelper")}
           </p>
         </div>
 
         <div className="flex justify-end gap-3 mt-4">
           <Button variant="secondary" type="button" onClick={onClose} disabled={isSubmitting}>
-            Cancel
+            {t("cancel")}
           </Button>
           <Button variant="primary" type="submit" disabled={isSubmitting || !requestId.trim() || description.trim().length < 10}>
-            {isSubmitting ? "Submitting..." : "Submit Complaint"}
+            {isSubmitting ? t("submitting") : t("submit")}
           </Button>
         </div>
       </form>

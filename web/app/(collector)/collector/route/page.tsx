@@ -10,10 +10,12 @@ import { AlertCircle, UserCircle2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { PageHeader } from "@/components/PageHeader";
 import { RoutePlannerView } from "@/components/RoutePlannerView";
+import { useTranslations } from "next-intl";
 
 export default function CollectorRoutePage() {
   const { user, isLoading: isAuthLoading } = useRequireRole(["COLLECTOR"]);
   const router = useRouter();
+  const t = useTranslations("collectorRoute");
   const [profile, setProfile] = React.useState<UserProfile | null>(null);
   const [isProfileLoading, setIsProfileLoading] = React.useState(true);
 
@@ -36,7 +38,7 @@ export default function CollectorRoutePage() {
   if (isAuthLoading || isProfileLoading) {
     return (
       <PageContainer className="flex min-h-[60vh] items-center justify-center py-16 bg-transparent">
-        <p className="text-body-sm text-neutral-500 font-medium">Loading…</p>
+        <p className="text-body-sm text-neutral-500 font-medium">{t("loading")}</p>
       </PageContainer>
     );
   }
@@ -52,9 +54,9 @@ export default function CollectorRoutePage() {
 
   return (
     <PageContainer className="py-8 lg:py-10 max-w-6xl">
-      <PageHeader 
-        title="My Route" 
-        subtitle="Manage your daily collection route" 
+      <PageHeader
+        title={t("title")}
+        subtitle={t("subtitle")}
       />
 
       {hasMissingInfo ? (
@@ -63,12 +65,12 @@ export default function CollectorRoutePage() {
             <div className="h-12 w-12 rounded-full bg-neutral-100 flex items-center justify-center mb-4">
               <UserCircle2 className="h-6 w-6 text-neutral-400" />
             </div>
-            <h2 className="text-lg font-semibold text-[#1A1A1A] mb-2">Profile incomplete</h2>
+            <h2 className="text-lg font-semibold text-[#1A1A1A] mb-2">{t("profileIncomplete.title")}</h2>
             <p className="text-sm text-neutral-500 mb-6 max-w-sm mx-auto">
-              You must provide your vehicle and service area details before you can plan a route.
+              {t("profileIncomplete.description")}
             </p>
             <Button onClick={() => router.push("/collector/profile")} className="bg-role-collector-500 hover:bg-role-collector-700 text-white border-0">
-              Complete my profile
+              {t("profileIncomplete.completeProfile")}
             </Button>
           </div>
         </Card>
@@ -78,12 +80,12 @@ export default function CollectorRoutePage() {
             <div className="h-12 w-12 rounded-full bg-amber-50 flex items-center justify-center mb-4">
               <AlertCircle className="h-6 w-6 text-amber-500" />
             </div>
-            <h2 className="text-lg font-semibold text-[#1A1A1A] mb-2">Verification pending</h2>
+            <h2 className="text-lg font-semibold text-[#1A1A1A] mb-2">{t("verificationPending.title")}</h2>
             <p className="text-sm text-neutral-500 mb-6 max-w-sm mx-auto">
-              Your collector account needs to be verified by an admin before you can plan a route. Check back once your profile has been approved.
+              {t("verificationPending.description")}
             </p>
             <Button onClick={fetchProfile} disabled={isProfileLoading} variant="secondary" className="border-neutral-200">
-              Check again
+              {t("verificationPending.checkAgain")}
             </Button>
           </div>
         </Card>

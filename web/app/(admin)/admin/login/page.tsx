@@ -7,11 +7,13 @@ import { Input } from "@/components/Input";
 import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
 import { ErrorBanner } from "@/components/ErrorBanner";
+import { useTranslations } from "next-intl";
 
 export default function AdminLoginPage() {
   const router = useRouter();
   const { login, user } = useAuth();
-  
+  const t = useTranslations("adminLogin");
+
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [error, setError] = React.useState<string | null>(null);
@@ -36,7 +38,7 @@ export default function AdminLoginPage() {
       await login({ identifier: email, password });
       router.push("/admin");
     } catch (err: any) {
-      setError(err.message || "Failed to log in.");
+      setError(err.message || t("errorFallback"));
     } finally {
       setIsLoading(false);
     }
@@ -45,14 +47,14 @@ export default function AdminLoginPage() {
   return (
     <div className="flex flex-col items-center justify-center mt-20">
       <Card className="w-full max-w-md p-8">
-        <h1 className="text-h2 mb-2 text-neutral-900">Admin Login</h1>
-        <p className="text-body text-neutral-500 mb-6">Enter your credentials to access the admin portal.</p>
-        
-        {error && <ErrorBanner title="Login failed" className="mb-6">{error}</ErrorBanner>}
+        <h1 className="text-h2 mb-2 text-neutral-900">{t("title")}</h1>
+        <p className="text-body text-neutral-500 mb-6">{t("subtitle")}</p>
+
+        {error && <ErrorBanner title={t("errorTitle")} className="mb-6">{error}</ErrorBanner>}
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <Input
-            label="Email"
+            label={t("emailLabel")}
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -60,14 +62,14 @@ export default function AdminLoginPage() {
             autoFocus
           />
           <Input
-            label="Password"
+            label={t("passwordLabel")}
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
           />
           <Button type="submit" fullWidth disabled={isLoading} className="mt-4">
-            {isLoading ? "Logging in..." : "Log In"}
+            {isLoading ? t("loggingIn") : t("logIn")}
           </Button>
         </form>
       </Card>

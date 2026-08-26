@@ -6,6 +6,7 @@ import { Avatar, type AvatarSize } from "@/components/Avatar";
 import { Button } from "@/components/Button";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import type { RoleAccent } from "@/components/NavBar";
+import { useTranslations } from "next-intl";
 
 const ACCEPTED_MIME_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024;
@@ -22,12 +23,12 @@ export interface AvatarUploadProps {
   className?: string;
 }
 
-function validateFile(file: File): string | null {
+function validateFile(file: File, t: ReturnType<typeof useTranslations>): string | null {
   if (!ACCEPTED_MIME_TYPES.includes(file.type as (typeof ACCEPTED_MIME_TYPES)[number])) {
-    return "Please upload a JPEG, PNG, or WEBP image.";
+    return t("errors.invalidType");
   }
   if (file.size > MAX_FILE_SIZE_BYTES) {
-    return "Image must be smaller than 10MB.";
+    return t("errors.tooLarge");
   }
   return null;
 }
@@ -43,6 +44,7 @@ export function AvatarUpload({
   triggerLabel,
   className,
 }: AvatarUploadProps) {
+  const t = useTranslations("avatarUpload");
   const [previewUrl, setPreviewUrl] = React.useState<string | null>(null);
   const [validationError, setValidationError] = React.useState<string | null>(null);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
@@ -59,7 +61,7 @@ export function AvatarUpload({
     event.target.value = "";
     if (!file) return;
 
-    const validationMessage = validateFile(file);
+    const validationMessage = validateFile(file, t);
     if (validationMessage) {
       setValidationError(validationMessage);
       return;
@@ -86,7 +88,7 @@ export function AvatarUpload({
             className="absolute inset-0 flex items-center justify-center rounded-full bg-neutral-900/60"
             aria-hidden="true"
           >
-            <span className="text-caption text-neutral-0">Uploading…</span>
+            <span className="text-caption text-neutral-0">{t("uploading")}</span>
           </div>
         )}
       </div>
@@ -98,7 +100,7 @@ export function AvatarUpload({
         accept={ACCEPTED_MIME_TYPES.join(",")}
         onChange={handleFileChange}
         disabled={isUploading}
-        aria-label={triggerLabel ?? `${hasImage ? "Change" : "Upload"} profile photo`}
+        aria-label={triggerLabel ?? (hasImage ? t("changeProfilePhoto") : t("uploadProfilePhoto"))}
         className="sr-only"
       />
       <Button
@@ -108,10 +110,10 @@ export function AvatarUpload({
         disabled={isUploading}
         onClick={() => fileInputRef.current?.click()}
       >
-        {isUploading ? "Uploading…" : (triggerLabel ?? (hasImage ? "Change photo" : "Upload photo"))}
+        {isUploading ? t("uploading") : (triggerLabel ?? (hasImage ? t("changePhoto") : t("uploadPhoto")))}
       </Button>
 
-      <p className="text-caption text-neutral-500">JPEG, PNG, or WEBP. Max 10MB.</p>
+      <p className="text-caption text-neutral-500">{t("fileHint")}</p>
 
       {displayError && <ErrorBanner>{displayError}</ErrorBanner>}
     </div>

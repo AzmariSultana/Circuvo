@@ -2,7 +2,15 @@ import { z } from "zod";
 import { WasteCategory } from "@prisma/client";
 import { env } from "./env";
 import { logger } from "./logger";
-import type { VisionLabel } from "./visionClient";
+
+// Optional image-label context a caller may supply alongside the photo itself
+// (e.g. from a label-detection pass) to steer classification. Currently no
+// caller populates this — it's always passed null — but the prompt-building
+// code below still honors it if a caller ever does.
+export interface VisionLabel {
+  description: string; // e.g. "Plastic bottle", "Glass", "Metal"
+  score: number; // 0.0–1.0 confidence
+}
 
 export class GeminiApiError extends Error {
   constructor(

@@ -3,36 +3,29 @@
 import * as React from "react";
 import { PageContainer } from "@/components/PageContainer";
 import { PageHeader } from "@/components/PageHeader";
-import { listPaymentsHistory, PaymentRecord } from "@/lib/api/payments";
+import { listPaymentsHistory } from "@/lib/api/payments";
 import { PaymentHistoryTable } from "@/components/PaymentHistoryTable";
 import { PaymentHistorySkeleton } from "@/components/PaymentHistorySkeleton";
 import { ErrorBanner } from "@/components/ErrorBanner";
+import { LoadMoreButton } from "@/components/LoadMoreButton";
+import { useCursorPagination } from "@/hooks/useCursorPagination";
 import { useRequireRole } from "@/lib/auth/AuthContext";
 import { useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 
 export default function AdminPaymentHistoryPage() {
   const { user, isLoading: isAuthLoading } = useRequireRole(["ADMIN"], { loginRedirectTo: "/admin/login", forbiddenRedirectTo: "/admin/login" });
-  const [payments, setPayments] = React.useState<PaymentRecord[]>([]);
-  const [isLoading, setIsLoading] = React.useState(true);
-  const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
+  const t = useTranslations("adminPayments");
 
   const searchParams = useSearchParams();
   const status = searchParams.get("status");
 
-  React.useEffect(() => {
-    if (!user) return;
-    
-    listPaymentsHistory()
-      .then((data) => {
-        // Admin sees all payments, no filtering needed based on role ID
-        setPayments(data);
-        setIsLoading(false);
-      })
-      .catch((err) => {
-        setErrorMsg(err.message || "Failed to load payment history");
-        setIsLoading(false);
-      });
-  }, [user]);
+  // Admin sees all payments, no filtering needed based on role ID
+  const fetchPage = React.useCallback((cursor: string | undefined) => listPaymentsHistory({ cursor }), []);
+  const { items: payments, isInitialLoading, isLoading: isLoadingMore, hasMore, loadMore, error } =
+    useCursorPagination(fetchPage);
+  const isLoading = isInitialLoading;
+  const errorMsg = error ? error.message || t("loadError") : null;
 
   if (isAuthLoading) {
     return (
@@ -46,25 +39,25 @@ export default function AdminPaymentHistoryPage() {
 
   return (
     <PageContainer className="py-8 lg:py-10 max-w-6xl">
-      <PageHeader 
-        title="Platform Payments" 
-        subtitle="Monitor all payment transactions across Circuvo." 
+      <PageHeader
+        title={t("pageTitle")}
+        subtitle={t("pageSubtitle")}
       />
       <div className="flex flex-col gap-6">
 
         {status === "success" && (
           <div className="bg-emerald-50 text-emerald-800 p-4 rounded-xl border border-emerald-200">
-            Payment completed successfully!
+            {t("statusBanners.success")}
           </div>
         )}
         {status === "fail" && (
           <div className="bg-red-50 text-red-800 p-4 rounded-xl border border-red-200">
-            Payment failed.
+            {t("statusBanners.fail")}
           </div>
         )}
         {status === "cancel" && (
           <div className="bg-amber-50 text-amber-800 p-4 rounded-xl border border-amber-200">
-            Payment was cancelled.
+            {t("statusBanners.cancel")}
           </div>
         )}
 
@@ -73,7 +66,14 @@ export default function AdminPaymentHistoryPage() {
         {isLoading ? (
           <PaymentHistorySkeleton />
         ) : (
-          <PaymentHistoryTable payments={payments} type="received" />
+          <>
+            <PaymentHistoryTable payments={payments} type="received" />
+            {hasMore && (
+              <div className="flex justify-center">
+                <LoadMoreButton hasMore={hasMore} isLoading={isLoadingMore} onClick={loadMore} />
+              </div>
+            )}
+          </>
         )}
       </div>
     </PageContainer>

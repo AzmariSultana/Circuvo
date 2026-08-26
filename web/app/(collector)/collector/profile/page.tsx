@@ -17,12 +17,13 @@ import { PageHeader } from "@/components/PageHeader";
 import { PillRadioGroup } from "@/components/PillRadioGroup";
 import { Select } from "@/components/Select";
 import { StatusPill } from "@/components/StatusPill";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { AddressAutocomplete, type AddressSuggestion } from "@/components/AddressAutocomplete";
 import { Map } from "@/components/Map";
 import { fetchAddressSuggestions, fetchPlaceDetails, fetchReverseGeocode, PlacesConfigError } from "@/lib/api/places";
 import { useRequireRole } from "@/lib/auth/AuthContext";
 import { AuthApiError } from "@/lib/api/auth";
-import { User, ShieldCheck, Truck, MapPin, Bell, X, Check } from "lucide-react";
+import { User, ShieldCheck, Truck, MapPin, Bell, X, Check, Globe } from "lucide-react";
 import {
   getMyProfile,
   updateMyProfile,
@@ -35,18 +36,19 @@ import {
 import { VEHICLE_TYPE_LABELS, type VehicleType } from "@/lib/vehicleType";
 import { VERIFICATION_STATUS_TONE, VERIFICATION_STATUS_LABEL } from "@/lib/verificationStatus";
 import { ALL_SERVICE_AREAS } from "@/lib/areas";
+import { useTranslations } from "next-intl";
 
-const profileErrorMessages: Record<string, string> = {
-  VALIDATION_ERROR: "Please check that value and try again.",
-  PHONE_IN_USE: "That phone number is already linked to another account.",
-  UNSUPPORTED_FILE_TYPE: "Please upload a JPEG, PNG, or WEBP image.",
-  FILE_TOO_LARGE: "Image must be smaller than 2MB.",
-  FILE_REQUIRED: "Please choose an image to upload.",
-};
-
-function resolveProfileErrorMessage(err: unknown, fallback: string): string {
+function resolveProfileErrorMessage(
+  err: unknown,
+  fallback: string,
+  t: ReturnType<typeof useTranslations>,
+): string {
   if (err instanceof AuthApiError) {
-    return profileErrorMessages[err.code] ?? fallback;
+    const knownCodes = ["VALIDATION_ERROR", "PHONE_IN_USE", "UNSUPPORTED_FILE_TYPE", "FILE_TOO_LARGE", "FILE_REQUIRED"];
+    if (knownCodes.includes(err.code)) {
+      return t(`errors.${err.code}` as "errors.VALIDATION_ERROR");
+    }
+    return fallback;
   }
   return fallback;
 }
@@ -128,6 +130,7 @@ function serviceAreaLocationFromProfile(profile: CollectorProfileSummary | null)
 }
 
 export default function CollectorProfileView() {
+  const t = useTranslations("collectorProfile");
   const { user, isLoading, refetchUser } = useRequireRole(["COLLECTOR"]);
 
   const [fullName, setFullName] = React.useState(user?.fullName ?? "");
@@ -173,7 +176,7 @@ export default function CollectorProfileView() {
       .catch((err: unknown) => {
         if (cancelled) return;
         setExtrasError(
-          resolveProfileErrorMessage(err, "Couldn't load your profile details. Try refreshing the page."),
+          resolveProfileErrorMessage(err, t("errors.loadProfileFailed"), t),
         );
       });
 
@@ -240,8 +243,8 @@ export default function CollectorProfileView() {
       setIsLoadingAddressSuggestions(false);
       setAddressSuggestionsError(
         err instanceof PlacesConfigError
-          ? "Address search isn't available right now."
-          : "Couldn't load address suggestions. Try again.",
+          ? t("errors.addressSearchUnavailable")
+          : t("errors.addressSuggestionsFailed"),
       );
     }
   }
@@ -309,7 +312,7 @@ export default function CollectorProfileView() {
     } catch (err) {
       console.error(err);
       setIsLocatingServiceArea(false);
-      setServiceAreaLocateError("Couldn't look up that spot on the map. Try clicking again.");
+      setServiceAreaLocateError(t("errors.mapLookupFailed"));
     }
   }
 
@@ -349,7 +352,7 @@ export default function CollectorProfileView() {
       await updateMyProfile({ [key]: checked } as UpdateProfileInput);
     } catch (err) {
       setExtras(previous);
-      setNotificationError(resolveProfileErrorMessage(err, "Couldn't save that preference. Try again."));
+      setNotificationError(resolveProfileErrorMessage(err, t("errors.notificationSaveFailed"), t));
     }
   }
 
@@ -363,7 +366,7 @@ export default function CollectorProfileView() {
     } catch (err) {
       setFullNameSave({
         isSaving: false,
-        error: resolveProfileErrorMessage(err, "Couldn't save your name. Try again."),
+        error: resolveProfileErrorMessage(err, t("errors.saveNameFailed"), t),
       });
     }
   }
@@ -378,7 +381,7 @@ export default function CollectorProfileView() {
     } catch (err) {
       setEmailSave({
         isSaving: false,
-        error: resolveProfileErrorMessage(err, "Couldn't save your email. Try again."),
+        error: resolveProfileErrorMessage(err, t("errors.saveEmailFailed"), t),
       });
     }
   }
@@ -392,7 +395,7 @@ export default function CollectorProfileView() {
     } catch (err) {
       setPhoneSave({
         isSaving: false,
-        error: resolveProfileErrorMessage(err, "Couldn't save your phone number. Try again."),
+        error: resolveProfileErrorMessage(err, t("errors.savePhoneFailed"), t),
       });
     }
   }
@@ -406,7 +409,7 @@ export default function CollectorProfileView() {
     } catch (err) {
       setAvatarUploadState({
         isUploading: false,
-        error: resolveProfileErrorMessage(err, "Couldn't upload that photo. Try again."),
+        error: resolveProfileErrorMessage(err, t("errors.uploadPhotoFailed"), t),
       });
     }
   }
@@ -440,7 +443,7 @@ export default function CollectorProfileView() {
     } catch (err) {
       setDetailsSave({
         isSaving: false,
-        error: resolveProfileErrorMessage(err, "Couldn't save your collector details. Try again."),
+        error: resolveProfileErrorMessage(err, t("errors.saveDetailsFailed"), t),
       });
     }
   }
@@ -448,7 +451,7 @@ export default function CollectorProfileView() {
   if (isLoading) {
     return (
       <PageContainer className="flex min-h-[60vh] items-center justify-center py-16">
-        <p className="text-body-sm text-neutral-500">Loading your profile…</p>
+        <p className="text-body-sm text-neutral-500">{t("loadingProfile")}</p>
       </PageContainer>
     );
   }
@@ -459,10 +462,18 @@ export default function CollectorProfileView() {
 
   return (
     <PageContainer className="py-8 lg:py-10 max-w-4xl mx-auto">
-      <PageHeader 
-        title="Your Profile" 
-        subtitle="Manage your contact details, vehicle, and service area." 
-      />
+      
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <PageHeader 
+          title={t("title")} 
+          subtitle={t("subtitle")} 
+          className="mb-0"
+        />
+        <div className="flex items-center p-1 bg-white border border-neutral-200 rounded-full shadow-sm self-start sm:self-auto">
+          <LanguageSwitcher className="text-neutral-700 hover:text-neutral-900 hover:bg-neutral-50 transition-colors" />
+        </div>
+      </div>
+
 
       <div className="flex flex-col gap-8 mt-8">
         
@@ -472,9 +483,9 @@ export default function CollectorProfileView() {
             <div className="p-2 bg-primary-50 text-primary-600 rounded-lg">
               <User className="h-5 w-5" />
             </div>
-            <h3 className="text-lg font-bold text-neutral-900">Personal Information</h3>
+            <h3 className="text-lg font-bold text-neutral-900">{t("personalInfo")}</h3>
           </div>
-          
+
           <div className="p-6 md:p-8 grid grid-cols-1 md:grid-cols-12 gap-8">
             <div className="md:col-span-4 flex flex-col items-center text-center">
               <AvatarUpload
@@ -486,31 +497,31 @@ export default function CollectorProfileView() {
                 onFileSelected={handleAvatarFileSelected}
                 className="items-center text-center"
               />
-              <span className="mt-3 text-label text-neutral-800 bg-neutral-100 px-3 py-1 rounded-full">🚚 Collector</span>
+              <span className="mt-3 text-label text-neutral-800 bg-neutral-100 px-3 py-1 rounded-full">{t("collectorBadge")}</span>
             </div>
 
             <div className="md:col-span-8 flex flex-col gap-5">
               <EditableField
-                label="Full name"
+                label={t("fullName")}
                 value={fullName}
                 onSave={handleSaveFullName}
                 isSaving={fullNameSave.isSaving}
                 errorText={fullNameSave.error}
               />
               <EditableField
-                label="Phone"
+                label={t("phone")}
                 value={phone}
                 type="tel"
-                placeholder="Not set"
+                placeholder={t("notSet")}
                 onSave={handleSavePhone}
                 isSaving={phoneSave.isSaving}
                 errorText={phoneSave.error}
               />
               <EditableField
-                label="Email"
+                label={t("email")}
                 value={email}
                 type="email"
-                placeholder="Not set"
+                placeholder={t("notSet")}
                 onSave={handleSaveEmail}
                 isSaving={emailSave.isSaving}
                 errorText={emailSave.error}
@@ -530,16 +541,16 @@ export default function CollectorProfileView() {
               <div className="p-2 bg-primary-50 text-primary-600 rounded-lg">
                 <ShieldCheck className="h-5 w-5" />
               </div>
-              <h3 className="text-lg font-bold text-neutral-900">Collector Profile</h3>
+              <h3 className="text-lg font-bold text-neutral-900">{t("collectorProfileTitle")}</h3>
             </div>
-            
+
             {extras?.collectorProfile ? (
               <StatusPill tone={VERIFICATION_STATUS_TONE[extras.collectorProfile.verificationStatus]}>
                 {VERIFICATION_STATUS_LABEL[extras.collectorProfile.verificationStatus]}
               </StatusPill>
             ) : (
               <span className="text-body-sm text-neutral-500">
-                {extras ? "Not set up yet" : "Loading…"}
+                {extras ? t("notSetUpYet") : t("loadingEllipsis")}
               </span>
             )}
           </div>
@@ -547,16 +558,16 @@ export default function CollectorProfileView() {
           <div className="p-6 md:p-8 border-b border-neutral-100">
             {extras && !extras.collectorProfile ? (
               <p className="text-body text-neutral-600 mb-6 bg-neutral-50 p-4 rounded-xl">
-                Save your vehicle details below to complete your collector profile — an admin reviews it before you can browse available jobs.
+                {t("setupIntro")}
               </p>
             ) : (
               <div className="mb-8">
                 <p className="text-body-sm text-warning-700 bg-warning-50 p-4 rounded-xl border border-warning-200">
-                  <strong>Note:</strong> Updating your IDs, vehicle, or address details below will instantly lock your account and require an admin to re-verify you. Changing your profile picture does not require re-verification.
+                  {t.rich("reverifyNote", { strong: (chunks) => <strong className="font-bold">{chunks}</strong> })}
                 </p>
                 {extras?.collectorProfile?.verificationStatus === "REJECTED" && extras.collectorProfile.verificationRejectionReason && (
                   <div className="mt-4 p-4 bg-error-50 border border-error-200 rounded-xl">
-                    <h4 className="text-body font-bold text-error-800 mb-1">Verification Rejected</h4>
+                    <h4 className="text-body font-bold text-error-800 mb-1">{t("verificationRejectedTitle")}</h4>
                     <p className="text-body-sm text-error-700">{extras.collectorProfile.verificationRejectionReason}</p>
                   </div>
                 )}
@@ -564,15 +575,15 @@ export default function CollectorProfileView() {
             )}
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-8">
-              
+
               {/* VEHICLE & ID */}
               <div className="flex flex-col gap-5">
                 <div className="flex items-center gap-2 mb-2 text-neutral-800">
                   <Truck className="h-4 w-4" />
-                  <h4 className="font-bold">Vehicle & ID</h4>
+                  <h4 className="font-bold">{t("vehicleAndId")}</h4>
                 </div>
                 <Select
-                  label="Vehicle type"
+                  label={t("vehicleType")}
                   value={details.vehicleType}
                   disabled={!extras || detailsSave.isSaving}
                   onChange={(event) =>
@@ -581,25 +592,25 @@ export default function CollectorProfileView() {
                   options={vehicleTypeOptions}
                 />
                 <Input
-                  label="Vehicle number"
+                  label={t("vehicleNumber")}
                   value={details.vehicleNumber}
-                  placeholder="e.g. Dhaka Metro Ga-11-2233"
-                  helperText="Format: [Zone] [Class]-[2 digits]-[4 digits]"
+                  placeholder={t("vehicleNumberPlaceholder")}
+                  helperText={t("vehicleNumberHelper")}
                   disabled={!extras || detailsSave.isSaving}
                   onChange={(event) => setDetails((prev) => ({ ...prev, vehicleNumber: event.target.value }))}
                 />
                 <Input
-                  label="Driver License number"
+                  label={t("licenseNumber")}
                   value={details.licenseNumber}
-                  placeholder="e.g. DK1234567890123"
-                  helperText="Format: 10-18 alphanumeric characters starting with 2 letters"
+                  placeholder={t("licenseNumberPlaceholder")}
+                  helperText={t("licenseNumberHelper")}
                   disabled={!extras || detailsSave.isSaving}
                   onChange={(event) => setDetails((prev) => ({ ...prev, licenseNumber: event.target.value }))}
                 />
                 <Input
-                  label="NID Number (10, 13, or 17 digits)"
+                  label={t("nidNumber")}
                   value={details.nidNumber}
-                  placeholder="e.g. 1234567890"
+                  placeholder={t("nidNumberPlaceholder")}
                   disabled={!extras || detailsSave.isSaving}
                   onChange={(event) => setDetails((prev) => ({ ...prev, nidNumber: event.target.value }))}
                 />
@@ -609,26 +620,26 @@ export default function CollectorProfileView() {
               <div className="flex flex-col gap-5">
                 <div className="flex items-center gap-2 mb-2 text-neutral-800">
                   <MapPin className="h-4 w-4" />
-                  <h4 className="font-bold">Service Area</h4>
+                  <h4 className="font-bold">{t("serviceArea")}</h4>
                 </div>
                 <Input
-                  label="Present Address"
+                  label={t("presentAddress")}
                   value={details.presentAddress}
-                  placeholder="e.g. House 12, Road 5..."
+                  placeholder={t("presentAddressPlaceholder")}
                   disabled={!extras || detailsSave.isSaving}
                   onChange={(event) => setDetails((prev) => ({ ...prev, presentAddress: event.target.value }))}
                 />
                 <Input
-                  label="Permanent Address"
+                  label={t("permanentAddress")}
                   value={details.permanentAddress}
-                  placeholder="e.g. Village, Post Office..."
+                  placeholder={t("permanentAddressPlaceholder")}
                   disabled={!extras || detailsSave.isSaving}
                   onChange={(event) => setDetails((prev) => ({ ...prev, permanentAddress: event.target.value }))}
                 />
-                
+
                 <div className="pt-2">
                   <AddressAutocomplete
-                    label="Service area base location"
+                    label={t("serviceAreaBaseLocation")}
                     value={details.serviceArea}
                     disabled={!extras || detailsSave.isSaving}
                     onChange={handleAddressQueryChange}
@@ -637,7 +648,7 @@ export default function CollectorProfileView() {
                     isLoading={isLoadingAddressSuggestions}
                     error={addressSuggestionsError}
                   />
-                  
+
                   {serviceAreaLocation && (
                     <div className="mt-4 space-y-4">
                       <div className="relative h-48 w-full overflow-hidden rounded-xl border border-neutral-200 shadow-inner">
@@ -650,17 +661,17 @@ export default function CollectorProfileView() {
                         />
                         {isLocatingServiceArea && (
                           <div className="absolute right-3 top-3 rounded-md bg-neutral-0/90 px-3 py-1.5 text-label text-neutral-700 shadow-sm">
-                            Locating…
+                            {t("locating")}
                           </div>
                         )}
                       </div>
                       {serviceAreaLocateError && (
                         <p className="text-body-sm text-error-700">{serviceAreaLocateError}</p>
                       )}
-                      
+
                       <div className="flex items-center gap-3 bg-neutral-50 p-3 rounded-xl border border-neutral-100">
                         <label htmlFor="service-area-radius" className="text-body-sm font-bold text-neutral-800 whitespace-nowrap">
-                          Radius
+                          {t("radius")}
                         </label>
                         <input
                           id="service-area-radius"
@@ -674,7 +685,7 @@ export default function CollectorProfileView() {
                           className="flex-1 accent-primary-600"
                         />
                         <span className="w-16 text-right text-body-sm font-bold text-neutral-900">
-                          {serviceAreaRadiusKm} km
+                          {t("radiusValue", { value: serviceAreaRadiusKm })}
                         </span>
                       </div>
                     </div>
@@ -696,7 +707,7 @@ export default function CollectorProfileView() {
               }
               onClick={() => void handleSaveDetails()}
             >
-              {detailsSave.isSaving ? "Saving…" : "Save Collector Details"}
+              {detailsSave.isSaving ? t("saving") : t("saveCollectorDetails")}
             </Button>
           </div>
         </Card>
@@ -712,9 +723,9 @@ export default function CollectorProfileView() {
                 <div className="p-2 bg-primary-50 text-primary-600 rounded-lg">
                   <Bell className="h-5 w-5" />
                 </div>
-                <h3 className="text-lg font-bold text-neutral-900">Notifications</h3>
+                <h3 className="text-lg font-bold text-neutral-900">{t("notifications")}</h3>
               </div>
-              
+
               <div className="p-5 md:p-6">
                 <div className="flex flex-col gap-2">
                   <label className="flex items-center gap-3 text-body-sm text-neutral-900 cursor-pointer p-2 rounded-xl hover:bg-neutral-50 transition-colors border border-transparent hover:border-neutral-200">
@@ -725,7 +736,7 @@ export default function CollectorProfileView() {
                       disabled={!extras}
                       onChange={(event) => void handleToggleNotification("email", event.target.checked)}
                     />
-                    Email me about job offers & pickup updates
+                    {t("emailJobOffers")}
                   </label>
                   <label className="flex items-center gap-3 text-body-sm text-neutral-900 cursor-pointer p-2 rounded-xl hover:bg-neutral-50 transition-colors border border-transparent hover:border-neutral-200">
                     <input
@@ -735,16 +746,15 @@ export default function CollectorProfileView() {
                       disabled={!extras}
                       onChange={(event) => void handleToggleNotification("rewardsEmail", event.target.checked)}
                     />
-                    Email me about ratings & recognition
+                    {t("emailRatings")}
                   </label>
                 </div>
                 {!extras && (
-                  <p className="text-caption text-neutral-500 mt-4">Loading your saved preferences…</p>
+                  <p className="text-caption text-neutral-500 mt-4">{t("loadingPreferences")}</p>
                 )}
                 {notificationError && <ErrorBanner className="mt-4">{notificationError}</ErrorBanner>}
               </div>
             </Card>
-
             <DeleteAccountSection hasPassword={user.hasPassword} hideDetails={true} />
           </div>
 

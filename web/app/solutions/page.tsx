@@ -4,18 +4,20 @@ import { BrandLogo } from "@/components/BrandLogo";
 import { NavAuthActions } from "@/components/NavAuthActions";
 import { PageContainer } from "@/components/PageContainer";
 import { Button } from "@/components/Button";
-import { 
-  UserCircle2, Leaf, ScanLine, Gift, Map, 
-  Truck, Route, BarChart3, Star, 
+import {
+  UserCircle2, Leaf, ScanLine, Gift, Map,
+  Truck, Route, BarChart3, Star,
   Factory, PackageOpen, Tag, PieChart
 } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 export default function SolutionsPage() {
+  const t = useTranslations("solutions");
   const navLinks = [
-    { label: "How It Works", href: "/#how-it-works" },
-    { label: "Impact", href: "/#impact" },
-    { label: "Solution", href: "/solutions" },
-    { label: "About", href: "/about" },
+    { label: t("nav.howItWorks"), href: "/#how-it-works" },
+    { label: t("nav.impact"), href: "/#impact" },
+    { label: t("nav.solution"), href: "/solutions" },
+    { label: t("nav.about"), href: "/about" },
   ];
 
   return (
@@ -33,13 +35,17 @@ export default function SolutionsPage() {
           <div className="absolute bottom-0 right-1/4 w-[400px] h-[400px] bg-blue-400/5 rounded-full blur-[100px] pointer-events-none"></div>
           <PageContainer className="flex flex-col items-center text-center max-w-3xl mx-auto px-6 md:px-12 lg:px-16">
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 text-[13px] font-semibold mb-4 shadow-sm border border-emerald-100/50">
-              Platform Solutions
+              {t("hero.badge")}
             </div>
             <h1 className="font-heading text-2xl md:text-3xl lg:text-4xl font-bold text-neutral-900 mb-3 tracking-tight leading-tight">
-              Tools Built for <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-600 to-emerald-400">Smarter Waste Management</span>
+              {t.rich("hero.headline", {
+                highlight: (chunks) => (
+                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-600 to-emerald-400">{chunks}</span>
+                ),
+              })}
             </h1>
             <p className="font-body text-[15px] md:text-base text-neutral-600 leading-relaxed max-w-[600px] mb-2">
-              From AI-powered waste identification to collection management and material valuation, Circuvo provides purpose-built tools for every stage of waste handling.
+              {t("hero.description")}
             </p>
           </PageContainer>
         </section>
@@ -58,30 +64,30 @@ export default function SolutionsPage() {
                   <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-50 to-blue-100/50 border border-blue-100/50 text-blue-600 flex items-center justify-center mb-6 group-hover:scale-105 transition-transform shadow-sm">
                     <UserCircle2 size={28} />
                   </div>
-                  <h3 className="font-heading text-lg md:text-xl font-bold text-neutral-900 mb-2 tracking-tight">For Individuals</h3>
+                  <h3 className="font-heading text-lg md:text-xl font-bold text-neutral-900 mb-2 tracking-tight">{t("individuals.title")}</h3>
                 <p className="text-sm md:text-[15px] text-neutral-600 leading-relaxed mb-8">
-                  Recycle easily from your doorstep. Use our user-friendly tools to estimate the value of your waste and get rewarded instantly.
+                  {t("individuals.description")}
                 </p>
                 <ul className="space-y-5 mt-auto">
                   <li className="flex items-start gap-3">
                     <ScanLine className="text-blue-500 shrink-0 mt-0.5" size={20} />
                     <div>
-                      <h4 className="font-heading text-sm font-semibold text-neutral-900">AI Waste Recognition</h4>
-                      <p className="text-neutral-600 text-xs mt-1 leading-relaxed">Snap a photo and our AI instantly categorizes the waste and estimates its market value.</p>
+                      <h4 className="font-heading text-sm font-semibold text-neutral-900">{t("individuals.features.aiRecognition.title")}</h4>
+                      <p className="text-neutral-600 text-xs mt-1 leading-relaxed">{t("individuals.features.aiRecognition.description")}</p>
                     </div>
                   </li>
                   <li className="flex items-start gap-3">
                     <Map className="text-blue-500 shrink-0 mt-0.5" size={20} />
                     <div>
-                      <h4 className="font-heading text-sm font-semibold text-neutral-900">Smart Pickup Request</h4>
-                      <p className="text-neutral-600 text-xs mt-1 leading-relaxed">Schedule a pickup at your convenience and track the collector live on the map.</p>
+                      <h4 className="font-heading text-sm font-semibold text-neutral-900">{t("individuals.features.smartPickup.title")}</h4>
+                      <p className="text-neutral-600 text-xs mt-1 leading-relaxed">{t("individuals.features.smartPickup.description")}</p>
                     </div>
                   </li>
                   <li className="flex items-start gap-3">
                     <Gift className="text-blue-500 shrink-0 mt-0.5" size={20} />
                     <div>
-                      <h4 className="font-heading text-sm font-semibold text-neutral-900">Green Rewards</h4>
-                      <p className="text-neutral-600 text-xs mt-1 leading-relaxed">Earn points for every kilogram recycled. Redeem them for vouchers or eco-friendly gifts.</p>
+                      <h4 className="font-heading text-sm font-semibold text-neutral-900">{t("individuals.features.greenRewards.title")}</h4>
+                      <p className="text-neutral-600 text-xs mt-1 leading-relaxed">{t("individuals.features.greenRewards.description")}</p>
                     </div>
                   </li>
                 </ul>
@@ -95,30 +101,30 @@ export default function SolutionsPage() {
                   <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-50 to-emerald-100/50 border border-emerald-100/50 text-emerald-600 flex items-center justify-center mb-6 group-hover:scale-105 transition-transform shadow-sm">
                     <Truck size={28} />
                   </div>
-                  <h3 className="font-heading text-lg md:text-xl font-bold text-neutral-900 mb-2 tracking-tight">For Collectors</h3>
+                  <h3 className="font-heading text-lg md:text-xl font-bold text-neutral-900 mb-2 tracking-tight">{t("collectors.title")}</h3>
                   <p className="text-sm md:text-[15px] text-neutral-600 leading-relaxed mb-8">
-                    Formalize your daily operations. Stop wandering the streets and get guaranteed, scheduled pickups optimized directly for your route.
+                    {t("collectors.description")}
                   </p>
                   <ul className="space-y-5 mt-auto">
                     <li className="flex items-start gap-3">
                       <Route className="text-emerald-500 shrink-0 mt-0.5" size={20} />
                       <div>
-                        <h4 className="font-heading text-sm font-semibold text-neutral-900">AI Route Optimization</h4>
-                        <p className="text-neutral-600 text-xs mt-1 leading-relaxed">Our app analyzes multiple pickup requests and plans the shortest, most profitable route.</p>
+                        <h4 className="font-heading text-sm font-semibold text-neutral-900">{t("collectors.features.routeOptimization.title")}</h4>
+                        <p className="text-neutral-600 text-xs mt-1 leading-relaxed">{t("collectors.features.routeOptimization.description")}</p>
                       </div>
                     </li>
                     <li className="flex items-start gap-3">
                       <BarChart3 className="text-emerald-500 shrink-0 mt-0.5" size={20} />
                       <div>
-                        <h4 className="font-heading text-sm font-semibold text-neutral-900">Earnings Tracker</h4>
-                        <p className="text-neutral-600 text-xs mt-1 leading-relaxed">Keep a digital record of all collections, payments, and total weight gathered over time.</p>
+                        <h4 className="font-heading text-sm font-semibold text-neutral-900">{t("collectors.features.earningsTracker.title")}</h4>
+                        <p className="text-neutral-600 text-xs mt-1 leading-relaxed">{t("collectors.features.earningsTracker.description")}</p>
                       </div>
                     </li>
                     <li className="flex items-start gap-3">
                       <Star className="text-emerald-500 shrink-0 mt-0.5" size={20} />
                       <div>
-                        <h4 className="font-heading text-sm font-semibold text-neutral-900">Verified Status</h4>
-                        <p className="text-neutral-600 text-xs mt-1 leading-relaxed">Build trust through user ratings and a verified collector badge, ensuring more collection jobs.</p>
+                        <h4 className="font-heading text-sm font-semibold text-neutral-900">{t("collectors.features.verifiedStatus.title")}</h4>
+                        <p className="text-neutral-600 text-xs mt-1 leading-relaxed">{t("collectors.features.verifiedStatus.description")}</p>
                       </div>
                     </li>
                   </ul>
@@ -133,13 +139,13 @@ export default function SolutionsPage() {
           <div className="absolute inset-0 bg-[radial-gradient(#e5e5e5_1px,transparent_1px)] [background-size:20px_20px] opacity-[0.4]"></div>
           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-gradient-to-r from-emerald-400/5 to-blue-400/5 rounded-full blur-[100px] pointer-events-none"></div>
           <PageContainer className="px-6 md:px-12 lg:px-16 max-w-3xl mx-auto text-center relative z-10">
-            <h2 className="font-heading text-2xl md:text-3xl lg:text-4xl font-bold text-neutral-900 mb-3 tracking-tight leading-tight">Ready to Simplify Your Waste Operations?</h2>
+            <h2 className="font-heading text-2xl md:text-3xl lg:text-4xl font-bold text-neutral-900 mb-3 tracking-tight leading-tight">{t("cta.heading")}</h2>
             <p className="font-body text-[15px] md:text-base text-neutral-600 max-w-xl mx-auto mb-8 leading-relaxed">
-              Bring your waste activities into one clear, organized system with Circuvo.
+              {t("cta.description")}
             </p>
             <div className="flex flex-col sm:flex-row justify-center gap-4">
               <Button size="lg" href="/signup?role=user" className="bg-[#114E29] hover:bg-green-800 text-white rounded-full px-8 h-[48px] shadow-[0_8px_20px_rgb(17,78,41,0.15)] transition-transform hover:-translate-y-0.5 border-none">
-                Get Started
+                {t("cta.button")}
               </Button>
             </div>
           </PageContainer>
@@ -152,10 +158,10 @@ export default function SolutionsPage() {
         <PageContainer className="px-6 md:px-12 lg:px-16 max-w-[800px] mx-auto flex flex-col items-center justify-center text-center gap-1.5">
           <BrandLogo footer />
           <p className="text-[13px] text-neutral-500 leading-tight">
-            Building a cleaner, greener, and smarter Bangladesh.
+            {t("footer.tagline")}
           </p>
           <p className="text-[12px] text-neutral-400 leading-tight mt-1">
-            &copy; {new Date().getFullYear()} Circuvo. All rights reserved.
+            {t("footer.copyright", { year: new Date().getFullYear() })}
           </p>
         </PageContainer>
       </footer>

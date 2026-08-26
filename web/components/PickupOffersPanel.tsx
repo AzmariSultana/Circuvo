@@ -13,19 +13,17 @@ import {
   type PickupRequestSummary,
 } from "@/lib/api/pickups";
 import { resolveAvatarUrl } from "@/lib/api/users";
+import { useTranslations } from "next-intl";
 
-const acceptErrorMessages: Record<string, string> = {
-  FORBIDDEN: "You're not able to accept this offer.",
-  NOT_FOUND: "This offer no longer exists. The list below has been refreshed.",
-  PICKUP_NOT_OPEN: "This request has already been assigned to another collector. The list below has been refreshed.",
-  OFFER_NOT_PENDING: "This offer is no longer pending. The list below has been refreshed.",
-};
-
-function resolveAcceptErrorMessage(err: unknown): string {
+function resolveAcceptErrorMessage(err: unknown, t: any): string {
   if (err instanceof AuthApiError) {
-    return acceptErrorMessages[err.code] ?? "Couldn't accept this offer. Try again.";
+    if (err.code === "FORBIDDEN") return t("offers.acceptErrors.FORBIDDEN");
+    if (err.code === "NOT_FOUND") return t("offers.acceptErrors.NOT_FOUND");
+    if (err.code === "PICKUP_NOT_OPEN") return t("offers.acceptErrors.PICKUP_NOT_OPEN");
+    if (err.code === "OFFER_NOT_PENDING") return t("offers.acceptErrors.OFFER_NOT_PENDING");
+    return t("offers.acceptErrors.UNKNOWN");
   }
-  return "Couldn't accept this offer. Try again.";
+  return t("offers.acceptErrors.UNKNOWN");
 }
 
 export function PickupOffersPanel({
@@ -38,6 +36,7 @@ export function PickupOffersPanel({
   const [loadState, setLoadState] = React.useState<"loading" | "ready" | "error">("loading");
   const [loadError, setLoadError] = React.useState<string | null>(null);
   const [offers, setOffers] = React.useState<PickupOffer[]>([]);
+  const t = useTranslations("pickups");
 
   const [acceptingOfferId, setAcceptingOfferId] = React.useState<string | null>(null);
   const [acceptErrors, setAcceptErrors] = React.useState<Record<string, string>>({});
@@ -46,19 +45,19 @@ export function PickupOffersPanel({
     setLoadState("loading");
     setLoadError(null);
     getPickupOffers(pickup.id)
-      .then(({ offers: offerRows }) => {
+      .then(({ items: offerRows }) => {
         setOffers(offerRows);
         setLoadState("ready");
       })
       .catch((err: unknown) => {
         if (err instanceof AuthApiError) {
-          setLoadError(err.code === "FORBIDDEN" ? "You don't have access to this pickup's offers." : "We couldn't find this pickup request.");
+          setLoadError(err.code === "FORBIDDEN" ? t("offers.loadErrors.FORBIDDEN") : t("offers.loadErrors.NOT_FOUND"));
         } else {
-          setLoadError("Something went wrong loading offers. Try refreshing.");
+          setLoadError(t("offers.loadErrors.UNKNOWN"));
         }
         setLoadState("error");
       });
-  }, [pickup.id]);
+  }, [pickup.id, t]);
 
   React.useEffect(() => {
     void fetchOffers();
@@ -77,7 +76,7 @@ export function PickupOffersPanel({
       onOfferAccepted();
     } catch (err) {
       setAcceptingOfferId(null);
-      setAcceptErrors((prev) => ({ ...prev, [offerId]: resolveAcceptErrorMessage(err) }));
+      setAcceptErrors((prev) => ({ ...prev, [offerId]: resolveAcceptErrorMessage(err, t) }));
       if (
         err instanceof AuthApiError &&
         (err.code === "PICKUP_NOT_OPEN" || err.code === "OFFER_NOT_PENDING" || err.code === "NOT_FOUND")
@@ -88,7 +87,7 @@ export function PickupOffersPanel({
   }
 
   if (loadState === "loading") {
-    return <div className="py-8 text-center text-body-sm text-neutral-500">Loading offers…</div>;
+    return <div className="py-8 text-center text-body-sm text-neutral-500">{t("offers.loading")}</div>;
   }
 
   if (loadState === "error") {
@@ -100,9 +99,9 @@ export function PickupOffersPanel({
       <div className="flex flex-col items-center gap-3 py-10 mt-4 text-center bg-white/50 rounded-xl border border-neutral-100 animate-slide-up">
         <Icon icon={Inbox} size="lg" className="text-neutral-400" aria-hidden />
         <div>
-          <p className="text-h4 text-neutral-900">No offers yet</p>
+          <p className="text-h4 text-neutral-900">{t("offers.noOffersTitle")}</p>
           <p className="mt-1 text-body-sm text-neutral-500">
-            Collectors will appear here as they bid on your request.
+            {t("offers.noOffersDesc")}
           </p>
         </div>
       </div>
@@ -112,8 +111,8 @@ export function PickupOffersPanel({
   return (
     <div className="flex flex-col gap-4 mt-6 pt-6 border-t border-neutral-100 animate-slide-up">
       <div className="flex items-center justify-between">
-        <h3 className="text-base font-bold text-neutral-900">Available Offers</h3>
-        <span className="text-xs font-medium text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">{offers.length} offers</span>
+        <h3 className="text-base font-bold text-neutral-900">{t("offers.availableOffers")}</h3>
+        <span className="text-xs font-medium text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">{t("offers.offersCount", { count: offers.length })}</span>
       </div>
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 max-h-[500px] overflow-y-auto pr-2 pb-2">
         {offers.map((offer) => {

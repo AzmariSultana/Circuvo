@@ -17,26 +17,24 @@ import {
   ignorePickupRequest,
   type PickupRequestSummary,
 } from "@/lib/api/pickups";
+import { useTranslations } from "next-intl";
 
-const bidErrorMessages: Record<string, string> = {
-  COLLECTOR_NOT_VERIFIED: "Your collector account must be verified before you can submit an offer.",
-  PICKUP_NOT_OPEN:
-    "This pickup is no longer open — it may already have been assigned. The list below has been refreshed.",
-  OFFER_ALREADY_EXISTS: "You've already submitted an offer on this pickup.",
-  NOT_FOUND: "This pickup no longer exists. The list below has been refreshed.",
-  VALIDATION_ERROR: "Enter a valid bid amount (and keep any message under 500 characters).",
-};
+const bidErrorCodes = ["COLLECTOR_NOT_VERIFIED", "PICKUP_NOT_OPEN", "OFFER_ALREADY_EXISTS", "NOT_FOUND", "VALIDATION_ERROR"] as const;
 
-function resolveBidErrorMessage(err: unknown): string {
+function resolveBidErrorMessage(err: unknown, t: ReturnType<typeof useTranslations>): string {
   if (err instanceof AuthApiError) {
-    return bidErrorMessages[err.code] ?? "Couldn't submit your offer. Try again.";
+    if ((bidErrorCodes as readonly string[]).includes(err.code)) {
+      return t(`bidErrors.${err.code}` as "bidErrors.COLLECTOR_NOT_VERIFIED");
+    }
+    return t("bidErrors.UNKNOWN");
   }
-  return "Couldn't submit your offer. Try again.";
+  return t("bidErrors.UNKNOWN");
 }
 
 type LoadState = "loading" | "ready" | "error" | "unverified";
 
 export function AvailableJobsBoard() {
+  const t = useTranslations("availableJobsBoard");
   const [loadState, setLoadState] = React.useState<LoadState>("loading");
   const [loadError, setLoadError] = React.useState<string | null>(null);
   const [jobs, setJobs] = React.useState<PickupRequestSummary[]>([]);
@@ -63,8 +61,8 @@ export function AvailableJobsBoard() {
         }
         setLoadError(
           err instanceof AuthApiError
-            ? "Couldn't load open pickup requests. Try refreshing the page."
-            : "Something went wrong loading open pickup requests. Try refreshing the page.",
+            ? t("loadErrors.authApi")
+            : t("loadErrors.generic"),
         );
         setLoadState("error");
       });
@@ -100,7 +98,7 @@ export function AvailableJobsBoard() {
       const raw = bids[item.category] ?? "";
       const num = Number(raw);
       if (!raw.trim() || !Number.isFinite(num) || num <= 0 || !Number.isInteger(num)) {
-        setBidErrors((prev) => ({ ...prev, [pickupId]: `Enter a valid whole number for ${item.category} bid.` }));
+        setBidErrors((prev) => ({ ...prev, [pickupId]: t("validBidError", { category: item.category }) }));
         return;
       }
       bidAmountsPerKg[item.category] = num;
@@ -126,7 +124,7 @@ export function AvailableJobsBoard() {
       setExpandedJobId(null);
     } catch (err) {
       setSubmittingJobId(null);
-      setBidErrors((prev) => ({ ...prev, [pickupId]: resolveBidErrorMessage(err) }));
+      setBidErrors((prev) => ({ ...prev, [pickupId]: resolveBidErrorMessage(err, t) }));
       if (err instanceof AuthApiError && err.code === "OFFER_ALREADY_EXISTS") {
         setSubmittedJobIds((prev) => new Set(prev).add(pickupId));
       }
@@ -140,7 +138,7 @@ export function AvailableJobsBoard() {
     <div className="w-full">
       {loadState === "loading" && (
         <Card className="glass-panel border-0 shadow-sm mt-8 text-center p-8">
-          <p className="text-body-sm text-neutral-500">Loading open pickup requests…</p>
+          <p className="text-body-sm text-neutral-500">{t("loading")}</p>
         </Card>
       )}
 
@@ -152,14 +150,13 @@ export function AvailableJobsBoard() {
             <Icon icon={ShieldAlert} size="lg" aria-hidden />
           </div>
           <div>
-            <p className="font-heading text-h3 text-neutral-900">Verification pending</p>
+            <p className="font-heading text-h3 text-neutral-900">{t("verificationPending.title")}</p>
             <p className="mt-2 text-body-lg text-neutral-500 max-w-sm mx-auto">
-              Your collector account needs to be verified by an admin before you can browse open
-              pickup requests. Check back once your profile has been approved.
+              {t("verificationPending.description")}
             </p>
           </div>
           <Button variant="secondary" onClick={() => void fetchJobs()} className="mt-4 px-8">
-            Check again
+            {t("verificationPending.checkAgain")}
           </Button>
         </Card>
       )}
@@ -170,9 +167,9 @@ export function AvailableJobsBoard() {
             <Icon icon={ClipboardX} size="lg" aria-hidden />
           </div>
           <div>
-            <p className="font-heading text-h3 text-neutral-900">No open pickup requests</p>
+            <p className="font-heading text-h3 text-neutral-900">{t("empty.title")}</p>
             <p className="mt-2 text-body-lg text-neutral-500 max-w-sm mx-auto">
-              New requests appear here as households post them — check back soon.
+              {t("empty.description")}
             </p>
           </div>
         </Card>
@@ -195,13 +192,13 @@ export function AvailableJobsBoard() {
                     items: job.items.map((item) => ({
                       id: item.id,
                       category: item.category,
-                      quantityLabel: typeof item.exactWeightKg === "number" ? `${item.exactWeightKg} kg` : (item.quantity && item.quantityUnit ? `${item.quantity} ${item.quantityUnit}` : "To be weighed at pickup"),
+                      quantityLabel: typeof item.exactWeightKg === "number" ? `${item.exactWeightKg} kg` : (item.quantity && item.quantityUnit ? `${item.quantity} ${item.quantityUnit}` : t("toBeWeighedAtPickup")),
                     })),
                     photoUrls: job.photoUrls,
                     wasteDescription: job.wasteDescription,
                     requester: job.requester,
                   }}
-                  estimatedWeightRangeLabel={formatEstimatedWeightRange(job.estimatedMinKg, job.estimatedMaxKg, job.items) ?? "Not specified"}
+                  estimatedWeightRangeLabel={formatEstimatedWeightRange(job.estimatedMinKg, job.estimatedMaxKg, job.items) ?? t("notSpecified")}
                   onSelect={(id) => setExpandedJobId(isExpanded ? null : id)}
                   onIgnore={handleIgnoreJob}
                 />
@@ -210,8 +207,7 @@ export function AvailableJobsBoard() {
                   <Card className="glass-panel border-0 shadow-sm flex flex-col gap-4 rounded-xl p-6 bg-white/40 mt-[-8px]">
                     {alreadySubmitted ? (
                       <p className="text-body-sm text-neutral-600">
-                        You&apos;ve already submitted an offer on this pickup — the requester will be
-                        notified if they accept it.
+                        {t("alreadySubmitted")}
                       </p>
                     ) : (
                       <>
@@ -219,16 +215,16 @@ export function AvailableJobsBoard() {
                           <div className="bg-primary-50/50 border border-primary-100 rounded-2xl p-5 mb-4 shadow-sm">
                             <div className="flex items-center gap-2 mb-3">
                               <Icon icon={Sparkles} size="sm" className="text-primary-600" />
-                              <h3 className="text-xs font-semibold text-primary-700 uppercase tracking-wider">AI Condition Report</h3>
+                              <h3 className="text-xs font-semibold text-primary-700 uppercase tracking-wider">{t("aiReport.title")}</h3>
                             </div>
                             <div className="grid grid-cols-2 gap-4 mb-4">
                               <div className="bg-white p-3 rounded-xl border border-primary-50 shadow-sm">
-                                <p className="text-[10px] text-neutral-500 uppercase font-semibold mb-1">Visual Condition</p>
-                                <p className="text-sm font-medium text-neutral-900">{job.aiConditionReport.visualCondition || "Unknown"}</p>
+                                <p className="text-[10px] text-neutral-500 uppercase font-semibold mb-1">{t("aiReport.visualCondition")}</p>
+                                <p className="text-sm font-medium text-neutral-900">{job.aiConditionReport.visualCondition || t("aiReport.unknown")}</p>
                               </div>
                               <div className="bg-white p-3 rounded-xl border border-primary-50 shadow-sm">
-                                <p className="text-[10px] text-neutral-500 uppercase font-semibold mb-1">Visible Damage</p>
-                                <p className="text-sm font-medium text-red-600 line-clamp-2">{job.aiConditionReport.visibleDamage || "None visible"}</p>
+                                <p className="text-[10px] text-neutral-500 uppercase font-semibold mb-1">{t("aiReport.visibleDamage")}</p>
+                                <p className="text-sm font-medium text-red-600 line-clamp-2">{job.aiConditionReport.visibleDamage || t("aiReport.noneVisible")}</p>
                               </div>
                             </div>
                             {job.aiConditionReport.aiSummary && (
@@ -244,24 +240,24 @@ export function AvailableJobsBoard() {
                             <Icon icon={ShieldAlert} size="sm" />
                           </div>
                           <div>
-                            <h2 className="text-h4 text-neutral-900 leading-tight">Place your bid</h2>
-                            <p className="text-body-sm text-neutral-500">Offer your best price per KG.</p>
+                            <h2 className="text-h4 text-neutral-900 leading-tight">{t("placeBid.title")}</h2>
+                            <p className="text-body-sm text-neutral-500">{t("placeBid.subtitle")}</p>
                           </div>
                         </div>
-                        
+
                         {bidErrors[job.id] && <ErrorBanner className="mb-4">{bidErrors[job.id]}</ErrorBanner>}
-                        
+
                         <div className="bg-neutral-50/50 border border-neutral-100 p-5 rounded-2xl flex flex-col gap-5">
                           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                             {job.items.map((item) => (
                               <Input
                                 key={item.category}
-                                label={`${item.category} Bid (BDT/KG)`}
+                                label={t("placeBid.bidLabel", { category: item.category })}
                                 type="number"
                                 inputMode="numeric"
                                 min={0}
                                 step="1"
-                                placeholder="e.g. 15"
+                                placeholder={t("placeBid.bidPlaceholder")}
                                 className="bg-white"
                                 value={bidAmountsByJob[job.id]?.[item.category] ?? ""}
                                 onChange={(event) =>
@@ -278,8 +274,8 @@ export function AvailableJobsBoard() {
                           </div>
                           <div className="pt-2">
                             <Input
-                              label="Message (optional)"
-                              placeholder="e.g. I can pick up right now at 3pm"
+                              label={t("placeBid.messageLabel")}
+                              placeholder={t("placeBid.messagePlaceholder")}
                               maxLength={500}
                               className="bg-white"
                               value={messageByJob[job.id] ?? ""}
@@ -291,14 +287,14 @@ export function AvailableJobsBoard() {
                         </div>
                         <div className="flex justify-end gap-3">
                           <Button variant="ghost" size="sm" onClick={() => setExpandedJobId(null)}>
-                            Cancel
+                            {t("placeBid.cancel")}
                           </Button>
                           <Button
                             size="sm"
                             disabled={isSubmitting}
                             onClick={() => void handleSubmitBid(job.id)}
                           >
-                            {isSubmitting ? "Submitting…" : "Submit bid"}
+                            {isSubmitting ? t("placeBid.submitting") : t("placeBid.submitBid")}
                           </Button>
                         </div>
                       </>

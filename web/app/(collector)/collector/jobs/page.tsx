@@ -10,10 +10,12 @@ import { AlertCircle, UserCircle2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { PageHeader } from "@/components/PageHeader";
 import { AvailableJobsBoard } from "@/components/AvailableJobsBoard";
+import { useTranslations } from "next-intl";
 
 export default function CollectorJobsPage() {
   const { user, isLoading: isAuthLoading } = useRequireRole(["COLLECTOR"]);
   const router = useRouter();
+  const t = useTranslations("collectorJobs");
   const [profile, setProfile] = React.useState<UserProfile | null>(null);
   const [isProfileLoading, setIsProfileLoading] = React.useState(true);
 
@@ -36,7 +38,7 @@ export default function CollectorJobsPage() {
   if (isAuthLoading || isProfileLoading) {
     return (
       <PageContainer className="flex min-h-[60vh] items-center justify-center py-16">
-        <p className="text-body-sm text-neutral-500">Loading…</p>
+        <p className="text-body-sm text-neutral-500">{t("loading")}</p>
       </PageContainer>
     );
   }
@@ -52,20 +54,20 @@ export default function CollectorJobsPage() {
 
   return (
     <PageContainer className="py-8 lg:py-10 max-w-6xl">
-      <PageHeader 
-        title="Available Jobs Marketplace" 
-        subtitle="Browse open pickup requests in your service area, estimate weights, and submit competitive bids." 
+      <PageHeader
+        title={t("title")}
+        subtitle={t("subtitle")}
       />
       {hasMissingInfo ? (
         <Card className="max-w-2xl bg-white border border-neutral-100 shadow-sm rounded-2xl p-8">
           <div className="flex flex-col items-center text-center py-8">
             <UserCircle2 className="h-16 w-16 text-neutral-400 mb-4" />
-            <h2 className="text-h2 text-neutral-900 mb-2">Profile incomplete</h2>
+            <h2 className="text-h2 text-neutral-900 mb-2">{t("profileIncomplete.title")}</h2>
             <p className="text-body text-neutral-600 mb-8 max-w-md mx-auto">
-              You must provide your vehicle and service area details before you can browse open pickup requests.
+              {t("profileIncomplete.description")}
             </p>
             <Button onClick={() => router.push("/collector/profile")}>
-              Complete my profile
+              {t("profileIncomplete.completeProfile")}
             </Button>
           </div>
         </Card>
@@ -73,12 +75,12 @@ export default function CollectorJobsPage() {
         <Card className="max-w-2xl bg-amber-50 border border-amber-100 shadow-sm rounded-2xl p-8">
           <div className="flex flex-col items-center text-center py-8">
             <AlertCircle className="h-16 w-16 text-amber-500 mb-4" />
-            <h2 className="text-h2 text-warning-900 mb-2">Verification pending</h2>
+            <h2 className="text-h2 text-warning-900 mb-2">{t("verificationPending.title")}</h2>
             <p className="text-body text-warning-800 mb-8 max-w-md mx-auto">
-              Your collector account needs to be verified by an admin before you can browse open pickup requests. Check back once your profile has been approved.
+              {t("verificationPending.description")}
             </p>
             <Button onClick={fetchProfile} disabled={isProfileLoading}>
-              Check again
+              {t("verificationPending.checkAgain")}
             </Button>
           </div>
         </Card>

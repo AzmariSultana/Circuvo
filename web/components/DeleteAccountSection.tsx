@@ -11,11 +11,13 @@ import { Input } from "@/components/Input";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { AuthApiError } from "@/lib/api/auth";
 import { deleteMyAccount } from "@/lib/api/users";
+import { useTranslations } from "next-intl";
 
-const deleteAccountErrorMessages: Record<string, string> = {
-  PASSWORD_REQUIRED: "Enter your password to confirm.",
-  INVALID_PASSWORD: "That password is incorrect.",
-};
+function resolveDeleteAccountErrorMessage(code: string, t: ReturnType<typeof useTranslations>): string | undefined {
+  if (code === "PASSWORD_REQUIRED") return t("errors.PASSWORD_REQUIRED");
+  if (code === "INVALID_PASSWORD") return t("errors.INVALID_PASSWORD");
+  return undefined;
+}
 
 export interface DeleteAccountSectionProps {
   hasPassword: boolean;
@@ -23,6 +25,7 @@ export interface DeleteAccountSectionProps {
 }
 
 export function DeleteAccountSection({ hasPassword, hideDetails }: DeleteAccountSectionProps) {
+  const t = useTranslations("deleteAccountSection");
   const { refetchUser } = useAuth();
   const router = useRouter();
 
@@ -53,9 +56,9 @@ export function DeleteAccountSection({ hasPassword, hideDetails }: DeleteAccount
     } catch (err) {
       setIsDeleting(false);
       if (err instanceof AuthApiError) {
-        setError(deleteAccountErrorMessages[err.code] ?? err.message);
+        setError(resolveDeleteAccountErrorMessage(err.code, t) ?? err.message);
       } else {
-        setError("Couldn't delete your account. Try again.");
+        setError(t("genericError"));
       }
     }
   }
@@ -63,24 +66,23 @@ export function DeleteAccountSection({ hasPassword, hideDetails }: DeleteAccount
   return (
     <Card className="p-6 md:p-8 bg-rose-50/30 rounded-2xl shadow-sm border border-rose-200 transition-all">
       <p className="text-body-sm text-neutral-800 font-medium mb-4 max-w-form">
-        Deleting your account is permanent and can&apos;t be undone.
+        {t("permanentWarning")}
       </p>
 
       {!hideDetails && (
         <div className="mb-8 flex flex-col gap-3">
           <div className="flex items-start gap-3 text-sm text-neutral-700 bg-white/50 p-3 rounded-lg border border-rose-100/50">
             <Icon icon={X} size="sm" className="mt-0.5 shrink-0 text-rose-500" />
-            <span>Your login access, password, and saved preferences</span>
+            <span>{t("details.loginAccess")}</span>
           </div>
           <div className="flex items-start gap-3 text-sm text-neutral-700 bg-white/50 p-3 rounded-lg border border-rose-100/50">
             <Icon icon={X} size="sm" className="mt-0.5 shrink-0 text-rose-500" />
-            <span>Personal details, address, and profile photo</span>
+            <span>{t("details.personalDetails")}</span>
           </div>
           <div className="flex items-start gap-3 text-sm text-neutral-700 bg-white/50 p-3 rounded-lg border border-rose-100/50">
             <Icon icon={Check} size="sm" className="mt-0.5 shrink-0 text-emerald-600" />
             <span>
-              Records shared with others (past pickups, offers, ratings, marketplace requests) stay
-              on their end, but show you as a deleted user.
+              {t("details.sharedRecords")}
             </span>
           </div>
         </div>
@@ -88,14 +90,14 @@ export function DeleteAccountSection({ hasPassword, hideDetails }: DeleteAccount
 
       {!isConfirming ? (
         <Button variant="destructive" onClick={handleOpen}>
-          Delete My Account
+          {t("deleteButton")}
         </Button>
       ) : (
         <div className="flex flex-col gap-5 max-w-md bg-white p-5 rounded-xl border border-rose-200 shadow-sm">
           {hasPassword && (
             <Input
               type="password"
-              label="Confirm your password"
+              label={t("confirmPasswordLabel")}
               value={password}
               autoComplete="current-password"
               onChange={(event) => setPassword(event.target.value)}
@@ -113,10 +115,10 @@ export function DeleteAccountSection({ hasPassword, hideDetails }: DeleteAccount
               disabled={isDeleting || (hasPassword && password.length === 0)}
               className="flex-1"
             >
-              {isDeleting ? "Deleting…" : "Confirm Deletion"}
+              {isDeleting ? t("deleting") : t("confirmDeletion")}
             </Button>
             <Button variant="ghost" onClick={handleCancel} disabled={isDeleting} className="flex-1">
-              Cancel
+              {t("cancel")}
             </Button>
           </div>
         </div>

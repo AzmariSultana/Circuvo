@@ -12,8 +12,10 @@ import { CollectorRatingModal } from "@/components/CollectorRatingModal";
 import { ReceiptModal } from "@/components/ReceiptModal";
 import { listPickups, type PickupRequestSummary } from "@/lib/api/pickups";
 import { getTrackingSocket, PICKUP_JOIN_EVENT, PICKUP_STATUS_EVENT, type PickupStatusPayload } from "@/lib/socket";
+import { useTranslations } from "next-intl";
 
 export default function ActivePickupsPage() {
+  const t = useTranslations("activePickupsPage");
   const [pickups, setPickups] = React.useState<PickupRequestSummary[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
 
@@ -23,7 +25,7 @@ export default function ActivePickupsPage() {
   const fetchData = React.useCallback(async () => {
     try {
       const data = await listPickups();
-      setPickups(data.pickups);
+      setPickups(data.items);
     } catch (err) {
       console.error("Failed to load pickups", err);
     } finally {
@@ -80,14 +82,14 @@ export default function ActivePickupsPage() {
 
   return (
     <PageContainer className="py-8 lg:py-10 max-w-6xl">
-      <PageHeader 
-        title="Active Pickups" 
-        subtitle="Monitor your ongoing requests, view real-time collector locations, and manage your pickups seamlessly." 
+      <PageHeader
+        title={t("title")}
+        subtitle={t("subtitle")}
       />
 
       {isLoading ? (
         <Card className="flex h-48 items-center justify-center rounded-xl bg-white shadow-sm border border-neutral-200">
-          <p className="text-sm font-medium text-neutral-400 animate-pulse">Loading live data…</p>
+          <p className="text-sm font-medium text-neutral-400 animate-pulse">{t("loadingLiveData")}</p>
         </Card>
       ) : activePickups.length > 0 ? (
         <div className="flex flex-col gap-6">
@@ -107,13 +109,13 @@ export default function ActivePickupsPage() {
             <Icon icon={ClipboardList} size="lg" aria-hidden />
           </div>
           <div>
-            <h3 className="text-lg font-bold text-neutral-900 mb-2">No active pickups</h3>
+            <h3 className="text-lg font-bold text-neutral-900 mb-2">{t("emptyTitle")}</h3>
             <p className="text-sm text-neutral-500 max-w-sm mx-auto">
-              You don't have any in-progress pickups right now.
+              {t("emptyDescription")}
             </p>
           </div>
           <Button href="/dashboard/analyze" className="mt-6 px-8 bg-emerald-600 hover:bg-emerald-700 text-white">
-            Request a pickup
+            {t("requestPickup")}
           </Button>
         </Card>
       )}

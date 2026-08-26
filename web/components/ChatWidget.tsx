@@ -9,6 +9,7 @@ import { Button } from "./Button";
 import { Card } from "./Card";
 import { Icon } from "./Icon";
 import { cn } from "@/lib/utils";
+import { useTranslations } from "next-intl";
 
 interface ChatWidgetProps {
   targetUserId: string;
@@ -18,6 +19,7 @@ interface ChatWidgetProps {
 }
 
 export function ChatWidget({ targetUserId, targetUserName, isActive, className }: ChatWidgetProps) {
+  const t = useTranslations("chatWidget");
   const { user } = useAuth();
   const [messages, setMessages] = React.useState<Message[]>([]);
   const [inputText, setInputText] = React.useState("");
@@ -88,14 +90,14 @@ export function ChatWidget({ targetUserId, targetUserName, isActive, className }
   return (
     <Card className={cn("flex flex-col overflow-hidden h-[400px] border border-neutral-200 shadow-sm", className)}>
       <div className="bg-neutral-50 px-4 py-3 border-b border-neutral-200">
-        <h3 className="font-semibold text-neutral-900">Chat with {targetUserName}</h3>
+        <h3 className="font-semibold text-neutral-900">{t("chatWith", { name: targetUserName })}</h3>
       </div>
-      
+
       <div ref={scrollContainerRef} className="flex-1 overflow-y-auto p-4 space-y-4 bg-white">
         {loading ? (
-          <div className="flex h-full items-center justify-center text-sm text-neutral-500">Loading messages...</div>
+          <div className="flex h-full items-center justify-center text-sm text-neutral-500">{t("loadingMessages")}</div>
         ) : messages.length === 0 ? (
-          <div className="flex h-full items-center justify-center text-sm text-neutral-500">No messages yet.</div>
+          <div className="flex h-full items-center justify-center text-sm text-neutral-500">{t("noMessages")}</div>
         ) : (
           messages.map(msg => {
             const isMe = msg.senderId === user.id;
@@ -123,19 +125,19 @@ export function ChatWidget({ targetUserId, targetUserName, isActive, className }
         {!isActive ? (
           <div className="flex items-center gap-2 text-sm text-neutral-500 justify-center py-2">
             <Icon icon={AlertCircle} size="sm" />
-            <span>Messaging disabled (Pickup is no longer active)</span>
+            <span>{t("messagingDisabled")}</span>
           </div>
         ) : (
           <form onSubmit={handleSend} className="flex gap-2">
-            <input 
-              type="text" 
+            <input
+              type="text"
               className="flex-1 rounded-full border border-neutral-300 px-4 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-              placeholder="Type a message..." 
+              placeholder={t("typeMessage")}
               value={inputText}
               onChange={e => setInputText(e.target.value)}
               disabled={sending}
             />
-            <Button type="submit" disabled={!inputText.trim() || sending} className="rounded-full px-4 shrink-0 shadow-sm" aria-label="Send">
+            <Button type="submit" disabled={!inputText.trim() || sending} className="rounded-full px-4 shrink-0 shadow-sm" aria-label={t("send")}>
               <Icon icon={Send} size="sm" />
             </Button>
           </form>

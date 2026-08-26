@@ -8,15 +8,18 @@ import { DashboardFeatureTile } from "@/components/DashboardFeatureTile";
 import { StatusPill } from "@/components/StatusPill";
 import { Card } from "@/components/Card";
 import { listPickups, type PickupRequestSummary } from "@/lib/api/pickups";
-import { PICKUP_STATUS_TONE, PICKUP_STATUS_LABEL } from "@/lib/pickupStatus";
+import { PICKUP_STATUS_TONE, usePickupStatusLabel } from "@/lib/pickupStatus";
 import { getRewardsBalance } from "@/lib/api/rewards";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { Icon } from "@/components/Icon";
 import { PrimaryAction } from "@/components/PrimaryAction";
 import { ImpactSnapshot } from "@/components/ImpactSnapshot";
+import { useTranslations } from 'next-intl';
 
 export default function UserDashboardPage() {
   const { user } = useAuth();
+  const t = useTranslations('dashboard');
+  const PICKUP_STATUS_LABEL = usePickupStatusLabel();
   const [pickups, setPickups] = React.useState<PickupRequestSummary[]>([]);
   const [rewardsBalance, setRewardsBalance] = React.useState(0);
   const [isLoading, setIsLoading] = React.useState(true);
@@ -25,10 +28,10 @@ export default function UserDashboardPage() {
   const fetchData = React.useCallback(async () => {
     try {
       const [pickupsData, fetchedRewards] = await Promise.all([
-        listPickups().catch(() => ({ pickups: [] })),
+        listPickups().catch(() => ({ items: [], nextCursor: null })),
         getRewardsBalance().catch(() => ({ greenPointsBalance: 0, membershipLevel: user?.membershipLevel || "BRONZE" })),
       ]);
-      setPickups(pickupsData.pickups);
+      setPickups(pickupsData.items);
       setRewardsBalance(fetchedRewards.greenPointsBalance);
       setRewardsData(fetchedRewards);
     } catch (err) {
@@ -42,15 +45,15 @@ export default function UserDashboardPage() {
     fetchData();
   }, [fetchData]);
 
-  const displayName = user?.fullName?.trim() || "User";
+  const displayName = user?.fullName?.trim() || t('greeting.defaultUser');
   const firstName = displayName.split(" ")[0];
 
   const hour = new Date().getHours();
-  let greeting = "Good evening";
+  let greeting = t('greeting.evening');
   if (hour >= 5 && hour < 12) {
-    greeting = "Good morning";
+    greeting = t('greeting.morning');
   } else if (hour >= 12 && hour < 17) {
-    greeting = "Good afternoon";
+    greeting = t('greeting.afternoon');
   }
 
   // Activity & Impact Calculation
@@ -119,7 +122,7 @@ export default function UserDashboardPage() {
             {greeting}, {firstName}
           </h1>
           <p className="text-sm text-neutral-500 mt-1">
-            Here's what's happening with your recycling today.
+            {t('greeting.subtitle')}
           </p>
         </div>
       </div>
@@ -146,28 +149,28 @@ export default function UserDashboardPage() {
 
           {/* 4. Quick Actions */}
           <section>
-            <h2 className="text-lg font-bold text-neutral-900 mb-4">What would you like to do?</h2>
+            <h2 className="text-lg font-bold text-neutral-900 mb-4">{t('quickActions.title')}</h2>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <DashboardFeatureTile
                 icon={Truck}
-                label="Schedule pickup"
-                description="Arrange a smart collection"
+                label={t('quickActions.schedulePickup.label')}
+                description={t('quickActions.schedulePickup.description')}
                 href="/dashboard/analyze"
                 className="p-5 border-neutral-200/60 bg-white hover:border-primary-200"
                 iconContainerClassName="bg-primary-100 text-primary-600"
               />
               <DashboardFeatureTile
                 icon={Camera}
-                label="Scan waste"
-                description="AI identifies materials"
+                label={t('quickActions.scanWaste.label')}
+                description={t('quickActions.scanWaste.description')}
                 href="/waste-analysis"
                 className="p-5 border-neutral-200/60 bg-white hover:border-purple-200"
                 iconContainerClassName="bg-purple-100 text-purple-600"
               />
               <DashboardFeatureTile
                 icon={BadgeCheck}
-                label="Find a collector"
-                description="Discover trusted partners"
+                label={t('quickActions.findCollector.label')}
+                description={t('quickActions.findCollector.description')}
                 href="/dashboard/collectors"
                 className="p-5 border-neutral-200/60 bg-white hover:border-indigo-200"
                 iconContainerClassName="bg-indigo-100 text-indigo-600"
@@ -187,7 +190,7 @@ export default function UserDashboardPage() {
                 <Link href="/dashboard/rewards" className="flex flex-col h-full justify-between gap-4">
                   <div className="flex items-center gap-2">
                     <Icon icon={Gift} size="sm" className="text-primary-600" />
-                    <span className="text-xs font-bold text-neutral-500 uppercase tracking-widest">Points</span>
+                    <span className="text-xs font-bold text-neutral-500 uppercase tracking-widest">{t('sidebar.points')}</span>
                   </div>
                   <div className="flex items-end justify-between mt-auto">
                     <div className="text-2xl font-black text-neutral-900 leading-none">{rewardsBalance}</div>
@@ -202,7 +205,7 @@ export default function UserDashboardPage() {
                 <Link href="/dashboard/payments" className="flex flex-col h-full justify-between gap-4">
                   <div className="flex items-center gap-2">
                     <Icon icon={Banknote} size="sm" className="text-emerald-600" />
-                    <span className="text-xs font-bold text-neutral-500 uppercase tracking-widest">Earned</span>
+                    <span className="text-xs font-bold text-neutral-500 uppercase tracking-widest">{t('sidebar.earned')}</span>
                   </div>
                   <div className="flex items-end justify-between mt-auto">
                     <div className="text-2xl font-black text-neutral-900 leading-none">৳{totalEarnings.toFixed(0)}</div>
@@ -218,9 +221,9 @@ export default function UserDashboardPage() {
           {/* 6. Current Activity Timeline */}
           <section>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-bold text-neutral-900">Your activity</h2>
+              <h2 className="text-lg font-bold text-neutral-900">{t('sidebar.activityTitle')}</h2>
               <Link href="/dashboard/pickups" className="text-sm font-semibold text-primary-600 hover:text-primary-700">
-                View all &rarr;
+                {t('sidebar.viewAll')} &rarr;
               </Link>
             </div>
             
@@ -239,7 +242,7 @@ export default function UserDashboardPage() {
                       </div>
                       <div className="pb-4">
                         <div className="font-semibold text-neutral-900 mb-0.5 flex items-center gap-2">
-                          {rp.isBulk ? "Bulk Pickup" : "Smart Pickup"}
+                          {rp.isBulk ? t('sidebar.bulkPickup') : t('sidebar.smartPickup')}
                           {!isCompleted && (
                             <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${isPending ? 'bg-amber-100 text-amber-700' : 'bg-primary-100 text-primary-700'}`}>
                               {PICKUP_STATUS_LABEL[rp.status]}
@@ -256,9 +259,9 @@ export default function UserDashboardPage() {
               </div>
             ) : (
               <div className="rounded-2xl p-6 text-center border border-dashed border-neutral-300 bg-transparent">
-                <p className="text-sm text-neutral-500 mb-3">Your recycling journey starts here.</p>
+                <p className="text-sm text-neutral-500 mb-3">{t('sidebar.emptyActivity')}</p>
                 <Link href="/dashboard/analyze" className="text-sm font-semibold text-primary-600 hover:underline">
-                  Schedule a pickup
+                  {t('sidebar.scheduleEmpty')}
                 </Link>
               </div>
             )}

@@ -7,32 +7,29 @@ import { listPaymentsHistory, PaymentRecord } from "@/lib/api/payments";
 import { PaymentHistoryTable } from "@/components/PaymentHistoryTable";
 import { PaymentHistorySkeleton } from "@/components/PaymentHistorySkeleton";
 import { ErrorBanner } from "@/components/ErrorBanner";
+import { LoadMoreButton } from "@/components/LoadMoreButton";
+import { useCursorPagination } from "@/hooks/useCursorPagination";
 import { useRequireRole } from "@/lib/auth/AuthContext";
+import { useTranslations } from "next-intl";
 
 export default function CollectorPaymentHistoryPage() {
+  const t = useTranslations("collectorPaymentHistory");
   const { user, isLoading: isAuthLoading } = useRequireRole(["COLLECTOR"]);
-  const [payments, setPayments] = React.useState<PaymentRecord[]>([]);
-  const [isLoading, setIsLoading] = React.useState(true);
-  const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
 
-  React.useEffect(() => {
-    if (!user) return;
-    
-    listPaymentsHistory()
-      .then((data) => {
-        setPayments(data.filter(p => p.payerId === user.id && p.pickupId != null));
-        setIsLoading(false);
-      })
-      .catch((err) => {
-        setErrorMsg(err.message || "Failed to load payment history");
-        setIsLoading(false);
-      });
-  }, [user]);
+  const fetchPage = React.useCallback((cursor: string | undefined) => listPaymentsHistory({ cursor }), []);
+  const { items: rawPayments, isInitialLoading, isLoading: isLoadingMore, hasMore, loadMore, error } =
+    useCursorPagination(fetchPage);
+  const isLoading = isInitialLoading;
+  const errorMsg = error ? error.message || t("loadError") : null;
+  const payments = React.useMemo(
+    () => (user ? rawPayments.filter((p: PaymentRecord) => p.payerId === user.id && p.pickupId != null) : []),
+    [rawPayments, user],
+  );
 
   if (isAuthLoading) {
     return (
       <PageContainer className="flex min-h-[60vh] items-center justify-center py-16">
-        <p className="text-body-sm text-neutral-500">Loading…</p>
+        <p className="text-body-sm text-neutral-500">{t("loading")}</p>
       </PageContainer>
     );
   }
@@ -41,9 +38,9 @@ export default function CollectorPaymentHistoryPage() {
 
   return (
     <PageContainer className="py-8 lg:py-10 max-w-6xl">
-      <PageHeader 
-        title="Payment History" 
-        subtitle="Review the payments you have made to customers for collections." 
+      <PageHeader
+        title={t("title")}
+        subtitle={t("subtitle")}
       />
       <div className="flex flex-col gap-6">
 
@@ -52,7 +49,14 @@ export default function CollectorPaymentHistoryPage() {
         {isLoading ? (
           <PaymentHistorySkeleton />
         ) : (
-          <PaymentHistoryTable payments={payments} type="made" />
+          <>
+            <PaymentHistoryTable payments={payments} type="made" />
+            {hasMore && (
+              <div className="flex justify-center">
+                <LoadMoreButton hasMore={hasMore} isLoading={isLoadingMore} onClick={loadMore} />
+              </div>
+            )}
+          </>
         )}
       </div>
     </PageContainer>

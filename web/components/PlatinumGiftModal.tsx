@@ -4,6 +4,7 @@ import * as React from "react";
 import { TreePine, ShoppingBag, Droplets, X, Loader2, Gift } from "lucide-react";
 import { Button } from "@/components/Button";
 import { claimPlatinumGift } from "@/lib/api/rewards";
+import { useTranslations } from "next-intl";
 
 export type PlatinumGift = "TREE_SAPLING" | "ECO_TOTE_BAG" | "REUSABLE_WATER_BOTTLE";
 
@@ -35,6 +36,7 @@ const GIFTS = [
 ];
 
 export function PlatinumGiftModal({ isOpen, onClose, onClaimed }: PlatinumGiftModalProps) {
+  const t = useTranslations("platinumGiftModal");
   const [selectedGift, setSelectedGift] = React.useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -50,7 +52,7 @@ export function PlatinumGiftModal({ isOpen, onClose, onClaimed }: PlatinumGiftMo
       onClaimed(res.selectedGift, res.giftClaimDate, res.nextGiftEligibleDate);
       onClose();
     } catch (err: any) {
-      setError(err.message || "Something went wrong.");
+      setError(err.message || t("genericError"));
     } finally {
       setIsSubmitting(false);
     }
@@ -61,7 +63,7 @@ export function PlatinumGiftModal({ isOpen, onClose, onClaimed }: PlatinumGiftMo
       <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg overflow-hidden animate-slide-up">
         <div className="flex justify-between items-center p-6 border-b border-neutral-100">
           <h2 className="text-xl font-semibold text-neutral-900 flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-pink-100 text-pink-600 shrink-0"><Gift className="w-4 h-4" /></div> Claim Your Platinum Gift
+            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-pink-100 text-pink-600 shrink-0"><Gift className="w-4 h-4" /></div> {t("title")}
           </h2>
           <button onClick={onClose} className="p-2 rounded-full hover:bg-neutral-100 transition-colors">
             <X className="w-5 h-5 text-neutral-500" />
@@ -69,7 +71,7 @@ export function PlatinumGiftModal({ isOpen, onClose, onClaimed }: PlatinumGiftMo
         </div>
 
         <div className="p-6">
-          <p className="text-neutral-600 mb-6 text-sm">Select one gift. You can only claim one gift per reward cycle (every 6 months).</p>
+          <p className="text-neutral-600 mb-6 text-sm">{t("instructions")}</p>
           
           <div className="grid gap-4 mb-6">
             {GIFTS.map((gift) => (
@@ -86,8 +88,8 @@ export function PlatinumGiftModal({ isOpen, onClose, onClaimed }: PlatinumGiftMo
                   <gift.icon className="w-6 h-6" />
                 </div>
                 <div>
-                  <h3 className="font-semibold text-neutral-900">{gift.name}</h3>
-                  <p className="text-sm text-neutral-500 mt-1">{gift.description}</p>
+                  <h3 className="font-semibold text-neutral-900">{t(`gifts.${gift.id}.name`)}</h3>
+                  <p className="text-sm text-neutral-500 mt-1">{t(`gifts.${gift.id}.description`)}</p>
                 </div>
                 <div className="ml-auto flex items-center self-center">
                   <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center
@@ -102,10 +104,10 @@ export function PlatinumGiftModal({ isOpen, onClose, onClaimed }: PlatinumGiftMo
           {error && <p className="text-error-600 text-sm mb-4 bg-error-50 p-3 rounded-lg">{error}</p>}
 
           <div className="flex justify-end gap-3 pt-2">
-            <Button variant="ghost" onClick={onClose} disabled={isSubmitting}>Cancel</Button>
+            <Button variant="ghost" onClick={onClose} disabled={isSubmitting}>{t("cancel")}</Button>
             <Button onClick={handleClaim} disabled={!selectedGift || isSubmitting}>
               {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
-              Confirm Selection
+              {t("confirmSelection")}
             </Button>
           </div>
         </div>

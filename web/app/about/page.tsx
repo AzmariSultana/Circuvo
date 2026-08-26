@@ -4,13 +4,15 @@ import { BrandLogo } from "@/components/BrandLogo";
 import { NavAuthActions } from "@/components/NavAuthActions";
 import { PageContainer } from "@/components/PageContainer";
 import { Leaf, Users, ShieldCheck, Target, Heart, Globe } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 export default function AboutPage() {
+  const t = useTranslations("about");
   const navLinks = [
-    { label: "How It Works", href: "/#how-it-works" },
-    { label: "Impact", href: "/#impact" },
-    { label: "Solution", href: "/solutions" },
-    { label: "About", href: "/about" },
+    { label: t("nav.howItWorks"), href: "/#how-it-works" },
+    { label: t("nav.impact"), href: "/#impact" },
+    { label: t("nav.solution"), href: "/solutions" },
+    { label: t("nav.about"), href: "/about" },
   ];
 
   return (
@@ -28,13 +30,17 @@ export default function AboutPage() {
           <div className="absolute bottom-0 left-1/4 w-[400px] h-[400px] bg-blue-400/5 rounded-full blur-[100px] pointer-events-none"></div>
           <PageContainer className="flex flex-col items-center text-center max-w-3xl mx-auto px-6 md:px-12 lg:px-16">
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 text-[13px] font-semibold mb-4 shadow-sm border border-emerald-100/50">
-              Our Story
+              {t("hero.badge")}
             </div>
             <h1 className="font-heading text-2xl md:text-3xl lg:text-4xl font-bold text-neutral-900 mb-4 tracking-tight leading-tight">
-              Creating a <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-600 to-emerald-400">Sustainable</span> Tomorrow
+              {t.rich("hero.headline", {
+                highlight: (chunks) => (
+                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-600 to-emerald-400">{chunks}</span>
+                ),
+              })}
             </h1>
             <p className="font-body text-[15px] md:text-base text-neutral-600 leading-relaxed max-w-xl mx-auto mb-2">
-              Circuvo is building a smarter way to recycle — using AI to identify waste, understand its value, connect people with collectors, and turn everyday recycling into measurable environmental impact.
+              {t("hero.description")}
             </p>
           </PageContainer>
         </section>
@@ -51,9 +57,9 @@ export default function AboutPage() {
                   <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-50 to-emerald-100/50 text-emerald-600 flex items-center justify-center mb-6 group-hover:scale-105 transition-transform border border-emerald-100/50 shadow-sm">
                     <Target size={28} />
                   </div>
-                  <h2 className="font-heading text-xl md:text-2xl lg:text-3xl font-bold text-neutral-900 mb-3 tracking-tight leading-tight">Our Mission</h2>
+                  <h2 className="font-heading text-xl md:text-2xl lg:text-3xl font-bold text-neutral-900 mb-3 tracking-tight leading-tight">{t("mission.title")}</h2>
                   <p className="font-body text-[15px] md:text-base text-neutral-600 leading-relaxed">
-                    To create a culture where waste is no longer seen as something to discard, but as a resource worth recovering — inspiring individuals and communities to make more responsible choices for a cleaner future.
+                    {t("mission.description")}
                   </p>
                 </div>
               </div>
@@ -65,9 +71,9 @@ export default function AboutPage() {
                   <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-50 to-blue-100/50 text-blue-600 flex items-center justify-center mb-6 group-hover:scale-105 transition-transform border border-blue-100/50 shadow-sm">
                     <Globe size={28} />
                   </div>
-                  <h2 className="font-heading text-xl md:text-2xl lg:text-3xl font-bold text-neutral-900 mb-3 tracking-tight leading-tight">Our Vision</h2>
+                  <h2 className="font-heading text-xl md:text-2xl lg:text-3xl font-bold text-neutral-900 mb-3 tracking-tight leading-tight">{t("vision.title")}</h2>
                   <p className="font-body text-[15px] md:text-base text-neutral-600 leading-relaxed">
-                    A future where every piece of recoverable waste finds its way back into the cycle of value — creating cleaner communities, stronger recycling systems, and a world where nothing useful is wasted.
+                    {t("vision.description")}
                   </p>
                 </div>
               </div>
@@ -85,10 +91,10 @@ export default function AboutPage() {
           <PageContainer className="px-6 md:px-12 lg:px-16 relative z-10 max-w-7xl mx-auto">
             <div className="text-center mb-10 md:mb-12">
               <h2 className="font-heading text-2xl md:text-3xl font-bold text-neutral-900 mb-3 tracking-tight leading-tight">
-                Environmental & Community Goals
+                {t("goals.title")}
               </h2>
               <p className="font-body text-[15px] md:text-base text-neutral-600 max-w-2xl mx-auto leading-relaxed">
-                Technology is only a tool. Our success is measured by the environmental and community impact we create through a more connected waste recovery system.
+                {t("goals.subtitle")}
               </p>
             </div>
             
@@ -97,9 +103,9 @@ export default function AboutPage() {
                 <div className="w-12 h-12 rounded-xl bg-white border border-neutral-100 text-emerald-600 flex items-center justify-center mb-5 group-hover:scale-105 transition-transform duration-300 shadow-sm">
                   <Leaf size={24} />
                 </div>
-                <h3 className="font-heading text-lg md:text-xl font-bold text-neutral-900 mb-2 group-hover:text-emerald-700 transition-colors tracking-tight">Reduce Carbon Emissions</h3>
+                <h3 className="font-heading text-lg md:text-xl font-bold text-neutral-900 mb-2 group-hover:text-emerald-700 transition-colors tracking-tight">{t("goals.carbon.title")}</h3>
                 <p className="text-sm md:text-[15px] text-neutral-600 leading-relaxed">
-                  Circuvo calculates the estimated CO₂ impact of recovered materials, helping users understand the environmental value created through responsible waste recovery and recycling.
+                  {t("goals.carbon.description")}
                 </p>
               </div>
               
@@ -107,9 +113,9 @@ export default function AboutPage() {
                 <div className="w-12 h-12 rounded-xl bg-white border border-neutral-100 text-emerald-600 flex items-center justify-center mb-5 group-hover:scale-105 transition-transform duration-300 shadow-sm">
                   <Users size={24} />
                 </div>
-                <h3 className="font-heading text-lg md:text-xl font-bold text-neutral-900 mb-2 group-hover:text-emerald-700 transition-colors tracking-tight">Empower Local Collectors</h3>
+                <h3 className="font-heading text-lg md:text-xl font-bold text-neutral-900 mb-2 group-hover:text-emerald-700 transition-colors tracking-tight">{t("goals.collectors.title")}</h3>
                 <p className="text-sm md:text-[15px] text-neutral-600 leading-relaxed">
-                  Circuvo connects households and businesses with local collectors, making collection more organized and helping collectors participate in the recycling network.
+                  {t("goals.collectors.description")}
                 </p>
               </div>
               
@@ -117,9 +123,9 @@ export default function AboutPage() {
                 <div className="w-12 h-12 rounded-xl bg-white border border-neutral-100 text-emerald-600 flex items-center justify-center mb-5 group-hover:scale-105 transition-transform duration-300 shadow-sm">
                   <ShieldCheck size={24} />
                 </div>
-                <h3 className="font-heading text-lg md:text-xl font-bold text-neutral-900 mb-2 group-hover:text-emerald-700 transition-colors tracking-tight">Data Transparency</h3>
+                <h3 className="font-heading text-lg md:text-xl font-bold text-neutral-900 mb-2 group-hover:text-emerald-700 transition-colors tracking-tight">{t("goals.transparency.title")}</h3>
                 <p className="text-sm md:text-[15px] text-neutral-600 leading-relaxed">
-                  Circuvo turns waste activity into measurable data, helping users and partners understand collected materials, their value, and the environmental impact of recovery.
+                  {t("goals.transparency.description")}
                 </p>
               </div>
             </div>
@@ -133,10 +139,10 @@ export default function AboutPage() {
         <PageContainer className="px-6 md:px-12 lg:px-16 max-w-[800px] mx-auto flex flex-col items-center justify-center text-center gap-1.5">
           <BrandLogo footer />
           <p className="text-[13px] text-neutral-500 leading-tight">
-            Building a cleaner, greener, and smarter Bangladesh.
+            {t("footer.tagline")}
           </p>
           <p className="text-[12px] text-neutral-400 leading-tight mt-1">
-            &copy; {new Date().getFullYear()} Circuvo. All rights reserved.
+            {t("footer.copyright", { year: new Date().getFullYear() })}
           </p>
         </PageContainer>
       </footer>

@@ -1,5 +1,6 @@
 import * as React from "react";
 import { Button } from "@/components/Button";
+import { useTranslations } from "next-intl";
 
 export interface FieldDisplayRowProps {
   label: string;

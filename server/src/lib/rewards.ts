@@ -1,11 +1,5 @@
-import { MobileOperator, WasteCategory, PrismaClient, MembershipLevel } from "@prisma/client";
+import { WasteCategory, PrismaClient, MembershipLevel } from "@prisma/client";
 import { prisma } from "./prisma";
-
-export const MIN_RECHARGE_TAKA = 20;
-
-export const MAX_RECHARGE_TAKA = 100_000;
-
-export const POINTS_PER_TAKA = 10;
 
 export const POINTS_PER_KG: Record<WasteCategory, number> = {
   PAPER: 6,
@@ -23,29 +17,6 @@ export const BONUS_POINTS = {
   E_WASTE: 15,
   MONTHLY_MILESTONE: 30,
 };
-
-export function calculatePointsForRecharge(amountTaka: number): number {
-  return amountTaka * POINTS_PER_TAKA;
-}
-
-export const OPERATOR_PHONE_PREFIXES: Record<MobileOperator, readonly string[]> = {
-  GRAMEENPHONE: ["017", "013"],
-  BANGLALINK: ["019", "014"],
-  ROBI: ["018"],
-  AIRTEL: ["016"],
-  TELETALK: ["015"],
-};
-
-export function isPhoneNumberValidForOperator(
-  phoneNumber: string,
-  operator: MobileOperator,
-): boolean {
-  const prefixes = OPERATOR_PHONE_PREFIXES[operator];
-  const digitsOnly = phoneNumber.replace(/\D/g, "");
-  const localNumber = digitsOnly.slice(-11);
-  const prefix = localNumber.slice(0, 3);
-  return prefixes.includes(prefix);
-}
 
 export function calculateBaseGreenPoints(
   items: { category: WasteCategory; exactWeightKg: number }[],

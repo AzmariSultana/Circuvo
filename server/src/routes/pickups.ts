@@ -4,7 +4,8 @@ import type { PickupRequest, PickupRequestItem, WeightRecord } from "@prisma/cli
 import { requireAuth, requireRole } from "../lib/rbac";
 import { requireCsrf } from "../lib/csrf";
 import { asyncHandler } from "../lib/asyncHandler";
-import { sendData, sendError } from "../lib/apiResponse";
+import { sendData, sendPaginated, sendError } from "../lib/apiResponse";
+import { paginationQuerySchema, paginationArgs, paginateResults } from "../lib/pagination";
 import { authorizePickupAccess } from "../lib/pickupAccess";
 import { createNotification } from "../lib/notifications";
 import { prisma } from "../lib/prisma";
@@ -160,6 +161,19 @@ pickupsRouter.post(
       include: { items: true, weightRecord: true, offers: { where: { status: OfferStatus.ACCEPTED } }, wasteAnalysisReport: { select: { photoUrls: true, objectType: true, visualCondition: true, visibleDamage: true, aiSummary: true } } },
     });
 
+    // Pickups made through the Smart Pickup scanner already carry a
+    // wasteAnalysisId. For any other path (e.g. "Enter details manually"),
+    // classify in the background so every photographed pickup still gets
+    // consistent AI categorization — without making the requester wait.
+    if (!wasteAnalysisId && photoUrls && photoUrls.length > 0) {
+      void analyzeWasteSubmission({
+        pickupRequestId: pickup.id,
+        requesterId: req.user!.id,
+        photoUrls,
+        description: wasteDescription ?? null,
+      });
+    }
+
     // Notify verified collectors whose service radius covers this pickup.
     if (resolvedAddress.latitude !== null && resolvedAddress.longitude !== null) {
       const pickupLocation = { lat: resolvedAddress.latitude, lng: resolvedAddress.longitude };
@@ -200,16 +214,17 @@ pickupsRouter.get(
   "/",
   requireAuth,
   asyncHandler(async (req, res) => {
-
+    const query = paginationQuerySchema.parse(req.query);
 
     const pickups = await prisma.pickupRequest.findMany({
       where: { requesterId: req.user!.id },
       orderBy: { createdAt: "desc" },
-      take: PICKUP_LIST_LIMIT,
+      ...paginationArgs(query),
       include: { items: true, offers: { where: { status: OfferStatus.ACCEPTED } }, rating: true, weightRecord: true, requester: { select: { fullName: true, phone: true, avatarUrl: true } }, assignedCollector: { select: { fullName: true, avatarUrl: true } }, payments: { where: { status: "COMPLETED" }, select: { id: true } }, wasteAnalysisReport: { select: { photoUrls: true, objectType: true, visualCondition: true, visibleDamage: true, aiSummary: true } } },
     });
+    const { items, nextCursor } = paginateResults(pickups, query.limit);
 
-    sendData(res, 200, { pickups: pickups.map(toPickupSummary) });
+    sendPaginated(res, 200, items.map(toPickupSummary), nextCursor);
   }),
 );
 
@@ -341,6 +356,7 @@ pickupsRouter.get(
   requireAuth,
   requireRole("COLLECTOR"),
   asyncHandler(async (req, res) => {
+    const query = paginationQuerySchema.parse(req.query);
     const pickups = await prisma.pickupRequest.findMany({
       where: {
         assignedCollectorId: req.user!.id,
@@ -348,11 +364,12 @@ pickupsRouter.get(
         status: { in: [PickupStatus.ASSIGNED, PickupStatus.EN_ROUTE, PickupStatus.ARRIVED, PickupStatus.VERIFYING_WEIGHTS] },
       },
       orderBy: { createdAt: "desc" },
-      take: PICKUP_LIST_LIMIT,
+      ...paginationArgs(query),
       include: { items: true, offers: { where: { status: OfferStatus.ACCEPTED } }, weightRecord: true, requester: { select: { fullName: true, phone: true, avatarUrl: true } }, wasteAnalysisReport: { select: { photoUrls: true, objectType: true, visualCondition: true, visibleDamage: true, aiSummary: true } } },
     });
+    const { items, nextCursor } = paginateResults(pickups, query.limit);
 
-    sendData(res, 200, { pickups: pickups.map(toPickupSummary) });
+    sendPaginated(res, 200, items.map(toPickupSummary), nextCursor);
   }),
 );
 
@@ -361,6 +378,7 @@ pickupsRouter.get(
   requireAuth,
   requireRole("COLLECTOR"),
   asyncHandler(async (req, res) => {
+    const query = paginationQuerySchema.parse(req.query);
     const pickups = await prisma.pickupRequest.findMany({
       where: {
         assignedCollectorId: req.user!.id,
@@ -368,11 +386,12 @@ pickupsRouter.get(
         status: PickupStatus.COMPLETED,
       },
       orderBy: { createdAt: "desc" },
-      take: 50,
+      ...paginationArgs(query),
       include: { items: true, offers: { where: { status: OfferStatus.ACCEPTED } }, rating: true, weightRecord: true, requester: { select: { fullName: true, phone: true, avatarUrl: true } }, payments: { where: { status: "COMPLETED" }, select: { id: true } }, wasteAnalysisReport: { select: { photoUrls: true, objectType: true, visualCondition: true, visibleDamage: true, aiSummary: true } } },
     });
+    const { items, nextCursor } = paginateResults(pickups, query.limit);
 
-    sendData(res, 200, { pickups: pickups.map(toPickupSummary) });
+    sendPaginated(res, 200, items.map(toPickupSummary), nextCursor);
   }),
 );
 
@@ -578,18 +597,22 @@ pickupsRouter.get(
       return;
     }
 
+    const query = paginationQuerySchema.parse(req.query);
     const offers = await prisma.offer.findMany({
       where: {
         pickupRequestId: id,
         collector: { collectorProfile: { verificationStatus: VerificationStatus.APPROVED } },
       },
       orderBy: { createdAt: "desc" },
-      take: PICKUP_LIST_LIMIT,
+      ...paginationArgs(query),
       include: { collector: { include: { collectorProfile: true } } },
     });
+    const { items, nextCursor } = paginateResults(offers, query.limit);
 
-    sendData(res, 200, {
-      offers: offers.map((offer) => ({
+    sendPaginated(
+      res,
+      200,
+      items.map((offer) => ({
         id: offer.id,
         pickupRequestId: offer.pickupRequestId,
         bidAmount: offer.bidAmount,
@@ -605,7 +628,8 @@ pickupsRouter.get(
           avatarUrl: offer.collector.avatarUrl,
         },
       })),
-    });
+      nextCursor,
+    );
   }),
 );
 

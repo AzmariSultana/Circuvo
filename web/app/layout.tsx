@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
-import { Plus_Jakarta_Sans, Inter, IBM_Plex_Mono, Righteous } from "next/font/google";
+import { Plus_Jakarta_Sans, Inter, IBM_Plex_Mono, Righteous, Noto_Sans_Bengali } from "next/font/google";
+import { NextIntlClientProvider } from 'next-intl';
+import { getLocale, getMessages } from 'next-intl/server';
 import "./globals.css";
 import { AuthProvider } from "@/lib/auth/AuthContext";
 import { publicEnv } from "@/lib/env";
@@ -32,20 +34,32 @@ const righteous = Righteous({
   display: "swap",
 });
 
+const notoSansBengali = Noto_Sans_Bengali({
+  subsets: ["bengali"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-bengali",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
   metadataBase: new URL(publicEnv.NEXT_PUBLIC_APP_URL),
   title: "Circuvo",
   description: "Digital recycling logistics platform for Bangladesh",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const locale = await getLocale();
+  const messages = await getMessages();
+
   return (
     <html
-      lang="en"
-      className={`${plusJakartaSans.variable} ${inter.variable} ${ibmPlexMono.variable} ${righteous.variable}`}
+      lang={locale}
+      className={`${plusJakartaSans.variable} ${inter.variable} ${ibmPlexMono.variable} ${righteous.variable} ${notoSansBengali.variable}`}
     >
       <body>
-        <AuthProvider>{children}</AuthProvider>
+        <NextIntlClientProvider messages={messages}>
+          <AuthProvider>{children}</AuthProvider>
+        </NextIntlClientProvider>
       </body>
     </html>
   );

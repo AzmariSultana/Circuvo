@@ -1,17 +1,16 @@
 import { Router } from "express";
-import { GreenPointsTransactionType, MobileRechargeStatus } from "@prisma/client";
-import type { GreenPointsTransaction, MobileRechargeTransaction } from "@prisma/client";
+import { GreenPointsTransactionType } from "@prisma/client";
+import type { GreenPointsTransaction } from "@prisma/client";
 import { requireAuth, requireRole } from "../lib/rbac";
 import { requireCsrf } from "../lib/csrf";
 import { asyncHandler } from "../lib/asyncHandler";
-import { sendData, sendError } from "../lib/apiResponse";
+import { sendData, sendError, sendPaginated } from "../lib/apiResponse";
 import { prisma } from "../lib/prisma";
-import { calculatePointsForRecharge, isPhoneNumberValidForOperator, calculateMembershipLevel, getMembershipBadge } from "../lib/rewards";
-import { rechargeRequestSchema, claimPlatinumGiftSchema } from "./rewards.schemas";
+import { calculateMembershipLevel, getMembershipBadge } from "../lib/rewards";
+import { claimPlatinumGiftSchema } from "./rewards.schemas";
+import { paginationQuerySchema, paginationArgs, paginateResults } from "../lib/pagination";
 
 export const rewardsRouter = Router();
-
-const REWARDS_HISTORY_LIMIT = 50;
 
 function toGreenPointsTransactionSummary(txn: GreenPointsTransaction) {
   return {
@@ -25,19 +24,6 @@ function toGreenPointsTransactionSummary(txn: GreenPointsTransaction) {
     totalPoints: txn.totalPoints,
     category: txn.category,
     rewardReason: txn.rewardReason,
-    createdAt: txn.createdAt,
-  };
-}
-
-function toMobileRechargeTransactionSummary(txn: MobileRechargeTransaction) {
-  return {
-    id: txn.id,
-    operator: txn.operator,
-    simType: txn.simType,
-    phoneNumber: txn.phoneNumber,
-    amountTaka: txn.amountTaka,
-    pointsSpent: txn.pointsSpent,
-    status: txn.status,
     createdAt: txn.createdAt,
   };
 }
@@ -96,137 +82,19 @@ rewardsRouter.get(
   requireAuth,
   requireRole("USER"),
   asyncHandler(async (req, res) => {
-    const [greenPointsTransactions, mobileRechargeTransactions] = await Promise.all([
-      prisma.greenPointsTransaction.findMany({
-        where: { userId: req.user!.id },
-        orderBy: { createdAt: "desc" },
-        take: REWARDS_HISTORY_LIMIT,
-      }),
-      prisma.mobileRechargeTransaction.findMany({
-        where: { userId: req.user!.id },
-        orderBy: { createdAt: "desc" },
-        take: REWARDS_HISTORY_LIMIT,
-      }),
-
-    ]);
-
-    sendData(res, 200, {
-      greenPointsTransactions: greenPointsTransactions.map(toGreenPointsTransactionSummary),
-      mobileRechargeTransactions: mobileRechargeTransactions.map(
-        toMobileRechargeTransactionSummary,
-      ),
-
-    });
-  }),
-);
-
-rewardsRouter.post(
-  "/recharge",
-  requireAuth,
-  requireRole("USER"),
-  requireCsrf,
-  asyncHandler(async (req, res) => {
-    const parsed = rechargeRequestSchema.safeParse(req.body);
-    if (!parsed.success) {
-      sendError(res, 400, "VALIDATION_ERROR", parsed.error.issues[0]?.message ?? "Invalid input");
-      return;
-    }
-    const { operator, simType, phoneNumber, amountTaka } = parsed.data;
-    const pointsSpent = calculatePointsForRecharge(amountTaka);
-
-    const user = await prisma.user.findUniqueOrThrow({
-      where: { id: req.user!.id },
-      select: { greenPointsBalance: true, totalGreenPoints: true },
-    });
-    if (pointsSpent > user.greenPointsBalance) {
-      sendError(
-        res,
-        409,
-        "INSUFFICIENT_POINTS",
-        "You don't have enough Green Points for this recharge.",
-      );
-      return;
-    }
-
-    if (!isPhoneNumberValidForOperator(phoneNumber, operator)) {
-      const failedRecharge = await prisma.mobileRechargeTransaction.create({
-        data: {
-          userId: req.user!.id,
-          operator,
-          simType,
-          phoneNumber,
-          amountTaka,
-          pointsSpent,
-          status: MobileRechargeStatus.FAILED,
-        },
-      });
-
-      sendData(res, 200, {
-        recharge: toMobileRechargeTransactionSummary(failedRecharge),
-        greenPointsBalance: user.greenPointsBalance,
-      });
-      return;
-    }
-
-    const lifetimePoints = Math.max(user.totalGreenPoints, user.greenPointsBalance);
-    const newMembershipLevel = calculateMembershipLevel(lifetimePoints);
-    const newMembershipBadge = getMembershipBadge(newMembershipLevel);
-
-    const result = await prisma.$transaction(async (tx) => {
-      const deducted = await tx.user.updateMany({
-        where: { id: req.user!.id, greenPointsBalance: { gte: pointsSpent } },
-        data: { 
-          greenPointsBalance: { decrement: pointsSpent },
-        },
-      });
-      if (deducted.count === 0) {
-        return null;
-      }
-
-      const greenPointsTransaction = await tx.greenPointsTransaction.create({
-        data: {
-          userId: req.user!.id,
-          points: pointsSpent,
-          type: GreenPointsTransactionType.REDEEMED,
-          description: `Mobile recharge — ${phoneNumber}`,
-        },
-      });
-      const recharge = await tx.mobileRechargeTransaction.create({
-        data: {
-          userId: req.user!.id,
-          operator,
-          simType,
-          phoneNumber,
-          amountTaka,
-          pointsSpent,
-          status: MobileRechargeStatus.SUCCESS,
-          greenPointsTransactionId: greenPointsTransaction.id,
-        },
-      });
-      const updatedUser = await tx.user.findUniqueOrThrow({
-        where: { id: req.user!.id },
-        select: { greenPointsBalance: true },
-      });
-
-      return { recharge, greenPointsBalance: updatedUser.greenPointsBalance, membershipLevel: newMembershipLevel, membershipBadge: newMembershipBadge };
+    const query = paginationQuerySchema.parse({
+      cursor: req.query.cursor,
+      limit: req.query.limit,
     });
 
-    if (!result) {
-      sendError(
-        res,
-        409,
-        "INSUFFICIENT_POINTS",
-        "You don't have enough Green Points for this recharge.",
-      );
-      return;
-    }
-
-    sendData(res, 200, {
-      recharge: toMobileRechargeTransactionSummary(result.recharge),
-      greenPointsBalance: result.greenPointsBalance,
-      membershipLevel: result.membershipLevel,
-      membershipBadge: result.membershipBadge,
+    const greenPointsTransactions = await prisma.greenPointsTransaction.findMany({
+      where: { userId: req.user!.id },
+      orderBy: { createdAt: "desc" },
+      ...paginationArgs(query),
     });
+
+    const { items, nextCursor } = paginateResults(greenPointsTransactions, query.limit);
+    sendPaginated(res, 200, items.map(toGreenPointsTransactionSummary), nextCursor);
   }),
 );
 

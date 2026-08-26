@@ -25,7 +25,7 @@ import {
 } from "@/lib/api/pickups";
 import { getActiveRoute } from "@/lib/api/routes";
 import { resolveAvatarUrl } from "@/lib/api/users";
-import { PICKUP_STATUS_TONE, PICKUP_STATUS_LABEL } from "@/lib/pickupStatus";
+import { PICKUP_STATUS_TONE, usePickupStatusLabel } from "@/lib/pickupStatus";
 import {
   getTrackingSocket,
   PICKUP_ERROR_EVENT,
@@ -39,21 +39,21 @@ import {
   type PickupLocationPayload,
   type PickupStatusPayload,
 } from "@/lib/socket";
+import { useTranslations } from "next-intl";
 
 type LoadState = "loading" | "ready" | "error";
 
-const loadErrorMessages: Record<string, string> = {
-  FORBIDDEN: "You don't have access to this page.",
-};
-
-function resolveLoadErrorMessage(err: unknown): string {
+function resolveLoadErrorMessage(err: unknown, t: ReturnType<typeof useTranslations>): string {
   if (err instanceof AuthApiError) {
-    return loadErrorMessages[err.code] ?? "Couldn't load your active job. Try refreshing the page.";
+    if (err.code === "FORBIDDEN") return t("loadErrors.FORBIDDEN");
+    return t("loadErrors.fallback");
   }
-  return "Something went wrong loading your active job. Try refreshing the page.";
+  return t("loadErrors.generic");
 }
 
 export function ActiveJobTracker() {
+  const t = useTranslations("activeJobTracker");
+  const PICKUP_STATUS_LABEL = usePickupStatusLabel();
   const [loadState, setLoadState] = React.useState<LoadState>("loading");
   const [loadError, setLoadError] = React.useState<string | null>(null);
   const [jobs, setJobs] = React.useState<PickupRequestSummary[]>([]);
@@ -62,7 +62,7 @@ export function ActiveJobTracker() {
 
   const loadJobs = React.useCallback(() => {
     return Promise.all([listAssignedPickups(), getActiveRoute().catch(() => ({ routePlan: null }))]).then(
-      ([{ pickups }, { routePlan }]) => {
+      ([{ items: pickups }, { routePlan }]) => {
         const queuedStops = routePlan?.stops.filter((s) => s.status === "QUEUED") ?? [];
         const sequenceByPickupId = new Map(queuedStops.map((s) => [s.pickup.id, s.sequence]));
         setRouteSequenceByPickupId(sequenceByPickupId.size > 0 ? sequenceByPickupId : null);
@@ -87,7 +87,7 @@ export function ActiveJobTracker() {
     return loadJobs()
       .then(() => setLoadState("ready"))
       .catch((err: unknown) => {
-        setLoadError(resolveLoadErrorMessage(err));
+        setLoadError(resolveLoadErrorMessage(err, t));
         setLoadState("error");
       });
   }, [loadJobs]);
@@ -117,7 +117,7 @@ export function ActiveJobTracker() {
     return (
       <div className="flex flex-col items-center justify-center p-12 bg-white rounded-xl border border-neutral-200 w-full">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#16A34A] mb-4"></div>
-        <p className="text-sm font-medium text-neutral-500">Loading your active job…</p>
+        <p className="text-sm font-medium text-neutral-500">{t("loadingActiveJob")}</p>
       </div>
     );
   }
@@ -130,12 +130,12 @@ export function ActiveJobTracker() {
     return (
       <CollectorEmptyState
         icon={Compass}
-        title="No active job"
-        description="Once one of your bids is accepted, the job will show up here with live tracking controls."
+        title={t("empty.title")}
+        description={t("empty.description")}
       >
-        <Button href="/collector/jobs" className="px-8 bg-[#16A34A] hover:bg-[#15803d] text-white border-0">Browse available jobs</Button>
+        <Button href="/collector/jobs" className="px-8 bg-[#16A34A] hover:bg-[#15803d] text-white border-0">{t("empty.browseJobs")}</Button>
         <Button variant="secondary" onClick={() => void fetchJobs()} className="px-8 border-neutral-200">
-          Check for updates
+          {t("empty.checkForUpdates")}
         </Button>
       </CollectorEmptyState>
     );
@@ -156,7 +156,7 @@ export function ActiveJobTracker() {
     <div className="w-full flex flex-col gap-8 pb-12">
       {currentJob && (
         <div className="flex flex-col gap-4">
-          <h2 className="text-sm font-bold text-neutral-400 uppercase tracking-wider">Current Stop</h2>
+          <h2 className="text-sm font-bold text-neutral-400 uppercase tracking-wider">{t("currentStop")}</h2>
           <ActiveJobCard
             job={currentJob}
             onCompleted={handleJobCompleted}
@@ -168,7 +168,7 @@ export function ActiveJobTracker() {
 
       {upcomingRouteJobs.length > 0 && (
         <div className="flex flex-col gap-4 mt-4">
-          <h2 className="text-sm font-bold text-neutral-400 uppercase tracking-wider">Next Up</h2>
+          <h2 className="text-sm font-bold text-neutral-400 uppercase tracking-wider">{t("nextUp")}</h2>
           <div className="flex flex-col gap-3">
             {upcomingRouteJobs.map(job => (
               <ActiveJobCard
@@ -185,7 +185,7 @@ export function ActiveJobTracker() {
 
       {otherJobs.length > 0 && (
         <div className="flex flex-col gap-4 mt-8 pt-8 border-t border-neutral-200">
-          <h2 className="text-sm font-bold text-neutral-400 uppercase tracking-wider">Other Assigned Pickups</h2>
+          <h2 className="text-sm font-bold text-neutral-400 uppercase tracking-wider">{t("otherAssignedPickups")}</h2>
           <div className="flex flex-col gap-3 opacity-80 hover:opacity-100 transition-opacity">
             {otherJobs.map(job => (
               <ActiveJobCard
@@ -226,28 +226,26 @@ function haversineDistanceMeters(lat1: number, lng1: number, lat2: number, lng2:
   return EARTH_RADIUS_METERS * c;
 }
 
-function geolocationErrorMessage(error: GeolocationPositionError): string {
+function geolocationErrorMessage(error: GeolocationPositionError, t: ReturnType<typeof useTranslations>): string {
   switch (error.code) {
     case error.PERMISSION_DENIED:
-      return "Location permission was denied. Enable location access for this site in your browser settings to share your position.";
+      return t("locationDenied");
     case error.POSITION_UNAVAILABLE:
-      return "Your location is currently unavailable right now. Try again in a moment.";
+      return t("locationUnavailable");
     case error.TIMEOUT:
-      return "Getting your location timed out. Try again.";
+      return t("locationTimeout");
     default:
-      return "Couldn't get your location. Try again.";
+      return t("locationGenericError");
   }
 }
 
-const socketErrorMessages: Record<string, string> = {
-  FORBIDDEN: "You're not authorized to update this pickup.",
-  NOT_FOUND: "This pickup no longer exists.",
-  VALIDATION_ERROR: "That update was rejected — this pickup may already be in a final state.",
-  COLLECTOR_PROFILE_NOT_FOUND: "Your collector profile couldn't be found. Contact support.",
-};
+const socketErrorCodes = ["FORBIDDEN", "NOT_FOUND", "VALIDATION_ERROR", "COLLECTOR_PROFILE_NOT_FOUND"] as const;
 
-function resolveSocketErrorMessage(code: string): string {
-  return socketErrorMessages[code] ?? "That update was rejected by the server.";
+function resolveSocketErrorMessage(code: string, t: ReturnType<typeof useTranslations>): string {
+  if ((socketErrorCodes as readonly string[]).includes(code)) {
+    return t(`socketErrors.${code}` as "socketErrors.FORBIDDEN");
+  }
+  return t("socketErrors.fallback");
 }
 
 function ActiveJobCard({
@@ -261,6 +259,8 @@ function ActiveJobCard({
   routeBadge?: { sequence: number; total: number } | null;
   isHero: boolean;
 }) {
+  const t = useTranslations("activeJobTracker");
+  const PICKUP_STATUS_LABEL = usePickupStatusLabel();
   const [status, setStatus] = React.useState<PickupStatus>(job.status);
   const [isExpanded, setIsExpanded] = React.useState(false);
   const statusRef = React.useRef<PickupStatus>(job.status);
@@ -289,7 +289,7 @@ function ActiveJobCard({
 
   const startSharing = React.useCallback(() => {
     if (typeof navigator === "undefined" || !navigator.geolocation) {
-      setGeoError("Geolocation isn't supported by this browser.");
+      setGeoError(t("geolocationNotSupported"));
       return;
     }
     setGeoError(null);
@@ -322,16 +322,16 @@ function ActiveJobCard({
       },
       (err) => {
         if (err.code === err.TIMEOUT) {
-          setGeoError("Still trying to determine your precise location (GPS signal weak)...");
+          setGeoError(t("gpsWeak"));
           return;
         }
-        setGeoError(geolocationErrorMessage(err));
+        setGeoError(geolocationErrorMessage(err, t));
         stopSharing();
       },
       { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 },
     );
     watchIdRef.current = watchId;
-  }, [job.id, job.latitude, job.longitude, stopSharing]);
+  }, [job.id, job.latitude, job.longitude, stopSharing, t]);
 
   React.useEffect(() => {
     const socket = getTrackingSocket();
@@ -351,9 +351,9 @@ function ActiveJobCard({
       if (payload.event === PICKUP_STATUS_UPDATE_EVENT || payload.event === PICKUP_SUBMIT_WEIGHTS_EVENT) {
         setAdvancing(false);
         setSubmittingWeights(false);
-        setStatusError(resolveSocketErrorMessage(payload.error.code));
+        setStatusError(resolveSocketErrorMessage(payload.error.code, t));
       } else if (payload.event === PICKUP_LOCATION_UPDATE_EVENT) {
-        setGeoError(resolveSocketErrorMessage(payload.error.code));
+        setGeoError(resolveSocketErrorMessage(payload.error.code, t));
       }
     }
 
@@ -365,7 +365,7 @@ function ActiveJobCard({
       socket.off(PICKUP_STATUS_EVENT, handleStatus);
       socket.off(PICKUP_ERROR_EVENT, handleError);
     };
-  }, [job.id, onCompleted]);
+  }, [job.id, onCompleted, t]);
 
   React.useEffect(() => {
     if (status === "EN_ROUTE") {
@@ -392,7 +392,7 @@ function ActiveJobCard({
       const raw = exactWeights[item.category] ?? "";
       const num = Number(raw);
       if (!raw.trim() || !Number.isFinite(num) || num <= 0) {
-        setStatusError(`Enter a valid weight for ${item.category}.`);
+        setStatusError(t("enterValidWeight", { category: item.category }));
         return;
       }
       weights[item.category] = num;
@@ -443,7 +443,7 @@ function ActiveJobCard({
                 disabled={advancing}
                 className="text-[#16A34A] hover:bg-[#16A34A]/10 text-xs font-bold"
               >
-                {advancing ? "..." : `Start`}
+                {advancing ? t("startBusy") : t("start")}
               </Button>
             )}
             <div className="p-1 text-neutral-400 group-hover:text-neutral-600 transition-colors">
@@ -467,15 +467,15 @@ function ActiveJobCard({
                       </a>
                     </div>
                   ) : (
-                    <span className="text-xs text-neutral-400 italic">No phone provided</span>
+                    <span className="text-xs text-neutral-400 italic">{t("noPhoneProvided")}</span>
                   )}
                 </div>
               </div>
             )}
-            
+
             <ChatWidget
               targetUserId={job.requesterId}
-              targetUserName={job.requester?.fullName ?? "Requester"}
+              targetUserName={job.requester?.fullName ?? t("requesterFallback")}
               isActive={status !== "COMPLETED" && status !== "CANCELLED"}
               className="border border-neutral-200 rounded-xl bg-neutral-50/50 max-h-[350px]"
             />
@@ -507,7 +507,7 @@ function ActiveJobCard({
                       </a>
                     </div>
                   ) : (
-                    <span className="text-sm text-neutral-400 italic">No phone provided</span>
+                    <span className="text-sm text-neutral-400 italic">{t("noPhoneProvided")}</span>
                   )}
                   <div className="flex items-center gap-1 text-sm text-neutral-500">
                     <Icon icon={MapPin} size="sm" />
@@ -517,7 +517,7 @@ function ActiveJobCard({
               </div>
             ) : (
               <div className="flex flex-col gap-1 mb-3">
-                <h1 className="text-lg font-bold text-[#1A1A1A]">Pickup Request</h1>
+                <h1 className="text-lg font-bold text-[#1A1A1A]">{t("pickupRequestFallback")}</h1>
                 <div className="flex items-center gap-1 text-sm text-neutral-500">
                   <Icon icon={MapPin} size="sm" />
                   <span className="line-clamp-1">{formatAddressParts(job.pickupFormattedAddress).title}</span>
@@ -542,11 +542,11 @@ function ActiveJobCard({
 
         <div className="flex flex-col md:items-end gap-1 text-sm bg-neutral-50 px-4 py-2 rounded-lg w-full md:w-auto">
           <div className="flex justify-between md:justify-start w-full gap-4">
-            <span className="text-neutral-500">Amount</span>
+            <span className="text-neutral-500">{t("amount")}</span>
             <span className="font-bold text-[#1A1A1A]">{formatEstimatedWeightRange(job.estimatedMinKg, job.estimatedMaxKg, job.items) || "—"}</span>
           </div>
           <div className="flex justify-between md:justify-start w-full gap-4">
-            <span className="text-neutral-500">Window</span>
+            <span className="text-neutral-500">{t("window")}</span>
             <span className="font-bold text-[#1A1A1A]">{formatDate(job.pickupDate)}</span>
           </div>
         </div>
@@ -562,7 +562,7 @@ function ActiveJobCard({
             <div className="relative h-[300px] w-full bg-neutral-100 rounded-b-xl overflow-hidden">
               <MapView
                 center={myLocation ?? { lat: job.latitude, lng: job.longitude }}
-                marker={myLocation ? { ...myLocation, label: "You" } : undefined}
+                marker={myLocation ? { ...myLocation, label: t("youMarkerLabel") } : undefined}
                 routeOrigin={myLocation ?? undefined}
                 routeDestination={{ lat: job.latitude, lng: job.longitude }}
                 onRouteCalculated={setRouteInfo}
@@ -577,7 +577,7 @@ function ActiveJobCard({
                   </div>
                   <div>
                     <p className="text-2xl font-bold text-[#1A1A1A] leading-none">{routeInfo.duration}</p>
-                    <p className="text-sm font-medium text-neutral-500 mt-1">{routeInfo.distance} away</p>
+                    <p className="text-sm font-medium text-neutral-500 mt-1">{t("away", { distance: routeInfo.distance })}</p>
                   </div>
                 </div>
               )}
@@ -590,7 +590,7 @@ function ActiveJobCard({
                 onClick={handleAdvanceStatus}
                 className="bg-[#16A34A] hover:bg-[#15803d] text-white font-bold px-12 border-0 shadow-md w-full sm:w-auto"
               >
-                {advancing ? "Updating..." : "Arrived"}
+                {advancing ? t("updatingEllipsis") : t("arrived")}
               </Button>
             </div>
           </div>
@@ -603,13 +603,13 @@ function ActiveJobCard({
                 <div className="w-16 h-16 bg-role-collector-500/10 text-role-collector-700 rounded-full flex items-center justify-center mb-4">
                   <Scale className="w-8 h-8" />
                 </div>
-                <h2 className="text-2xl font-bold text-[#1A1A1A]">Record collected weight</h2>
-                <p className="text-neutral-500 mt-2">Enter the exact weight for each category.</p>
+                <h2 className="text-2xl font-bold text-[#1A1A1A]">{t("recordWeightTitle")}</h2>
+                <p className="text-neutral-500 mt-2">{t("recordWeightSubtitle")}</p>
               </div>
 
               <div className="flex flex-col gap-4 mb-8">
                 {job.items.map((item) => {
-                  const quantityLabel = item.exactWeightKg ? `${item.exactWeightKg} kg` : (job.isBulk ? "Bulk" : (item.quantity && item.quantityUnit ? `${item.quantity} ${item.quantityUnit}` : "Pending"));
+                  const quantityLabel = item.exactWeightKg ? `${item.exactWeightKg} kg` : (job.isBulk ? t("bulk") : (item.quantity && item.quantityUnit ? `${item.quantity} ${item.quantityUnit}` : t("pending")));
                   return (
                     <div key={item.category} className="flex flex-col sm:flex-row sm:items-center justify-between p-4 bg-neutral-50 border border-neutral-100 rounded-lg gap-4">
                       <div className="flex flex-col">
@@ -636,20 +636,20 @@ function ActiveJobCard({
               </div>
 
               <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
-                <Button 
-                  variant="ghost" 
+                <Button
+                  variant="ghost"
                   onClick={() => getTrackingSocket().emit(PICKUP_STATUS_UPDATE_EVENT, { pickupRequestId: job.id, status: "EN_ROUTE" })}
                   className="text-neutral-500 w-full sm:w-auto"
                 >
-                  Back to En Route
+                  {t("backToEnRoute")}
                 </Button>
-                <Button 
-                  size="lg" 
-                  disabled={submittingWeights} 
+                <Button
+                  size="lg"
+                  disabled={submittingWeights}
                   onClick={handleSubmitWeights}
                   className="bg-[#16A34A] hover:bg-[#15803d] text-white font-bold w-full sm:w-auto px-8 border-0"
                 >
-                  {submittingWeights ? "Submitting..." : "Submit Weights"}
+                  {submittingWeights ? t("submittingEllipsis") : t("submitWeights")}
                 </Button>
               </div>
             </div>
@@ -661,32 +661,32 @@ function ActiveJobCard({
             <div className="w-16 h-16 bg-[#16A34A]/10 text-[#16A34A] rounded-full flex items-center justify-center mb-6 animate-pulse">
               <CheckCircle2 className="w-8 h-8" />
             </div>
-            <h2 className="text-2xl font-bold text-[#1A1A1A] mb-2 text-center">Waiting for household confirmation</h2>
+            <h2 className="text-2xl font-bold text-[#1A1A1A] mb-2 text-center">{t("waitingConfirmationTitle")}</h2>
             <p className="text-neutral-500 text-center max-w-md">
-              Your collected weights have been submitted. The household needs to confirm them before this pickup can be completed.
+              {t("waitingConfirmationDescription")}
             </p>
           </div>
         )}
 
         {status === "ASSIGNED" && (
           <div className="p-6 md:p-8 bg-[#FAFAFA] flex flex-col items-center justify-center min-h-[250px] border-t border-neutral-100">
-            <h3 className="text-xl font-bold text-[#1A1A1A] mb-2">Ready to collect?</h3>
-            <p className="text-neutral-500 mb-6">Start navigating to the destination when you're ready.</p>
-            <Button 
-              size="lg" 
-              disabled={advancing} 
+            <h3 className="text-xl font-bold text-[#1A1A1A] mb-2">{t("readyToCollectTitle")}</h3>
+            <p className="text-neutral-500 mb-6">{t("readyToCollectDescription")}</p>
+            <Button
+              size="lg"
+              disabled={advancing}
               onClick={handleAdvanceStatus}
               className="bg-role-collector-500 hover:bg-role-collector-700 text-white font-bold px-12 border-0 shadow-md"
             >
-              {advancing ? "Starting..." : "Start driving"}
+              {advancing ? t("startingEllipsis") : t("startDriving")}
             </Button>
           </div>
         )}
       </div>
-      
+
       <ChatWidget
         targetUserId={job.requesterId}
-        targetUserName={job.requester?.fullName ?? "Requester"}
+        targetUserName={job.requester?.fullName ?? t("requesterFallback")}
         isActive={status !== "COMPLETED" && status !== "CANCELLED"}
         className="mt-4 border-t-0 border-x-0 border-b-0 rounded-none bg-neutral-50/50"
       />

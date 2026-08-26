@@ -10,6 +10,7 @@ import { ClipboardList, Gift, HandCoins, MapPin, Megaphone, Truck, User, Camera,
 import { DashboardNav, type DashboardNavSection } from "@/components/DashboardNav";
 import { PageContainer } from "@/components/PageContainer";
 import { useRequireRole } from "@/lib/auth/AuthContext";
+import { useTranslations } from "next-intl";
 
 function isPickupDetailRoute(pathname: string | null, segment: "track" | "offers"): boolean {
   if (!pathname) return false;
@@ -22,49 +23,50 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const onTrackDetail = isPickupDetailRoute(pathname, "track");
   const onOffersDetail = isPickupDetailRoute(pathname, "offers");
+  const t = useTranslations("nav");
 
   const dashboardNavSections: DashboardNavSection[] = React.useMemo(
     () => {
       const navSections: DashboardNavSection[] = [
         {
           items: [
-            { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-            { label: "Smart Pickup", href: "/dashboard/analyze", icon: Truck, active: pathname === "/dashboard/pickups/new" ? true : undefined },
-            { label: "Active Pickups", href: "/dashboard/active-pickups", icon: Activity, active: onTrackDetail || onOffersDetail ? true : undefined },
-            { label: "Vision AI", href: "/waste-analysis", icon: Camera },
-            { label: "Collectors", href: "/dashboard/collectors", icon: BadgeCheck },
+            { label: t("dashboard"), href: "/dashboard", icon: LayoutDashboard },
+            { label: t("smartPickup"), href: "/dashboard/analyze", icon: Truck, active: (pathname === "/dashboard/pickups/new" || pathname === "/dashboard/analyze") ? true : undefined },
+            { label: t("activePickups"), href: "/dashboard/active-pickups", icon: Activity, active: onTrackDetail || onOffersDetail ? true : undefined },
+            { label: t("visionAI"), href: "/waste-analysis", icon: Camera },
+            { label: t("collectors"), href: "/dashboard/collectors", icon: BadgeCheck },
           ],
         },
         {
-          section: "Records & Billing",
+          section: t("recordsAndBilling"),
           items: [
-            { label: "Pickup History", href: "/dashboard/pickups", icon: ClipboardList, active: pathname === "/dashboard/pickups/new" ? false : undefined },
-            { label: "Payment History", href: "/dashboard/payments", icon: Banknote },
+            { label: t("pickupHistory"), href: "/dashboard/pickups", icon: ClipboardList, active: pathname === "/dashboard/pickups/new" ? false : undefined },
+            { label: t("paymentHistory"), href: "/dashboard/payments", icon: Banknote },
           ],
         },
         {
-          section: "Rewards",
+          section: t("rewards"),
           items: [
-            { label: "Green Rewards", href: "/dashboard/rewards", icon: Gift },
-            { label: "Referral Program", href: "/referrals", icon: Users },
+            { label: t("greenRewards"), href: "/dashboard/rewards", icon: Gift },
+            { label: t("referralProgram"), href: "/referrals", icon: Users },
           ],
         },
         {
-          section: "Support & More",
+          section: t("supportAndMore"),
           items: [
-            { label: "Complaints", href: "/dashboard/complaints", icon: MessageSquareWarning },
+            { label: t("complaints"), href: "/dashboard/complaints", icon: MessageSquareWarning },
           ],
         },
       ];
       return navSections;
     },
-    [onTrackDetail, onOffersDetail]
+    [onTrackDetail, onOffersDetail, t, pathname]
   );
 
   if (isLoading) {
     return (
       <PageContainer className="flex min-h-[60vh] items-center justify-center py-16">
-        <p className="text-body-sm text-neutral-500">Loading…</p>
+        <p className="text-body-sm text-neutral-500">{t("loading")}</p>
       </PageContainer>
     );
   }
@@ -76,7 +78,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   return (
     <DashboardLayout
       bgClassName="bg-[#F3F8F6]"
-      sidebar={<DashboardNav accent="user" roleLabel="USER PORTAL" sections={dashboardNavSections} />}
+      sidebar={<DashboardNav accent="user" roleLabel={t("userPortal")} sections={dashboardNavSections} />}
       header={
         <NavBar
           edgeToEdge

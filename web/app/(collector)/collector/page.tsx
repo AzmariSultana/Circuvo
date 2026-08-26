@@ -13,10 +13,12 @@ import { ActiveJobTracker } from "@/components/ActiveJobTracker";
 import { CollectorRatingsPanel } from "@/components/CollectorRatingsPanel";
 import { CollectorStatsChart } from "@/components/CollectorStatsChart";
 import { listAssignedPickups, type PickupRequestSummary } from "@/lib/api/pickups";
+import { useTranslations } from "next-intl";
 
 export default function CollectorDashboardPage() {
   const { user, isLoading: isAuthLoading } = useRequireRole(["COLLECTOR"]);
   const router = useRouter();
+  const t = useTranslations("collectorDashboard");
   const [profile, setProfile] = React.useState<UserProfile | null>(null);
   const [isProfileLoading, setIsProfileLoading] = React.useState(true);
   const fetchProfile = React.useCallback(() => {
@@ -38,7 +40,7 @@ export default function CollectorDashboardPage() {
   if (isAuthLoading || isProfileLoading) {
     return (
       <PageContainer className="flex min-h-[60vh] items-center justify-center py-16">
-        <p className="text-body-sm text-neutral-500">Loading…</p>
+        <p className="text-body-sm text-neutral-500">{t("loading")}</p>
       </PageContainer>
     );
   }
@@ -60,9 +62,9 @@ export default function CollectorDashboardPage() {
 
   return (
     <PageContainer className="py-8 lg:py-10 max-w-6xl">
-      <PageHeader 
-        title="Dashboard" 
-        subtitle={`Welcome back, ${profile?.fullName?.split(" ")[0] || "Collector"}! Here is your performance hub. Check your latest reputation feedback and track the waste you've collected.`} 
+      <PageHeader
+        title={t("title")}
+        subtitle={t("subtitle", { name: profile?.fullName?.split(" ")[0] || t("defaultName") })}
       />
 
       {!isApproved ? (
@@ -74,36 +76,36 @@ export default function CollectorDashboardPage() {
                   <UserCircle2 className="h-10 w-10" />
                 </div>
                 <div>
-                  <h2 className="text-h2 text-neutral-900">Welcome to Circuvo!</h2>
-                  <p className="text-body text-neutral-600 mt-1">Let's get your collector account verified.</p>
+                  <h2 className="text-h2 text-neutral-900">{t("welcome.title")}</h2>
+                  <p className="text-body text-neutral-600 mt-1">{t("welcome.subtitle")}</p>
                 </div>
               </div>
-              
+
               <div className="space-y-4 mb-8 w-full">
                 <div className="flex items-start gap-4 p-5 rounded-xl bg-neutral-50 border border-neutral-100">
                   <div className="mt-0.5 h-7 w-7 shrink-0 flex items-center justify-center bg-white border border-neutral-300 text-neutral-500 rounded-full text-sm font-bold shadow-sm">1</div>
                   <div>
-                    <h4 className="text-body font-bold text-neutral-900">Upload a profile picture</h4>
-                    <p className="text-body-sm text-neutral-600 mt-1">This helps households verify who is picking up their waste.</p>
+                    <h4 className="text-body font-bold text-neutral-900">{t("welcome.step1Title")}</h4>
+                    <p className="text-body-sm text-neutral-600 mt-1">{t("welcome.step1Description")}</p>
                   </div>
                 </div>
                 <div className="flex items-start gap-4 p-5 rounded-xl bg-neutral-50 border border-neutral-100">
                   <div className="mt-0.5 h-7 w-7 shrink-0 flex items-center justify-center bg-white border border-neutral-300 text-neutral-500 rounded-full text-sm font-bold shadow-sm">2</div>
                   <div>
-                    <h4 className="text-body font-bold text-neutral-900">Provide ID & vehicle details</h4>
-                    <p className="text-body-sm text-neutral-600 mt-1">Enter your 10-digit NID, addresses, and your driver/vehicle licenses.</p>
+                    <h4 className="text-body font-bold text-neutral-900">{t("welcome.step2Title")}</h4>
+                    <p className="text-body-sm text-neutral-600 mt-1">{t("welcome.step2Description")}</p>
                   </div>
                 </div>
                 <div className="flex items-start gap-4 p-5 rounded-xl bg-neutral-50 border border-neutral-100">
                   <div className="mt-0.5 h-7 w-7 shrink-0 flex items-center justify-center bg-white border border-neutral-300 text-neutral-500 rounded-full text-sm font-bold shadow-sm">3</div>
                   <div>
-                    <h4 className="text-body font-bold text-neutral-900">Set your service area</h4>
-                    <p className="text-body-sm text-neutral-600 mt-1">Choose a base location and a coverage radius so you receive the right pickup requests.</p>
+                    <h4 className="text-body font-bold text-neutral-900">{t("welcome.step3Title")}</h4>
+                    <p className="text-body-sm text-neutral-600 mt-1">{t("welcome.step3Description")}</p>
                   </div>
                 </div>
               </div>
               <Button size="lg" className="w-full sm:w-auto" onClick={() => router.push("/collector/profile")}>
-                Go to Profile Settings
+                {t("welcome.goToProfile")}
               </Button>
             </div>
           </Card>
@@ -111,12 +113,12 @@ export default function CollectorDashboardPage() {
           <Card className="max-w-2xl bg-error-50 border border-error-100 shadow-sm rounded-2xl p-8">
             <div className="flex flex-col items-center text-center py-8">
               <AlertCircle className="h-16 w-16 text-error-500 mb-4" />
-              <h2 className="text-h2 text-error-900 mb-2">Verification Rejected</h2>
+              <h2 className="text-h2 text-error-900 mb-2">{t("rejected.title")}</h2>
               <p className="text-body text-error-800 mb-6 max-w-md mx-auto">
-                Your profile verification was rejected by an admin. Please check the rejection reason on your profile page and correct your details.
+                {t("rejected.description")}
               </p>
               <Button onClick={() => router.push("/collector/profile")} variant="secondary" className="border-error-200 text-error-800 hover:bg-error-100">
-                Fix My Profile
+                {t("rejected.fixProfile")}
               </Button>
             </div>
           </Card>
@@ -124,12 +126,12 @@ export default function CollectorDashboardPage() {
           <Card className="max-w-2xl bg-amber-50 border border-amber-100 shadow-sm rounded-2xl p-8">
             <div className="flex flex-col items-center text-center py-8">
               <CheckCircle2 className="h-16 w-16 text-amber-500 mb-4" />
-              <h2 className="text-h2 text-warning-900 mb-2">Verification in progress</h2>
+              <h2 className="text-h2 text-warning-900 mb-2">{t("pending.title")}</h2>
               <p className="text-body text-warning-800 mb-8 max-w-md mx-auto">
-                Thank you for completing your profile! An admin is currently reviewing your details. Check back here once your account has been approved.
+                {t("pending.description")}
               </p>
               <Button onClick={fetchProfile} disabled={isProfileLoading} className="bg-amber-600 hover:bg-amber-700">
-                Refresh Status
+                {t("pending.refreshStatus")}
               </Button>
             </div>
           </Card>

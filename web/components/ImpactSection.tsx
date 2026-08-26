@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, useRef } from "react";
 import { motion, useInView, animate, useMotionValue, useTransform } from "framer-motion";
+import { useTranslations } from "next-intl";
 import { PageContainer } from "@/components/PageContainer";
 import { Recycle, Truck, Users, Leaf } from "lucide-react";
 
@@ -39,6 +40,7 @@ function AnimatedCounter({ value, duration = 2 }: { value: number; duration?: nu
 }
 
 export function ImpactSection({ initialStats }: { initialStats?: LandingStats | null }) {
+  const t = useTranslations("impactSection");
   const [clientStats, setClientStats] = useState<LandingStats | null>(null);
 
   useEffect(() => {
@@ -70,25 +72,25 @@ export function ImpactSection({ initialStats }: { initialStats?: LandingStats | 
 
   const statCards = [
     {
-      title: "Kg Waste Recycled",
+      title: t("stats.wasteRecycled"),
       value: stats.totalWasteRecycled,
       icon: <Recycle size={24} className="text-emerald-600" />,
       suffix: "+",
     },
     {
-      title: "Successful Pickups",
+      title: t("stats.pickups"),
       value: stats.completedPickups,
       icon: <Truck size={24} className="text-emerald-600" />,
       suffix: "+",
     },
     {
-      title: "Verified Partners",
+      title: t("stats.partners"),
       value: stats.verifiedCollectors,
       icon: <Users size={24} className="text-emerald-600" />,
       suffix: "+",
     },
     {
-      title: "Kg CO₂ Reduced",
+      title: t("stats.co2Reduced"),
       value: stats.co2Reduced,
       icon: <Leaf size={24} className="text-emerald-600" />,
       suffix: "",
@@ -102,9 +104,9 @@ export function ImpactSection({ initialStats }: { initialStats?: LandingStats | 
 
       <PageContainer className="px-6 md:px-12 lg:px-16 max-w-7xl mx-auto relative z-10">
         <div className="text-center mb-10 md:mb-12">
-          <h2 className="font-heading text-2xl md:text-3xl lg:text-4xl font-bold text-neutral-900 mb-3 tracking-tight leading-tight">Circuvo by the Numbers</h2>
+          <h2 className="font-heading text-2xl md:text-3xl lg:text-4xl font-bold text-neutral-900 mb-3 tracking-tight leading-tight">{t("heading.title")}</h2>
           <p className="font-body text-[15px] md:text-base text-neutral-600 max-w-xl mx-auto leading-relaxed">
-            Turning everyday activity into measurable progress.
+            {t("heading.description")}
           </p>
         </div>
 

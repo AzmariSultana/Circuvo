@@ -5,6 +5,7 @@ import { Menu, X } from "lucide-react";
 import { Icon } from "@/components/Icon";
 import { cn } from "@/lib/utils";
 import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
 
 export type RoleAccent = "user" | "collector" | "admin";
 
@@ -47,6 +48,7 @@ const accentHoverTextClasses: Record<RoleAccent, string> = {
 };
 
 export function NavBar({ brand, links = [], actions, accent = "user", className, edgeToEdge = false }: NavBarProps) {
+  const t = useTranslations("topNav");
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const mobileMenuId = React.useId();
   const hasLinks = links.length > 0;
@@ -108,7 +110,7 @@ export function NavBar({ brand, links = [], actions, accent = "user", className,
           <div className="flex items-center min-w-0 shrink-0">{brand}</div>
 
           {hasLinks && (
-            <nav aria-label="Primary" className="hidden md:block">
+            <nav aria-label={t("primaryNavLabel")} className="hidden md:block">
               <ul className="flex items-center gap-6">
               {links.map((link) => {
                 const hash = link.href.includes("#") ? link.href.split("#")[1] : null;
@@ -160,7 +162,7 @@ export function NavBar({ brand, links = [], actions, accent = "user", className,
               className="text-neutral-700 md:hidden ml-2"
               aria-expanded={mobileOpen}
               aria-controls={mobileMenuId}
-              aria-label={mobileOpen ? "Close menu" : "Open menu"}
+              aria-label={mobileOpen ? t("closeMenu") : t("openMenu")}
               onClick={() => setMobileOpen((open) => !open)}
             >
               <Icon icon={mobileOpen ? X : Menu} size="lg" />
@@ -170,7 +172,7 @@ export function NavBar({ brand, links = [], actions, accent = "user", className,
       </div>
 
       {mobileOpen && hasLinks && (
-        <nav id={mobileMenuId} aria-label="Primary" className="border-t border-neutral-200 bg-neutral-0 md:hidden absolute w-full left-0 top-16 shadow-lg">
+        <nav id={mobileMenuId} aria-label={t("primaryNavLabel")} className="border-t border-neutral-200 bg-neutral-0 md:hidden absolute w-full left-0 top-16 shadow-lg">
           <ul className="flex flex-col gap-1 px-4 py-3">
             {links.map((link) => {
               const hash = link.href.includes("#") ? link.href.split("#")[1] : null;

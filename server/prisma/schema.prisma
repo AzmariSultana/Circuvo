@@ -58,7 +58,6 @@ model User {
   greenPointsTransactions          GreenPointsTransaction[]    @relation("GreenPointsTransactions")
   receivedMessages                 Message[]                   @relation("ReceivedMessages")
   sentMessages                     Message[]                   @relation("SentMessages")
-  mobileRechargeTransactions       MobileRechargeTransaction[] @relation("MobileRechargeTransactions")
   mobileUploadSessions             MobileUploadSession[]
   notifications                    Notification[]
   oauthAccounts                    OAuthAccount[]
@@ -369,27 +368,8 @@ model GreenPointsTransaction {
   totalPoints               Int?
   pickupRequest             PickupRequest?             @relation(fields: [pickupRequestId], references: [id])
   user                      User                       @relation("GreenPointsTransactions", fields: [userId], references: [id], onDelete: Cascade)
-  mobileRechargeTransaction MobileRechargeTransaction?
 
   @@index([userId])
-  @@index([userId, createdAt])
-}
-
-model MobileRechargeTransaction {
-  id                       String                  @id @default(cuid())
-  userId                   String
-  operator                 MobileOperator
-  simType                  SimType
-  phoneNumber              String
-  amountTaka               Int
-  pointsSpent              Int
-  status                   MobileRechargeStatus
-  greenPointsTransactionId String?                 @unique
-  createdAt                DateTime                @default(now())
-  updatedAt                DateTime                @updatedAt
-  greenPointsTransaction   GreenPointsTransaction? @relation(fields: [greenPointsTransactionId], references: [id])
-  user                     User                    @relation("MobileRechargeTransactions", fields: [userId], references: [id], onDelete: Cascade)
-
   @@index([userId, createdAt])
 }
 
@@ -615,24 +595,6 @@ enum TransactionCategory {
   LOYALTY
   REDEMPTION
   OTHER
-}
-
-enum MobileOperator {
-  GRAMEENPHONE
-  BANGLALINK
-  ROBI
-  AIRTEL
-  TELETALK
-}
-
-enum SimType {
-  PREPAID
-  POSTPAID
-}
-
-enum MobileRechargeStatus {
-  SUCCESS
-  FAILED
 }
 
 enum PaymentMethod {

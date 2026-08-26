@@ -2,30 +2,27 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from 'next-intl';
 import { Input } from "@/components/Input";
 import { Button } from "@/components/Button";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { AuthApiError } from "@/lib/api/auth";
 
-const loginErrorMessages: Record<string, string> = {
-  INVALID_CREDENTIALS: "That email/phone or password isn't right. Please try again.",
-  OAUTH_ONLY_ACCOUNT:
-    "This account was created with Google and doesn't have a password. Please continue with Google instead.",
-};
-
-function resolveLoginErrorMessage(err: unknown): string {
-  if (err instanceof AuthApiError) {
-    return loginErrorMessages[err.code] ?? "Something went wrong logging you in. Please try again.";
-  }
-  return "Something went wrong logging you in. Please try again.";
-}
-
 export function LoginForm() {
   const { login, logout } = useAuth();
   const router = useRouter();
+  const t = useTranslations('auth');
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
+
+  function resolveLoginErrorMessage(err: unknown): string {
+    if (err instanceof AuthApiError) {
+      if (err.code === "INVALID_CREDENTIALS") return t('errors.INVALID_CREDENTIALS');
+      if (err.code === "OAUTH_ONLY_ACCOUNT") return t('errors.OAUTH_ONLY_ACCOUNT');
+    }
+    return t('errors.UNKNOWN');
+  }
 
   return (
     <form
@@ -43,7 +40,7 @@ export function LoginForm() {
           .then(async (user) => {
             if (user.role === "ADMIN") {
               await logout();
-              setErrorMessage("That email/phone or password isn't right. Please try again.");
+              setErrorMessage(t('errors.INVALID_CREDENTIALS'));
               setIsSubmitting(false);
               return;
             }
@@ -65,7 +62,7 @@ export function LoginForm() {
       {errorMessage && <ErrorBanner>{errorMessage}</ErrorBanner>}
 
       <Input
-        label="Email or phone"
+        label={t('emailOrPhone')}
         name="identifier"
         autoComplete="username"
         required
@@ -73,7 +70,7 @@ export function LoginForm() {
       />
       <div className="flex flex-col gap-1">
         <Input
-          label="Password"
+          label={t('password')}
           name="password"
           type="password"
           autoComplete="current-password"
@@ -84,12 +81,12 @@ export function LoginForm() {
           href="/forgot-password"
           className="self-end text-body-sm text-primary-600 hover:text-primary-700"
         >
-          Forgot password?
+          {t('forgotPassword')}
         </a>
       </div>
 
       <Button type="submit" fullWidth className="mt-2" disabled={isSubmitting}>
-        {isSubmitting ? "Logging in…" : "Log in"}
+        {isSubmitting ? t('loggingIn') : t('login')}
       </Button>
     </form>
   );

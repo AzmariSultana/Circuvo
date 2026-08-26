@@ -32,8 +32,6 @@ const envSchema = z.object({
   GOOGLE_CALLBACK_URL: z.string().optional().default(""),
 
   GOOGLE_MAPS_SERVER_API_KEY: z.string().optional().default(""),
-  // --- AI Vision (Waste Recognition, optional — feature disabled if blank) ---
-  GOOGLE_VISION_API_KEY: z.string().transform(s => s.replace(/^["']|["']$/g, '').trim()).optional().default(""),
   // --- Gemini (Waste Analysis, optional — feature disabled if blank) ---
   GEMINI_API_KEY: z.string().transform(s => s.replace(/^["']|["']$/g, '').trim()).optional().default(""),
   GEMINI_MODEL: z.string().optional().default("gemini-3.6-flash"),
@@ -57,6 +55,10 @@ const envSchema = z.object({
 
   ADMIN_EMAIL: z.string().email("must be a valid email for the admin user").default("admin@circuvo.com"),
   ADMIN_PASSWORD: z.string().min(8, "admin password must be at least 8 characters"),
+
+  // --- Redis (scheduler leader-election locking + Socket.IO cross-instance
+  // fanout, optional — single-instance/no-locking behavior if blank) ---
+  REDIS_URL: z.string().optional().default(""),
 });
 
 export type Env = z.infer<typeof envSchema>;

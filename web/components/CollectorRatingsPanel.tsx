@@ -6,6 +6,7 @@ import { Card } from "@/components/Card";
 import { Icon } from "@/components/Icon";
 import { getMyRatings, type CollectorRating } from "@/lib/api/users";
 import { format } from "date-fns";
+import { useTranslations } from "next-intl";
 
 export function CollectorRatingsPanel({
   averageRating,
@@ -14,6 +15,7 @@ export function CollectorRatingsPanel({
   averageRating: number | null;
   totalRatings: number;
 }) {
+  const t = useTranslations("collectorRatings");
   const [ratings, setRatings] = React.useState<CollectorRating[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
 
@@ -37,9 +39,9 @@ export function CollectorRatingsPanel({
       <Card className="p-6">
         <div className="flex flex-col items-center justify-center text-center py-8">
           <Icon icon={Star} size="lg" className="text-neutral-300 mb-4" />
-          <h3 className="text-h3 text-neutral-900 mb-2">No Ratings Yet</h3>
+          <h3 className="text-h3 text-neutral-900 mb-2">{t("noRatingsYet")}</h3>
           <p className="text-body text-neutral-500">
-            Complete pickups to start earning ratings from users!
+            {t("noRatingsDescription")}
           </p>
         </div>
       </Card>
@@ -69,13 +71,13 @@ export function CollectorRatingsPanel({
               ))}
             </div>
             <span className="text-[10px] uppercase font-bold tracking-wider text-primary-600 mt-2">
-              {totalRatings} {totalRatings === 1 ? "Rating" : "Ratings"}
+              {totalRatings} {totalRatings === 1 ? t("rating") : t("ratings")}
             </span>
           </div>
           <div className="flex-1">
-            <h3 className="text-h4 font-heading text-neutral-900 mb-1">Reputation</h3>
+            <h3 className="text-h4 font-heading text-neutral-900 mb-1">{t("reputation")}</h3>
             <p className="text-xs text-neutral-500 leading-relaxed">
-              Your overall score. Higher ratings help you win more bids!
+              {t("reputationDescription")}
             </p>
           </div>
         </div>
@@ -84,11 +86,11 @@ export function CollectorRatingsPanel({
         <div className="flex flex-col flex-1 pt-6 overflow-hidden">
           <h4 className="text-body-sm font-semibold text-neutral-900 mb-4 flex items-center gap-2 shrink-0">
             <Icon icon={MessageSquare} className="h-4 w-4 text-primary-500" />
-            Recent Feedback
+            {t("recentFeedback")}
           </h4>
-          
+
           {isLoading ? (
-            <p className="text-body-sm text-neutral-500">Loading reviews...</p>
+            <p className="text-body-sm text-neutral-500">{t("loadingReviews")}</p>
           ) : ratings.length > 0 ? (
             <div className="flex flex-col gap-3 overflow-y-auto pr-2 custom-scrollbar pb-2">
               {ratings.map((rating) => (
@@ -114,7 +116,7 @@ export function CollectorRatingsPanel({
                   {rating.comment ? (
                     <p className="text-sm text-neutral-700 italic leading-relaxed">"{rating.comment}"</p>
                   ) : (
-                    <p className="text-sm text-neutral-400 italic">No comment provided.</p>
+                    <p className="text-sm text-neutral-400 italic">{t("noCommentProvided")}</p>
                   )}
                 </div>
               ))}
@@ -124,8 +126,8 @@ export function CollectorRatingsPanel({
               <div className="w-12 h-12 rounded-full bg-primary-100 flex items-center justify-center mb-3">
                 <Icon icon={Star} className="h-6 w-6 text-primary-500" />
               </div>
-              <p className="text-sm font-medium text-neutral-900">No reviews yet</p>
-              <p className="text-xs text-neutral-500 mt-1">Complete pickups to earn feedback.</p>
+              <p className="text-sm font-medium text-neutral-900">{t("noReviewsYet")}</p>
+              <p className="text-xs text-neutral-500 mt-1">{t("completeToEarnFeedback")}</p>
             </div>
           )}
         </div>

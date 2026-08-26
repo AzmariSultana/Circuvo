@@ -8,23 +8,21 @@ import { Input } from "@/components/Input";
 import { Button } from "@/components/Button";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { forgotPassword, resetPassword, AuthApiError } from "@/lib/api/auth";
+import { useTranslations } from 'next-intl';
 
 const RESEND_COOLDOWN_SECONDS = 60;
 
-const resetErrorMessages: Record<string, string> = {
-  INVALID_CODE: "That code is invalid or has expired. Request a new one below.",
-  VALIDATION_ERROR: "Please check that value and try again.",
-};
-
-function resolveErrorMessage(err: unknown, fallback: string): string {
+function resolveErrorMessage(err: unknown, fallback: string, t: ReturnType<typeof useTranslations>): string {
   if (err instanceof AuthApiError) {
-    return resetErrorMessages[err.code] ?? err.message ?? fallback;
+    if (err.code === "INVALID_CODE") return t('errors.INVALID_CODE');
+    if (err.code === "VALIDATION_ERROR") return t('errors.VALIDATION_ERROR');
   }
   return fallback;
 }
 
 export function ForgotPasswordForm() {
   const router = useRouter();
+  const t = useTranslations('forgotPassword');
   const [step, setStep] = React.useState<"email" | "reset">("email");
   const [email, setEmail] = React.useState("");
   const [code, setCode] = React.useState("");
@@ -47,11 +45,11 @@ export function ForgotPasswordForm() {
     setIsSubmitting(true);
     try {
       await forgotPassword({ email: email.trim() });
-      setInfoMessage("If an account exists for that email, we've sent a 6-digit code.");
+      setInfoMessage(t('info.codeSent'));
       setStep("reset");
       setCooldown(RESEND_COOLDOWN_SECONDS);
     } catch (err) {
-      setErrorMessage(resolveErrorMessage(err, "Couldn't send that code. Please try again."));
+      setErrorMessage(resolveErrorMessage(err, t('errors.sendFailed'), t));
     } finally {
       setIsSubmitting(false);
     }
@@ -62,10 +60,10 @@ export function ForgotPasswordForm() {
     setIsSubmitting(true);
     try {
       await forgotPassword({ email: email.trim() });
-      setInfoMessage("We've sent a new code to your email.");
+      setInfoMessage(t('info.codeResent'));
       setCooldown(RESEND_COOLDOWN_SECONDS);
     } catch (err) {
-      setErrorMessage(resolveErrorMessage(err, "Couldn't resend the code. Please try again shortly."));
+      setErrorMessage(resolveErrorMessage(err, t('errors.resendFailed'), t));
     } finally {
       setIsSubmitting(false);
     }
@@ -85,7 +83,7 @@ export function ForgotPasswordForm() {
       await resetPassword({ email: email.trim(), code, newPassword });
       router.push("/login?passwordReset=1");
     } catch (err) {
-      setErrorMessage(resolveErrorMessage(err, "Couldn't reset your password. Please try again."));
+      setErrorMessage(resolveErrorMessage(err, t('errors.resetFailed'), t));
       setIsSubmitting(false);
     }
   }
@@ -102,16 +100,16 @@ export function ForgotPasswordForm() {
         <Card>
           {step === "email" ? (
             <>
-              <h1 className="text-h3 text-neutral-900">Forgot your password?</h1>
+              <h1 className="text-h3 text-neutral-900">{t('stepEmail.title')}</h1>
               <p className="mt-1 text-body-sm text-neutral-500">
-                Enter your account email and we&apos;ll send you a 6-digit code to reset your password.
+                {t('stepEmail.description')}
               </p>
 
               <form className="mt-6 flex flex-col gap-4" onSubmit={(event) => void handleRequestCode(event)}>
                 {errorMessage && <ErrorBanner>{errorMessage}</ErrorBanner>}
 
                 <Input
-                  label="Email"
+                  label={t('stepEmail.emailLabel')}
                   name="email"
                   type="email"
                   autoComplete="email"
@@ -122,16 +120,18 @@ export function ForgotPasswordForm() {
                 />
 
                 <Button type="submit" fullWidth disabled={isSubmitting}>
-                  {isSubmitting ? "Sending…" : "Send reset code"}
+                  {isSubmitting ? t('stepEmail.sending') : t('stepEmail.sendCode')}
                 </Button>
               </form>
             </>
           ) : (
             <>
-              <h1 className="text-h3 text-neutral-900">Reset your password</h1>
+              <h1 className="text-h3 text-neutral-900">{t('stepReset.title')}</h1>
               <p className="mt-1 text-body-sm text-neutral-500">
-                Enter the 6-digit code we sent to <span className="font-medium text-neutral-700">{email}</span>{" "}
-                along with your new password.
+                {t.rich('stepReset.description', {
+                  email,
+                  highlight: (chunks) => <span className="font-medium text-neutral-700">{chunks}</span>,
+                })}
               </p>
 
               <form className="mt-6 flex flex-col gap-4" onSubmit={(event) => void handleResetPassword(event)}>
@@ -141,7 +141,7 @@ export function ForgotPasswordForm() {
                 )}
 
                 <Input
-                  label="Reset code"
+                  label={t('stepReset.codeLabel')}
                   name="code"
                   inputMode="numeric"
                   autoComplete="one-time-code"
@@ -152,11 +152,11 @@ export function ForgotPasswordForm() {
                   required
                 />
                 <Input
-                  label="New password"
+                  label={t('stepReset.newPasswordLabel')}
                   name="newPassword"
                   type="password"
                   autoComplete="new-password"
-                  helperText="At least 8 characters."
+                  helperText={t('stepReset.newPasswordHelper')}
                   value={newPassword}
                   onChange={(event) => setNewPassword(event.target.value)}
                   minLength={8}
@@ -164,7 +164,7 @@ export function ForgotPasswordForm() {
                   required
                 />
                 <Input
-                  label="Confirm new password"
+                  label={t('stepReset.confirmPasswordLabel')}
                   name="confirmPassword"
                   type="password"
                   autoComplete="new-password"
@@ -176,7 +176,7 @@ export function ForgotPasswordForm() {
                 />
 
                 <Button type="submit" fullWidth disabled={isSubmitting || code.length !== 6}>
-                  {isSubmitting ? "Resetting…" : "Reset password"}
+                  {isSubmitting ? t('stepReset.resetting') : t('stepReset.resetPassword')}
                 </Button>
               </form>
 
@@ -190,7 +190,7 @@ export function ForgotPasswordForm() {
                   }}
                   className="text-neutral-500 hover:text-neutral-700 underline"
                 >
-                  Use a different email
+                  {t('stepReset.useDifferentEmail')}
                 </button>
                 <button
                   type="button"
@@ -198,16 +198,16 @@ export function ForgotPasswordForm() {
                   disabled={isSubmitting || cooldown > 0}
                   className="text-primary-700 hover:text-primary-800 disabled:text-neutral-400 disabled:cursor-not-allowed underline"
                 >
-                  {cooldown > 0 ? `Resend code in ${cooldown}s` : "Resend code"}
+                  {cooldown > 0 ? t('stepReset.resendCodeIn', { cooldown }) : t('stepReset.resendCode')}
                 </button>
               </div>
             </>
           )}
 
           <p className="mt-6 text-center text-body-sm text-neutral-500">
-            Remembered your password?{" "}
+            {t('remembered.text')}{" "}
             <a href="/login" className="text-primary-600 hover:text-primary-700">
-              Log in
+              {t('remembered.login')}
             </a>
           </p>
         </Card>

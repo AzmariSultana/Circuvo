@@ -12,8 +12,11 @@ import { Camera, ArrowRight, Zap, Info, CheckCircle2 } from "lucide-react";
 import { WasteAnalysisReport } from "@/lib/api/wasteAnalysis";
 import { getWasteScanById, scanWastePhotos } from "@/lib/api/wasteAnalysis";
 import { cn } from "@/lib/utils";
+import { useTranslations } from "next-intl";
 
 export default function AnalyzeWastePage() {
+  const t = useTranslations("analyzePage");
+  const tCats = useTranslations("wasteCategories");
   const router = useRouter();
   const searchParams = useSearchParams();
   const [photoUrls, setPhotoUrls] = React.useState<string[]>([]);
@@ -44,9 +47,9 @@ export default function AnalyzeWastePage() {
 
   return (
     <PageContainer className="py-8 lg:py-10 max-w-4xl">
-      <PageHeader 
-        title="Smart Waste Analysis" 
-        subtitle="Upload photos of your items to get instant AI categorization and value estimation before scheduling." 
+      <PageHeader
+        title={t("title")}
+        subtitle={t("subtitle")}
       />
 
       <div className="flex flex-col gap-6 animate-slide-up">
@@ -59,22 +62,22 @@ export default function AnalyzeWastePage() {
                     <Icon icon={Camera} size="lg" className="drop-shadow-sm" />
                   </div>
                   <div>
-                    <h2 className="font-heading text-h3 text-neutral-900 tracking-tight">Upload Photos</h2>
-                    <p className="mt-1 text-body-sm text-neutral-500">Add clear photos of the items you wish to recycle.</p>
+                    <h2 className="font-heading text-h3 text-neutral-900 tracking-tight">{t("uploadPhotosTitle")}</h2>
+                    <p className="mt-1 text-body-sm text-neutral-500">{t("uploadPhotosSubtitle")}</p>
                   </div>
                 </div>
               </div>
-              
+
               <div className="bg-neutral-50/30 p-2 rounded-2xl border border-neutral-100">
                 <WastePhotoUpload value={photoUrls} onChange={setPhotoUrls} onDescriptionChange={setWasteDescription} disabled={isSubmitting} />
               </div>
-              
+
               <div className="mt-8">
-                <label className="text-sm font-semibold tracking-wide text-neutral-700 mb-2.5 block uppercase">Description (Optional)</label>
+                <label className="text-sm font-semibold tracking-wide text-neutral-700 mb-2.5 block uppercase">{t("descriptionLabel")}</label>
                 <textarea
                   className="w-full rounded-2xl border border-neutral-200 bg-neutral-50/50 px-5 py-4 text-body text-neutral-900 placeholder:text-neutral-400 focus:border-primary-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-500/20 transition-all resize-none shadow-sm"
                   rows={3}
-                  placeholder="e.g. An old office chair with a torn seat cushion, plus some cardboard boxes..."
+                  placeholder={t("descriptionPlaceholder")}
                   value={wasteDescription}
                   onChange={(e) => setWasteDescription(e.target.value)}
                   disabled={isSubmitting}
@@ -89,11 +92,11 @@ export default function AnalyzeWastePage() {
                 onClick={() => router.push(`/dashboard/pickups/new?${searchParams.toString()}`)}
                 className="w-full sm:w-auto bg-white hover:bg-neutral-100 border-neutral-200 text-neutral-600"
               >
-                Skip AI Analysis
+                {t("enterManually")}
               </Button>
-              <Button 
-                variant="primary" 
-                onClick={handleProceed} 
+              <Button
+                variant="primary"
+                onClick={handleProceed}
                 disabled={photoUrls.length === 0 || isSubmitting}
                 className={cn(
                   "w-full sm:w-auto gap-2 shadow-md border-0 transition-all",
@@ -102,7 +105,7 @@ export default function AnalyzeWastePage() {
                     : "bg-primary-600"
                 )}
               >
-                {isSubmitting ? "Analyzing with AI..." : "Analyze Waste"}
+                {isSubmitting ? t("analyzing") : t("analyzeWaste")}
                 {!isSubmitting && <Icon icon={Zap} size="sm" className={cn(photoUrls.length > 0 && "animate-pulse")} />}
               </Button>
             </div>
@@ -115,27 +118,27 @@ export default function AnalyzeWastePage() {
                   <Icon icon={CheckCircle2} size="md" />
                 </div>
                 <div>
-                  <h2 className="text-h3 font-bold text-success-900">Analysis Complete</h2>
-                  <p className="text-body-sm text-success-700">Here is what our AI detected.</p>
+                  <h2 className="text-h3 font-bold text-success-900">{t("completeTitle")}</h2>
+                  <p className="text-body-sm text-success-700">{t("completeSubtitle")}</p>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
                 <div className="bg-white p-4 rounded-xl border border-success-100">
-                  <p className="text-[11px] font-semibold text-neutral-500 uppercase tracking-wider mb-1">Suggested Category</p>
-                  <p className="text-body font-bold text-neutral-900">{analysisReport.suggestedCategory || "Unknown"}</p>
+                  <p className="text-[11px] font-semibold text-neutral-500 uppercase tracking-wider mb-1">{t("suggestedCategory")}</p>
+                  <p className="text-body font-bold text-neutral-900">{analysisReport.suggestedCategory ? (tCats.has(`${analysisReport.suggestedCategory}.label`) ? tCats(`${analysisReport.suggestedCategory}.label` as any) : analysisReport.suggestedCategory) : t("unknown")}</p>
                 </div>
                 <div className="bg-white p-4 rounded-xl border border-success-100">
-                  <p className="text-[11px] font-semibold text-neutral-500 uppercase tracking-wider mb-1">Object Type</p>
-                  <p className="text-body font-bold text-neutral-900">{analysisReport.objectType || "Unknown"}</p>
+                  <p className="text-[11px] font-semibold text-neutral-500 uppercase tracking-wider mb-1">{t("objectType")}</p>
+                  <p className="text-body font-bold text-neutral-900">{analysisReport.objectType || t("unknown")}</p>
                 </div>
                 <div className="bg-white p-4 rounded-xl border border-success-100">
-                  <p className="text-[11px] font-semibold text-neutral-500 uppercase tracking-wider mb-1">Condition</p>
-                  <p className="text-body font-bold text-neutral-900">{analysisReport.visualCondition || "N/A"}</p>
+                  <p className="text-[11px] font-semibold text-neutral-500 uppercase tracking-wider mb-1">{t("condition")}</p>
+                  <p className="text-body font-bold text-neutral-900">{analysisReport.visualCondition || t("notAvailable")}</p>
                 </div>
                 <div className="bg-white p-4 rounded-xl border border-success-100">
-                  <p className="text-[11px] font-semibold text-neutral-500 uppercase tracking-wider mb-1">AI Confidence</p>
-                  <p className="text-body font-bold text-neutral-900">{analysisReport.confidence ? (analysisReport.confidence * 100).toFixed(0) + "%" : "N/A"}</p>
+                  <p className="text-[11px] font-semibold text-neutral-500 uppercase tracking-wider mb-1">{t("aiConfidence")}</p>
+                  <p className="text-body font-bold text-neutral-900">{analysisReport.confidence ? (analysisReport.confidence * 100).toFixed(0) + "%" : t("notAvailable")}</p>
                 </div>
               </div>
 
@@ -148,7 +151,7 @@ export default function AnalyzeWastePage() {
 
               <div className="flex justify-end">
                 <Button variant="primary" onClick={proceedToSchedule} className="gap-2 px-8">
-                  Proceed to Schedule
+                  {t("proceedToSchedule")}
                   <Icon icon={ArrowRight} size="sm" />
                 </Button>
               </div>

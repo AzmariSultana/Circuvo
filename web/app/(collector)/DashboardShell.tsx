@@ -11,36 +11,38 @@ import { PageContainer } from "@/components/PageContainer";
 import { useRequireRole } from "@/lib/auth/AuthContext";
 import { getMyProfile, type UserProfile } from "@/lib/api/users";
 import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
 
 export function DashboardShell({ children }: { children: React.ReactNode }) {
   const { user, isLoading } = useRequireRole(["COLLECTOR"]);
   const [profile, setProfile] = React.useState<UserProfile | null>(null);
   const [isProfileLoading, setIsProfileLoading] = React.useState(true);
   const pathname = usePathname();
+  const t = useTranslations("collectorNav");
 
   const navSections: DashboardNavSection[] = React.useMemo(() => [
     {
-      section: "Core",
+      section: t("core"),
       items: [
-        { label: "Dashboard", href: "/collector", icon: LayoutDashboard, active: pathname === "/collector" },
-        { label: "My Route", href: "/collector/route", icon: Route },
-        { label: "Find Jobs", href: "/collector/jobs", icon: Search },
+        { label: t("dashboard"), href: "/collector", icon: LayoutDashboard, active: pathname === "/collector" },
+        { label: t("myRoute"), href: "/collector/route", icon: Route },
+        { label: t("findJobs"), href: "/collector/jobs", icon: Search },
       ],
     },
     {
-      section: "Records & Billing",
+      section: t("recordsAndBilling"),
       items: [
-        { label: "History", href: "/collector/collection-history", icon: History },
-        { label: "Payment History", href: "/collector/payment-history", icon: Banknote },
+        { label: t("history"), href: "/collector/collection-history", icon: History },
+        { label: t("paymentHistory"), href: "/collector/payment-history", icon: Banknote },
       ],
     },
     {
-      section: "Support & More",
+      section: t("supportAndMore"),
       items: [
-        { label: "Complaints", href: "/collector/complaints", icon: Megaphone },
+        { label: t("complaints"), href: "/collector/complaints", icon: Megaphone },
       ],
     }
-  ], [pathname]);
+  ], [pathname, t]);
 
   React.useEffect(() => {
     if (user) {
@@ -56,7 +58,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   if (isLoading || isProfileLoading) {
     return (
       <PageContainer className="flex min-h-[60vh] items-center justify-center py-16">
-        <p className="text-body-sm text-neutral-500">Loading…</p>
+        <p className="text-body-sm text-neutral-500">{t("loading")}</p>
       </PageContainer>
     );
   }
@@ -68,7 +70,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   return (
     <DashboardLayout
       bgClassName="bg-[#F5F9FF]"
-      sidebar={<DashboardNav accent="collector" roleLabel="COLLECTOR PORTAL" sections={navSections} />}
+      sidebar={<DashboardNav accent="collector" roleLabel={t("portalLabel")} sections={navSections} />}
       header={
         <NavBar
           edgeToEdge

@@ -1,10 +1,12 @@
 import type { Server as HttpServer } from "node:http";
 import { Server as SocketIOServer, type Socket as SocketIOSocket } from "socket.io";
+import { createAdapter } from "@socket.io/redis-adapter";
 import type { Role } from "@prisma/client";
 import { verifyAccessToken } from "../lib/jwt";
 import { ACCESS_TOKEN_COOKIE } from "../lib/cookies";
 import { env } from "../lib/env";
 import { logger } from "../lib/logger";
+import { redis, isRedisConfigured } from "../lib/redis";
 
 interface SocketData {
   user: {
@@ -74,6 +76,15 @@ export function createSocketServer(httpServer: HttpServer): Server {
       credentials: true,
     },
   });
+
+  if (isRedisConfigured && redis) {
+    // Adapter requires its own dedicated pub/sub connections, not the
+    // shared client used elsewhere (e.g. scheduler locking).
+    const pubClient = redis.duplicate();
+    const subClient = redis.duplicate();
+    io.adapter(createAdapter(pubClient, subClient));
+    logger.info("Socket.IO Redis adapter attached — events will fan out across instances");
+  }
 
   io.use(authenticateSocket);
 

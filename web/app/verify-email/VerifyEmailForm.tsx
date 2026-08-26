@@ -9,22 +9,22 @@ import { Button } from "@/components/Button";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { verifyEmail, resendVerificationEmail, AuthApiError } from "@/lib/api/auth";
+import { useTranslations } from "next-intl";
 
 const RESEND_COOLDOWN_SECONDS = 60;
 
-const verifyErrorMessages: Record<string, string> = {
-  INVALID_CODE: "That code is invalid or has expired. Request a new one below.",
-  VALIDATION_ERROR: "Enter the 6-digit code from your email.",
-};
-
-function resolveErrorMessage(err: unknown, fallback: string): string {
+function resolveErrorMessage(err: unknown, fallback: string, t: ReturnType<typeof useTranslations>): string {
   if (err instanceof AuthApiError) {
-    return verifyErrorMessages[err.code] ?? err.message ?? fallback;
+    if (err.code === "INVALID_CODE") return t("errors.INVALID_CODE");
+    if (err.code === "VALIDATION_ERROR") return t("errors.VALIDATION_ERROR");
+    return err.message ?? fallback;
   }
   return fallback;
 }
 
 export function VerifyEmailForm() {
+  const t = useTranslations("verifyEmail");
+  const tCommon = useTranslations("common");
   const { user, isLoading, refetchUser } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -66,7 +66,7 @@ export function VerifyEmailForm() {
       await refetchUser();
       router.push(redirectTarget);
     } catch (err) {
-      setErrorMessage(resolveErrorMessage(err, "Couldn't verify that code. Please try again."));
+      setErrorMessage(resolveErrorMessage(err, t("errors.verifyFailed"), t));
       setIsSubmitting(false);
     }
   }
@@ -77,10 +77,10 @@ export function VerifyEmailForm() {
     setIsResending(true);
     try {
       await resendVerificationEmail();
-      setResendMessage("We've sent a new code to your email.");
+      setResendMessage(t("resendMessage"));
       setCooldown(RESEND_COOLDOWN_SECONDS);
     } catch (err) {
-      setErrorMessage(resolveErrorMessage(err, "Couldn't resend the code. Please try again shortly."));
+      setErrorMessage(resolveErrorMessage(err, t("errors.resendFailed"), t));
     } finally {
       setIsResending(false);
     }
@@ -89,7 +89,7 @@ export function VerifyEmailForm() {
   if (isLoading || !user || user.isEmailVerified) {
     return (
       <PageContainer className="flex min-h-[60vh] items-center justify-center py-16">
-        <p className="text-body-sm text-neutral-500">Loading…</p>
+        <p className="text-body-sm text-neutral-500">{t("loading")}</p>
       </PageContainer>
     );
   }
@@ -99,15 +99,17 @@ export function VerifyEmailForm() {
       <div className="w-full max-w-md">
         <div className="mb-8 text-center">
           <a href="/" className="font-heading text-h4 text-neutral-900">
-            Circuvo
+            {tCommon("circuvo")}
           </a>
         </div>
 
         <Card>
-          <h1 className="text-h3 text-neutral-900">Verify your email</h1>
+          <h1 className="text-h3 text-neutral-900">{t("title")}</h1>
           <p className="mt-1 text-body-sm text-neutral-500">
-            We sent a 6-digit code to <span className="font-medium text-neutral-700">{user.email}</span>. Enter it
-            below to verify your account.
+            {t.rich("description", {
+              email: user.email,
+              highlight: (chunks) => <span className="font-medium text-neutral-700">{chunks}</span>,
+            })}
           </p>
 
           <form className="mt-6 flex flex-col gap-4" onSubmit={handleSubmit}>
@@ -117,7 +119,7 @@ export function VerifyEmailForm() {
             )}
 
             <Input
-              label="Verification code"
+              label={t("codeLabel")}
               name="code"
               inputMode="numeric"
               autoComplete="one-time-code"
@@ -130,7 +132,7 @@ export function VerifyEmailForm() {
             />
 
             <Button type="submit" fullWidth disabled={isSubmitting || code.length !== 6}>
-              {isSubmitting ? "Verifying…" : "Verify email"}
+              {isSubmitting ? t("verifying") : t("verifyButton")}
             </Button>
           </form>
 
@@ -141,7 +143,7 @@ export function VerifyEmailForm() {
               disabled={isResending || cooldown > 0}
               className="text-body-sm text-primary-700 hover:text-primary-800 disabled:text-neutral-400 disabled:cursor-not-allowed underline"
             >
-              {cooldown > 0 ? `Resend code in ${cooldown}s` : isResending ? "Sending…" : "Resend code"}
+              {cooldown > 0 ? t("resendCodeIn", { cooldown }) : isResending ? t("sending") : t("resendCode")}
             </button>
           </div>
         </Card>

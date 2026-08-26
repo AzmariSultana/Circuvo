@@ -11,10 +11,11 @@ import { PickupOffersPanel } from "@/components/PickupOffersPanel";
 import { TrackPickupPanel } from "@/components/TrackPickupPanel";
 import { cancelPickupRequest, formatEstimatedWeightRange, type PickupRequestSummary } from "@/lib/api/pickups";
 import { AuthApiError } from "@/lib/api/auth";
-import { PICKUP_STATUS_TONE, PICKUP_STATUS_LABEL } from "@/lib/pickupStatus";
+import { PICKUP_STATUS_TONE, usePickupStatusLabel } from "@/lib/pickupStatus";
 import { resolveAvatarUrl } from "@/lib/api/users";
 import { Avatar } from "@/components/Avatar";
 import { cn } from "@/lib/utils";
+import { useTranslations } from "next-intl";
 
 interface LivePickupTrackerCardProps {
   pickup: PickupRequestSummary;
@@ -23,17 +24,14 @@ interface LivePickupTrackerCardProps {
   onRefresh: () => void;
 }
 
-const cancelPickupErrorMessages: Record<string, string> = {
-  INVALID_STATUS_TRANSITION: "This pickup can no longer be cancelled.",
-  FORBIDDEN: "You're not able to cancel this pickup.",
-  NOT_FOUND: "This pickup no longer exists.",
-};
-
-function resolveCancelPickupErrorMessage(err: unknown): string {
+function resolveCancelPickupErrorMessage(err: unknown, t: any): string {
   if (err instanceof AuthApiError) {
-    return cancelPickupErrorMessages[err.code] ?? "Couldn't cancel this pickup.";
+    if (err.code === "INVALID_STATUS_TRANSITION") return t("cancelErrors.INVALID_STATUS_TRANSITION");
+    if (err.code === "FORBIDDEN") return t("cancelErrors.FORBIDDEN");
+    if (err.code === "NOT_FOUND") return t("cancelErrors.NOT_FOUND");
+    return t("cancelErrors.UNKNOWN");
   }
-  return "Couldn't cancel this pickup.";
+  return t("cancelErrors.UNKNOWN");
 }
 
 function formatPickupWindow(pickupDate: string): string {
@@ -45,7 +43,7 @@ function formatPickupWindow(pickupDate: string): string {
   });
 }
 
-function renderTimeline(pickup: PickupRequestSummary) {
+function renderTimeline(pickup: PickupRequestSummary, t: any) {
   let step = 0;
   if (pickup.status === "PENDING") step = 0; 
   else if (pickup.status === "ASSIGNED") step = 1;
@@ -68,16 +66,16 @@ function renderTimeline(pickup: PickupRequestSummary) {
 
       <div className="relative flex justify-between text-center z-10">
         {[
-          { label: "Submitted", activeIndex: 0 },
-          { label: "Assigned", activeIndex: 1 },
-          { label: "In Progress", activeIndex: 2 },
-          { label: "Completed", activeIndex: 3 },
+          { label: t("card.timeline.submitted"), activeIndex: 0 },
+          { label: t("card.timeline.assigned"), activeIndex: 1 },
+          { label: t("card.timeline.inProgress"), activeIndex: 2 },
+          { label: t("card.timeline.completed"), activeIndex: 3 },
         ].map((item, idx) => {
           const isActive = step === item.activeIndex;
           const isPast = step > item.activeIndex;
           
           return (
-            <div key={item.label} className={cn("flex flex-col items-center gap-2", idx === 0 ? "-ml-3" : idx === 3 ? "-mr-3" : "w-16")}>
+            <div key={idx} className={cn("flex flex-col items-center gap-2", idx === 0 ? "-ml-3" : idx === 3 ? "-mr-3" : "w-16")}>
               <div 
                 className={cn(
                   "h-5 w-5 rounded-full border-2 flex items-center justify-center bg-white transition-all duration-500", 
@@ -109,6 +107,9 @@ export function LivePickupTrackerCard({
   pickup,
   onRefresh,
 }: LivePickupTrackerCardProps) {
+  const t = useTranslations("pickups");
+  const tCats = useTranslations("wasteCategories");
+  const PICKUP_STATUS_LABEL = usePickupStatusLabel();
   const isBulk = pickup.isBulk;
 
   const [localCancelling, setLocalCancelling] = React.useState(false);
@@ -124,7 +125,7 @@ export function LivePickupTrackerCard({
       onRefresh();
     } catch (err) {
       setLocalCancelling(false);
-      setLocalCancelError(resolveCancelPickupErrorMessage(err));
+      setLocalCancelError(resolveCancelPickupErrorMessage(err, t));
       if (err instanceof AuthApiError && (err.code === "INVALID_STATUS_TRANSITION" || err.code === "NOT_FOUND")) {
         onRefresh();
       }
@@ -150,7 +151,7 @@ export function LivePickupTrackerCard({
             <div>
               <div className="flex items-center gap-2 mb-0.5">
                 <span className="text-[10px] font-semibold text-neutral-500 uppercase tracking-wide">
-                  ID: {pickup.id.slice(-8)}
+                  {t("card.details.idLabel")} {pickup.id.slice(-8)}
                 </span>
                 {pickup.status !== "COMPLETED" && pickup.status !== "CANCELLED" && (
                   <span className="flex h-1.5 w-1.5">
@@ -160,11 +161,11 @@ export function LivePickupTrackerCard({
                 )}
               </div>
               <h3 className="text-base font-bold text-neutral-900 leading-none">
-                {isBulk ? "Bulk Waste Pickup" : "Smart Pickup"}
+                {isBulk ? t("card.types.bulk") : t("card.types.smart")}
               </h3>
               <div className="flex items-center gap-2 mt-2">
                 <span className="text-[11px] font-medium text-neutral-700 bg-neutral-100 px-2 py-0.5 rounded-md">
-                  {pickup.items.map(i => i.category).join(" · ")}
+                  {pickup.items.map(i => tCats(`${i.category}.label`)).join(" · ")}
                 </span>
                 {formatEstimatedWeightRange(pickup.estimatedMinKg, pickup.estimatedMaxKg, pickup.items) && (
                   <span className="text-[11px] font-medium text-neutral-500">
@@ -191,7 +192,7 @@ export function LivePickupTrackerCard({
           </div>
         </div>
 
-        {renderTimeline(pickup)}
+        {renderTimeline(pickup, t)}
       </div>
 
       {/* Dynamic Main Section */}
@@ -219,7 +220,7 @@ export function LivePickupTrackerCard({
           <div className="px-6 pb-6">
             <div className="h-10 rounded-lg bg-neutral-50 border border-neutral-100 flex items-center justify-center">
               <p className="text-[11px] text-neutral-500 font-medium">
-                {pickup.status === "COMPLETED" ? "Pickup successfully completed." : "This pickup was cancelled."}
+                {pickup.status === "COMPLETED" ? t("card.statusMessage.completed") : t("card.statusMessage.cancelled")}
               </p>
             </div>
           </div>
@@ -232,15 +233,15 @@ export function LivePickupTrackerCard({
           <div className="flex items-center gap-2.5">
             <Icon icon={Calendar} size="sm" className="text-neutral-400 w-4 h-4" />
             <div>
-              <p className="text-[10px] font-semibold text-neutral-400 uppercase tracking-wide leading-none mb-0.5">Schedule</p>
+              <p className="text-[10px] font-semibold text-neutral-400 uppercase tracking-wide leading-none mb-0.5">{t("card.details.schedule")}</p>
               <p className="text-xs font-medium text-neutral-700">{formatPickupWindow(pickup.pickupDate)}</p>
             </div>
           </div>
           <div className="flex items-center gap-2.5">
             <Icon icon={MapPin} size="sm" className="text-neutral-400 w-4 h-4" />
             <div>
-              <p className="text-[10px] font-semibold text-neutral-400 uppercase tracking-wide leading-none mb-0.5">Address</p>
-              <p className="text-xs font-medium text-neutral-700 truncate max-w-[200px]" title={pickup.pickupFormattedAddress}>{pickup.pickupFormattedAddress || "No address provided"}</p>
+              <p className="text-[10px] font-semibold text-neutral-400 uppercase tracking-wide leading-none mb-0.5">{t("card.details.address")}</p>
+              <p className="text-xs font-medium text-neutral-700 truncate max-w-[200px]" title={pickup.pickupFormattedAddress}>{pickup.pickupFormattedAddress || t("card.details.noAddress")}</p>
             </div>
           </div>
         </div>
@@ -256,12 +257,12 @@ export function LivePickupTrackerCard({
                     onClick={() => setLocalConfirming(true)}
                     className="text-neutral-500 hover:text-red-600 text-xs h-8 px-3"
                   >
-                    Cancel Request
+                    {t("card.actions.cancelRequest")}
                   </Button>
                 }
-                message="Cancel this pickup request?"
-                confirmLabel={localCancelling ? "Cancelling…" : "Yes, cancel"}
-                cancelLabel="Never mind"
+                message={t("card.actions.cancelPrompt")}
+                confirmLabel={localCancelling ? t("card.actions.cancelling") : t("card.actions.yesCancel")}
+                cancelLabel={t("card.actions.neverMind")}
                 isConfirmPending={localCancelling}
                 onConfirm={() => {
                   setLocalConfirming(false);

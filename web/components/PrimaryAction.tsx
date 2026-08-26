@@ -4,14 +4,17 @@ import { Truck, ArrowRight, Clock } from "lucide-react";
 import { Icon } from "@/components/Icon";
 import { Card } from "@/components/Card";
 import { StatusPill } from "@/components/StatusPill";
-import { PICKUP_STATUS_TONE, PICKUP_STATUS_LABEL } from "@/lib/pickupStatus";
+import { PICKUP_STATUS_TONE, usePickupStatusLabel } from "@/lib/pickupStatus";
 import type { PickupRequestSummary } from "@/lib/api/pickups";
+import { useTranslations } from 'next-intl';
 
 interface PrimaryActionProps {
   activePickup: PickupRequestSummary | null;
 }
 
 export function PrimaryAction({ activePickup }: PrimaryActionProps) {
+  const t = useTranslations('dashboard.primaryAction');
+  const PICKUP_STATUS_LABEL = usePickupStatusLabel();
   if (activePickup) {
     // We have an active pickup requiring attention or just in progress
     return (
@@ -29,10 +32,10 @@ export function PrimaryAction({ activePickup }: PrimaryActionProps) {
               </span>
             </div>
             <h2 className="text-2xl font-bold text-white mb-1">
-              Your pickup is active
+              {t('activeTitle')}
             </h2>
             <p className="text-primary-100 text-sm max-w-md">
-              {activePickup.items.map(i => i.category).join(', ')} materials • ID: {activePickup.id.substring(0,8).toUpperCase()}
+              {t('activeSubtitle', { materials: activePickup.items.map(i => i.category).join(', '), id: activePickup.id.substring(0,8).toUpperCase() })}
             </p>
           </div>
           
@@ -40,7 +43,7 @@ export function PrimaryAction({ activePickup }: PrimaryActionProps) {
             href={`/dashboard/active-pickups`} 
             className="flex items-center gap-2 px-6 py-3 bg-white text-primary-700 rounded-xl font-bold hover:bg-primary-50 transition-colors shrink-0 group-hover:scale-105"
           >
-            Track Pickup <Icon icon={ArrowRight} size="sm" />
+            {t('trackPickup')} <Icon icon={ArrowRight} size="sm" />
           </Link>
         </div>
       </div>
@@ -55,10 +58,10 @@ export function PrimaryAction({ activePickup }: PrimaryActionProps) {
       <div className="relative z-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
         <div>
           <h2 className="text-2xl font-bold text-white mb-2">
-            Schedule a pickup
+            {t('inactiveTitle')}
           </h2>
           <p className="text-neutral-400 text-sm max-w-md">
-            Have recyclable materials ready? Arrange for a collector to pick them up and start earning rewards.
+            {t('inactiveSubtitle')}
           </p>
         </div>
         
@@ -66,7 +69,7 @@ export function PrimaryAction({ activePickup }: PrimaryActionProps) {
           href="/dashboard/pickups/new" 
           className="flex items-center gap-2 px-6 py-3 bg-primary-600 text-white rounded-xl font-bold hover:bg-primary-500 transition-colors shrink-0 group-hover:scale-105 shadow-sm shadow-primary-900/50"
         >
-          <Icon icon={Truck} size="sm" /> Schedule Now
+          <Icon icon={Truck} size="sm" /> {t('scheduleNow')}
         </Link>
       </div>
     </div>

@@ -2,6 +2,15 @@ import { authFetch, readCsrfToken } from "./auth";
 import type { OfferStatus } from "@/lib/offerStatus";
 import type { VehicleType } from "@/lib/vehicleType";
 import type { WasteCategory } from "@/components/WasteCategorySelector";
+import type { PaginatedResult } from "@/hooks/useCursorPagination";
+
+function buildPaginationQuery(params?: { cursor?: string; limit?: number }): string {
+  const qs = new URLSearchParams();
+  if (params?.cursor) qs.set("cursor", params.cursor);
+  if (params?.limit) qs.set("limit", String(params.limit));
+  const query = qs.toString();
+  return query ? `?${query}` : "";
+}
 
 export type PickupStatus = "PENDING"  | "ASSIGNED"
   | "EN_ROUTE"
@@ -167,8 +176,8 @@ export function formatEstimatedWeightRange(
   return null;
 }
 
-export function listPickups(): Promise<{ pickups: PickupRequestSummary[] }> {
-  return authFetch<{ pickups: PickupRequestSummary[] }>("/pickups", { method: "GET" });
+export function listPickups(params?: { cursor?: string; limit?: number }): Promise<PaginatedResult<PickupRequestSummary>> {
+  return authFetch(`/pickups${buildPaginationQuery(params)}`, { method: "GET" });
 }
 
 interface WeightRecordSnapshot {
@@ -248,12 +257,18 @@ export function getPickupReminderSummary(): Promise<PickupReminderSummary> {
   return authFetch<PickupReminderSummary>("/pickups/reminders/summary", { method: "GET" });
 }
 
-export function listAssignedPickups(): Promise<{ pickups: PickupRequestSummary[] }> {
-  return authFetch<{ pickups: PickupRequestSummary[] }>("/pickups/assigned", { method: "GET" });
+export function listAssignedPickups(params?: {
+  cursor?: string;
+  limit?: number;
+}): Promise<PaginatedResult<PickupRequestSummary>> {
+  return authFetch(`/pickups/assigned${buildPaginationQuery(params)}`, { method: "GET" });
 }
 
-export function listCollectorHistory(): Promise<{ pickups: PickupRequestSummary[] }> {
-  return authFetch<{ pickups: PickupRequestSummary[] }>("/pickups/collector-history", { method: "GET" });
+export function listCollectorHistory(params?: {
+  cursor?: string;
+  limit?: number;
+}): Promise<PaginatedResult<PickupRequestSummary>> {
+  return authFetch(`/pickups/collector-history${buildPaginationQuery(params)}`, { method: "GET" });
 }
 
 export interface PickupOffer {
@@ -274,10 +289,14 @@ export interface PickupOffer {
   };
 }
 
-export function getPickupOffers(pickupRequestId: string): Promise<{ offers: PickupOffer[] }> {
-  return authFetch<{ offers: PickupOffer[] }>(`/pickups/${encodeURIComponent(pickupRequestId)}/offers`, {
-    method: "GET",
-  });
+export function getPickupOffers(
+  pickupRequestId: string,
+  params?: { cursor?: string; limit?: number },
+): Promise<PaginatedResult<PickupOffer>> {
+  return authFetch(
+    `/pickups/${encodeURIComponent(pickupRequestId)}/offers${buildPaginationQuery(params)}`,
+    { method: "GET" },
+  );
 }
 
 export function ignorePickupRequest(pickupRequestId: string): Promise<{ success: boolean }> {

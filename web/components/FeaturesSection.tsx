@@ -4,8 +4,10 @@ import React from "react";
 import { Camera, ShieldCheck, Gift, MapPin, Search, Cpu, CheckCircle2, TrendingUp, Truck, Shield } from "lucide-react";
 import { ScrollAnimation, ScrollAnimationChild } from "@/components/animations/ScrollAnimation";
 import { PageContainer } from "@/components/PageContainer";
+import { useTranslations } from "next-intl";
 
 export function FeaturesSection() {
+  const t = useTranslations("features");
   return (
     <section id="features" className="py-10 md:py-12 lg:py-16 lg:min-h-[90vh] flex flex-col justify-center bg-[#F8FAF9] relative overflow-hidden border-t border-emerald-50">
       <div className="absolute inset-0 bg-[url('/noise.png')] opacity-[0.02] mix-blend-overlay pointer-events-none"></div>
@@ -20,13 +22,17 @@ export function FeaturesSection() {
         <ScrollAnimation type="fade-up" className="mb-6 md:mb-8 text-center">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-100 text-[#114E29] text-xs font-semibold mb-2">
             <Cpu size={14} />
-            Powered by Circuvo Vision AI
+            {t("badge")}
           </div>
           <h2 className="font-heading text-2xl md:text-3xl lg:text-4xl font-bold text-neutral-900 mb-3 tracking-tight max-w-2xl mx-auto leading-tight">
-            Technology That <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-600 to-emerald-400">Understands Waste</span>
+            {t.rich("heading.title", {
+              highlight: (chunks) => (
+                <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-600 to-emerald-400">{chunks}</span>
+              ),
+            })}
           </h2>
           <p className="font-body text-[15px] md:text-base text-neutral-600 max-w-xl mx-auto leading-relaxed">
-            Circuvo Vision AI analyzes waste from a simple image, helping turn what you see into useful, actionable information.
+            {t("heading.description")}
           </p>
         </ScrollAnimation>
 
@@ -49,24 +55,24 @@ export function FeaturesSection() {
                 <div className="space-y-2">
                   <div className="flex items-center gap-2 text-emerald-600 font-semibold text-xs">
                     <Search size={14} className="animate-pulse" />
-                    <span>Analyzing Image...</span>
+                    <span>{t("mockup.analyzing")}</span>
                   </div>
 
                   <div className="bg-emerald-50/50 rounded-lg p-3 border border-emerald-100/50 space-y-2">
                     <div className="flex justify-between items-center pb-2 border-b border-emerald-100">
-                      <span className="text-neutral-500 text-xs">Detected</span>
-                      <span className="font-bold text-[#1A2E22] text-sm">Laptop</span>
+                      <span className="text-neutral-500 text-xs">{t("mockup.detected")}</span>
+                      <span className="font-bold text-[#1A2E22] text-sm">{t("mockup.detectedValue")}</span>
                     </div>
                     <div className="flex justify-between items-center">
-                      <span className="text-neutral-500 text-xs">Category</span>
-                      <span className="font-medium text-neutral-700 bg-white px-2 py-0.5 rounded shadow-sm border border-neutral-100 text-[10px]">E-Waste</span>
+                      <span className="text-neutral-500 text-xs">{t("mockup.category")}</span>
+                      <span className="font-medium text-neutral-700 bg-white px-2 py-0.5 rounded shadow-sm border border-neutral-100 text-[10px]">{t("mockup.categoryValue")}</span>
                     </div>
                     <div className="flex justify-between items-center">
-                      <span className="text-neutral-500 text-xs">Condition</span>
-                      <span className="font-medium text-neutral-700 text-xs">Used</span>
+                      <span className="text-neutral-500 text-xs">{t("mockup.condition")}</span>
+                      <span className="font-medium text-neutral-700 text-xs">{t("mockup.conditionValue")}</span>
                     </div>
                     <div className="flex justify-between items-center">
-                      <span className="text-neutral-500 text-xs">Confidence</span>
+                      <span className="text-neutral-500 text-xs">{t("mockup.confidence")}</span>
                       <div className="flex items-center gap-2">
                         <div className="w-16 h-1.5 bg-white rounded-full overflow-hidden shadow-inner">
                           <div className="h-full bg-emerald-500 w-[93%] rounded-full"></div>
@@ -80,7 +86,7 @@ export function FeaturesSection() {
                   <div className="bg-gradient-to-r from-[#114E29] to-[#166534] rounded-lg p-3 text-white flex items-center justify-between shadow-md">
                     <div className="flex items-center gap-2">
                       <TrendingUp size={16} className="text-emerald-300" />
-                      <span className="font-medium text-sm">Estimated Value</span>
+                      <span className="font-medium text-sm">{t("mockup.estimatedValue")}</span>
                     </div>
                     <span className="font-bold text-base tracking-tight">৳18,000 – ৳20,000</span>
                   </div>
@@ -95,22 +101,22 @@ export function FeaturesSection() {
           </ScrollAnimation>
 
           <ScrollAnimation type="fade-left" className="order-1 lg:order-2 flex flex-col justify-center">
-            <h3 className="font-heading text-xl md:text-2xl font-bold text-neutral-900 mb-3 tracking-tight">Turn Images into Useful Insights</h3>
+            <h3 className="font-heading text-xl md:text-2xl font-bold text-neutral-900 mb-3 tracking-tight">{t("vision.title")}</h3>
             <p className="text-sm md:text-base text-neutral-600 mb-6 leading-relaxed">
-              Circuvo Vision AI analyzes uploaded waste images to recognize materials and provide relevant information about what they are worth.
+              {t("vision.description")}
             </p>
             <ul className="space-y-1.5">
               <li className="flex items-start gap-2">
                 <CheckCircle2 size={14} className="text-neutral-400 shrink-0 mt-0.5" />
-                <span className="text-neutral-600 text-[13px] md:text-sm">Identify categories of recyclable materials</span>
+                <span className="text-neutral-600 text-[13px] md:text-sm">{t("vision.list.identify")}</span>
               </li>
               <li className="flex items-start gap-2">
                 <CheckCircle2 size={14} className="text-neutral-400 shrink-0 mt-0.5" />
-                <span className="text-neutral-600 text-[13px] md:text-sm">Get estimated values based on current market data</span>
+                <span className="text-neutral-600 text-[13px] md:text-sm">{t("vision.list.estimate")}</span>
               </li>
               <li className="flex items-start gap-2">
                 <CheckCircle2 size={14} className="text-neutral-400 shrink-0 mt-0.5" />
-                <span className="text-neutral-600 text-[13px] md:text-sm">Understand how identified materials can be prepared for collection</span>
+                <span className="text-neutral-600 text-[13px] md:text-sm">{t("vision.list.prepare")}</span>
               </li>
             </ul>
           </ScrollAnimation>
@@ -122,22 +128,22 @@ export function FeaturesSection() {
             <div className="w-8 h-8 rounded-lg bg-neutral-100 flex items-center justify-center text-neutral-600 mb-3 shadow-sm border border-neutral-200">
               <Shield size={16} strokeWidth={1.5} />
             </div>
-            <h3 className="font-heading text-xl md:text-2xl font-bold text-neutral-900 mb-3 tracking-tight">Built for Trust and Visibility</h3>
+            <h3 className="font-heading text-xl md:text-2xl font-bold text-neutral-900 mb-3 tracking-tight">{t("trust.title")}</h3>
             <p className="text-sm md:text-base text-neutral-600 mb-6 leading-relaxed">
-              Keep every collection interaction clear and accountable with verified collectors, location visibility, and a complete record of transactions.
+              {t("trust.description")}
             </p>
             <ul className="space-y-1.5">
               <li className="flex items-start gap-2">
                 <CheckCircle2 size={14} className="text-neutral-400 shrink-0 mt-0.5" />
-                <span className="text-neutral-600 text-[13px] md:text-sm">Verified collector profiles</span>
+                <span className="text-neutral-600 text-[13px] md:text-sm">{t("trust.list.profiles")}</span>
               </li>
               <li className="flex items-start gap-2">
                 <CheckCircle2 size={14} className="text-neutral-400 shrink-0 mt-0.5" />
-                <span className="text-neutral-600 text-[13px] md:text-sm">Live pickup location tracking</span>
+                <span className="text-neutral-600 text-[13px] md:text-sm">{t("trust.list.tracking")}</span>
               </li>
               <li className="flex items-start gap-2">
                 <CheckCircle2 size={14} className="text-neutral-400 shrink-0 mt-0.5" />
-                <span className="text-neutral-600 text-[13px] md:text-sm">Secure payments with a transparent transaction history</span>
+                <span className="text-neutral-600 text-[13px] md:text-sm">{t("trust.list.payments")}</span>
               </li>
             </ul>
           </ScrollAnimation>
@@ -181,10 +187,10 @@ export function FeaturesSection() {
                     </div>
                     <div>
                       <div className="flex items-center gap-1.5">
-                        <h4 className="font-bold text-[#1A2E22] text-sm">Alif Hossain</h4>
+                        <h4 className="font-bold text-[#1A2E22] text-sm">{t("mockup2.collectorName")}</h4>
                         <ShieldCheck size={12} className="text-emerald-500" />
                       </div>
-                      <p className="text-xs text-neutral-500">Verified Collector • 4.9 ★</p>
+                      <p className="text-xs text-neutral-500">{t("mockup2.verifiedRating")}</p>
                     </div>
                   </div>
                 </div>
@@ -196,9 +202,9 @@ export function FeaturesSection() {
                       <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                       <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
                     </span>
-                    Arriving in 15 mins
+                    {t("mockup2.arriving")}
                   </div>
-                  <span className="text-neutral-400 font-medium text-[10px] bg-white px-2 py-0.5 rounded shadow-sm border border-neutral-100">LIVE</span>
+                  <span className="text-neutral-400 font-medium text-[10px] bg-white px-2 py-0.5 rounded shadow-sm border border-neutral-100">{t("mockup2.live")}</span>
                 </div>
               </div>
               

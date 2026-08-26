@@ -23,6 +23,8 @@ export const WASTE_CATEGORIES: WasteCategoryMeta[] = [
   { value: "OTHER", label: "Other", hint: "Other waste", icon: Recycle },
 ];
 
+import { useTranslations } from "next-intl";
+
 export interface WasteCategorySelectorProps {
   value: WasteCategory[];
   onChange: (value: WasteCategory[]) => void;
@@ -33,9 +35,11 @@ export interface WasteCategorySelectorProps {
 export function WasteCategorySelector({
   value,
   onChange,
-  "aria-label": ariaLabel = "Waste categories",
+  "aria-label": ariaLabel,
   className,
 }: WasteCategorySelectorProps) {
+  const t = useTranslations("wasteCategories");
+
   function toggle(category: WasteCategory) {
     if (value.includes(category)) {
       onChange(value.filter((selected) => selected !== category));
@@ -70,10 +74,10 @@ export function WasteCategorySelector({
             </div>
             <span className="flex flex-col gap-1">
               <span className={cn("text-h4", isSelected ? "text-primary-700" : "text-neutral-900")}>
-                {category.label}
+                {t(`${category.value}.label`)}
               </span>
               <span className={cn("text-body-sm", isSelected ? "text-primary-700" : "text-neutral-500")}>
-                {category.hint}
+                {t(`${category.value}.hint`)}
               </span>
             </span>
           </button>

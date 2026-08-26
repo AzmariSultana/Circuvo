@@ -4,7 +4,8 @@ import { prisma } from "../lib/prisma";
 import { asyncHandler } from "../lib/asyncHandler";
 import { requireAuth, requireRole } from "../lib/rbac";
 import { requireCsrf } from "../lib/csrf";
-import { sendData, sendError } from "../lib/apiResponse";
+import { sendData, sendPaginated, sendError } from "../lib/apiResponse";
+import { paginationQuerySchema, paginationArgs, paginateResults } from "../lib/pagination";
 import { VerificationStatus, PickupStatus, RoutePlanStatus, WasteCategory } from "@prisma/client";
 import { createNotification } from "../lib/notifications";
 import { toPublicCollectorProfile } from "./users";
@@ -25,23 +26,26 @@ adminRouter.get(
     const startOfToday = new Date();
     startOfToday.setHours(0, 0, 0, 0);
 
-    const [activeRoutes, pendingPickups, completedPickupsToday, pendingCollectors] = await Promise.all([
-      prisma.routePlan.count({ where: { status: RoutePlanStatus.ACTIVE } }),
-      prisma.pickupRequest.count({ where: { status: PickupStatus.PENDING } }),
-      prisma.pickupRequest.count({
-        where: {
-          status: PickupStatus.COMPLETED,
-          updatedAt: { gte: startOfToday },
-        },
-      }),
-      prisma.collectorProfile.count({ where: { verificationStatus: VerificationStatus.PENDING } }),
-    ]);
+    const [activeRoutes, pendingPickups, completedPickupsToday, pendingCollectors, pendingWasteAnalysisReviews] =
+      await Promise.all([
+        prisma.routePlan.count({ where: { status: RoutePlanStatus.ACTIVE } }),
+        prisma.pickupRequest.count({ where: { status: PickupStatus.PENDING } }),
+        prisma.pickupRequest.count({
+          where: {
+            status: PickupStatus.COMPLETED,
+            updatedAt: { gte: startOfToday },
+          },
+        }),
+        prisma.collectorProfile.count({ where: { verificationStatus: VerificationStatus.PENDING } }),
+        prisma.wasteAnalysisReport.count({ where: { needsAdminReview: true } }),
+      ]);
 
     sendData(res, 200, {
       activeRoutes,
       pendingPickups,
       completedPickupsToday,
       pendingCollectors,
+      pendingWasteAnalysisReviews,
     });
   }),
 );
@@ -94,7 +98,8 @@ adminRouter.get(
   "/collectors",
   requireAuth,
   requireRole("ADMIN"),
-  asyncHandler(async (_req: Request, res: Response) => {
+  asyncHandler(async (req: Request, res: Response) => {
+    const query = paginationQuerySchema.parse(req.query);
     const collectors = await prisma.collectorProfile.findMany({
       include: {
         user: true,
@@ -102,9 +107,11 @@ adminRouter.get(
       orderBy: {
         createdAt: "asc",
       },
+      ...paginationArgs(query),
     });
+    const { items, nextCursor } = paginateResults(collectors, query.limit);
 
-    const publicCollectors = collectors.map((c) => ({
+    const publicCollectors = items.map((c) => ({
       ...toPublicCollectorProfile(c),
       user: {
         id: c.user.id,
@@ -115,7 +122,7 @@ adminRouter.get(
       },
     }));
 
-    sendData(res, 200, { collectors: publicCollectors });
+    sendPaginated(res, 200, publicCollectors, nextCursor);
   }),
 );
 
@@ -185,7 +192,8 @@ adminRouter.get(
   "/complaints",
   requireAuth,
   requireRole("ADMIN"),
-  asyncHandler(async (_req: Request, res: Response) => {
+  asyncHandler(async (req: Request, res: Response) => {
+    const query = paginationQuerySchema.parse(req.query);
     const complaints = await prisma.complaint.findMany({
       include: {
         complainant: { select: { id: true, fullName: true, email: true, role: true } },
@@ -195,9 +203,11 @@ adminRouter.get(
         resolvedByAdmin: { select: { id: true, fullName: true } },
       },
       orderBy: { createdAt: "desc" },
+      ...paginationArgs(query),
     });
+    const { items, nextCursor } = paginateResults(complaints, query.limit);
 
-    sendData(res, 200, { complaints });
+    sendPaginated(res, 200, items, nextCursor);
   }),
 );
 
@@ -267,14 +277,17 @@ adminRouter.get(
   "/waste-analysis-reports",
   requireAuth,
   requireRole("ADMIN"),
-  asyncHandler(async (_req: Request, res: Response) => {
+  asyncHandler(async (req: Request, res: Response) => {
+    const query = paginationQuerySchema.parse(req.query);
     const reports = await prisma.wasteAnalysisReport.findMany({
       where: { needsAdminReview: true },
       include: wasteAnalysisReportInclude,
       orderBy: { createdAt: "desc" },
+      ...paginationArgs(query),
     });
+    const { items, nextCursor } = paginateResults(reports, query.limit);
 
-    sendData(res, 200, { reports });
+    sendPaginated(res, 200, items, nextCursor);
   }),
 );
 
@@ -290,10 +303,17 @@ adminRouter.get(
   requireAuth,
   requireRole("ADMIN"),
   asyncHandler(async (_req: Request, res: Response) => {
+    // This is an aggregation endpoint (counts + a capped top-N gallery), not
+    // a browsable list — cursor pagination would silently produce wrong
+    // partial counts, so it isn't applicable here. SAFETY_CAP bounds the
+    // worst-case query size; a true fix would move the counting into a
+    // DB-side groupBy instead of aggregating in memory.
+    const SAFETY_CAP = 10_000;
     const classified = await prisma.wasteAnalysisReport.findMany({
       where: { needsAdminReview: false },
       include: wasteAnalysisReportInclude,
       orderBy: { confidence: "desc" },
+      take: SAFETY_CAP,
     });
 
     const summary = { byCategory: {}, byCondition: {}, byObjectType: {} } as {

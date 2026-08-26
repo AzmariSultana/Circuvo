@@ -21,6 +21,7 @@ import {
 import { Button } from "./Button";
 import { jsPDF } from "jspdf";
 import "jspdf-autotable";
+import { useTranslations } from "next-intl";
 
 interface PaymentHistoryTableProps {
   payments: PaymentRecord[];
@@ -28,6 +29,7 @@ interface PaymentHistoryTableProps {
 }
 
 export function PaymentHistoryTable({ payments, type }: PaymentHistoryTableProps) {
+  const t = useTranslations("paymentHistoryTable");
   const [searchQuery, setSearchQuery] = React.useState("");
   const [statusFilter, setStatusFilter] = React.useState<string>("ALL");
   const [methodFilter, setMethodFilter] = React.useState<string>("ALL");
@@ -35,25 +37,25 @@ export function PaymentHistoryTable({ payments, type }: PaymentHistoryTableProps
   const handleDownloadReceipt = (payment: PaymentRecord) => {
     const doc = new jsPDF();
     doc.setFontSize(20);
-    doc.text("Circuvo Payment Receipt", 14, 22);
+    doc.text(t("receiptPdf.title"), 14, 22);
 
     doc.setFontSize(12);
-    doc.text(`Transaction ID: ${payment.transactionId || payment.id}`, 14, 32);
-    doc.text(`Date: ${format(new Date(payment.createdAt), "PPpp")}`, 14, 38);
-    
-    doc.text(`Payment Method: ${payment.paymentMethod}`, 14, 48);
-    doc.text(`Status: ${payment.status}`, 14, 54);
+    doc.text(t("receiptPdf.transactionId", { value: payment.transactionId || payment.id }), 14, 32);
+    doc.text(t("receiptPdf.date", { value: format(new Date(payment.createdAt), "PPpp") }), 14, 38);
 
-    doc.text(`From: ${payment.payer.fullName} (${payment.payer.email})`, 14, 64);
-    doc.text(`To: ${payment.customer.fullName} (${payment.customer.email})`, 14, 70);
+    doc.text(t("receiptPdf.paymentMethod", { value: payment.paymentMethod }), 14, 48);
+    doc.text(t("receiptPdf.status", { value: payment.status }), 14, 54);
+
+    doc.text(t("receiptPdf.from", { name: payment.payer.fullName, email: payment.payer.email }), 14, 64);
+    doc.text(t("receiptPdf.to", { name: payment.customer.fullName, email: payment.customer.email }), 14, 70);
 
     const relatedId = payment.pickupId || payment.bulkRequestId || "N/A";
-    const requestType = payment.pickupId ? "Smart Pickup" : "Bulk Pickup";
+    const requestType = payment.pickupId ? t("types.smart") : t("types.bulk");
 
-    doc.text(`Related Request: ${requestType} - #${relatedId.slice(-6).toUpperCase()}`, 14, 80);
+    doc.text(t("receiptPdf.relatedRequest", { type: requestType, id: relatedId.slice(-6).toUpperCase() }), 14, 80);
 
     doc.setFontSize(14);
-    doc.text(`Total Amount: BDT ${payment.amount.toLocaleString()}`, 14, 95);
+    doc.text(t("receiptPdf.totalAmount", { amount: payment.amount.toLocaleString() }), 14, 95);
 
     doc.save(`receipt-${payment.id.slice(-6)}.pdf`);
   };
@@ -107,16 +109,16 @@ export function PaymentHistoryTable({ payments, type }: PaymentHistoryTableProps
         <div className="bg-white border border-neutral-200 rounded-2xl p-5 shadow-sm flex flex-col justify-center items-start">
           <div className="flex items-center gap-2 text-neutral-500 mb-2">
             <Receipt className="w-4 h-4" />
-            <span className="text-xs font-semibold uppercase tracking-wider">Total</span>
+            <span className="text-xs font-semibold uppercase tracking-wider">{t("stats.total")}</span>
           </div>
           <span className="text-2xl font-bold text-neutral-900">{stats.totalPayments}</span>
         </div>
-        
+
         <div className="bg-emerald-50 border border-emerald-100 rounded-2xl p-5 shadow-sm flex flex-col justify-center items-start">
           <div className="flex items-center gap-2 text-emerald-700 mb-2">
             <Wallet className="w-4 h-4" />
             <span className="text-xs font-semibold uppercase tracking-wider">
-              {type === "received" ? "Received" : "Paid"}
+              {type === "received" ? t("stats.received") : t("stats.paid")}
             </span>
           </div>
           <span className="text-2xl font-bold text-emerald-700">৳{stats.totalAmount.toLocaleString()}</span>
@@ -125,7 +127,7 @@ export function PaymentHistoryTable({ payments, type }: PaymentHistoryTableProps
         <div className="bg-blue-50 border border-blue-100 rounded-2xl p-5 shadow-sm flex flex-col justify-center items-start">
           <div className="flex items-center gap-2 text-blue-700 mb-2">
             <CreditCard className="w-4 h-4" />
-            <span className="text-xs font-semibold uppercase tracking-wider">Online</span>
+            <span className="text-xs font-semibold uppercase tracking-wider">{t("stats.online")}</span>
           </div>
           <span className="text-2xl font-bold text-blue-700">{stats.sslCommerzCount}</span>
         </div>
@@ -133,7 +135,7 @@ export function PaymentHistoryTable({ payments, type }: PaymentHistoryTableProps
         <div className="bg-amber-50 border border-amber-100 rounded-2xl p-5 shadow-sm flex flex-col justify-center items-start">
           <div className="flex items-center gap-2 text-amber-700 mb-2">
             <Banknote className="w-4 h-4" />
-            <span className="text-xs font-semibold uppercase tracking-wider">COD</span>
+            <span className="text-xs font-semibold uppercase tracking-wider">{t("stats.cod")}</span>
           </div>
           <span className="text-2xl font-bold text-amber-700">{stats.codCount}</span>
         </div>
@@ -141,7 +143,7 @@ export function PaymentHistoryTable({ payments, type }: PaymentHistoryTableProps
         <div className="bg-orange-50 border border-orange-100 rounded-2xl p-5 shadow-sm flex flex-col justify-center items-start">
           <div className="flex items-center gap-2 text-orange-700 mb-2">
             <Clock className="w-4 h-4" />
-            <span className="text-xs font-semibold uppercase tracking-wider">Pending</span>
+            <span className="text-xs font-semibold uppercase tracking-wider">{t("stats.pending")}</span>
           </div>
           <span className="text-2xl font-bold text-orange-700">{stats.pendingCount}</span>
         </div>
@@ -149,7 +151,7 @@ export function PaymentHistoryTable({ payments, type }: PaymentHistoryTableProps
         <div className="bg-emerald-50 border border-emerald-100 rounded-2xl p-5 shadow-sm flex flex-col justify-center items-start">
           <div className="flex items-center gap-2 text-emerald-700 mb-2">
             <CheckCircle2 className="w-4 h-4" />
-            <span className="text-xs font-semibold uppercase tracking-wider">Completed</span>
+            <span className="text-xs font-semibold uppercase tracking-wider">{t("stats.completed")}</span>
           </div>
           <span className="text-2xl font-bold text-emerald-700">{stats.completedCount}</span>
         </div>
@@ -161,15 +163,15 @@ export function PaymentHistoryTable({ payments, type }: PaymentHistoryTableProps
           <div className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
             <Search className="w-4 h-4 text-neutral-400" />
           </div>
-          <input 
+          <input
             type="text"
-            placeholder="Search by ID, name..."
+            placeholder={t("filters.searchPlaceholder")}
             className="w-full h-full pl-10 pr-4 bg-white border border-neutral-200 rounded-xl text-sm text-neutral-900 placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
         </div>
-        
+
         <div className="flex items-center gap-3 w-full md:w-auto overflow-x-auto pb-2 md:pb-0">
           <div className="flex items-center gap-2 shrink-0 h-10">
             <ListFilter className="w-4 h-4 text-neutral-400" />
@@ -178,23 +180,23 @@ export function PaymentHistoryTable({ payments, type }: PaymentHistoryTableProps
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
             >
-              <option value="ALL">All Statuses</option>
-              <option value="COMPLETED">Completed</option>
-              <option value="PENDING">Pending</option>
-              <option value="FAILED">Failed</option>
-              <option value="CANCELLED">Cancelled</option>
+              <option value="ALL">{t("filters.statusAll")}</option>
+              <option value="COMPLETED">{t("filters.statusCompleted")}</option>
+              <option value="PENDING">{t("filters.statusPending")}</option>
+              <option value="FAILED">{t("filters.statusFailed")}</option>
+              <option value="CANCELLED">{t("filters.statusCancelled")}</option>
             </select>
           </div>
-          
+
           <div className="flex items-center gap-2 shrink-0 h-10">
             <select
               className="h-full bg-white border border-neutral-200 rounded-xl px-3 text-sm text-neutral-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all"
               value={methodFilter}
               onChange={(e) => setMethodFilter(e.target.value)}
             >
-              <option value="ALL">All Methods</option>
-              <option value="SSLCOMMERZ">Online (SSL)</option>
-              <option value="COD">Cash (COD)</option>
+              <option value="ALL">{t("filters.methodAll")}</option>
+              <option value="SSLCOMMERZ">{t("filters.methodOnline")}</option>
+              <option value="COD">{t("filters.methodCod")}</option>
             </select>
           </div>
         </div>
@@ -206,9 +208,9 @@ export function PaymentHistoryTable({ payments, type }: PaymentHistoryTableProps
           <div className="w-20 h-20 bg-neutral-50 rounded-full flex items-center justify-center mb-4">
             <Receipt className="w-10 h-10 text-neutral-300" />
           </div>
-          <h3 className="text-xl font-bold text-neutral-900">No payments found</h3>
+          <h3 className="text-xl font-bold text-neutral-900">{t("empty.title")}</h3>
           <p className="mt-2 text-neutral-500 max-w-sm mx-auto">
-            Completed payment transactions will appear here. Try adjusting your filters if you're looking for something specific.
+            {t("empty.description")}
           </p>
         </div>
       ) : (
@@ -223,7 +225,7 @@ export function PaymentHistoryTable({ payments, type }: PaymentHistoryTableProps
                 <div className="flex justify-between items-start">
                   <div>
                     <p className="text-xs text-neutral-500 font-semibold uppercase tracking-wider mb-1">
-                      {payment.pickupId ? "Smart Pickup" : "Bulk Pickup"}
+                      {payment.pickupId ? t("types.smart") : t("types.bulk")}
                     </p>
                     <p className="text-3xl font-black text-neutral-900 tracking-tight">
                       ৳{payment.amount.toLocaleString()}
@@ -244,7 +246,7 @@ export function PaymentHistoryTable({ payments, type }: PaymentHistoryTableProps
                       "bg-neutral-100 text-neutral-600"
                     }`}>
                       {isOnline ? <CreditCard size={12} /> : payment.paymentMethod === "NOT_SELECTED" ? <Clock size={12} /> : <Banknote size={12} />}
-                      {payment.paymentMethod === "SSLCOMMERZ" ? "Online" : payment.paymentMethod === "NOT_SELECTED" ? "Not Selected" : "Cash"}
+                      {payment.paymentMethod === "SSLCOMMERZ" ? t("card.methodOnline") : payment.paymentMethod === "NOT_SELECTED" ? t("card.methodNotSelected") : t("card.methodCash")}
                     </span>
                   </div>
                 </div>
@@ -255,7 +257,7 @@ export function PaymentHistoryTable({ payments, type }: PaymentHistoryTableProps
                       <User className="w-4 h-4 text-emerald-600" />
                     </div>
                     <div className="overflow-hidden">
-                      <p className="text-xs text-neutral-500 font-medium">Customer</p>
+                      <p className="text-xs text-neutral-500 font-medium">{t("card.customer")}</p>
                       <p className="text-sm font-semibold text-neutral-900 truncate">{payment.customer.fullName}</p>
                     </div>
                   </div>
@@ -270,7 +272,7 @@ export function PaymentHistoryTable({ payments, type }: PaymentHistoryTableProps
                     </div>
                     <div className="overflow-hidden">
                       <p className="text-xs text-neutral-500 font-medium">
-                        Collector
+                        {t("card.collector")}
                       </p>
                       <p className="text-sm font-semibold text-neutral-900 truncate">{payment.payer.fullName}</p>
                     </div>
@@ -279,18 +281,18 @@ export function PaymentHistoryTable({ payments, type }: PaymentHistoryTableProps
 
                 <div className="flex flex-col gap-1.5 text-sm text-neutral-600">
                   <div className="flex justify-between items-center">
-                    <span className="text-neutral-500">Date & Time</span>
+                    <span className="text-neutral-500">{t("card.dateTime")}</span>
                     <span className="font-medium">{format(new Date(payment.createdAt), "MMM d, yyyy h:mm a")}</span>
                   </div>
                   <div className="flex justify-between items-center">
-                    <span className="text-neutral-500">Request ID</span>
+                    <span className="text-neutral-500">{t("card.requestId")}</span>
                     <span className="font-medium text-neutral-900">
                       #{payment.pickupId ? payment.pickupId.slice(-6).toUpperCase() : payment.bulkRequestId?.slice(-6).toUpperCase()}
                     </span>
                   </div>
                   {isOnline && payment.transactionId && (
                     <div className="flex justify-between items-center">
-                      <span className="text-neutral-500">Transaction ID</span>
+                      <span className="text-neutral-500">{t("card.transactionId")}</span>
                       <span className="font-mono text-xs font-semibold text-neutral-900 truncate max-w-[120px]">
                         {payment.transactionId}
                       </span>
@@ -299,22 +301,22 @@ export function PaymentHistoryTable({ payments, type }: PaymentHistoryTableProps
                 </div>
 
                 <div className="flex gap-2 mt-auto pt-2">
-                  <Button 
-                    variant="secondary" 
+                  <Button
+                    variant="secondary"
                     className="flex-1 flex justify-center items-center gap-2"
                     onClick={() => handleDownloadReceipt(payment)}
                     disabled={isPending}
                   >
                     <FileText size={16} />
-                    {isPending ? "Not Available" : "Receipt"}
+                    {isPending ? t("card.notAvailable") : t("card.receiptButton")}
                   </Button>
-                  <Button 
-                    variant="ghost" 
+                  <Button
+                    variant="ghost"
                     className="flex-1 flex justify-center items-center bg-neutral-100/50 hover:bg-neutral-100 border border-transparent hover:border-neutral-200"
                     onClick={() => handleDownloadReceipt(payment)}
                     disabled={isPending}
                   >
-                    View Details
+                    {t("card.viewDetails")}
                   </Button>
                 </div>
               </div>

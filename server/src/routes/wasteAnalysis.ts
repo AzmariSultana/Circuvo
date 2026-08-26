@@ -5,7 +5,8 @@ import { prisma } from "../lib/prisma";
 import { requireAuth } from "../lib/rbac";
 import { requireCsrf } from "../lib/csrf";
 import { asyncHandler } from "../lib/asyncHandler";
-import { sendData, sendError } from "../lib/apiResponse";
+import { sendData, sendPaginated, sendError } from "../lib/apiResponse";
+import { paginationQuerySchema, paginationArgs, paginateResults } from "../lib/pagination";
 import { logger } from "../lib/logger";
 import { uploadImage, isCloudinaryConfigured } from "../lib/cloudinary";
 import { compressImage } from "../lib/imageUtils";
@@ -337,12 +338,14 @@ wasteAnalysisRouter.get(
   "/",
   requireAuth,
   asyncHandler(async (req, res) => {
+    const query = paginationQuerySchema.parse(req.query);
     const logs = await prisma.wasteAnalysisReport.findMany({
       where: { requesterId: req.user!.id },
       orderBy: { createdAt: "desc" },
-      take: 50,
+      ...paginationArgs(query),
     });
-    sendData(res, 200, { reports: logs });
+    const { items, nextCursor } = paginateResults(logs, query.limit);
+    sendPaginated(res, 200, items, nextCursor);
   }),
 );
 

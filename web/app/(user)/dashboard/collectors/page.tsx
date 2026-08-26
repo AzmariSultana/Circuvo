@@ -14,20 +14,24 @@ import { FilterPillSelect } from "@/components/FilterPillSelect";
 import { LocationPickerPill, type ResolvedLocation, type SavedAddress } from "@/components/LocationPickerPill";
 import Image from "next/image";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 
-const RATING_OPTIONS = [
-  { value: "", label: "Any" },
-  { value: "3", label: "3+ Stars" },
-  { value: "4", label: "4+ Stars" },
-  { value: "4.5", label: "4.5+ Stars" },
-];
+const RATING_OPTION_KEYS = [
+  { value: "", labelKey: "ratingAny" },
+  { value: "3", labelKey: "rating3" },
+  { value: "4", labelKey: "rating4" },
+  { value: "4.5", labelKey: "rating45" },
+] as const;
 
-const SORT_OPTIONS: { value: CollectorSort; label: string }[] = [
-  { value: "nearest", label: "Nearest" },
-  { value: "rating", label: "Top rated" },
+const SORT_OPTION_KEYS: { value: CollectorSort; labelKey: string }[] = [
+  { value: "nearest", labelKey: "sortNearest" },
+  { value: "rating", labelKey: "sortTopRated" },
 ];
 
 export default function CollectorsDirectoryView() {
+  const t = useTranslations("collectorsSearchPage");
+  const RATING_OPTIONS = RATING_OPTION_KEYS.map((o) => ({ value: o.value, label: t(o.labelKey) }));
+  const SORT_OPTIONS = SORT_OPTION_KEYS.map((o) => ({ value: o.value, label: t(o.labelKey) }));
   const [savedAddress, setSavedAddress] = React.useState<SavedAddress | null>(null);
   const [location, setLocation] = React.useState<ResolvedLocation | null>(null);
   const [isLoadingProfile, setIsLoadingProfile] = React.useState(true);
@@ -97,7 +101,7 @@ export default function CollectorsDirectoryView() {
   }, [location, vehicleType, minRating, sort]);
 
   const vehicleOptions = [
-    { value: "ALL", label: "All Vehicles" },
+    { value: "ALL", label: t("allVehicles") },
     ...Object.entries(VEHICLE_TYPE_LABELS).map(([val, label]) => ({
       value: val,
       label,
@@ -106,9 +110,9 @@ export default function CollectorsDirectoryView() {
 
   return (
     <PageContainer className="py-8 max-w-6xl">
-      <PageHeader 
-        title="Find a Collector" 
-        subtitle="Browse verified independent collectors operating within 20 km of your location." 
+      <PageHeader
+        title={t("title")}
+        subtitle={t("subtitle")}
       />
 
       {/* Filters */}
@@ -116,14 +120,14 @@ export default function CollectorsDirectoryView() {
         <LocationPickerPill savedAddress={savedAddress} value={location} onChange={setLocation} className="w-full sm:w-[280px] shrink-0" />
         <div className="flex flex-wrap gap-2">
           <FilterPillSelect
-            label="Vehicle"
+            label={t("vehicleFilterLabel")}
             value={vehicleType}
             onChange={(v) => setVehicleType(v as VehicleType | "ALL")}
             active={vehicleType !== "ALL"}
             options={vehicleOptions}
           />
           <FilterPillSelect
-            label="Sort"
+            label={t("sortFilterLabel")}
             value={sort}
             onChange={(v) => setSort(v as CollectorSort)}
             active
@@ -144,8 +148,8 @@ export default function CollectorsDirectoryView() {
           <div className="flex justify-center mb-4 text-green-600">
             <Icon icon={BadgeCheck} size="xl" />
           </div>
-          <h3 className="text-h4 text-neutral-900 font-medium mb-2">Find Local Collectors</h3>
-          <p className="text-neutral-500 max-w-sm mx-auto">Set your location above to find verified independent collectors operating near you.</p>
+          <h3 className="text-h4 text-neutral-900 font-medium mb-2">{t("emptyLocationTitle")}</h3>
+          <p className="text-neutral-500 max-w-sm mx-auto">{t("emptyLocationDescription")}</p>
         </div>
       ) : isLoading ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -158,8 +162,8 @@ export default function CollectorsDirectoryView() {
           <div className="flex justify-center mb-4 text-neutral-400">
             <Icon icon={User} size="xl" />
           </div>
-          <h3 className="text-h4 text-neutral-900 font-medium mb-2">No collectors found</h3>
-          <p className="text-neutral-500">No verified collectors within 20 km yet — try adjusting your filters.</p>
+          <h3 className="text-h4 text-neutral-900 font-medium mb-2">{t("noResultsTitle")}</h3>
+          <p className="text-neutral-500">{t("noResultsDescription")}</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -189,7 +193,7 @@ export default function CollectorsDirectoryView() {
                   <div className="flex items-center gap-2 text-caption text-neutral-600">
                     <span className="flex items-center gap-1">
                       <Icon icon={Star} size="sm" className="text-yellow-500" />
-                      <span className="font-medium text-neutral-900">{collector.averageRating?.toFixed(1) || "New"}</span>
+                      <span className="font-medium text-neutral-900">{collector.averageRating?.toFixed(1) || t("newCollector")}</span>
                       {collector.totalRatings > 0 && <span>({collector.totalRatings})</span>}
                     </span>
                   </div>
@@ -215,11 +219,11 @@ export default function CollectorsDirectoryView() {
               <div className="mt-auto pt-4 border-t border-neutral-100 flex items-center justify-between gap-2">
                 <span className="flex items-center gap-1 text-caption font-medium text-green-700 bg-green-50 px-2 py-1 rounded-md line-clamp-1">
                   <Icon icon={MapPin} size="sm" className="shrink-0" />
-                  {collector.distanceKm !== null ? `${collector.distanceKm.toFixed(1)} km away` : "Location not set"}
+                  {collector.distanceKm !== null ? t("distanceAway", { distance: collector.distanceKm.toFixed(1) }) : t("locationNotSet")}
                 </span>
                 <Link href={`/dashboard/analyze?preferredCollectorId=${collector.id}&collectorName=${encodeURIComponent(collector.fullName)}`}>
                   <Button variant="secondary" size="sm" className="text-green-800">
-                    Request
+                    {t("requestButton")}
                   </Button>
                 </Link>
               </div>

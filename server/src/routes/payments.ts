@@ -4,7 +4,8 @@ import { requireAuth } from "../lib/rbac";
 import { PaymentMethod, PaymentStatus, PickupStatus,  Prisma } from "@prisma/client";
 import { z } from "zod";
 import { processGreenPointsForPickup } from "../lib/paymentRewards";
-import { sendData, sendError } from "../lib/apiResponse";
+import { sendData, sendPaginated, sendError } from "../lib/apiResponse";
+import { paginationQuerySchema, paginationArgs, paginateResults } from "../lib/pagination";
 import { logger } from "../lib/logger";
 // @ts-expect-error sslcommerz-lts types are incomplete
 import SSLCommerzPayment from "sslcommerz-lts";
@@ -106,6 +107,19 @@ router.post("/initiate", requireAuth, async (req: Request, res: Response) => {
       }
     });
 
+    // SSLCommerz's "cus_*" fields describe whoever is completing THIS checkout,
+    // i.e. the payer (the collector paying out for the pickup), not the
+    // customer/requester who ultimately receives the money.
+    const payerUser = await prisma.user.findUnique({
+      where: { id: payerId },
+      select: {
+        fullName: true,
+        email: true,
+        phone: true,
+        collectorProfile: { select: { presentAddress: true } },
+      },
+    });
+
     // Generate SSLCommerz session
     const data = {
       total_amount: amount,
@@ -119,13 +133,13 @@ router.post("/initiate", requireAuth, async (req: Request, res: Response) => {
       product_name: "Waste Collection Payment",
       product_category: "Service",
       product_profile: "non-physical-goods",
-      cus_name: "Customer",
-      cus_email: "customer@example.com",
-      cus_add1: "Dhaka",
+      cus_name: payerUser?.fullName || "Customer",
+      cus_email: payerUser?.email || "customer@example.com",
+      cus_add1: payerUser?.collectorProfile?.presentAddress || "Dhaka",
       cus_city: "Dhaka",
       cus_postcode: "1000",
       cus_country: "Bangladesh",
-      cus_phone: "01700000000",
+      cus_phone: payerUser?.phone || "01700000000",
     };
 
     const sslcz = new SSLCommerzPayment(STORE_ID, STORE_PASS, IS_LIVE);
@@ -366,18 +380,21 @@ router.get("/history", requireAuth, async (req: Request, res: Response) => {
       whereClause = {};
     }
 
+    const query = paginationQuerySchema.parse(req.query);
     const payments = await prisma.payment.findMany({
       where: whereClause,
       include: {
         customer: { select: { fullName: true, accountType: true, email: true } },
         payer: { select: { fullName: true, accountType: true, email: true } },
         pickup: { select: { id: true, createdAt: true } },
-        
-      },
-      orderBy: { createdAt: "desc" }
-    });
 
-    sendData(res, 200, payments);
+      },
+      orderBy: { createdAt: "desc" },
+      ...paginationArgs(query),
+    });
+    const { items, nextCursor } = paginateResults(payments, query.limit);
+
+    sendPaginated(res, 200, items, nextCursor);
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "Failed to fetch payment history";
     sendError(res, 500, "INTERNAL_SERVER_ERROR", message);

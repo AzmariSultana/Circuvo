@@ -10,6 +10,7 @@ import { Avatar } from "@/components/Avatar";
 import { resolveAvatarUrl } from "@/lib/api/users";
 import { formatAddressParts } from "@/lib/utils";
 import { publicEnv } from "@/lib/env";
+import { useTranslations } from "next-intl";
 
 interface AvailableJobItem {
   id: string;
@@ -51,6 +52,7 @@ export function AvailableJobListItem({
   onIgnore,
   className,
 }: AvailableJobListItemProps) {
+  const t = useTranslations("availableJobListItem");
   const [selectedImageUrl, setSelectedImageUrl] = React.useState<string | null>(null);
 
   return (
@@ -73,7 +75,7 @@ export function AvailableJobListItem({
                 ) : (
                   <div className="flex items-center gap-1 text-body-sm text-neutral-400 italic">
                     <Icon icon={Phone} size="sm" />
-                    <span>No phone provided</span>
+                    <span>{t("noPhoneProvided")}</span>
                   </div>
                 )}
               </div>
@@ -101,7 +103,7 @@ export function AvailableJobListItem({
 
       {pickup.wasteDescription && (
         <div className="mt-2 text-body-sm text-neutral-600 bg-neutral-50 p-3 rounded-xl border border-neutral-100">
-          <p className="font-semibold text-neutral-900 mb-1">Description / Notes</p>
+          <p className="font-semibold text-neutral-900 mb-1">{t("descriptionNotes")}</p>
           <p>{pickup.wasteDescription}</p>
         </div>
       )}
@@ -110,7 +112,7 @@ export function AvailableJobListItem({
         <div className="flex gap-2 mt-2 overflow-x-auto pb-2 scrollbar-hide">
           {pickup.photoUrls.map((url, i) => (
             <div key={i} onClick={() => setSelectedImageUrl(url.startsWith('http') ? url : `${publicEnv.NEXT_PUBLIC_API_URL.replace("/api/v1", "")}${url}`)} className="w-20 h-20 flex-shrink-0 rounded-lg overflow-hidden border border-neutral-200 cursor-pointer hover:opacity-80 transition-opacity">
-              <img src={url.startsWith('http') ? url : `${publicEnv.NEXT_PUBLIC_API_URL.replace("/api/v1", "")}${url}`} alt="Waste item" className="w-full h-full object-cover" />
+              <img src={url.startsWith('http') ? url : `${publicEnv.NEXT_PUBLIC_API_URL.replace("/api/v1", "")}${url}`} alt={t("wasteItemAlt")} className="w-full h-full object-cover" />
             </div>
           ))}
         </div>
@@ -124,31 +126,31 @@ export function AvailableJobListItem({
         <div className="flex items-center gap-2">
           {onIgnore && (
             <Button variant="ghost" size="sm" onClick={() => onIgnore(pickup.id)}>
-              Dismiss
+              {t("dismiss")}
             </Button>
           )}
           {onSelect && (
             <Button variant="secondary" size="sm" onClick={() => onSelect(pickup.id)}>
-              View details
+              {t("viewDetails")}
             </Button>
           )}
         </div>
       </div>
     </Card>
     {selectedImageUrl && (
-      <div 
+      <div
         className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 backdrop-blur-sm p-4"
         onClick={() => setSelectedImageUrl(null)}
       >
-        <button 
+        <button
           className="absolute top-6 right-6 p-2 bg-white/10 hover:bg-white/20 rounded-full transition-colors text-white"
           onClick={() => setSelectedImageUrl(null)}
         >
           <X size={24} />
         </button>
-        <img 
-          src={selectedImageUrl} 
-          alt="Full preview" 
+        <img
+          src={selectedImageUrl}
+          alt={t("fullPreviewAlt")}
           className="max-w-full max-h-full object-contain rounded-lg shadow-2xl"
           onClick={(e) => e.stopPropagation()}
         />

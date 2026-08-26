@@ -1,15 +1,16 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/Button";
 import { PageContainer } from "@/components/PageContainer";
-import { 
-  FilePlus, 
-  FileText, 
-  ThumbsUp, 
-  Truck, 
-  Gift, 
-  ChevronRight, 
+import {
+  FilePlus,
+  FileText,
+  ThumbsUp,
+  Truck,
+  Gift,
+  ChevronRight,
   ChevronLeft,
   ClipboardList,
   Trash2,
@@ -21,35 +22,30 @@ import {
 const steps = [
   {
     id: 1,
-    title: "Create a Pickup Request",
-    description: "Select the waste type, estimated weight, pickup location, and preferred collection date.",
+    key: "createRequest",
     icon: FilePlus,
   },
   {
     id: 2,
-    title: "Receive Offers",
-    description: "Available collectors review your request and submit offers based on the waste and pickup details.",
+    key: "receiveOffers",
     icon: FileText,
   },
   {
     id: 3,
-    title: "Choose the Best Offer",
-    description: "Compare available offers, prices, schedules, and relevant collector information before selecting an offer.",
+    key: "chooseOffer",
     icon: ThumbsUp,
   },
   {
     id: 4,
-    title: "Collection & Verification",
-    description: "The selected collector picks up the waste, verifies the collected weight, and completes the pickup.",
+    key: "collection",
     icon: Truck,
   },
   {
     id: 5,
-    title: "Get Paid & Track Your Impact",
-    description: "Receive your payment and track the value and environmental impact generated through your recovered waste.",
+    key: "getPaid",
     icon: Gift,
   },
-];
+] as const;
 
 const getIllustration = (stepId: number) => {
   switch (stepId) {
@@ -97,6 +93,7 @@ const getIllustration = (stepId: number) => {
 };
 
 export function HowItWorks() {
+  const t = useTranslations("howItWorks");
   const [activeStep, setActiveStep] = useState(1);
   const [isAnimating, setIsAnimating] = useState(false);
 
@@ -128,17 +125,17 @@ export function HowItWorks() {
         {/* Heading & Subtitle */}
         <div className="text-center max-w-2xl mx-auto mb-4">
           <h2 className="font-heading text-2xl md:text-3xl lg:text-4xl font-bold text-neutral-900 mb-3 tracking-tight leading-tight">
-            How Circuvo Works
+            {t("heading.title")}
           </h2>
           <p className="font-body text-[15px] md:text-base text-neutral-600 max-w-xl mx-auto leading-relaxed">
-            From waste identification to collection, everything happens in a few simple steps.
+            {t("heading.description")}
           </p>
         </div>
 
         {/* Step Indicator */}
         <div className="flex flex-col items-center mb-4">
           <div className="inline-flex items-center justify-center px-3 py-1 rounded-full bg-white shadow-sm border border-[#E8F5EE] text-[12px] md:text-[13px] font-bold text-neutral-500 tracking-wider mb-2 uppercase">
-            STEP <span className="text-[#114E29] mx-1">{String(activeStep).padStart(2, '0')}</span> of {String(steps.length).padStart(2, '0')}
+            {t("stepIndicator.step")} <span className="text-[#114E29] mx-1">{String(activeStep).padStart(2, '0')}</span> {t("stepIndicator.of")} {String(steps.length).padStart(2, '0')}
           </div>
           <div className="flex items-center gap-1.5">
             {steps.map((step) => (
@@ -186,13 +183,13 @@ export function HowItWorks() {
                   </div>
                   
                   <h3 className="font-heading text-lg md:text-xl font-bold text-neutral-900 mb-2 tracking-tight">
-                    {step.title}
+                    {t(`steps.${step.key}.title`)}
                   </h3>
-                  
+
                   <p className="text-sm md:text-[15px] text-neutral-600 leading-relaxed max-w-[500px] mb-4">
-                    {step.description}
+                    {t(`steps.${step.key}.description`)}
                   </p>
-                  
+
                   {/* Controls */}
                   <div className="mt-auto flex items-center gap-2">
                     <Button
@@ -201,15 +198,15 @@ export function HowItWorks() {
                       disabled={activeStep === 1}
                       className="h-[40px] px-4 rounded-[8px] border-neutral-200 text-neutral-700 font-semibold disabled:opacity-40 transition-transform hover:-translate-y-0.5 bg-white shadow-sm disabled:shadow-none disabled:hover:translate-y-0 text-[14px]"
                     >
-                      Previous
+                      {t("controls.previous")}
                     </Button>
-                    
+
                     {step.id === steps.length ? (
                       <Button
                         href="/signup"
                         className="h-[40px] px-5 rounded-[8px] bg-[#114E29] hover:bg-green-900 text-white font-bold transition-transform hover:-translate-y-0.5 shadow-md border-none flex items-center gap-2 text-[14px]"
                       >
-                        Get Started
+                        {t("controls.getStarted")}
                         <ChevronRight size={16} />
                       </Button>
                     ) : (
@@ -217,7 +214,7 @@ export function HowItWorks() {
                         onClick={handleNext}
                         className="h-[40px] px-5 rounded-[8px] bg-gradient-to-r from-[#166534] to-[#114E29] hover:from-[#14532d] hover:to-[#0f4422] text-white font-semibold transition-transform hover:-translate-y-0.5 shadow-md border-none text-[14px]"
                       >
-                        Continue
+                        {t("controls.continue")}
                       </Button>
                     )}
                   </div>

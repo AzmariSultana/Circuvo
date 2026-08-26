@@ -1,0 +1,1664 @@
+{
+  "auth": {
+    "login": "লগ ইন",
+    "emailOrPhone": "ইমেইল বা ফোন",
+    "password": "পাসওয়ার্ড",
+    "forgotPassword": "পাসওয়ার্ড ভুলে গেছেন?",
+    "loggingIn": "লগ ইন হচ্ছে…",
+    "errors": {
+      "INVALID_CREDENTIALS": "সেই ইমেইল/ফোন বা পাসওয়ার্ড ঠিক নয়। অনুগ্রহ করে আবার চেষ্টা করুন।",
+      "OAUTH_ONLY_ACCOUNT": "এই অ্যাকাউন্টটি Google দিয়ে তৈরি করা হয়েছে এবং কোনো পাসওয়ার্ড নেই। অনুগ্রহ করে Google দিয়ে চালিয়ে যান।",
+      "UNKNOWN": "লগ ইন করতে কিছু ভুল হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।"
+    },
+    "orContinueWithEmail": "অথবা ইমেইল দিয়ে চালিয়ে যান",
+    "subtitle": "স্বাগতম - আপনি যেখানে ছেড়েছিলেন সেখান থেকে শুরু করুন।",
+    "footerNote": "অ্যাকাউন্ট নেই?",
+    "footerAction": "সাইন আপ করুন",
+    "resetSuccess": "আপনার পাসওয়ার্ড রিসেট করা হয়েছে। আপনার নতুন পাসওয়ার্ড দিয়ে লগ ইন করুন।",
+    "oauthErrors": {
+      "oauth_state_mismatch": "আপনার লগইন প্রচেষ্টা শেষ হয়ে গেছে বা সন্দেহজনক ছিল। আবার চেষ্টা করুন।",
+      "oauth_email_required": "এই অ্যাকাউন্টের যাচাইকৃত ইমেইল নেই, তাই আমরা এটি থেকে Circuvo অ্যাকাউন্ট তৈরি করতে পারি না। ইমেইল দিয়ে সাইন আপ করুন।",
+      "oauth_failed": "লগইন করার সময় কিছু ভুল হয়েছে। আবার চেষ্টা করুন।",
+      "oauth_account_not_found": "এই ইমেইলের সাথে কোনো অ্যাকাউন্ট পাওয়া যায়নি। সাইন আপ করুন।"
+    }
+  },
+  "signup": {
+    "roles": {
+      "HOUSEHOLD": {
+        "label": "বাড়িঘর",
+        "description": "আপনার বাড়ির জন্য পিকআপের সময়সূচী নির্ধারণ করুন"
+      },
+      "COLLECTOR": {
+        "label": "সংগ্রাহক",
+        "description": "বর্জ্য সংগ্রহ এবং সরবরাহ করুন"
+      }
+    },
+    "errors": {
+      "VALIDATION_ERROR": "অনুগ্রহ করে আপনার তথ্যগুলো যাচাই করুন — নিশ্চিত করুন যে আপনার ইমেইল সঠিক এবং আপনার পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের।",
+      "ACCOUNT_EXISTS": "সেই ইমেইল বা ফোন নম্বর দিয়ে ইতিমধ্যেই একটি অ্যাকাউন্ট রয়েছে। পরিবর্তে লগ ইন করার চেষ্টা করুন।",
+      "INVALID_REFERRAL_CODE": "আপনার দেওয়া রেফারেল কোডটি ভুল বা মেয়াদোত্তীর্ণ।",
+      "UNKNOWN": "আপনার অ্যাকাউন্ট তৈরি করতে কিছু ভুল হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।",
+      "PASSWORDS_DO_NOT_MATCH": "পাসওয়ার্ড মিলছে না।"
+    },
+    "fields": {
+      "fullName": "পুরো নাম",
+      "phone": "ফোন",
+      "phoneOptional": "ফোন (ঐচ্ছিক)",
+      "email": "ইমেইল",
+      "password": "পাসওয়ার্ড",
+      "confirmPassword": "পাসওয়ার্ড নিশ্চিত করুন",
+      "referralCode": "রেফারেল কোড (ঐচ্ছিক)"
+    },
+    "creatingAccount": "অ্যাকাউন্ট তৈরি হচ্ছে…",
+    "createAccount": "অ্যাকাউন্ট তৈরি করুন",
+    "title": "আপনার অ্যাকাউন্ট তৈরি করুন",
+    "subtitle": "শুরু করতে নিচে আপনার ভূমিকা নির্বাচন করুন।",
+    "footerNote": "আগে থেকেই একটি অ্যাকাউন্ট আছে?",
+    "footerAction": "লগ ইন করুন",
+    "loading": "সাইন আপ লোড হচ্ছে..."
+  },
+  "forgotPassword": {
+    "errors": {
+      "INVALID_CODE": "সেই কোডটি ভুল বা মেয়াদোত্তীর্ণ। নিচে একটি নতুন কোডের অনুরোধ করুন।",
+      "VALIDATION_ERROR": "অনুগ্রহ করে সেই মানটি যাচাই করুন এবং আবার চেষ্টা করুন।",
+      "sendFailed": "কোডটি পাঠানো যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।",
+      "resendFailed": "কোডটি পুনরায় পাঠানো যায়নি। অনুগ্রহ করে কিছুক্ষণ পর আবার চেষ্টা করুন।",
+      "resetFailed": "আপনার পাসওয়ার্ড রিসেট করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।"
+    },
+    "info": {
+      "codeSent": "যদি সেই ইমেইলের জন্য কোনো অ্যাকাউন্ট থাকে, তবে আমরা একটি ৬-সংখ্যার কোড পাঠিয়েছি।",
+      "codeResent": "আমরা আপনার ইমেইলে একটি নতুন কোড পাঠিয়েছি।"
+    },
+    "stepEmail": {
+      "title": "পাসওয়ার্ড ভুলে গেছেন?",
+      "description": "আপনার অ্যাকাউন্টের ইমেইল লিখুন এবং আমরা আপনার পাসওয়ার্ড রিসেট করার জন্য একটি ৬-সংখ্যার কোড পাঠাব।",
+      "emailLabel": "ইমেইল",
+      "sending": "পাঠানো হচ্ছে…",
+      "sendCode": "রিসেট কোড পাঠান"
+    },
+    "stepReset": {
+      "title": "আপনার পাসওয়ার্ড রিসেট করুন",
+      "description": "আপনার নতুন পাসওয়ার্ডের সাথে <highlight>{email}</highlight>-এ পাঠানো ৬-সংখ্যার কোডটি লিখুন।",
+      "codeLabel": "রিসেট কোড",
+      "newPasswordLabel": "নতুন পাসওয়ার্ড",
+      "newPasswordHelper": "কমপক্ষে ৮ অক্ষর।",
+      "confirmPasswordLabel": "নতুন পাসওয়ার্ড নিশ্চিত করুন",
+      "resetting": "রিসেট হচ্ছে…",
+      "resetPassword": "পাসওয়ার্ড রিসেট করুন",
+      "useDifferentEmail": "অন্য একটি ইমেইল ব্যবহার করুন",
+      "resendCodeIn": "{cooldown} সেকেন্ডের মধ্যে আবার কোড পাঠান",
+      "resendCode": "আবার কোড পাঠান"
+    },
+    "remembered": {
+      "text": "পাসওয়ার্ড মনে পড়েছে?",
+      "login": "লগ ইন"
+    }
+  },
+  "dashboard": {
+    "greeting": {
+      "morning": "শুভ সকাল",
+      "afternoon": "শুভ অপরাহ্ন",
+      "evening": "শুভ সন্ধ্যা",
+      "defaultUser": "ব্যবহারকারী",
+      "subtitle": "আজ আপনার রিসাইক্লিং এর আপডেট এখানে দেওয়া হলো।"
+    },
+    "quickActions": {
+      "title": "আপনি কী করতে চান?",
+      "schedulePickup": {
+        "label": "পিকআপের সময়সূচী করুন",
+        "description": "একটি স্মার্ট সংগ্রহের ব্যবস্থা করুন"
+      },
+      "scanWaste": {
+        "label": "বর্জ্য স্ক্যান করুন",
+        "description": "এআই উপকরণ শনাক্ত করে"
+      },
+      "findCollector": {
+        "label": "একজন সংগ্রাহক খুঁজুন",
+        "description": "বিশ্বস্ত অংশীদারদের আবিষ্কার করুন"
+      }
+    },
+    "sidebar": {
+      "points": "পয়েন্ট",
+      "earned": "অর্জিত",
+      "activityTitle": "আপনার কার্যকলাপ",
+      "viewAll": "সব দেখুন",
+      "bulkPickup": "বাল্ক পিকআপ",
+      "smartPickup": "স্মার্ট পিকআপ",
+      "emptyActivity": "আপনার রিসাইক্লিং যাত্রা এখান থেকে শুরু।",
+      "scheduleEmpty": "একটি পিকআপের সময়সূচী করুন"
+    },
+    "primaryAction": {
+      "activeTitle": "আপনার সক্রিয় পিকআপ",
+      "activeSubtitle": "{materials} উপকরণ • আইডি: {id}",
+      "trackPickup": "পিকআপ ট্র্যাক করুন",
+      "inactiveTitle": "একটি পিকআপের সময়সূচী করুন",
+      "inactiveSubtitle": "রিসাইকেল করার মতো উপকরণ প্রস্তুত আছে? সেগুলি নিতে একজন সংগ্রাহকের ব্যবস্থা করুন এবং পুরস্কার অর্জন শুরু করুন।",
+      "scheduleNow": "এখন সময়সূচী করুন"
+    },
+    "impactSnapshot": {
+      "title": "আপনার প্রভাব",
+      "unit": "কেজি",
+      "totalWaste": "সার্কুভোর সাথে মোট রিসাইকেল করা বর্জ্য",
+      "goal": "২০২৬ এর লক্ষ্য",
+      "co2Avoided": "CO₂ কমানো হয়েছে",
+      "treesPlanted": "গাছ লাগানো হয়েছে"
+    }
+  },
+  "pickups": {
+    "history": {
+      "title": "পিকআপের হিস্টোরি",
+      "subtitle": "আপনার সম্পন্ন এবং বাতিল করা পিকআপের অনুরোধগুলো দেখুন।",
+      "loading": "আপনার পিকআপগুলো লোড হচ্ছে…",
+      "loadError": "আপনার পিকআপগুলো লোড করা যায়নি। পৃষ্ঠাটি রিফ্রেশ করার চেষ্টা করুন।",
+      "empty": {
+        "title": "কোনো অতীত পিকআপ নেই",
+        "description": "আপনার সম্পন্ন এবং বাতিল করা পিকআপগুলো এখানে প্রদর্শিত হবে।",
+        "action": "আপনার প্রথম পিকআপের অনুরোধ করুন"
+      },
+      "stats": {
+        "total": "মোট পিকআপ",
+        "completed": "সম্পন্ন",
+        "cancelled": "বাতিল করা হয়েছে"
+      },
+      "filters": {
+        "allStatuses": "সব অবস্থা",
+        "completed": "সম্পন্ন",
+        "cancelled": "বাতিল করা হয়েছে",
+        "searchPlaceholder": "উপকরণ, আইডি, অবস্থান খুঁজুন..."
+      },
+      "noMatches": {
+        "title": "কোনো মিল পাওয়া যায়নি",
+        "description": "আপনার ফিল্টার বা খোঁজার শব্দ পরিবর্তন করার চেষ্টা করুন।"
+      }
+    },
+    "cancelErrors": {
+      "INVALID_STATUS_TRANSITION": "এই পিকআপটি আর বাতিল করা যাবে না — এর অবস্থা পরিবর্তিত হয়েছে (যেমন একজন সংগ্রাহক হয়তো ইতিমধ্যে এটি গ্রহণ করেছেন)। নিচের তালিকাটি রিফ্রেশ করা হয়েছে।",
+      "FORBIDDEN": "আপনি এই পিকআপটি বাতিল করতে পারবেন না।",
+      "NOT_FOUND": "এই পিকআপটি আর নেই। নিচের তালিকাটি রিফ্রেশ করা হয়েছে।",
+      "UNKNOWN": "পিকআপটি বাতিল করা যায়নি। আবার চেষ্টা করুন।"
+    },
+    "card": {
+      "timeline": {
+        "submitted": "জমা দেওয়া হয়েছে",
+        "assigned": "বরাদ্দ করা হয়েছে",
+        "inProgress": "চলছে",
+        "completed": "সম্পন্ন"
+      },
+      "types": {
+        "bulk": "বাল্ক বর্জ্য পিকআপ",
+        "smart": "স্মার্ট পিকআপ"
+      },
+      "details": {
+        "materialsWeight": "উপকরণ এবং ওজন",
+        "bulkWeight": "বাল্ক ওজন",
+        "pendingWeighIn": "ওজন করা বাকি",
+        "descriptionNotes": "বিবরণ / নোট",
+        "timeWindow": "সময়ের উইন্ডো",
+        "address": "ঠিকানা",
+        "idLabel": "আইডি:",
+        "schedule": "সময়সূচী",
+        "noAddress": "কোনো ঠিকানা প্রদান করা হয়নি"
+      },
+      "statusMessage": {
+        "completed": "পিকআপ সফলভাবে সম্পন্ন হয়েছে।",
+        "cancelled": "এই পিকআপ বাতিল করা হয়েছে।"
+      },
+      "actions": {
+        "rateCollector": "সংগ্রাহককে রেট দিন",
+        "viewReceipt": "রসিদ দেখুন",
+        "hideOffers": "অফার লুকান",
+        "viewOffers": "অফার দেখুন",
+        "cancelRequest": "অনুরোধ বাতিল করুন",
+        "cancelling": "বাতিল হচ্ছে…",
+        "cancelPrompt": "এই পিকআপ অনুরোধটি বাতিল করবেন? এটি ফিরিয়ে আনা যাবে না।",
+        "yesCancel": "হ্যাঁ, বাতিল করুন",
+        "neverMind": "থাক, থাক",
+        "hideTracking": "ট্র্যাকিং লুকান",
+        "trackPickup": "পিকআপ ট্র্যাক করুন"
+      }
+    },
+    "offers": {
+      "acceptErrors": {
+        "FORBIDDEN": "আপনি এই অফারটি গ্রহণ করতে পারবেন না।",
+        "NOT_FOUND": "এই অফারটি আর নেই। নিচের তালিকাটি রিফ্রেশ করা হয়েছে।",
+        "PICKUP_NOT_OPEN": "এই অনুরোধটি ইতিমধ্যেই অন্য সংগ্রাহকের কাছে বরাদ্দ করা হয়েছে। নিচের তালিকাটি রিফ্রেশ করা হয়েছে।",
+        "OFFER_NOT_PENDING": "এই অফারটি আর পেন্ডিং নেই। নিচের তালিকাটি রিফ্রেশ করা হয়েছে।",
+        "UNKNOWN": "এই অফারটি গ্রহণ করা যায়নি। আবার চেষ্টা করুন।"
+      },
+      "loadErrors": {
+        "FORBIDDEN": "আপনার এই পিকআপের অফারগুলোতে অ্যাক্সেস নেই।",
+        "NOT_FOUND": "আমরা এই পিকআপ অনুরোধটি খুঁজে পাইনি।",
+        "UNKNOWN": "অফারগুলো লোড করার সময় কিছু ভুল হয়েছে। রিফ্রেশ করার চেষ্টা করুন।"
+      },
+      "loading": "অফার লোড হচ্ছে…",
+      "noOffersTitle": "এখনো কোনো অফার নেই",
+      "noOffersDesc": "সংগ্রাহকরা আপনার অনুরোধে বিড করলে তারা এখানে উপস্থিত হবেন।",
+      "availableOffers": "উপলব্ধ অফার",
+      "offersCount": "{count} অফার",
+      "total": "মোট",
+      "estTotal": "আনুমানিক মোট",
+      "pickupClosed": "পিকআপ বন্ধ।",
+      "accepting": "গ্রহণ করা হচ্ছে…",
+      "acceptOffer": "অফার গ্রহণ করুন",
+      "acceptPrompt": "এই অফারটি গ্রহণ করবেন?",
+      "yesAccept": "হ্যাঁ, গ্রহণ করুন",
+      "cancel": "বাতিল করুন"
+    },
+    "tracking": {
+      "errors": {
+        "FORBIDDEN": "আপনার এই পিকআপের ট্র্যাকিং তথ্যে অ্যাক্সেস নেই।",
+        "NOT_FOUND": "আমরা এই পিকআপ অনুরোধটি খুঁজে পাইনি।",
+        "loadGeneric": "ট্র্যাকিং তথ্য লোড করা যায়নি। পৃষ্ঠাটি রিফ্রেশ করার চেষ্টা করুন।",
+        "connectGeneric": "লাইভ ট্র্যাকিং আপডেটের সাথে সংযোগ করা যায়নি। পৃষ্ঠাটি রিফ্রেশ করার চেষ্টা করুন।"
+      },
+      "loading": "ট্র্যাকিং তথ্য লোড হচ্ছে…",
+      "yourCollector": "আপনার সংগ্রাহক",
+      "queueStatus": "আজকের রুটে আপনি {stopsRemaining} টির মধ্যে {queuePosition} নম্বর স্টপে আছেন।",
+      "pickupCancelled": "পিকআপ বাতিল করা হয়েছে",
+      "verifyWeights": "চূড়ান্ত ওজন যাচাই করুন",
+      "verifyWeightsDesc": "পিকআপ সম্পূর্ণ করতে আপনার সংগ্রাহকের দেওয়া চূড়ান্ত ওজন যাচাই করুন।",
+      "totalEarned": "মোট অর্জিত",
+      "reject": "প্রত্যাখ্যান করুন",
+      "acceptComplete": "গ্রহণ করুন এবং সম্পূর্ণ করুন",
+      "chatWith": "{name} এর সাথে চ্যাট করুন",
+      "eta": "ইটিএ (ETA)",
+      "waitingForLocation": "অবস্থানের জন্য অপেক্ষা করা হচ্ছে"
+    }
+  },
+  "notifications": {
+    "panel": {
+      "title": "বিজ্ঞপ্তি",
+      "markAllAsRead": "সবগুলো পঠিত হিসেবে চিহ্নিত করুন",
+      "loading": "লোড হচ্ছে...",
+      "allCaughtUp": "সব দেখা হয়েছে!",
+      "checkBackLater": "নতুন বিজ্ঞপ্তির জন্য পরে আবার দেখুন।",
+      "markAsRead": "পঠিত হিসেবে চিহ্নিত করুন"
+    },
+    "membership": {
+      "bronze": "আপনি বর্তমানে একজন <strong>ব্রোঞ্জ সদস্য</strong>। সিলভার (৫০১ গ্রিন পয়েন্ট) এ পৌঁছাতে রিসাইক্লিং চালিয়ে যান এবং প্রতিটি সম্পন্ন পিকআপে ৫% অতিরিক্ত গ্রিন পয়েন্ট আনলক করুন!",
+      "silver": "অভিনন্দন! আপনি এখন একজন <strong>সিলভার সদস্য</strong>। আপনি এখন প্রতিটি সম্পন্ন পিকআপে ৫% অতিরিক্ত গ্রিন পয়েন্ট অর্জন করবেন। গোল্ড (১,৫০১ গ্রিন পয়েন্ট) এ পৌঁছাতে রিসাইক্লিং চালিয়ে যান এবং আরও পুরস্কার আনলক করুন!",
+      "goldEligible": "আপনার <strong>৫% ইকো শপ ডিসকাউন্ট</strong> দাবি করার জন্য প্রস্তুত!",
+      "goldNextDate": "আপনার পরবর্তী <strong>৫% ইকো শপ ডিসকাউন্ট</strong> <strong>{date}</strong> এ উপলব্ধ হবে।",
+      "gold": "আপনি একজন <strong>গোল্ড সদস্য</strong>! আপনি এখন ১০% অতিরিক্ত গ্রিন পয়েন্ট অর্জন করবেন এবং ইকো শপে ৫% ডিসকাউন্ট উপভোগ করবেন। প্ল্যাটিনাম (৩,০০০ গ্রিন পয়েন্ট) এ পৌঁছাতে চালিয়ে যান বিশেষ উপহার এবং উচ্চতর বোনাসের জন্য!",
+      "platinumEligible": "আপনার বিশেষ পরিবেশ-বান্ধব উপহার দাবি করার জন্য প্রস্তুত!",
+      "platinumNextDate": "আপনার পরবর্তী বিশেষ উপহার <strong>{date}</strong> এ উপলব্ধ হবে।",
+      "platinum": "আপনি একজন <strong>প্ল্যাটিনাম সদস্য</strong>! আপনি প্রতিটি সম্পন্ন পিকআপে ১৫% অতিরিক্ত গ্রিন পয়েন্ট অর্জন করেন।",
+      "dismiss": "বিজ্ঞপ্তি বাতিল করুন"
+    }
+  },
+  "paymentsPage": {
+    "title": "পেমেন্ট হিস্টোরি",
+    "subtitle": "আপনার সমস্ত পিকআপের পেমেন্ট ট্র্যাক করুন",
+    "loading": "পেমেন্ট হিস্টোরি লোড হচ্ছে...",
+    "loadError": "পেমেন্ট হিস্টোরি লোড করতে ব্যর্থ হয়েছে",
+    "paymentSuccess": "পেমেন্ট সফলভাবে সম্পন্ন হয়েছে!",
+    "paymentFailed": "পেমেন্ট ব্যর্থ হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।",
+    "paymentCancelled": "পেমেন্ট বাতিল করা হয়েছে।"
+  },
+  "paymentHistoryTable": {
+    "types": {
+      "smart": "স্মার্ট পিকআপ",
+      "bulk": "বাল্ক পিকআপ"
+    },
+    "stats": {
+      "total": "মোট পেমেন্ট",
+      "received": "মোট প্রাপ্ত",
+      "paid": "মোট প্রদানকৃত",
+      "online": "অনলাইন পেমেন্ট",
+      "cod": "ক্যাশ পেমেন্ট",
+      "pending": "পেন্ডিং",
+      "completed": "সম্পন্ন"
+    },
+    "filters": {
+      "searchPlaceholder": "পেমেন্ট খুঁজুন...",
+      "statusAll": "সব স্ট্যাটাস",
+      "statusCompleted": "সম্পন্ন",
+      "statusPending": "পেন্ডিং",
+      "statusFailed": "ব্যর্থ",
+      "statusCancelled": "বাতিল",
+      "methodAll": "সব মাধ্যম",
+      "methodOnline": "অনলাইন",
+      "methodCod": "ক্যাশ"
+    },
+    "empty": {
+      "title": "কোনো পেমেন্ট পাওয়া যায়নি",
+      "description": "আপনার মানদণ্ডের সাথে মিলে এমন কোনো পেমেন্ট হিস্টোরি নেই।"
+    },
+    "card": {
+      "methodOnline": "অনলাইন",
+      "methodNotSelected": "নির্বাচিত নয়",
+      "methodCash": "ক্যাশ",
+      "customer": "গ্রাহক",
+      "collector": "সংগ্রাহক",
+      "dateTime": "তারিখ ও সময়",
+      "requestId": "রিকোয়েস্ট আইডি",
+      "transactionId": "ট্রানজেকশন আইডি",
+      "notAvailable": "প্রযোজ্য নয়",
+      "receiptButton": "রশিদ",
+      "viewDetails": "বিস্তারিত"
+    },
+    "receiptPdf": {
+      "title": "পেমেন্ট রশিদ",
+      "transactionId": "ট্রানজেকশন আইডি: {value}",
+      "date": "তারিখ: {value}",
+      "paymentMethod": "মাধ্যম: {value}",
+      "status": "স্ট্যাটাস: {value}",
+      "from": "প্রেরক: {name} ({email})",
+      "to": "প্রাপক: {name} ({email})",
+      "relatedRequest": "সম্পর্কিত: {type} #{id}",
+      "totalAmount": "মোট পরিমাণ: ৳{amount}"
+    }
+  },
+  "activePickupsPage": {
+    "title": "সক্রিয় পিকআপ",
+    "subtitle": "আপনার চলমান পিকআপগুলো ট্র্যাক করুন",
+    "loadingLiveData": "লাইভ ডেটা লোড হচ্ছে...",
+    "emptyTitle": "কোনো সক্রিয় পিকআপ নেই",
+    "emptyDescription": "এই মুহূর্তে আপনার কোনো চলমান পিকআপ নেই।",
+    "requestPickup": "পিকআপের অনুরোধ করুন"
+  },
+  "analyzePage": {
+    "title": "বর্জ্য বিশ্লেষণ",
+    "subtitle": "স্বয়ংক্রিয়ভাবে আপনার বর্জ্য শ্রেণিবদ্ধ করতে ছবি আপলোড করুন",
+    "uploadPhotosTitle": "ছবি আপলোড করুন",
+    "uploadPhotosSubtitle": "আপনার আইটেমগুলির পরিষ্কার ছবি তুলুন বা আপলোড করুন।",
+    "descriptionLabel": "বিবরণ (ঐচ্ছিক)",
+    "descriptionPlaceholder": "অতিরিক্ত বিস্তারিত যোগ করুন...",
+    "enterManually": "ম্যানুয়ালি প্রবেশ করুন",
+    "analyzing": "বিশ্লেষণ করা হচ্ছে...",
+    "analyzeWaste": "বর্জ্য বিশ্লেষণ করুন",
+    "completeTitle": "বিশ্লেষণ সম্পন্ন",
+    "completeSubtitle": "আমরা আপনার বর্জ্য পর্যালোচনা করেছি।",
+    "suggestedCategory": "প্রস্তাবিত বিভাগ",
+    "unknown": "অজানা",
+    "objectType": "বস্তুর ধরন",
+    "condition": "অবস্থা",
+    "notAvailable": "প্রযোজ্য নয়",
+    "aiConfidence": "এআই আত্মবিশ্বাস",
+    "proceedToSchedule": "শিডিউল করতে এগিয়ে যান"
+  },
+  "collectorsSearchPage": {
+    "title": "যাচাইকৃত সংগ্রাহক",
+    "subtitle": "আপনার কাছাকাছি উচ্চ রেটযুক্ত সংগ্রাহকদের খুঁজুন",
+    "ratingAny": "যেকোনো রেটিং",
+    "rating3": "৩.০+ স্টার",
+    "rating4": "৪.০+ স্টার",
+    "rating45": "৪.৫+ স্টার",
+    "sortNearest": "প্রথমে নিকটতম",
+    "sortTopRated": "সর্বোচ্চ রেটযুক্ত",
+    "allVehicles": "সব গাড়ি",
+    "vehicleFilterLabel": "গাড়ির ধরন",
+    "sortFilterLabel": "সাজান",
+    "emptyLocationTitle": "অবস্থান প্রয়োজন",
+    "emptyLocationDescription": "আপনার কাছাকাছি সংগ্রাহক খুঁজতে একটি অবস্থান প্রদান করুন।",
+    "noResultsTitle": "কোনো সংগ্রাহক পাওয়া যায়নি",
+    "noResultsDescription": "আপনার ফিল্টার বা অবস্থান সমন্বয় করার চেষ্টা করুন।",
+    "newCollector": "নতুন",
+    "distanceAway": "{distance} কিমি দূরে",
+    "locationNotSet": "অবস্থান সেট করা হয়নি",
+    "requestButton": "অনুরোধ করুন"
+  },
+  "pickupNewPage": {
+    "profileLoadErrorAuth": "অনুগ্রহ করে আবার লগ ইন করুন।",
+    "profileLoadErrorGeneric": "আপনার প্রোফাইল লোড করা যায়নি।",
+    "addressSearchUnavailable": "ঠিকানা অনুসন্ধান উপলব্ধ নেই।",
+    "addressSuggestionsError": "ঠিকানার পরামর্শ লোড করা যায়নি।",
+    "geolocationUnsupported": "আপনার ব্রাউজার জিওলোকেশন সমর্থন করে না।",
+    "couldntDetectAddress": "আপনার ঠিকানা সনাক্ত করা যায়নি।",
+    "couldntGetLocation": "আপনার অবস্থান পাওয়া যায়নি: {message}",
+    "couldntResolveAddress": "এই ঠিকানাটি সমাধান করা যায়নি।",
+    "bulkWeightError": "ওজন স্মার্ট পিকআপের সীমা ছাড়িয়ে গেছে। বাল্ক পিকআপ ব্যবহার করুন।",
+    "errors": {
+      "VALIDATION_ERROR": "অনুগ্রহ করে আপনার ইনপুটগুলো যাচাই করুন।",
+      "GEOCODING_NOT_CONFIGURED": "জিওকোডিং কনফিগার করা নেই।",
+      "GEOCODING_FAILED": "আমরা এই ঠিকানাটি যাচাই করতে পারিনি।",
+      "FORBIDDEN": "আপনার পিকআপের অনুরোধ করার অনুমতি নেই।",
+      "UNKNOWN": "একটি অজানা ত্রুটি ঘটেছে।"
+    },
+    "title": "নতুন পিকআপ অনুরোধ",
+    "subtitle": "একটি নতুন স্মার্ট পিকআপ নির্ধারণ করুন",
+    "loadingAnalysis": "বিশ্লেষণ লোড হচ্ছে...",
+    "whatAreYouSelling": "আপনি কী বিক্রি করছেন?",
+    "whatAreYouSellingSub": "এই পিকআপের জন্য প্রযোজ্য প্রতিটি বিভাগ নির্বাচন করুন।",
+    "quantitiesAndTime": "পরিমাণ ও সময়",
+    "quantitiesAndTimeSub": "প্রতিটি বিভাগের কতটুকু আছে তা লিখুন এবং একটি পিকআপ উইন্ডো নির্বাচন করুন।",
+    "estimatedWeight": "আনুমানিক ওজন",
+    "totalWeight": "মোট: {weight} কেজি",
+    "totalWeightSummary": "মোট ওজন: {weight} কেজি",
+    "selectMaterialsMsg": "পরিমাণ লিখতে উপরের উপকরণগুলো নির্বাচন করুন।",
+    "units": {
+      "kg": "কেজি",
+      "pieces": "পিস",
+      "bags": "ব্যাগ",
+      "boxes": "বক্স"
+    },
+    "pickupDate": "পিকআপের তারিখ",
+    "pickupAddress": "পিকআপের ঠিকানা",
+    "savedAddress": "সংরক্ষিত ঠিকানা",
+    "savedAddressSub": "আপনার প্রোফাইল থেকে ঠিকানা ব্যবহার করুন",
+    "currentLocation": "বর্তমান অবস্থান",
+    "currentLocationSub": "আপনার ডিভাইসের জিপিএস ব্যবহার করুন",
+    "differentAddress": "ভিন্ন ঠিকানা",
+    "differentAddressSub": "একটি নতুন অবস্থান খুঁজুন",
+    "loadingSavedAddress": "আপনার সংরক্ষিত ঠিকানা লোড হচ্ছে...",
+    "noSavedAddress": "আপনার এখনও কোনো সংরক্ষিত ঠিকানা নেই। আপনার প্রোফাইল থেকে একটি যোগ করুন, অথবা নিচে একটি ভিন্ন ঠিকানা লিখুন।",
+    "useGpsMsg": "আপনার ঠিকানা খুঁজতে আমরা আপনার ডিভাইসের জিপিএস ব্যবহার করব।",
+    "detectingLocation": "অবস্থান শনাক্ত করা হচ্ছে...",
+    "addressLabel": "ঠিকানা",
+    "addressPlaceholder": "আপনার ঠিকানা টাইপ করা শুরু করুন...",
+    "requestSpecificCollector": "ঐচ্ছিক: নির্দিষ্ট সংগ্রাহককে অনুরোধ করুন",
+    "requestSpecificCollectorSub": "আপনার কাছাকাছি একজন শীর্ষ-রেটেড সংগ্রাহক বেছে নিন এবং এই অনুরোধটি সরাসরি তাদের কাছে পাঠান।",
+    "preferredCollectorLabel": "পছন্দের সংগ্রাহক",
+    "broadcastEveryoneDefault": "সবার কাছে সম্প্রচার করুন (ডিফল্ট)",
+    "sendOnlyToSelected": "এই অনুরোধটি শুধুমাত্র নির্বাচিত সংগ্রাহককে পাঠান।",
+    "requestingFrom": "{name} থেকে অনুরোধ করা হচ্ছে",
+    "requestingFromSub": "এটি শুধুমাত্র এই সংগ্রাহককে পাঠান, অথবা কাছাকাছি থাকা সমস্ত যাচাইকৃত সংগ্রাহকের জন্য উন্মুক্ত করুন।",
+    "onlyCollector": "শুধুমাত্র {name}",
+    "broadcastEveryone": "সবার কাছে সম্প্রচার করুন",
+    "requestSummary": "অনুরোধের সারাংশ",
+    "postingRequest": "অনুরোধ পোস্ট করা হচ্ছে...",
+    "postPickupRequest": "পিকআপ অনুরোধ পোস্ট করুন",
+    "categoriesEstimatedWeight": "বিভাগ এবং আনুমানিক ওজন",
+    "notSelectedYet": "এখনও নির্বাচিত হয়নি",
+    "window": "উইন্ডো"
+  },
+  "wasteCategories": {
+    "PLASTIC": {
+      "label": "প্লাস্টিক",
+      "hint": "বোতল, কন্টেইনার"
+    },
+    "PAPER": {
+      "label": "কাগজ",
+      "hint": "পিচবোর্ড, নিউজপ্রিন্ট"
+    },
+    "ORGANIC": {
+      "label": "জৈব",
+      "hint": "খাবার, বাগানের বর্জ্য"
+    },
+    "GLASS": {
+      "label": "কাঁচ",
+      "hint": "বোতল, বয়াম"
+    },
+    "METAL": {
+      "label": "ধাতু",
+      "hint": "ক্যান, স্ক্র্যাপ"
+    },
+    "ELECTRONIC": {
+      "label": "ই-বর্জ্য",
+      "hint": "তার, ডিভাইস"
+    },
+    "MIXED": {
+      "label": "মিশ্র",
+      "hint": "মিশ্র বর্জ্য"
+    },
+    "OTHER": {
+      "label": "অন্যান্য",
+      "hint": "অন্যান্য বর্জ্য"
+    }
+  },
+  "complaints": {
+    "view": {
+      "loadError": "অভিযোগ লোড করতে ব্যর্থ হয়েছে।",
+      "submitSuccess": "আপনার অভিযোগটি সফলভাবে জমা দেওয়া হয়েছে।",
+      "loading": "অভিযোগ লোড হচ্ছে...",
+      "title": "অভিযোগ",
+      "subtitle": "আপনার অভিযোগ ট্র্যাক করুন এবং পরিচালনা করুন",
+      "fileComplaint": "অভিযোগ দায়ের করুন",
+      "failedToLoad": "লোড করতে ব্যর্থ হয়েছে",
+      "empty": {
+        "title": "কোনো অভিযোগ পাওয়া যায়নি",
+        "description": "আপনি এখনও কোনো অভিযোগ দায়ের করেননি।"
+      },
+      "complaintIdLabel": "অভিযোগ আইডি:",
+      "pickupLabel": "পিকআপ অনুরোধ #{id}",
+      "bulkRequestLabel": "বাল্ক অনুরোধ #{id}",
+      "generalComplaint": "সাধারণ অভিযোগ",
+      "adminResolution": "অ্যাডমিন রেজোলিউশন:"
+    },
+    "newModal": {
+      "title": "অভিযোগ দায়ের করুন",
+      "errorTitle": "অভিযোগ জমা দেওয়া যায়নি",
+      "cancel": "বাতিল",
+      "submitting": "জমা দেওয়া হচ্ছে...",
+      "submit": "অভিযোগ জমা দিন",
+      "errors": {
+        "requestIdRequired": "একটি অনুরোধ আইডি আবশ্যক।",
+        "descriptionTooShort": "বিবরণ কমপক্ষে ১০ অক্ষরের হতে হবে।",
+        "submitFailed": "অভিযোগ জমা দিতে ব্যর্থ হয়েছে।",
+        "tooManyPhotos": "আপনি সর্বোচ্চ ২টি ছবি আপলোড করতে পারেন।",
+        "photoTooLarge": "প্রতিটি ছবি ২MB এর নিচে হতে হবে।"
+      },
+      "fields": {
+        "requestId": "অনুরোধ আইডি",
+        "requestIdPlaceholder": "উদা. PKP-12345 বা BLK-98765",
+        "requestIdHelper": "এটি যে পিকআপ বা বাল্ক অনুরোধের সাথে সম্পর্কিত তার আইডি।",
+        "againstUserId": "ব্যবহারকারী আইডির বিরুদ্ধে",
+        "optional": "(ঐচ্ছিক)",
+        "againstUserIdPlaceholder": "উদা. USR-54321",
+        "description": "বিবরণ",
+        "descriptionPlaceholder": "অনুগ্রহ করে সমস্যাটি বিস্তারিতভাবে বর্ণনা করুন...",
+        "attachments": "সংযুক্তি (সর্বোচ্চ ২টি ছবি, প্রতিটিতে ২MB)",
+        "attachmentsHelper": "প্রমাণ হিসেবে পরিষ্কার ছবি আপলোড করুন।"
+      }
+    }
+  },
+  "referralsPage": {
+    "title": "রেফারেল প্রোগ্রাম",
+    "subtitle": "আপনার বন্ধুদের সার্কুভোতে আমন্ত্রণ জানান। তারা পাবেন ৫০ গ্রিন পয়েন্ট, আর আপনি পাবেন ১০০ গ্রিন পয়েন্ট তাদের প্রথম যাচাইকৃত পিকআপের (≥ ৫ কেজি) পর।",
+    "loading": "রেফারেল প্রোগ্রাম লোড হচ্ছে...",
+    "errorGeneric": "কিছু ভুল হয়েছে",
+    "loadError": "রেফারেল ডেটা লোড করতে ব্যর্থ হয়েছে",
+    "codeCopied": "রেফারেল কোড সফলভাবে কপি করা হয়েছে।",
+    "linkCopied": "রেফারেল লিংক সফলভাবে কপি করা হয়েছে।",
+    "shareLinkTitle": "সার্কুভোতে যোগ দিন",
+    "shareLinkText": "সার্কুভোতে যোগ দিতে এবং ৫০ গ্রিন পয়েন্ট পেতে আমার রেফারেল কোড ব্যবহার করুন!",
+    "yourReferralCode": "আপনার রেফারেল কোড",
+    "yourReferralCodeSubtitle": "আপনার বন্ধুরা যখন সাইন আপ করবেন তখন এই কোডটি তাদের সাথে শেয়ার করুন।",
+    "copyCodeBtn": "কোড কপি করুন",
+    "shareLinkBtn": "লিংক শেয়ার করুন",
+    "stats": {
+      "friendsInvited": "আমন্ত্রিত বন্ধুরা",
+      "successfulReferrals": "সফল রেফারেলগুলো",
+      "greenPointsEarned": "অর্জিত গ্রিন পয়েন্ট"
+    },
+    "milestoneRewards": "মাইলফলক পুরস্কার",
+    "milestoneClaimed": "দাবি করা হয়েছে",
+    "milestoneAchieved": "অর্জিত!",
+    "milestoneMoreToGo": "আরও {count} বাকি",
+    "rewards": {
+      "greenPoints": "{points} গ্রিন পয়েন্ট",
+      "toteBag": "পরিবেশ-বান্ধব টোট ব্যাগ",
+      "treeSapling": "গাছের চারা + কমিউনিটি রিকগনিশন ব্যাজ"
+    },
+    "history": {
+      "title": "রেফারেল হিস্টোরি",
+      "empty": "আপনি এখনও কাউকে আমন্ত্রণ জানাননি। শুরু করতে আপনার কোড শেয়ার করুন!",
+      "columns": {
+        "friendName": "বন্ধুর নাম",
+        "registrationDate": "নিবন্ধনের তারিখ",
+        "firstPickupStatus": "প্রথম পিকআপের অবস্থা",
+        "rewardStatus": "পুরস্কারের অবস্থা",
+        "greenPoints": "গ্রিন পয়েন্ট"
+      }
+    }
+  },
+  "pickupStatus": {
+    "PENDING": "বিচারাধীন",
+    "ASSIGNED": "বরাদ্দ করা হয়েছে",
+    "EN_ROUTE": "পথে আছে",
+    "ARRIVED": "পৌঁছেছে",
+    "VERIFYING_WEIGHTS": "ওজন যাচাই করা হচ্ছে",
+    "COMPLETED": "সম্পন্ন",
+    "CANCELLED": "বাতিল করা হয়েছে"
+  },
+  "nav": {
+    "userPortal": "ইউজার পোর্টাল",
+    "dashboard": "ড্যাশবোর্ড",
+    "smartPickup": "স্মার্ট পিকআপ",
+    "activePickups": "চলমান পিকআপ",
+    "visionAI": "ভিশন এআই",
+    "collectors": "সংগ্রাহক",
+    "recordsAndBilling": "রেকর্ড ও বিলিং",
+    "pickupHistory": "পিকআপের হিস্টোরি",
+    "paymentHistory": "পেমেন্টের হিস্টোরি",
+    "rewards": "পুরস্কার",
+    "greenRewards": "গ্রিন রিওয়ার্ডস",
+    "referralProgram": "রেফারেল প্রোগ্রাম",
+    "supportAndMore": "সহায়তা ও আরও",
+    "complaints": "অভিযোগ",
+    "loading": "লোড হচ্ছে…"
+  },
+  "collectorRating": {
+    "title": "আপনার সংগ্রাহককে রেট দিন",
+    "subtitle": "সংগ্রাহকের সাথে আপনার অভিজ্ঞতা কেমন ছিল?",
+    "subtitleNamed": "<name>{name}</name> এর সাথে আপনার অভিজ্ঞতা কেমন ছিল?",
+    "successTitle": "ধন্যবাদ!",
+    "successMessage": "আপনার প্রতিক্রিয়া আমাদের সার্কুভো সম্প্রদায়কে নিরাপদ এবং নির্ভরযোগ্য রাখতে সাহায্য করে।",
+    "close": "বন্ধ করুন",
+    "commentLabel": "একটি মন্তব্য করুন (ঐচ্ছিক)",
+    "commentPlaceholder": "তারা কী ভালো করেছে? কীভাবে তারা উন্নতি করতে পারে?",
+    "submitRating": "রেটিং জমা দিন",
+    "submitting": "জমা দেওয়া হচ্ছে...",
+    "errors": {
+      "selectStar": "অনুগ্রহ করে একটি স্টার রেটিং নির্বাচন করুন।",
+      "submitFailed": "রেটিং জমা দিতে ব্যর্থ হয়েছে। আবার চেষ্টা করুন।"
+    }
+  },
+  "receiptModal": {
+    "loading": "রসিদ লোড হচ্ছে...",
+    "loadError": "রসিদ লোড করা যায়নি। অনুগ্রহ করে পরে আবার চেষ্টা করুন।",
+    "title": "লেনদেনের রসিদ",
+    "completed": "সম্পন্ন",
+    "date": "তারিখ",
+    "receiptId": "রসিদ আইডি",
+    "collector": "সংগ্রাহক",
+    "itemsCollected": "সংগৃহীত আইটেম",
+    "totalPaid": "মোট প্রদত্ত",
+    "greenPointsEarned": "অর্জিত গ্রিন পয়েন্ট",
+    "points": "পয়েন্ট",
+    "youRated": "আপনি এই সংগ্রাহককে রেট দিয়েছেন",
+    "thankYou": "সার্কুভোর সাথে রিসাইকেল করার জন্য আপনাকে ধন্যবাদ!",
+    "rateCollector": "আপনার সংগ্রাহককে রেট দিন"
+  },
+  "chatWidget": {
+    "chatWith": "{name} এর সাথে চ্যাট করুন",
+    "loadingMessages": "বার্তা লোড হচ্ছে...",
+    "noMessages": "এখনও কোনো বার্তা নেই।",
+    "messagingDisabled": "মেসেজিং অক্ষম করা আছে।",
+    "typeMessage": "একটি বার্তা টাইপ করুন...",
+    "send": "পাঠান"
+  },
+  "common": {
+    "circuvo": "সার্কুভো"
+  },
+  "rewardsPage": {
+    "title": "গ্রিন রিওয়ার্ডস",
+    "subtitle": "গ্রিন পয়েন্ট অর্জন করুন, লয়্যালটি লেভেল বাড়ান এবং পুরস্কার জিতে নিন।",
+    "loading": "আপনার গ্রিন রিওয়ার্ডস লোড হচ্ছে…",
+    "errors": {
+      "loadAuth": "আপনার গ্রিন রিওয়ার্ডস লোড করা যায়নি। পৃষ্ঠাটি রিফ্রেশ করার চেষ্টা করুন।",
+      "loadGeneric": "আপনার গ্রিন রিওয়ার্ডস লোড করার সময় কিছু সমস্যা হয়েছে। পৃষ্ঠাটি রিফ্রেশ করার চেষ্টা করুন।",
+      "claimDiscountFailed": "ডিসকাউন্ট দাবি করতে ব্যর্থ হয়েছে। আবার চেষ্টা করুন।"
+    },
+    "membershipStatus": "মেম্বারশিপ স্ট্যাটাস",
+    "member": "{level} মেম্বার",
+    "totalLifetimePoints": "সর্বমোট লাইফটাইম গ্রিন পয়েন্ট",
+    "benefits": "সুবিধাগুলো",
+    "benefitsList": {
+      "bronzeBadge": "ব্রোঞ্জ ব্যাজ",
+      "silverBadge": "সিলভার ব্যাজ",
+      "goldBadge": "গোল্ড ব্যাজ",
+      "platinumBadge": "প্ল্যাটিনাম ব্যাজ",
+      "extraPoints5": "৫% অতিরিক্ত গ্রিন পয়েন্ট",
+      "extraPoints10": "১০% অতিরিক্ত গ্রিন পয়েন্ট",
+      "extraPoints15": "১৫% অতিরিক্ত গ্রিন পয়েন্ট",
+      "ecoShopDiscount": "ইকো শপে ৫% ডিসকাউন্ট",
+      "exclusiveEcoGifts": "এক্সক্লুসিভ ইকো গিফট"
+    },
+    "progressToNext": "{level} এ পৌঁছানোর অগ্রগতি",
+    "maxMembershipAchieved": "সর্বোচ্চ মেম্বারশিপ অর্জিত",
+    "ecoShopDiscountTitle": "ইকো শপ ডিসকাউন্ট",
+    "ecoShopDiscountDesc": "একজন {level} মেম্বার হিসেবে আপনি প্রতি ৬ মাসে ইকো শপের জন্য ৫% ছাড়ের কুপন দাবি করতে পারেন।",
+    "couponStatus": "কুপনের অবস্থা",
+    "coupon5Off": "৫% ছাড়ের কুপন",
+    "claimedOn": "দাবি করা হয়েছে:",
+    "nextEligibleClaim": "পরবর্তী দাবিযোগ্য সময়:",
+    "claimDiscount": "ডিসকাউন্ট দাবি করুন",
+    "claiming": "দাবি করা হচ্ছে...",
+    "claimed": "দাবি করা হয়েছে",
+    "availableAgainOn": "আবার পাওয়া যাবে {date}",
+    "exclusiveEcoGiftTitle": "এক্সক্লুসিভ ইকো গিফট",
+    "exclusiveEcoGiftDesc": "একজন প্ল্যাটিনাম মেম্বার হিসেবে আপনি প্রতি ৬ মাসে একটি এক্সক্লুসিভ পরিবেশ-বান্ধব উপহার দাবি করতে পারেন।",
+    "giftStatus": "উপহারের অবস্থা",
+    "claimGift": "উপহার দাবি করুন",
+    "availableBalance": "উপলব্ধ ব্যালেন্স",
+    "pts": "পয়েন্ট",
+    "historyTitle": "রিওয়ার্ডস হিস্টোরি",
+    "historySubtitle": "অর্জিত বা রিডিম করা প্রতিটি গ্রিন পয়েন্ট ট্র্যাক করুন।",
+    "noHistoryYet": "কোনো হিস্টোরি নেই",
+    "noHistoryDesc": "একটি পিকআপ সম্পন্ন করুন অথবা রিওয়ার্ড রিডিম করুন।",
+    "filters": {
+      "all": "সব",
+      "pickup": "পিকআপ",
+      "referral": "রেফারেল",
+      "loyalty": "লয়্যালটি",
+      "bonus": "বোনাস"
+    },
+    "groups": {
+      "today": "আজ",
+      "yesterday": "গতকাল",
+      "earlier": "আগে"
+    },
+    "materials": "উপকরণ",
+    "bonuses": "বোনাস",
+    "txDescriptions": {
+      "Pickup completed": "পিকআপ সম্পন্ন হয়েছে",
+      "Referral signup reward": "রেফারেল সাইনআপ রিওয়ার্ড",
+      "Friend referral reward": "বন্ধু রেফারেল রিওয়ার্ড",
+      "Tree Plantation Reward Claimed": "বৃক্ষরোপণ রিওয়ার্ড দাবি করা হয়েছে",
+      "First Pickup of Month": "মাসের প্রথম পিকআপ",
+      "Early Morning Pickup": "ভোর বেলার পিকআপ",
+      "Late Night Pickup": "রাতের বেলার পিকআপ",
+      "Weekend Pickup": "সাপ্তাহিক ছুটির দিনের পিকআপ",
+      "Bulk Volume": "বাল্ক ভলিউম"
+    },
+    "txBonuses": {
+      "First Pickup of Month": "মাসের প্রথম পিকআপ",
+      "Early Morning Pickup": "ভোর বেলার পিকআপ",
+      "Late Night Pickup": "রাতের বেলার পিকআপ",
+      "Weekend Pickup": "সাপ্তাহিক ছুটির দিনের পিকআপ",
+      "Bulk Volume": "বাল্ক ভলিউম"
+    }
+  },
+  "platinumGiftModal": {
+    "gifts": {
+      "TREE_SAPLING": {
+        "name": "গাছের চারা",
+        "description": "রোপণ ও পরিচর্যা করার জন্য একটি ছোট গাছের চারা।"
+      },
+      "ECO_TOTE_BAG": {
+        "name": "পরিবেশ-বান্ধব টোট ব্যাগ",
+        "description": "একটি টেকসই ক্যানভাস টোট ব্যাগ।"
+      },
+      "REUSABLE_WATER_BOTTLE": {
+        "name": "পুনর্ব্যবহারযোগ্য পানির বোতল",
+        "description": "একটি উচ্চ মানের স্টেইনলেস স্টিলের পানির বোতল।"
+      }
+    },
+    "title": "আপনার প্ল্যাটিনাম উপহার দাবি করুন",
+    "instructions": "একটি উপহার নির্বাচন করুন। আপনি প্রতি রিওয়ার্ড সাইকেলে (প্রতি ৬ মাসে) শুধুমাত্র একটি উপহার দাবি করতে পারেন।",
+    "genericError": "কিছু একটা ভুল হয়েছে।",
+    "cancel": "বাতিল করুন",
+    "confirmSelection": "নির্বাচন নিশ্চিত করুন"
+  },
+  "wastePhotoUpload": {
+    "browse": "ব্রাউজ করুন",
+    "uploadViaPhone": "ফোনের মাধ্যমে আপলোড করুন",
+    "uploadLimit": "আপনি সর্বোচ্চ {max} টি ছবি যুক্ত করতে পারবেন।",
+    "uploadError": "সেই ছবিটি আপলোড করা যায়নি। আবার চেষ্টা করুন।",
+    "removePhoto": "ছবি মুছে ফেলুন",
+    "uploadedPhotoAlt": "আপলোড করা বর্জ্যের ছবি",
+    "modal": {
+      "title": "ফোন থেকে আপলোড করুন",
+      "generatingLink": "নিরাপদ লিংক তৈরি করা হচ্ছে...",
+      "errorTitle": "ত্রুটি",
+      "close": "বন্ধ করুন",
+      "scanInstructions": "সরাসরি এই সেশনে নিরাপদে ছবি আপলোড করতে আপনার ফোনের ক্যামেরা দিয়ে এই QR কোডটি স্ক্যান করুন।",
+      "copyInstructions": "অথবা সরাসরি লিংকটি কপি করুন:",
+      "copied": "কপি করা হয়েছে!",
+      "copy": "কপি করুন",
+      "waitingForUpload": "আপনার ফোন থেকে আপলোডের জন্য অপেক্ষা করা হচ্ছে...",
+      "sessionExpired": "সেশনের মেয়াদ শেষ হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।"
+    }
+  },
+  "wasteAnalysisPage": {
+    "title": "সার্কুভো ভিশন এআই",
+    "subtitle": "আপনার বর্জ্যের ছবি আপলোড করুন এবং তাৎক্ষণিক এআই অ্যানালাইসিস পান, যার মধ্যে রিসাইক্লিং টিপস এবং স্ক্র্যাপ বা সেকেন্ড-হ্যান্ড ভ্যালু অন্তর্ভুক্ত।",
+    "errors": {
+      "unsupportedFileType": "দয়া করে JPEG, PNG, বা WEBP ছবি আপলোড করুন।",
+      "fileTooLarge": "প্রতিটি ছবির আকার ৫ মেগাবাইটের কম হতে হবে।",
+      "fileRequired": "দয়া করে অন্তত একটি ছবি নির্বাচন করুন।",
+      "tooManyFiles": "আপনি সর্বোচ্চ ৪টি ছবি আপলোড করতে পারবেন।",
+      "noLabelsDetected": "কিছুই শনাক্ত করা যায়নি। আরও পরিষ্কার ছবি তোলার চেষ্টা করুন।",
+      "visionNotConfigured": "ভিশন এআই এই মুহূর্তে উপলব্ধ নয়।",
+      "visionFailed": "এই মুহূর্তে ছবিটি বিশ্লেষণ করা যায়নি। আবার চেষ্টা করুন।",
+      "estimationFailed": "এই মুহূর্তে মূল্য অনুমান করা যায়নি। আবার চেষ্টা করুন।",
+      "loadHistoryFailed": "আপনার স্ক্যান হিস্টোরি লোড করা যায়নি। রিফ্রেশ করার চেষ্টা করুন।",
+      "maxImagesSelected": "আপনি সর্বোচ্চ ৪টি ছবি নির্বাচন করতে পারবেন।",
+      "analyzePhotosFailed": "ছবি বিশ্লেষণ করা যায়নি। আবার চেষ্টা করুন।",
+      "answerAllQuestions": "এগিয়ে যাওয়ার আগে দয়া করে সমস্ত প্রশ্নের উত্তর দিন।",
+      "estimateValueFailed": "মূল্য অনুমান করা যায়নি। আবার চেষ্টা করুন।"
+    },
+    "upload": {
+      "uploadPhotos": "ছবি আপলোড করুন",
+      "uploadInstructions": "বিভিন্ন দিক থেকে আইটেমটির ৪টি পরিষ্কার ছবি যুক্ত করুন।",
+      "browseFiles": "ফাইল ব্রাউজ করুন",
+      "uploadViaPhone": "ফোনের মাধ্যমে আপলোড করুন",
+      "selectedPhotos": "নির্বাচিত ছবি",
+      "addMore": "আরও যোগ করুন",
+      "aiAnalyzing": "এআই বিশ্লেষণ করছে...",
+      "detectingDetails": "বস্তু, অবস্থা এবং ক্ষতি শনাক্ত করা হচ্ছে।",
+      "runAnalysis": "বিশ্লেষণ শুরু করুন"
+    },
+    "questions": {
+      "detectedObject": "শনাক্তকৃত বস্তু",
+      "unknown": "অজানা",
+      "fewQuickQuestions": "কয়েকটি দ্রুত প্রশ্ন",
+      "typeAnswerPlaceholder": "এখানে আপনার উত্তর টাইপ করুন...",
+      "processing": "প্রক্রিয়াকরণ চলছে...",
+      "generateFinalReport": "চূড়ান্ত রিপোর্ট তৈরি করুন",
+      "calculatingValue": "মূল্য গণনা করা হচ্ছে..."
+    },
+    "result": {
+      "analysisComplete": "বিশ্লেষণ সম্পন্ন হয়েছে",
+      "analysisCompleteDesc": "এআই সফলভাবে আপনার আইটেমটি প্রক্রিয়া করেছে এবং একটি বিস্তারিত বিশ্লেষণ তৈরি করেছে।",
+      "scanAnotherItem": "অন্য আইটেম স্ক্যান করুন",
+      "createSmartPickup": "স্মার্ট পিকআপ তৈরি করুন",
+      "pastAnalysis": "পূর্ববর্তী বিশ্লেষণ",
+      "pastAnalysisDesc": "আপনি একটি আগে সংরক্ষিত রিপোর্ট দেখছেন।",
+      "backToScanner": "স্ক্যানারে ফিরে যান"
+    },
+    "report": {
+      "analysisReport": "বিশ্লেষণ রিপোর্ট",
+      "matchPercentage": "{percent}% ম্যাচ",
+      "visualCondition": "বাহ্যিক অবস্থা",
+      "visibleDamage": "দৃশ্যমান ক্ষতি",
+      "noneVisible": "কিছুই দৃশ্যমান নয়",
+      "valuationOptions": "মূল্যায়ন বিকল্প",
+      "option1Scrap": "বিকল্প ১: তাৎক্ষণিক স্ক্র্যাপ",
+      "notAvailable": "প্রযোজ্য নয়",
+      "guaranteedInstantCash": "উপাদানের কাঁচা ওজনের উপর ভিত্তি করে নিশ্চিত নগদ।",
+      "rawMaterialUnit": "/ কাঁচামাল",
+      "option2Resale": "বিকল্প ২: রিসেল / রিফার্বিশ",
+      "recommended": "প্রস্তাবিত",
+      "unableToEstimate": "অনুমান করা সম্ভব নয়",
+      "basedOnSecondHand": "সেকেন্ড-হ্যান্ড বাজার মূল্যের উপর ভিত্তি করে।",
+      "environmentalImpact": "পরিবেশগত প্রভাব",
+      "estimatedLandfillDiversion": "আনুমানিক ল্যান্ডফিল ডাইভারসন:",
+      "estimatedCo2Benefit": "আনুমানিক CO₂ সুবিধা:",
+      "approxCo2Benefit": "প্রায় {val} কেজি CO₂e*",
+      "co2Footnote": "*শনাক্তকৃত উপাদান, আনুমানিক পরিমাণ এবং সার্কুভোর পরিবেশগত প্রভাবের উপর ভিত্তি করে অনুমান।",
+      "recyclable": "রিসাইকেলযোগ্য",
+      "notRecyclable": "রিসাইকেলযোগ্য নয়",
+      "preparationTip": "প্রস্তুতির টিপস"
+    },
+    "recentScans": {
+      "title": "সাম্প্রতিক স্ক্যান",
+      "noScansYet": "এখনও কোনো স্ক্যান নেই। একটি আইটেম আপলোড করার চেষ্টা করুন!",
+      "unpriced": "মূল্য নির্ধারণ হয়নি",
+      "upToValue": "সর্বোচ্চ ৳{val}",
+      "yesRecyclable": "রিসাইকেলযোগ্য",
+      "noRecyclable": "না"
+    }
+  },
+  "userLoadingPage": {
+    "loading": "লোড হচ্ছে..."
+  },
+  "collectorShell": {
+    "loading": "লোড হচ্ছে..."
+  },
+  "notFound": {
+    "title": "পৃষ্ঠাটি পাওয়া যায়নি",
+    "description": "দুঃখিত, আপনি যে পৃষ্ঠাটি খুঁজছেন তা আমরা খুঁজে পাইনি।",
+    "backToHome": "হোমে ফিরে যান"
+  },
+  "avatarUpload": {
+    "errors": {
+      "invalidType": "দয়া করে JPEG, PNG বা WEBP ছবি আপলোড করুন।",
+      "tooLarge": "ছবির আকার ১০ মেগাবাইটের কম হতে হবে।"
+    },
+    "uploading": "আপলোড হচ্ছে...",
+    "changeProfilePhoto": "প্রোফাইল ছবি পরিবর্তন করুন",
+    "uploadProfilePhoto": "প্রোফাইল ছবি আপলোড করুন",
+    "changePhoto": "ছবি পরিবর্তন করুন",
+    "uploadPhoto": "ছবি আপলোড করুন",
+    "fileHint": "JPEG, PNG, বা WEBP, সর্বোচ্চ ১০ মেগাবাইট"
+  },
+  "addressAutocomplete": {
+    "noMatches": "কোনো মিল পাওয়া যায়নি।",
+    "searching": "খুঁজছে...",
+    "addressSuggestions": "ঠিকানার পরামর্শ"
+  },
+  "changePasswordSection": {
+    "errors": {
+      "CURRENT_PASSWORD_REQUIRED": "আপনার বর্তমান পাসওয়ার্ডটি প্রয়োজন।",
+      "INVALID_PASSWORD": "আপনি যে বর্তমান পাসওয়ার্ডটি দিয়েছেন তা ভুল।",
+      "VALIDATION_ERROR": "দয়া করে নতুন পাসওয়ার্ডের প্রয়োজনীয়তাগুলি পরীক্ষা করুন।"
+    },
+    "passwordsMismatch": "নতুন পাসওয়ার্ড দুটি মিলছে না।",
+    "genericError": "পাসওয়ার্ড আপডেট করা যায়নি। আবার চেষ্টা করুন।",
+    "updatePasswordDescription": "অ্যাকাউন্ট সুরক্ষিত রাখতে পাসওয়ার্ড আপডেট করুন। পাসওয়ার্ড ভুলে গেলে, লগআউট করে লগইন পৃষ্ঠায় 'Forgot Password' ব্যবহার করুন।",
+    "setPasswordDescription": "অন্য প্রোভাইডারের ওপর নির্ভর না করে লগইন করতে একটি পাসওয়ার্ড সেট করুন।",
+    "successMessage": "পাসওয়ার্ড সফলভাবে আপডেট হয়েছে।",
+    "fields": {
+      "currentPassword": "বর্তমান পাসওয়ার্ড",
+      "newPassword": "নতুন পাসওয়ার্ড",
+      "newPasswordHelper": "অন্তত ৮ অক্ষরের হতে হবে।",
+      "confirmNewPassword": "নতুন পাসওয়ার্ড নিশ্চিত করুন"
+    },
+    "saving": "সংরক্ষণ করা হচ্ছে...",
+    "updatePasswordButton": "পাসওয়ার্ড আপডেট করুন",
+    "setPasswordButton": "পাসওয়ার্ড সেট করুন"
+  },
+  "deleteAccountSection": {
+    "errors": {
+      "PASSWORD_REQUIRED": "অ্যাকাউন্ট মোছা নিশ্চিত করতে আপনার পাসওয়ার্ড দিন।",
+      "INVALID_PASSWORD": "আপনি যে পাসওয়ার্ডটি দিয়েছেন তা ভুল।"
+    },
+    "genericError": "এই মুহূর্তে আপনার অ্যাকাউন্ট মোছা যায়নি। আবার চেষ্টা করুন।",
+    "permanentWarning": "অ্যাকাউন্ট মুছে ফেলা স্থায়ী এবং এটি ফিরিয়ে আনা যাবে না। সতর্কতার সাথে এগিয়ে যান।",
+    "details": {
+      "loginAccess": "আপনি সাথে সাথে আপনার ড্যাশবোর্ডের অ্যাক্সেস হারাবেন।",
+      "personalDetails": "আপনার ব্যক্তিগত বিবরণ স্থায়ীভাবে মুছে ফেলা হবে।",
+      "sharedRecords": "আইনি সম্মতির জন্য লেনদেনের রেকর্ড পরিচয় গোপন করে রাখা হবে।"
+    },
+    "deleteButton": "আমার অ্যাকাউন্ট মুছে ফেলুন",
+    "confirmPasswordLabel": "আপনার পাসওয়ার্ড নিশ্চিত করুন",
+    "deleting": "মোছা হচ্ছে...",
+    "confirmDeletion": "হ্যাঁ, অ্যাকাউন্ট মুছে ফেলুন",
+    "cancel": "বাতিল করুন"
+  },
+  "editableField": {
+    "notSet": "সেট করা নেই",
+    "saving": "সংরক্ষণ করা হচ্ছে...",
+    "save": "সংরক্ষণ করুন",
+    "cancel": "বাতিল",
+    "edit": "সম্পাদনা"
+  },
+  "profilePage": {
+    "title": "আপনার প্রোফাইল",
+    "subtitle": "আপনার যোগাযোগের বিবরণ, ঠিকানা এবং নোটিফিকেশন পছন্দগুলি পরিচালনা করুন।",
+    "errors": {
+      "validationError": "দয়া করে মানটি পরীক্ষা করুন এবং আবার চেষ্টা করুন।",
+      "phoneInUse": "ওই ফোন নম্বরটি ইতিমধ্যে অন্য অ্যাকাউন্টের সাথে যুক্ত।",
+      "geocodingNotConfigured": "ঠিকানা অনুসন্ধান এই মুহূর্তে উপলব্ধ নয়। পরে আবার চেষ্টা করুন।",
+      "geocodingFailed": "এই মুহূর্তে ঠিকানা যাচাই করা যায়নি। আবার চেষ্টা করুন।",
+      "loadProfileFailed": "আপনার প্রোফাইল বিবরণ লোড করা যায়নি। রিফ্রেশ করার চেষ্টা করুন।",
+      "addressSearchFailed": "ঠিকানা অনুসন্ধান এই মুহূর্তে উপলব্ধ নয়।",
+      "addressSuggestionsFailed": "ঠিকানার পরামর্শ লোড করা যায়নি। আবার চেষ্টা করুন।",
+      "saveAddressFailed": "ঠিকানা সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।",
+      "saveNameFailed": "নাম সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।",
+      "savePhoneFailed": "ফোন নম্বর সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।",
+      "uploadPhotoFailed": "ছবিটি আপলোড করা যায়নি। আবার চেষ্টা করুন।",
+      "savePreferenceFailed": "পছন্দটি সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।",
+      "saveEmailFailed": "আপনার ইমেইল সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।"
+    },
+    "personalInformation": "ব্যক্তিগত তথ্য",
+    "userAccount": "ব্যবহারকারী অ্যাকাউন্ট",
+    "fields": {
+      "fullName": "পুরো নাম",
+      "phone": "ফোন",
+      "email": "ইমেইল",
+      "address": "ঠিকানা",
+      "notSet": "সেট করা নেই",
+      "loading": "লোড হচ্ছে..."
+    },
+    "address": {
+      "placeholder": "আপনার ঠিকানা টাইপ করা শুরু করুন...",
+      "cancel": "বাতিল করুন",
+      "saving": "সংরক্ষণ করা হচ্ছে..."
+    },
+    "notifications": {
+      "title": "নোটিফিকেশন",
+      "emailPickupUpdates": "পিকআপ আপডেট সম্পর্কে ইমেইল করুন",
+      "emailRewardsUpdates": "রিওয়ার্ড ও রেফারেল সম্পর্কে ইমেইল করুন",
+      "loadingPreferences": "আপনার সংরক্ষিত পছন্দগুলি লোড হচ্ছে..."
+    },
+    "language": {
+      "title": "ভাষার পছন্দ",
+      "description": "অ্যাপ্লিকেশনের ইন্টারফেসের জন্য আপনার পছন্দের ভাষা নির্বাচন করুন।"
+    }
+  },
+  "collectorProfile": {
+    "title": "কালেক্টর প্রোফাইল",
+    "subtitle": "আপনার যোগাযোগের তথ্য, গাড়ির বিবরণ এবং কাজের এলাকা পরিচালনা করুন।",
+    "personalInfo": "ব্যক্তিগত তথ্য",
+    "collectorBadge": "কালেক্টর অ্যাকাউন্ট",
+    "fullName": "পুরো নাম",
+    "phone": "ফোন",
+    "email": "ইমেইল",
+    "notSet": "সেট করা নেই",
+    "loadingProfile": "আপনার প্রোফাইল লোড হচ্ছে...",
+    "collectorProfileTitle": "কালেক্টরের বিবরণ",
+    "notSetUpYet": "এখনও সেট আপ করা হয়নি",
+    "loadingEllipsis": "লোড হচ্ছে...",
+    "setupIntro": "আপনার এলাকায় পিকআপ রিকোয়েস্ট পাওয়া শুরু করতে আপনার কালেক্টর প্রোফাইল সম্পন্ন করুন।",
+    "reverifyNote": "আপনি যদি এই বিবরণগুলির কোনো পরিবর্তন করেন, তবে আমরা আপনার নতুন তথ্য পুনরায় যাচাই করার সময় আপনার প্রোফাইল <strong>সাময়িকভাবে বিরতি দেওয়া হবে</strong>। যাচাইকরণ শেষ না হওয়া পর্যন্ত আপনি নতুন পিকআপ রিকোয়েস্ট পাবেন না।",
+    "verificationRejectedTitle": "যাচাইকরণ প্রত্যাখ্যাত হয়েছে",
+    "vehicleAndId": "গাড়ি ও আইডি",
+    "vehicleType": "গাড়ির ধরন",
+    "vehicleNumber": "গাড়ির রেজি. নম্বর",
+    "vehicleNumberPlaceholder": "উদাঃ ঢাকা মেট্রো-থ-১১-২২৩৩",
+    "vehicleNumberHelper": "সঠিক বাংলাদেশী বিন্যাসের সাথে মিল থাকতে হবে",
+    "licenseNumber": "ড্রাইভিং লাইসেন্স",
+    "licenseNumberPlaceholder": "উদাঃ DK 1234567890123",
+    "licenseNumberHelper": "একটি বৈধ বাংলাদেশী ড্রাইভিং লাইসেন্স হতে হবে",
+    "nidNumber": "এনআইডি নম্বর",
+    "nidNumberPlaceholder": "উদাঃ ১২৩৪৫৬৭৮৯০",
+    "serviceArea": "কাজের এলাকা",
+    "presentAddress": "বর্তমান ঠিকানা",
+    "presentAddressPlaceholder": "আপনার বর্তমান আবাসিক ঠিকানা",
+    "permanentAddress": "স্থায়ী ঠিকানা",
+    "permanentAddressPlaceholder": "আপনার স্থায়ী আবাসিক ঠিকানা",
+    "serviceAreaBaseLocation": "বেস লোকেশন",
+    "locating": "খুঁজছে...",
+    "radius": "ব্যাসার্ধ:",
+    "radiusValue": "{value} কিমি",
+    "saving": "সংরক্ষণ করা হচ্ছে...",
+    "saveCollectorDetails": "বিবরণ সংরক্ষণ করুন",
+    "notifications": "নোটিফিকেশন",
+    "emailJobOffers": "নতুন কাজের অফার সম্পর্কে ইমেইল করুন",
+    "emailRatings": "রেটিং এবং পারফরম্যান্স সম্পর্কে ইমেইল করুন",
+    "loadingPreferences": "আপনার সংরক্ষিত পছন্দগুলি লোড হচ্ছে...",
+    "errors": {
+      "VALIDATION_ERROR": "দয়া করে আপনার বিবরণ পরীক্ষা করুন এবং আবার চেষ্টা করুন।",
+      "PHONE_IN_USE": "ওই ফোন নম্বরটি ইতিমধ্যে অন্য অ্যাকাউন্টের সাথে যুক্ত।",
+      "UNSUPPORTED_FILE_TYPE": "দয়া করে JPEG, PNG, বা WEBP ছবি আপলোড করুন।",
+      "FILE_TOO_LARGE": "ছবির আকার ১০ মেগাবাইটের কম হতে হবে।",
+      "FILE_REQUIRED": "দয়া করে অন্তত একটি ছবি নির্বাচন করুন।",
+      "loadProfileFailed": "আপনার প্রোফাইল বিবরণ লোড করা যায়নি। রিফ্রেশ করার চেষ্টা করুন।",
+      "addressSearchUnavailable": "ঠিকানা অনুসন্ধান এই মুহূর্তে উপলব্ধ নয়।",
+      "addressSuggestionsFailed": "ঠিকানার পরামর্শ লোড করা যায়নি।",
+      "mapLookupFailed": "ম্যাপে সেই অবস্থানটি নির্দেশ করা যায়নি।",
+      "notificationSaveFailed": "পছন্দটি সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।",
+      "saveNameFailed": "নাম সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।",
+      "saveEmailFailed": "আপনার ইমেইল সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।",
+      "savePhoneFailed": "ফোন নম্বর সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।",
+      "uploadPhotoFailed": "ছবিটি আপলোড করা যায়নি। আবার চেষ্টা করুন।",
+      "saveDetailsFailed": "আপনার কালেক্টর বিবরণ সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।"
+    },
+    "language": {
+      "title": "ভাষার পছন্দ",
+      "description": "অ্যাপ্লিকেশনের ইন্টারফেসের জন্য আপনার পছন্দের ভাষা নির্বাচন করুন।"
+    }
+  },
+  "home": {
+    "nav": {
+      "howItWorks": "কীভাবে কাজ করে",
+      "impact": "প্রভাব",
+      "solution": "সমাধান",
+      "about": "আমাদের সম্পর্কে"
+    },
+    "hero": {
+      "badge": "স্মার্ট বর্জ্য ব্যবস্থাপনা",
+      "headline": "আপনার বর্জ্যকে পরিণত করুন <highlight>গ্রিন রিওয়ার্ডে</highlight>",
+      "description": "সার্কুলার ইকোনমিতে যোগ দিন। পিকআপ শিডিউল করুন, আপনার পরিবেশগত প্রভাব ট্র্যাক করুন এবং আপনার প্লাস্টিক বর্জ্য পুনর্ব্যবহার করার জন্য রিওয়ার্ড পান।",
+      "ctaPrimary": "শুরু করুন",
+      "ctaSecondary": "আরও জানুন",
+      "trust": {
+        "verifiedCollectors": "যাচাইকৃত কালেক্টর",
+        "smartTracking": "স্মার্ট ট্র্যাকিং",
+        "greenRewards": "গ্রিন রিওয়ার্ডস"
+      },
+      "card": {
+        "aiVision": {
+          "label": "এআই ভিশন",
+          "value": "সক্রিয়"
+        },
+        "estimate": {
+          "label": "অনুমান",
+          "value": "লাইভ"
+        },
+        "logistics": {
+          "label": "লজিস্টিকস",
+          "value": "অপ্টিমাইজড"
+        },
+        "impact": {
+          "label": "প্রভাব",
+          "value": "ট্র্যাকড"
+        },
+        "scan": {
+          "name": "প্লাস্টিকের বোতল",
+          "match": "৯৮% মিল"
+        }
+      }
+    },
+    "finalCta": {
+      "heading": "পরিবর্তন আনতে প্রস্তুত?",
+      "description": "পরিবেশের উপর ইতিবাচক প্রভাব ফেলে রিওয়ার্ড উপার্জনকারী হাজার হাজার পরিবারে যোগ দিন।",
+      "cta": "এখনই যোগ দিন"
+    },
+    "footer": {
+      "tagline": "একটি পরিষ্কার ভবিষ্যতের জন্য সম্প্রদায়কে ক্ষমতায়িত করা।",
+      "copyright": "© {year} Circuvo. সর্বস্বত্ব সংরক্ষিত।"
+    }
+  },
+  "topNav": {
+    "primaryNavLabel": "প্রধান নেভিগেশন",
+    "closeMenu": "মেনু বন্ধ করুন",
+    "openMenu": "মেনু খুলুন",
+    "login": "লগইন",
+    "getStarted": "শুরু করুন"
+  },
+  "howItWorks": {
+    "heading": {
+      "title": "কীভাবে Circuvo কাজ করে",
+      "description": "আপনার বর্জ্য চিহ্নিত করা থেকে শুরু করে রিওয়ার্ড উপার্জন পর্যন্ত একটি বিরামহীন প্রক্রিয়া।"
+    },
+    "stepIndicator": {
+      "step": "ধাপ",
+      "of": "এর"
+    },
+    "steps": {
+      "createRequest": {
+        "title": "পিকআপ রিকোয়েস্ট তৈরি করুন",
+        "description": "আমাদের এআই ভিশন ব্যবহার করে তাৎক্ষণিকভাবে আপনার পুনর্ব্যবহারযোগ্য বর্জ্য চিহ্নিত করুন এবং একটি আনুমানিক মূল্য পান।"
+      },
+      "receiveOffers": {
+        "title": "কালেক্টরের অফার পান",
+        "description": "যাচাইকৃত স্থানীয় কালেক্টররা আপনার রিকোয়েস্ট পর্যালোচনা করবে এবং আপনাকে প্রতিযোগিতামূলক অফার পাঠাবে।"
+      },
+      "chooseOffer": {
+        "title": "সেরা অফারটি বেছে নিন",
+        "description": "মূল্য, কালেক্টর রেটিং এবং আনুমানিক পিকআপ সময়ের উপর ভিত্তি করে অফারগুলির তুলনা করুন।"
+      },
+      "collection": {
+        "title": "স্মার্ট কালেকশন",
+        "description": "রিয়েল-টাইমে আপনার কালেক্টরকে ট্র্যাক করুন। নিরাপদ ওটিপি ভেরিফিকেশন একটি নিরাপদ হস্তান্তর নিশ্চিত করে।"
+      },
+      "getPaid": {
+        "title": "পেমেন্ট এবং রিওয়ার্ড পান",
+        "description": "তাত্ক্ষণিক পেমেন্ট পান এবং আপনার পরিবেশগত প্রভাবের জন্য গ্রিন রিওয়ার্ড অর্জন করুন।"
+      }
+    },
+    "controls": {
+      "previous": "আগেরটি",
+      "continue": "চালিয়ে যান",
+      "getStarted": "এখনই শুরু করুন"
+    }
+  },
+  "features": {
+    "badge": "স্মার্ট প্রযুক্তি",
+    "heading": {
+      "title": "একটি <highlight>টেকসই</highlight> ভবিষ্যতের জন্য তৈরি",
+      "description": "আমরা উন্নত এআই এবং স্মার্ট লজিস্টিকসকে একত্রিত করি যাতে রিসাইক্লিং সহজ এবং পুরস্কৃত হয়।"
+    },
+    "mockup": {
+      "analyzing": "বিশ্লেষণ করা হচ্ছে...",
+      "detected": "শনাক্ত হয়েছে",
+      "detectedValue": "প্লাস্টিকের বোতল",
+      "category": "বিভাগ",
+      "categoryValue": "পিইটি",
+      "condition": "শর্ত",
+      "conditionValue": "পরিষ্কার, অক্ষত",
+      "confidence": "আত্মবিশ্বাস",
+      "estimatedValue": "৳১৫.০০/কেজি"
+    },
+    "vision": {
+      "title": "এআই-চালিত বর্জ্য স্বীকৃতি",
+      "description": "কেবল আপনার বর্জ্যের দিকে আপনার ক্যামেরা নির্দেশ করুন। আমাদের উন্নত এআই তাৎক্ষণিকভাবে উপাদান সনাক্ত করে, ওজন অনুমান করে এবং সম্ভাব্য উপার্জনের হিসাব করে।",
+      "list": {
+        "identify": "তাৎক্ষণিকভাবে ৫০+ পুনর্ব্যবহারযোগ্য উপকরণ সনাক্ত করুন",
+        "estimate": "রিয়েল-টাইম বাজার মূল্যের অনুমান পান",
+        "prepare": "স্মার্ট প্রস্তুতির নির্দেশিকা পান"
+      }
+    },
+    "trust": {
+      "title": "যাচাইকৃত এবং স্বচ্ছ নেটওয়ার্ক",
+      "description": "আমাদের নেটওয়ার্কের প্রতিটি কালেক্টর কঠোর যাচাইকরণের মধ্য দিয়ে যায়। রিয়েল-টাইমে আপনার পিকআপ ট্র্যাক করুন এবং অফার গ্রহণ করার আগে কালেক্টর রেটিং পর্যালোচনা করুন।",
+      "list": {
+        "profiles": "যাচাইকৃত কালেক্টর প্রোফাইল এবং আইডি চেক",
+        "tracking": "আপনার পিকআপের রিয়েল-টাইম জিপিএস ট্র্যাকিং",
+        "payments": "নিরাপদ, বিবাদমুক্ত ডিজিটাল পেমেন্ট"
+      }
+    },
+    "mockup2": {
+      "collectorName": "আব্দুর রহমান",
+      "verifiedRating": "যাচাইকৃত কালেক্টর • ৪.৯ রেটিং",
+      "arriving": "১৫ মিনিটের মধ্যে পৌঁছাচ্ছে",
+      "live": "লাইভ"
+    }
+  },
+  "impactSection": {
+    "stats": {
+      "wasteRecycled": "মোট বর্জ্য রিসাইকেল হয়েছে",
+      "pickups": "সম্পন্ন পিকআপ",
+      "partners": "যাচাইকৃত কালেক্টর",
+      "co2Reduced": "CO₂ নির্গমন হ্রাস"
+    },
+    "heading": {
+      "title": "আমাদের সম্মিলিত প্রভাব",
+      "description": "প্রতিটি বোতল পুনর্ব্যবহৃত করা এবং প্রতিটি পিকআপ সম্পন্ন করা আমাদের আরও পরিষ্কার, সবুজ ভবিষ্যতের কাছাকাছি নিয়ে আসে।"
+    }
+  },
+  "authShell": {
+    "headline": "আপনার বর্জ্যকে দিন একটি <highlight>দ্বিতীয় জীবন।</highlight>",
+    "paragraph1": "প্রতিটি পুনর্ব্যবহারযোগ্য বর্জ্যের সম্ভাবনা রয়েছে। Circuvo সেই সম্ভাবনাকে মূল্যে রূপান্তর করা সহজ করে তোলে।",
+    "paragraph2": "বর্জ্য কমান। আরও উদ্ধার করুন। Circuvo দিয়ে শুরু করুন।",
+    "footer": "একসাথে, একটি সবুজ ভবিষ্যৎ গড়ে তুলছি।"
+  },
+  "map": {
+    "loading": "ম্যাপ লোড হচ্ছে...",
+    "loadError": "ম্যাপ লোড করতে ব্যর্থ হয়েছে।",
+    "checkConnection": "অনুগ্রহ করে আপনার ইন্টারনেট সংযোগ পরীক্ষা করুন বা পরে আবার চেষ্টা করুন।"
+  },
+  "collectorNav": {
+    "core": "কোর",
+    "dashboard": "ড্যাশবোর্ড",
+    "myRoute": "আমার রুট",
+    "findJobs": "কাজ খুঁজুন",
+    "recordsAndBilling": "রেকর্ড এবং বিলিং",
+    "history": "হিস্টোরি",
+    "paymentHistory": "পেমেন্ট হিস্টোরি",
+    "supportAndMore": "সাপোর্ট এবং অন্যান্য",
+    "complaints": "অভিযোগ",
+    "loading": "কালেক্টর পোর্টাল লোড হচ্ছে...",
+    "portalLabel": "কালেক্টর পোর্টাল"
+  },
+  "collectorDashboard": {
+    "loading": "ড্যাশবোর্ড লোড হচ্ছে...",
+    "title": "কালেক্টর ড্যাশবোর্ড",
+    "subtitle": "স্বাগতম, {name}",
+    "defaultName": "কালেক্টর",
+    "welcome": {
+      "title": "Circuvo তে স্বাগতম!",
+      "subtitle": "পিকআপ রিকোয়েস্ট পেতে আপনার প্রোফাইল সম্পূর্ণ করুন।",
+      "step1Title": "১. আপনার গাড়ির বিবরণ আপডেট করুন",
+      "step1Description": "বর্জ্য সংগ্রহ করতে আপনি কোন ধরনের গাড়ি ব্যবহার করেন তা আমাদের জানান।",
+      "step2Title": "২. আপনার পরিচয় যাচাই করুন",
+      "step2Description": "'যাচাইকৃত' ব্যাজ পেতে আপনার এনআইডির একটি ছবি আপলোড করুন।",
+      "step3Title": "৩. সংগ্রহ শুরু করুন",
+      "step3Description": "আপনার এলাকার সক্রিয় রিকোয়েস্টগুলি ব্রাউজ করুন এবং অফার জমা দিন।",
+      "goToProfile": "প্রোফাইল সেটিংসে যান"
+    },
+    "rejected": {
+      "title": "প্রোফাইলে মনোযোগ প্রয়োজন",
+      "description": "প্রদত্ত তথ্যের সাহায্যে আমরা আপনার প্রোফাইল যাচাই করতে পারিনি।",
+      "fixProfile": "প্রোফাইল আপডেট করুন"
+    },
+    "pending": {
+      "title": "প্রোফাইল পর্যালোচনাধীন",
+      "description": "আমাদের দল বর্তমানে আপনার আবেদন পর্যালোচনা করছে। সংগ্রহ শুরু করার জন্য অনুমোদিত হলে আপনাকে জানানো হবে।",
+      "refreshStatus": "স্ট্যাটাস রিফ্রেশ করুন"
+    }
+  },
+  "collectorRatings": {
+    "noRatingsYet": "এখনও কোনো রেটিং নেই",
+    "noRatingsDescription": "পিকআপ সম্পন্ন করুন এবং পরিবারের কাছ থেকে রেটিং পেতে দুর্দান্ত পরিষেবা প্রদান করুন।",
+    "rating": "রেটিং",
+    "ratings": "রেটিং",
+    "reputation": "সুনাম",
+    "reputationDescription": "পরিবারের মতামতের উপর ভিত্তি করে।",
+    "recentFeedback": "সাম্প্রতিক মতামত",
+    "loadingReviews": "রিভিউ লোড হচ্ছে...",
+    "noCommentProvided": "কোনো মন্তব্য দেওয়া হয়নি",
+    "noReviewsYet": "এখনও কোনো লিখিত রিভিউ নেই",
+    "completeToEarnFeedback": "মতামত পেতে আরও পিকআপ সম্পন্ন করুন।"
+  },
+  "collectorStats": {
+    "loadingCharts": "চার্ট লোড হচ্ছে...",
+    "wasteCollectedTitle": "সংগৃহীত বর্জ্য (গত ৭ দিন)",
+    "collected": "সংগৃহীত",
+    "wasteByCategoryTitle": "বিভাগ অনুযায়ী বর্জ্য",
+    "totalWeight": "মোট ওজন",
+    "noCategoriesYet": "এখনও কোনো বিভাগের ডেটা উপলব্ধ নেই।"
+  },
+  "collectorRoute": {
+    "loading": "রুট প্ল্যানার লোড হচ্ছে...",
+    "title": "আমার রুট",
+    "subtitle": "আপনার প্রতিদিনের পিকআপের পরিকল্পনা এবং অপ্টিমাইজ করুন।",
+    "profileIncomplete": {
+      "title": "প্রোফাইল অসম্পূর্ণ",
+      "description": "রুট পরিকল্পনা করার আগে আপনাকে একটি অপারেটিং ঠিকানাসহ আপনার প্রোফাইল সম্পূর্ণ করতে হবে।",
+      "completeProfile": "প্রোফাইল সম্পূর্ণ করুন"
+    },
+    "verificationPending": {
+      "title": "যাচাইকরণ অপেক্ষমাণ",
+      "description": "আপনার অ্যাকাউন্ট এখনও পর্যালোচনার অধীনে আছে। অনুমোদিত হলে আপনি রাউটিং বৈশিষ্ট্যগুলি অ্যাক্সেস করতে সক্ষম হবেন।",
+      "checkAgain": "আবার পরীক্ষা করুন"
+    }
+  },
+  "routePlannerView": {
+    "loadErrors": {
+      "collectorNotVerified": "রুট শুরু করার জন্য আপনাকে যাচাইকৃত হতে হবে।",
+      "generic": "রুট প্ল্যানার লোড করতে ব্যর্থ হয়েছে।",
+      "withError": "ত্রুটি: {message}"
+    },
+    "includeAtLeastOneStop": "রুট শুরু করতে আপনাকে কমপক্ষে একটি স্টপ অন্তর্ভুক্ত করতে হবে।",
+    "startFailed": "রুট শুরু করতে ব্যর্থ হয়েছে।",
+    "calculating": "সর্বোত্তম রুট হিসাব করা হচ্ছে...",
+    "noOrigin": {
+      "title": "অপারেটিং ঠিকানা অনুপস্থিত",
+      "description": "আপনার পিকআপের রুট হিসাব করার জন্য আমাদের একটি অপারেটিং ঠিকানা প্রয়োজন।",
+      "goToProfile": "প্রোফাইল সেটিংসে যান"
+    },
+    "allClear": {
+      "title": "সব পরিষ্কার!",
+      "description": "এই মুহূর্তে সংগ্রহের জন্য অপেক্ষায় থাকা আপনার কোনো পিকআপ নেই।",
+      "findJobs": "নতুন কাজ খুঁজুন"
+    },
+    "readyToStart": "শুরু করতে প্রস্তুত",
+    "stopsCount": "{count} স্টপ",
+    "distanceKm": "{km} কিমি",
+    "etaMin": "{min} মিনিট",
+    "starting": "শুরু হচ্ছে...",
+    "startRoute": "রুট শুরু করুন",
+    "routeSequence": "রুট সিকোয়েন্স",
+    "nearbyOpportunities": "কাছাকাছি সুযোগ",
+    "available": "{count} উপলব্ধ",
+    "openPickupsAlongRoute": "আপনার রুটের পাশে খোলা পিকআপ",
+    "viewJobs": "কাজ দেখুন"
+  },
+  "collectorJobs": {
+    "loading": "কাজ লোড হচ্ছে...",
+    "title": "কাজ খুঁজুন",
+    "subtitle": "আপনার এলাকায় পিকআপ রিকোয়েস্ট ব্রাউজ করুন এবং অফার দিন।",
+    "profileIncomplete": {
+      "title": "প্রোফাইল অসম্পূর্ণ",
+      "description": "কাজ দেখতে এবং অফার দিতে আপনাকে একটি অপারেটিং ঠিকানাসহ আপনার প্রোফাইল সম্পূর্ণ করতে হবে।",
+      "completeProfile": "প্রোফাইল সম্পূর্ণ করুন"
+    },
+    "verificationPending": {
+      "title": "যাচাইকরণ অপেক্ষমাণ",
+      "description": "আপনার অ্যাকাউন্ট এখনও পর্যালোচনার অধীনে আছে। অনুমোদিত হলে আপনি কাজ দেখতে এবং অফার দিতে পারবেন।",
+      "checkAgain": "আবার পরীক্ষা করুন"
+    }
+  },
+  "availableJobsBoard": {
+    "loading": "উপলব্ধ কাজ লোড হচ্ছে...",
+    "validBidError": "অনুগ্রহ করে {category} এর জন্য একটি বৈধ অফার পরিমাণ লিখুন।",
+    "toBeWeighedAtPickup": "পিকআপের সময় ওজন করা হবে",
+    "notSpecified": "উল্লেখিত নয়",
+    "alreadySubmitted": "অফার জমা দেওয়া হয়েছে",
+    "bidErrors": {
+      "COLLECTOR_NOT_VERIFIED": "অফার জমা দেওয়ার জন্য আপনাকে যাচাইকৃত হতে হবে।",
+      "UNKNOWN": "আপনার অফার জমা দেওয়ার সময় একটি অজানা ত্রুটি ঘটেছে।"
+    },
+    "loadErrors": {
+      "authApi": "প্রমাণীকরণ ত্রুটি। অনুগ্রহ করে আবার লগ ইন করুন।",
+      "generic": "উপলব্ধ কাজ লোড করতে ব্যর্থ হয়েছে।"
+    },
+    "verificationPending": {
+      "title": "যাচাইকরণ প্রয়োজন",
+      "description": "কাজ দেখতে এবং অফার দিতে আপনাকে যাচাইকৃত হতে হবে।",
+      "checkAgain": "স্ট্যাটাস পরীক্ষা করুন"
+    },
+    "empty": {
+      "title": "কোনো কাজ নেই",
+      "description": "আপনার এলাকায় এই মুহূর্তে কোনো পিকআপ রিকোয়েস্ট নেই। পরে আবার দেখুন!"
+    },
+    "aiReport": {
+      "title": "এআই অবস্থার রিপোর্ট",
+      "visualCondition": "চাক্ষুষ অবস্থা",
+      "unknown": "অজানা",
+      "visibleDamage": "দৃশ্যমান ক্ষতি",
+      "noneVisible": "কোনোটিই দৃশ্যমান নয়"
+    },
+    "placeBid": {
+      "title": "একটি অফার করুন",
+      "subtitle": "এই পিকআপ রিকোয়েস্টের জন্য আপনার অফার লিখুন।",
+      "bidLabel": "{category} এর জন্য অফার (প্রতি কেজি)",
+      "bidPlaceholder": "যেমন 15",
+      "messageLabel": "বার্তা (ঐচ্ছিক)",
+      "messagePlaceholder": "ব্যবহারকারীর জন্য একটি নোট যোগ করুন...",
+      "cancel": "বাতিল করুন",
+      "submitting": "জমা দেওয়া হচ্ছে...",
+      "submitBid": "অফার জমা দিন"
+    }
+  },
+  "collectorHistory": {
+    "loading": "হিস্টোরি লোড হচ্ছে...",
+    "loadError": "সংগ্রহের হিস্টোরি লোড করতে ব্যর্থ হয়েছে।",
+    "title": "সংগ্রহের হিস্টোরি",
+    "subtitle": "আপনার অতীত সংগ্রহ এবং পেমেন্ট রেকর্ড দেখুন।",
+    "pendingVerification": {
+      "title": "যাচাইকরণ অপেক্ষমাণ",
+      "description": "আপনার অ্যাকাউন্ট যাচাই হয়ে গেলে এবং আপনি সংগ্রহ শুরু করলে, আপনার হিস্টোরি এখানে প্রদর্শিত হবে।"
+    },
+    "empty": {
+      "title": "এখনও কোনো সংগ্রহ নেই",
+      "description": "আপনার সম্পূর্ণ করা সংগ্রহগুলি এখানে প্রদর্শিত হবে।"
+    },
+    "card": {
+      "completedDate": "সম্পন্ন হয়েছে {date}",
+      "materials": "উপাদান",
+      "item": "আইটেম",
+      "items": "আইটেম",
+      "earned": "প্রদেয় পরিমাণ",
+      "na": "প্রযোজ্য নয়",
+      "viewDetails": "বিবরণ দেখুন"
+    },
+    "modal": {
+      "title": "সংগ্রহের বিবরণ",
+      "pickupId": "পিকআপ আইডি: {id}",
+      "collectionCompleted": "সংগ্রহ সম্পন্ন",
+      "paymentStatus": "পেমেন্ট স্ট্যাটাস",
+      "paymentCompleted": "পেইড",
+      "paymentPending": "পেমেন্ট অপেক্ষমাণ",
+      "viewReceipt": "রসিদ দেখুন",
+      "downloadReceipt": "ডাউনলোড",
+      "makePayment": "পেমেন্ট করুন",
+      "location": "অবস্থান",
+      "collectionInfo": "সংগ্রহের তথ্য",
+      "payableAmount": "প্রদেয় পরিমাণ",
+      "na": "প্রযোজ্য নয়",
+      "completedDate": "সম্পন্ন করার তারিখ"
+    }
+  },
+  "collectorPaymentHistory": {
+    "loading": "পেমেন্ট হিস্টোরি লোড হচ্ছে...",
+    "loadError": "পেমেন্ট হিস্টোরি লোড করতে ব্যর্থ হয়েছে।",
+    "title": "পেমেন্ট হিস্টোরি",
+    "subtitle": "আপনার অতীত পেমেন্ট এবং উপার্জন দেখুন।"
+  },
+  "adminLayout": {
+    "portalLabel": "অ্যাডমিন পোর্টাল",
+    "nav": {
+      "verifications": "যাচাইকরণ",
+      "complaints": "অভিযোগ",
+      "payments": "পেমেন্ট",
+      "wasteAnalysis": "বর্জ্য বিশ্লেষণ"
+    },
+    "loggedInAs": "লগ ইন আছেন",
+    "logOut": "লগ আউট"
+  },
+  "adminLogin": {
+    "errorFallback": "লগইন ব্যর্থ হয়েছে।",
+    "title": "অ্যাডমিন লগইন",
+    "subtitle": "অ্যাডমিনিস্ট্রেশন পোর্টালে সাইন ইন করুন।",
+    "errorTitle": "লগইন ত্রুটি",
+    "emailLabel": "ইমেইল ঠিকানা",
+    "passwordLabel": "পাসওয়ার্ড",
+    "loggingIn": "সাইন ইন হচ্ছে...",
+    "logIn": "সাইন ইন করুন"
+  },
+  "adminOverview": {
+    "tabs": {
+      "overview": "সংক্ষিপ্ত বিবরণ",
+      "marketPrices": "বাজার মূল্য",
+      "aiReviews": "এআই রিভিউ",
+      "collectors": "কালেক্টর"
+    },
+    "errors": {
+      "loadFailed": "ড্যাশবোর্ড ডেটা লোড করতে ব্যর্থ হয়েছে।",
+      "updateCollectorFailed": "কালেক্টর আপডেট করতে ব্যর্থ হয়েছে।",
+      "rejectCollectorFailed": "কালেক্টর প্রত্যাখ্যান করতে ব্যর্থ হয়েছে।",
+      "invalidPrice": "অকার্যকর মূল্য দেওয়া হয়েছে।",
+      "updatePriceFailed": "মূল্য আপডেট করতে ব্যর্থ হয়েছে।",
+      "updateReportFailed": "রিপোর্ট আপডেট করতে ব্যর্থ হয়েছে।"
+    },
+    "messages": {
+      "collectorApproved": "কালেক্টর সফলভাবে অনুমোদিত হয়েছে।",
+      "collectorRejected": "কালেক্টর প্রত্যাখ্যাত হয়েছে।",
+      "priceUpdated": "{category} এর মূল্য ৳{price} এ আপডেট করা হয়েছে।",
+      "reportMarkedAs": "রিপোর্টটি {status} হিসেবে চিহ্নিত করা হয়েছে।"
+    },
+    "wasteCategories": {
+      "PLASTIC": "প্লাস্টিক",
+      "PAPER": "কাগজ",
+      "GLASS": "গ্লাস",
+      "METAL": "ধাতু",
+      "ELECTRONIC": "ইলেকট্রনিক্স",
+      "ORGANIC": "জৈব বর্জ্য",
+      "OTHER": "অন্যান্য"
+    },
+    "reportStatusLabels": {
+      "reviewed": "পর্যালোচিত",
+      "dismissed": "বাতিল"
+    },
+    "loading": "অ্যাডমিন ড্যাশবোর্ড লোড হচ্ছে...",
+    "pageTitle": "অ্যাডমিন ড্যাশবোর্ড",
+    "pageSubtitle": "সিস্টেমের ওভারভিউ এবং মডারেশন।",
+    "actionFailed": "পদক্ষেপ ব্যর্থ হয়েছে",
+    "stats": {
+      "activeRoutes": "সক্রিয় রুট",
+      "pendingPickups": "অপেক্ষমাণ পিকআপ",
+      "completedToday": "আজ সম্পন্ন হয়েছে",
+      "pendingCollectors": "অপেক্ষমাণ কালেক্টর"
+    },
+    "marketPrices": {
+      "title": "বাজার মূল্য",
+      "subtitle": "বর্জ্য বিভাগের প্রতি-কেজি মূল মূল্য আপডেট করুন।",
+      "cancel": "বাতিল",
+      "notSet": "সেট করা নেই"
+    },
+    "aiReviews": {
+      "title": "এআই অবস্থার রিভিউ",
+      "subtitle": "এআই থেকে ফ্ল্যাগ করা অবস্থার রিপোর্ট পর্যালোচনা করুন।",
+      "emptyTitle": "কোনো ফ্ল্যাগ করা রিপোর্ট নেই",
+      "emptySubtitle": "সমস্ত এআই অবস্থার রিপোর্ট ভালো দেখাচ্ছে।",
+      "noPhoto": "কোনো ছবি উপলব্ধ নেই",
+      "unknownCategory": "অজানা বিভাগ",
+      "confidence": "{value}% আত্মবিশ্বাস",
+      "needsReview": "পর্যালোচনা প্রয়োজন",
+      "objectType": "সনাক্ত করা বস্তু",
+      "visualCondition": "চাক্ষুষ অবস্থা",
+      "reasonForFlag": "ফ্ল্যাগ করার কারণ",
+      "defaultReviewReason": "ম্যানুয়াল পর্যালোচনা প্রয়োজন।",
+      "dismiss": "বাতিল করুন",
+      "approve": "পর্যালোচিত হিসেবে চিহ্নিত করুন"
+    },
+    "collectorsSection": {
+      "title": "কালেক্টর ব্যবস্থাপনা",
+      "emptyPending": "কোনো কালেক্টর যাচাইকরণের অপেক্ষায় নেই।",
+      "emptyVerified": "কোনো যাচাইকৃত কালেক্টর পাওয়া যায়নি।",
+      "vehicle": "গাড়ি",
+      "driverLicense": "ড্রাইভিং লাইসেন্স",
+      "nidNumber": "এনআইডি নম্বর",
+      "presentAddress": "বর্তমান ঠিকানা",
+      "permanentAddress": "স্থায়ী ঠিকানা",
+      "serviceArea": "পরিষেবা এলাকা"
+    },
+    "rejectModal": {
+      "title": "কালেক্টর প্রত্যাখ্যান করুন",
+      "description": "এই কালেক্টরের আবেদন প্রত্যাখ্যান করার একটি কারণ প্রদান করুন।",
+      "reasonLabel": "প্রত্যাখ্যানের কারণ",
+      "reasonPlaceholder": "যেমন: অবৈধ এনআইডি ছবি",
+      "cancel": "বাতিল",
+      "confirm": "কালেক্টর প্রত্যাখ্যান করুন"
+    },
+    "verification": {
+      "awaitingVerification": "যাচাইকরণের অপেক্ষায়",
+      "noPendingApprovals": "কোনো অপেক্ষমাণ অনুমোদন নেই।",
+      "pendingVerification": "যাচাইকরণ অপেক্ষমাণ",
+      "previouslyRejected": "পূর্বে প্রত্যাখ্যাত",
+      "previousRejectionReason": "পূর্ববর্তী প্রত্যাখ্যানের কারণ",
+      "reject": "প্রত্যাখ্যান করুন",
+      "approve": "অনুমোদন করুন",
+      "approved": "অনুমোদিত",
+      "rejected": "প্রত্যাখ্যাত",
+      "revokeApproval": "অনুমোদন বাতিল করুন",
+      "approveNow": "এখনই অনুমোদন করুন"
+    }
+  },
+  "adminComplaints": {
+    "loading": "অভিযোগ লোড হচ্ছে...",
+    "pageTitle": "ব্যবহারকারীর অভিযোগ",
+    "pageSubtitle": "ব্যবহারকারী এবং কালেক্টরদের রিপোর্ট করা সমস্যাগুলি পরিচালনা করুন এবং সমাধান করুন।",
+    "actionFailed": "পদক্ষেপ ব্যর্থ হয়েছে",
+    "errors": {
+      "loadFailed": "অভিযোগ লোড করতে ব্যর্থ হয়েছে।",
+      "updateFailed": "অভিযোগের স্ট্যাটাস আপডেট করতে ব্যর্থ হয়েছে।"
+    },
+    "messages": {
+      "updated": "অভিযোগ সফলভাবে আপডেট করা হয়েছে।"
+    },
+    "empty": {
+      "title": "কোনো অভিযোগ পাওয়া যায়নি",
+      "description": "এই মুহূর্তে কোনো অভিযোগ দায়ের করা হয়নি।"
+    },
+    "statuses": {
+      "OPEN": "উন্মুক্ত",
+      "IN_REVIEW": "পর্যালোচনার অধীনে",
+      "RESOLVED": "সমাধানকৃত",
+      "DISMISSED": "বাতিল"
+    },
+    "card": {
+      "idLabel": "অভিযোগ #{id}",
+      "complainant": "অভিযোগকারী",
+      "unknown": "অজানা ব্যবহারকারী",
+      "pickupRequestAgainst": "সম্পর্কিত / বিরুদ্ধে",
+      "pickupLabel": "স্মার্ট পিকআপ #{id}",
+      "bulkRequestLabel": "বাল্ক পিকআপ #{id}",
+      "generalComplaint": "সাধারণ সিস্টেম অভিযোগ",
+      "against": "বিরুদ্ধে: {name} ({email})",
+      "description": "বিবরণ",
+      "resolutionNotes": "রেজোলিউশন নোট",
+      "resolvedBy": "{name} দ্বারা {date} তারিখে সমাধান করা হয়েছে",
+      "updateStatus": "স্ট্যাটাস আপডেট করুন"
+    },
+    "modal": {
+      "title": "অভিযোগ আপডেট করুন",
+      "statusLabel": "স্ট্যাটাস",
+      "notesLabel": "রেজোলিউশন নোট",
+      "notesPlaceholder": "এটি কীভাবে সমাধান করা হয়েছে বা কেন বাতিল করা হয়েছে তা ব্যাখ্যা করুন...",
+      "notesHelper": "এই নোটগুলি অভিযোগকারী ব্যবহারকারীর কাছে দৃশ্যমান হবে।",
+      "cancel": "বাতিল",
+      "saving": "সংরক্ষণ করা হচ্ছে...",
+      "save": "পরিবর্তনগুলি সংরক্ষণ করুন"
+    }
+  },
+  "adminPayments": {
+    "loadError": "পেমেন্ট হিস্টোরি লোড করতে ব্যর্থ হয়েছে।",
+    "pageTitle": "পেমেন্ট হিস্টোরি",
+    "pageSubtitle": "সিস্টেমের সমস্ত লেনদেন এবং পেআউট দেখুন।",
+    "statusBanners": {
+      "success": "পেমেন্ট সফলভাবে প্রক্রিয়া করা হয়েছে।",
+      "fail": "পেমেন্ট ব্যর্থ হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন বা সহায়তার সাথে যোগাযোগ করুন।",
+      "cancel": "পেমেন্ট বাতিল করা হয়েছে।"
+    }
+  },
+  "adminWasteAnalysis": {
+    "loading": "বর্জ্য বিশ্লেষণ লোড হচ্ছে...",
+    "pageTitle": "বর্জ্য বিশ্লেষণ",
+    "pageSubtitle": "এআই অবস্থার রিপোর্ট এবং ম্যানুয়াল পর্যালোচনা।",
+    "actionFailed": "পদক্ষেপ ব্যর্থ হয়েছে",
+    "errors": {
+      "loadFailed": "রিপোর্ট লোড করতে ব্যর্থ হয়েছে।",
+      "updateFailed": "রিপোর্ট আপডেট করতে ব্যর্থ হয়েছে।",
+      "deleteFailed": "রিপোর্ট মুছে ফেলতে ব্যর্থ হয়েছে।"
+    },
+    "messages": {
+      "dismissedAndRemoved": "রিপোর্ট বাতিল করা হয়েছে এবং তালিকা থেকে সরানো হয়েছে।",
+      "markedReviewed": "রিপোর্টটি পর্যালোচিত হিসেবে চিহ্নিত করা হয়েছে।",
+      "deletedReports": "{count}টি রিপোর্ট মুছে ফেলা হয়েছে।"
+    },
+    "confidentlyClassified": {
+      "title": "আত্মবিশ্বাসের সাথে শ্রেণীবদ্ধ",
+      "subtitle": "এআই দ্বারা স্বয়ংক্রিয়ভাবে গৃহীত উচ্চ আত্মবিশ্বাসের রিপোর্ট।",
+      "empty": "কোনো আত্মবিশ্বাসী রিপোর্ট উপলব্ধ নেই।",
+      "byCategory": "বিভাগ অনুযায়ী",
+      "byCondition": "অবস্থা অনুযায়ী",
+      "byObjectType": "বস্তুর ধরন অনুযায়ী",
+      "galleryCaption": "{total}টির মধ্যে {shown}টি আইটেম দেখানো হচ্ছে"
+    },
+    "needsReview": {
+      "title": "ম্যানুয়াল পর্যালোচনা প্রয়োজন",
+      "subtitle": "মানুষের যাচাইকরণের জন্য এআই দ্বারা ফ্ল্যাগ করা রিপোর্ট।",
+      "emptyTitle": "কোনো ফ্ল্যাগ করা রিপোর্ট নেই",
+      "emptySubtitle": "সমস্ত এআই অবস্থার রিপোর্ট ভালো দেখাচ্ছে।",
+      "noCategorySuggested": "কোনো বিভাগ প্রস্তাবিত নয়",
+      "review": "পর্যালোচনা করুন",
+      "update": "আপডেট করুন"
+    },
+    "reviewStatuses": {
+      "PENDING": "অপেক্ষমাণ",
+      "REVIEWED": "পর্যালোচিত",
+      "DISMISSED": "বাতিল"
+    },
+    "detail": {
+      "unknown": "অজানা",
+      "title": "রিপোর্টের বিবরণ",
+      "close": "বিবরণ বন্ধ করুন",
+      "idLabel": "রিপোর্ট #{id}",
+      "suggested": "প্রস্তাবিত: {category}",
+      "confidencePercent": "{value}% আত্মবিশ্বাস",
+      "requester": "অনুরোধকারী",
+      "relatedRequest": "সম্পর্কিত রিকোয়েস্ট",
+      "pickupLabel": "স্মার্ট পিকআপ #{id}",
+      "bulkRequestLabel": "বাল্ক পিকআপ #{id}",
+      "condition": "অবস্থা",
+      "objectType": "বস্তুর ধরন",
+      "visibleDamage": "দৃশ্যমান ক্ষতি",
+      "whyNeedsReview": "পর্যালোচনার কারণ",
+      "aiSummary": "এআই সারাংশ",
+      "userDescription": "ব্যবহারকারীর বিবরণ",
+      "attachmentAlt": "সংযুক্তি {index}",
+      "previousAdminNotes": "পূর্ববর্তী অ্যাডমিন নোট",
+      "reviewedBy": "{name} দ্বারা {date} তারিখে পর্যালোচনা করা হয়েছে"
+    },
+    "form": {
+      "decisionLabel": "সিদ্ধান্ত",
+      "decisionReviewed": "পর্যালোচিত হিসেবে চিহ্নিত করুন",
+      "decisionDismissed": "রিপোর্ট বাতিল করুন",
+      "notesLabel": "পর্যালোচনা নোট",
+      "notesPlaceholder": "এই পর্যালোচনা সম্পর্কে নোট যোগ করুন...",
+      "cancel": "বাতিল",
+      "saving": "সংরক্ষণ করা হচ্ছে...",
+      "save": "পরিবর্তনগুলি সংরক্ষণ করুন"
+    },
+    "preview": {
+      "closeAlt": "প্রিভিউ বন্ধ করুন",
+      "imageAlt": "বড় করা সংযুক্তি"
+    },
+    "bulkBar": {
+      "selected": "{count}টি নির্বাচিত",
+      "confirmDelete": "আপনি কি নিশ্চিত যে আপনি নির্বাচিত {count}টি রিপোর্ট মুছে ফেলতে চান?",
+      "cancel": "বাতিল",
+      "deleting": "মুছে ফেলা হচ্ছে...",
+      "deleteConfirm": "মুছে ফেলা নিশ্চিত করুন",
+      "deselectAll": "সবগুলো অনির্বাচন করুন",
+      "deleteSelected": "নির্বাচিতগুলো মুছুন"
+    }
+  }
+}

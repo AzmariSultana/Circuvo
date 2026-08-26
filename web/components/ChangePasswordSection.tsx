@@ -7,18 +7,21 @@ import { ErrorBanner } from "@/components/ErrorBanner";
 import { Input } from "@/components/Input";
 import { AuthApiError } from "@/lib/api/auth";
 import { changeMyPassword } from "@/lib/api/users";
+import { useTranslations } from "next-intl";
 
-const changePasswordErrorMessages: Record<string, string> = {
-  CURRENT_PASSWORD_REQUIRED: "Enter your current password.",
-  INVALID_PASSWORD: "That current password is incorrect.",
-  VALIDATION_ERROR: "Please check that value and try again.",
-};
+function resolveChangePasswordErrorMessage(code: string, t: ReturnType<typeof useTranslations>): string | undefined {
+  if (code === "CURRENT_PASSWORD_REQUIRED") return t("errors.CURRENT_PASSWORD_REQUIRED");
+  if (code === "INVALID_PASSWORD") return t("errors.INVALID_PASSWORD");
+  if (code === "VALIDATION_ERROR") return t("errors.VALIDATION_ERROR");
+  return undefined;
+}
 
 export interface ChangePasswordSectionProps {
   hasPassword: boolean;
 }
 
 export function ChangePasswordSection({ hasPassword }: ChangePasswordSectionProps) {
+  const t = useTranslations("changePasswordSection");
   const [currentPassword, setCurrentPassword] = React.useState("");
   const [newPassword, setNewPassword] = React.useState("");
   const [confirmPassword, setConfirmPassword] = React.useState("");
@@ -32,7 +35,7 @@ export function ChangePasswordSection({ hasPassword }: ChangePasswordSectionProp
     setSuccess(false);
 
     if (newPassword !== confirmPassword) {
-      setError("New passwords do not match.");
+      setError(t("passwordsMismatch"));
       return;
     }
 
@@ -48,9 +51,9 @@ export function ChangePasswordSection({ hasPassword }: ChangePasswordSectionProp
       setSuccess(true);
     } catch (err) {
       if (err instanceof AuthApiError) {
-        setError(changePasswordErrorMessages[err.code] ?? err.message);
+        setError(resolveChangePasswordErrorMessage(err.code, t) ?? err.message);
       } else {
-        setError("Couldn't update your password. Try again.");
+        setError(t("genericError"));
       }
     } finally {
       setIsSaving(false);
@@ -61,22 +64,22 @@ export function ChangePasswordSection({ hasPassword }: ChangePasswordSectionProp
     <Card className="p-6 md:p-8 bg-white rounded-2xl shadow-sm border border-neutral-200 transition-all">
       <p className="text-body text-neutral-600 mb-6">
         {hasPassword
-          ? "Update Password"
-          : "Your account currently only signs in via Google. Set a password to also sign in with your email."}
+          ? t("updatePasswordDescription")
+          : t("setPasswordDescription")}
       </p>
 
       <form onSubmit={(event) => void handleSubmit(event)} className="flex flex-col gap-5 max-w-md">
         {error && <ErrorBanner>{error}</ErrorBanner>}
         {success && !error && (
           <p className="text-body-sm text-success-700 bg-success-50 p-3 rounded-xl border border-success-100">
-            Your password has been successfully updated.
+            {t("successMessage")}
           </p>
         )}
 
         {hasPassword && (
           <Input
             type="password"
-            label="Current password"
+            label={t("fields.currentPassword")}
             autoComplete="current-password"
             value={currentPassword}
             onChange={(event) => setCurrentPassword(event.target.value)}
@@ -86,9 +89,9 @@ export function ChangePasswordSection({ hasPassword }: ChangePasswordSectionProp
         )}
         <Input
           type="password"
-          label="New password"
+          label={t("fields.newPassword")}
           autoComplete="new-password"
-          helperText="At least 8 characters."
+          helperText={t("fields.newPasswordHelper")}
           value={newPassword}
           onChange={(event) => setNewPassword(event.target.value)}
           minLength={8}
@@ -97,7 +100,7 @@ export function ChangePasswordSection({ hasPassword }: ChangePasswordSectionProp
         />
         <Input
           type="password"
-          label="Confirm new password"
+          label={t("fields.confirmNewPassword")}
           autoComplete="new-password"
           value={confirmPassword}
           onChange={(event) => setConfirmPassword(event.target.value)}
@@ -108,7 +111,7 @@ export function ChangePasswordSection({ hasPassword }: ChangePasswordSectionProp
 
         <div className="pt-2">
           <Button type="submit" disabled={isSaving} className="w-full sm:w-auto px-8">
-            {isSaving ? "Saving…" : hasPassword ? "Update Password" : "Set Password"}
+            {isSaving ? t("saving") : hasPassword ? t("updatePasswordButton") : t("setPasswordButton")}
           </Button>
         </div>
       </form>

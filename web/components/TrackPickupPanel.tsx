@@ -20,6 +20,7 @@ import {
 } from "@/lib/api/pickups";
 import { resolveAvatarUrl } from "@/lib/api/users";
 import { VEHICLE_TYPE_LABELS } from "@/lib/vehicleType";
+import { useTranslations } from "next-intl";
 import {
   getTrackingSocket,
   PICKUP_ERROR_EVENT,
@@ -37,18 +38,15 @@ import {
 
 const DHAKA_FALLBACK_CENTER = { lat: 23.8103, lng: 90.4125 };
 
-const trackingErrorMessages: Record<string, string> = {
-  FORBIDDEN: "You don't have access to this pickup's tracking info.",
-  NOT_FOUND: "We couldn't find this pickup request.",
-};
-
-function trackingErrorMessageForCode(code: string, fallback: string): string {
-  return trackingErrorMessages[code] ?? fallback;
+function trackingErrorMessageForCode(code: string, fallback: string, t: any): string {
+  if (code === "FORBIDDEN") return t("tracking.errors.FORBIDDEN");
+  if (code === "NOT_FOUND") return t("tracking.errors.NOT_FOUND");
+  return fallback;
 }
 
-function resolveTrackingErrorMessage(err: unknown, fallback: string): string {
+function resolveTrackingErrorMessage(err: unknown, fallback: string, t: any): string {
   if (err instanceof AuthApiError) {
-    return trackingErrorMessageForCode(err.code, fallback);
+    return trackingErrorMessageForCode(err.code, fallback, t);
   }
   return fallback;
 }
@@ -60,6 +58,8 @@ export function TrackPickupPanel({
   pickupSummary: PickupRequestSummary;
   onCompleted?: () => void;
 }) {
+  const t = useTranslations("pickups");
+  const tCats = useTranslations("wasteCategories");
   const [loadState, setLoadState] = React.useState<"loading" | "ready" | "error">("loading");
   const [loadError, setLoadError] = React.useState<string | null>(null);
 
@@ -87,7 +87,7 @@ export function TrackPickupPanel({
       })
       .catch((err: unknown) => {
         if (cancelled) return;
-        setLoadError(resolveTrackingErrorMessage(err, "Couldn't load tracking info. Try refreshing the page."));
+        setLoadError(resolveTrackingErrorMessage(err, t("tracking.errors.loadGeneric"), t));
         setLoadState("error");
       });
 
@@ -141,7 +141,8 @@ export function TrackPickupPanel({
       setLoadError(
         trackingErrorMessageForCode(
           payload.error.code,
-          "Couldn't connect to live tracking updates. Try refreshing the page.",
+          t("tracking.errors.connectGeneric"),
+          t
         ),
       );
       setLoadState("error");
@@ -164,7 +165,7 @@ export function TrackPickupPanel({
 
   if (loadState === "loading") {
     return (
-      <div className="py-8 text-center text-sm font-medium text-neutral-400">Loading tracking info…</div>
+      <div className="py-8 text-center text-sm font-medium text-neutral-400">{t("tracking.loading")}</div>
     );
   }
 
@@ -183,10 +184,10 @@ export function TrackPickupPanel({
             <div className="flex items-center gap-4">
               <Avatar src={resolveAvatarUrl(collector.avatarUrl)} name={collector.fullName} accent="collector" size="lg" className="ring-2 ring-emerald-50" />
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-600 mb-0.5">Your Collector</p>
+                <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-600 mb-0.5">{t("tracking.yourCollector")}</p>
                 <p className="text-base font-bold text-neutral-900">{collector.fullName}</p>
                 <p className="text-xs font-medium text-neutral-500 mt-0.5">
-                  {collector.vehicleType ? VEHICLE_TYPE_LABELS[collector.vehicleType] : "Standard Vehicle"}
+                  {collector.vehicleType ? VEHICLE_TYPE_LABELS[collector.vehicleType] : t("card.details.standardVehicle")}
                 </p>
               </div>
             </div>
@@ -205,7 +206,7 @@ export function TrackPickupPanel({
         {status === "ASSIGNED" && routeQueue && (
           <div className="p-4 bg-blue-50 text-blue-700 rounded-xl text-sm font-medium border border-blue-100/50 flex items-center gap-3">
             <Icon icon={Navigation} size="sm" className="text-blue-500" />
-            You're stop {routeQueue.queuePosition} of {routeQueue.stopsRemaining} on the route today.
+            {t("tracking.queueStatus", { queuePosition: routeQueue.queuePosition, stopsRemaining: routeQueue.stopsRemaining })}
           </div>
         )}
 
@@ -214,7 +215,7 @@ export function TrackPickupPanel({
             <div className="h-12 w-12 rounded-full bg-red-100 flex items-center justify-center text-red-500">
               <Icon icon={Ban} size="md" />
             </div>
-            <p className="text-sm font-bold text-red-800">Pickup Cancelled</p>
+            <p className="text-sm font-bold text-red-800">{t("tracking.pickupCancelled")}</p>
           </div>
         )}
 
@@ -222,26 +223,26 @@ export function TrackPickupPanel({
           <div className="p-5 bg-white rounded-2xl border border-emerald-500 shadow-lg shadow-emerald-500/10">
             <div className="flex items-center gap-2 mb-3">
               <Icon icon={CheckCircle2} size="sm" className="text-emerald-500" />
-              <h3 className="text-base font-bold text-neutral-900">Verify Final Weights</h3>
+              <h3 className="text-base font-bold text-neutral-900">{t("tracking.verifyWeights")}</h3>
             </div>
             <p className="text-sm text-neutral-600 mb-4">
-              Please verify the final weights entered by your collector to complete the pickup.
+              {t("tracking.verifyWeightsDesc")}
             </p>
             <div className="flex flex-col gap-2 bg-neutral-50 rounded-xl p-4 border border-neutral-100">
               {pickupDetail.items.map(item => {
                  const bid = pickupDetail.bidAmountsPerKg?.[item.category] ?? 0;
                  const total = item.exactWeightKg ? item.exactWeightKg * bid : 0;
-                 return (
+                  return (
                     <div key={item.category} className="flex justify-between items-center text-sm">
                       <span className="text-neutral-600 font-medium">
-                        {item.category} <span className="text-neutral-400 text-xs ml-1">({item.exactWeightKg}kg x ৳{bid})</span>
+                        {tCats(`${item.category}.label`)} <span className="text-neutral-400 text-xs ml-1">({item.exactWeightKg}kg x ৳{bid})</span>
                       </span>
                       <span className="font-bold text-neutral-900">৳{total.toLocaleString("en-US")}</span>
                     </div>
                  )
               })}
               <div className="flex justify-between text-base font-bold border-t border-neutral-200 pt-3 mt-2">
-                <span>Total Earned</span>
+                <span>{t("tracking.totalEarned")}</span>
                 <span className="text-emerald-600">
                   ৳{pickupDetail.items.reduce((sum, item) => sum + ((item.exactWeightKg || 0) * (pickupDetail.bidAmountsPerKg?.[item.category] || 0)), 0).toLocaleString("en-US")}
                 </span>
@@ -249,10 +250,10 @@ export function TrackPickupPanel({
             </div>
             <div className="flex justify-end gap-3 mt-4">
               <Button variant="secondary" onClick={() => getTrackingSocket().emit(PICKUP_REJECT_WEIGHTS_EVENT, { pickupRequestId: pickupSummary.id })} className="rounded-full">
-                Reject
+                {t("tracking.reject")}
               </Button>
               <Button variant="primary" onClick={() => getTrackingSocket().emit(PICKUP_ACCEPT_WEIGHTS_EVENT, { pickupRequestId: pickupSummary.id })} className="rounded-full bg-emerald-600 hover:bg-emerald-700">
-                Accept & Complete
+                {t("tracking.acceptComplete")}
               </Button>
             </div>
           </div>
@@ -262,7 +263,7 @@ export function TrackPickupPanel({
           <div className="flex-1 flex flex-col bg-white rounded-2xl border border-neutral-200 shadow-sm overflow-hidden min-h-[300px]">
             <div className="px-4 py-3 border-b border-neutral-100 bg-neutral-50 flex items-center gap-2">
               <Icon icon={MessageSquare} size="sm" className="text-neutral-400" />
-              <span className="text-xs font-bold text-neutral-600 uppercase tracking-widest">Chat with {collector.fullName.split(' ')[0]}</span>
+              <span className="text-xs font-bold text-neutral-600 uppercase tracking-widest">{t("tracking.chatWith", { name: collector.fullName.split(' ')[0] })}</span>
             </div>
             <ChatWidget
               targetUserId={collector.id}
@@ -290,7 +291,7 @@ export function TrackPickupPanel({
             {/* Elegant Map Overlay */}
             {routeInfo ? (
               <div className="absolute top-4 left-4 bg-white/95 backdrop-blur-md rounded-xl p-4 shadow-lg border border-neutral-200/50 flex flex-col gap-1 min-w-[140px]">
-                <span className="text-[10px] font-bold text-emerald-600 uppercase tracking-widest">ETA</span>
+                <span className="text-[10px] font-bold text-emerald-600 uppercase tracking-widest">{t("tracking.eta")}</span>
                 <span className="text-2xl font-black text-neutral-900 leading-none">{routeInfo.duration}</span>
                 <div className="flex items-center text-xs font-medium text-neutral-500 mt-1">
                   <Icon icon={Navigation} size="sm" className="mr-1" />
@@ -300,7 +301,7 @@ export function TrackPickupPanel({
             ) : !collectorLocation && (
               <div className="absolute top-4 left-4 bg-white/95 backdrop-blur-md rounded-xl px-4 py-3 shadow-lg border border-neutral-200/50 flex items-center gap-2">
                 <Icon icon={Clock} size="sm" className="text-neutral-400 animate-spin-slow" />
-                <span className="text-xs font-bold text-neutral-600">Waiting for location</span>
+                <span className="text-xs font-bold text-neutral-600">{t("tracking.waitingForLocation")}</span>
               </div>
             )}
           </div>

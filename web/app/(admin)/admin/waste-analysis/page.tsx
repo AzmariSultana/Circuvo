@@ -19,6 +19,7 @@ import { Button } from "@/components/Button";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { StatusPill } from "@/components/StatusPill";
 import { Sparkles, ScanSearch, X } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 const UPLOAD_BASE_URL = publicEnv.NEXT_PUBLIC_API_URL.replace("/api/v1", "");
 
@@ -30,6 +31,7 @@ function formatLabel(value: string): string {
 }
 
 export default function AdminWasteAnalysisPage() {
+  const t = useTranslations("adminWasteAnalysis");
   const [reports, setReports] = React.useState<WasteAnalysisReport[]>([]);
   const [summary, setSummary] = React.useState<WasteAnalysisSummary>(EMPTY_SUMMARY);
   const [topClassified, setTopClassified] = React.useState<WasteAnalysisTopClassified>(EMPTY_TOP_CLASSIFIED);
@@ -56,7 +58,7 @@ export default function AdminWasteAnalysisPage() {
   const fetchReports = React.useCallback(async () => {
     setIsLoading(true);
     try {
-      const [{ reports: data }, { summary: summaryData, topClassified: topClassifiedData }] = await Promise.all([
+      const [{ items: data }, { summary: summaryData, topClassified: topClassifiedData }] = await Promise.all([
         getWasteAnalysisReports(),
         getWasteAnalysisSummary(),
       ]);
@@ -65,11 +67,11 @@ export default function AdminWasteAnalysisPage() {
       setTopClassified(topClassifiedData);
       setError(null);
     } catch (err: any) {
-      setError(err.message || "Failed to load waste analysis reports.");
+      setError(err.message || t("errors.loadFailed"));
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [t]);
 
   React.useEffect(() => {
     fetchReports();
@@ -83,12 +85,12 @@ export default function AdminWasteAnalysisPage() {
     setError(null);
     try {
       const { deleted } = await updateWasteAnalysisReview(selectedReport.id, reviewDecision, reviewNotes.trim() || undefined);
-      setSuccessMsg(deleted ? "Report dismissed and removed." : "Report marked as reviewed.");
+      setSuccessMsg(deleted ? t("messages.dismissedAndRemoved") : t("messages.markedReviewed"));
       setSelectedReport(null);
       fetchReports();
       setTimeout(() => setSuccessMsg(null), 5000);
     } catch (err: any) {
-      setError(err.message || "Failed to update report.");
+      setError(err.message || t("errors.updateFailed"));
     } finally {
       setIsUpdating(false);
     }
@@ -101,13 +103,13 @@ export default function AdminWasteAnalysisPage() {
     setError(null);
     try {
       await deleteWasteAnalysisReports(selectedIds);
-      setSuccessMsg(`Permanently deleted ${selectedIds.length} report(s).`);
+      setSuccessMsg(t("messages.deletedReports", { count: selectedIds.length }));
       setSelectedIds([]);
       setIsConfirmingBulkDelete(false);
       fetchReports();
       setTimeout(() => setSuccessMsg(null), 5000);
     } catch (err: any) {
-      setError(err.message || "Failed to delete reports.");
+      setError(err.message || t("errors.deleteFailed"));
     } finally {
       setIsUpdating(false);
     }
@@ -143,14 +145,14 @@ export default function AdminWasteAnalysisPage() {
   }, [reports]);
 
   if (isLoading) {
-    return <div className="p-8 text-neutral-500">Loading waste analysis reports...</div>;
+    return <div className="p-8 text-neutral-500">{t("loading")}</div>;
   }
 
   return (
     <PageContainer className="py-8 lg:py-10 max-w-6xl">
-      <PageHeader 
-        title="Waste Analysis Review" 
-        subtitle="AI analysis results for Smart Pickup and Bulk Pickup submissions — both confidently classified items and ones that need your review before deciding whether the category list needs to change." 
+      <PageHeader
+        title={t("pageTitle")}
+        subtitle={t("pageSubtitle")}
       />
 
       {successMsg && (
@@ -158,22 +160,22 @@ export default function AdminWasteAnalysisPage() {
           {successMsg}
         </div>
       )}
-      {error && <ErrorBanner title="Action failed" className="mb-8">{error}</ErrorBanner>}
+      {error && <ErrorBanner title={t("actionFailed")} className="mb-8">{error}</ErrorBanner>}
 
       <div className="mb-10">
-        <h2 className="text-h4 text-neutral-900 mb-1">Confidently classified</h2>
+        <h2 className="text-h4 text-neutral-900 mb-1">{t("confidentlyClassified.title")}</h2>
         <p className="text-body-sm text-neutral-500 mb-4">
-          Items the AI matched to an existing category with no review needed.
+          {t("confidentlyClassified.subtitle")}
         </p>
         {totalClassified === 0 ? (
           <Card className="p-6 bg-neutral-50 border border-dashed border-neutral-300 shadow-none rounded-2xl text-center">
-            <p className="text-body-sm text-neutral-500">No confidently classified items yet.</p>
+            <p className="text-body-sm text-neutral-500">{t("confidentlyClassified.empty")}</p>
           </Card>
         ) : (
           <>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
               <div>
-                <h3 className="text-xs font-semibold text-neutral-500 uppercase mb-2">By category</h3>
+                <h3 className="text-xs font-semibold text-neutral-500 uppercase mb-2">{t("confidentlyClassified.byCategory")}</h3>
                 <div className="flex flex-col gap-2">
                   {categoryEntries.map(([category, count]) => (
                     <div key={category} className="flex items-center justify-between bg-neutral-50 border border-neutral-100 rounded-lg px-3 py-2">
@@ -184,7 +186,7 @@ export default function AdminWasteAnalysisPage() {
                 </div>
               </div>
               <div>
-                <h3 className="text-xs font-semibold text-neutral-500 uppercase mb-2">By condition</h3>
+                <h3 className="text-xs font-semibold text-neutral-500 uppercase mb-2">{t("confidentlyClassified.byCondition")}</h3>
                 <div className="flex flex-col gap-2">
                   {conditionEntries.map(([condition, count]) => (
                     <div key={condition} className="flex items-center justify-between bg-neutral-50 border border-neutral-100 rounded-lg px-3 py-2">
@@ -195,7 +197,7 @@ export default function AdminWasteAnalysisPage() {
                 </div>
               </div>
               <div>
-                <h3 className="text-xs font-semibold text-neutral-500 uppercase mb-2">By Object Type</h3>
+                <h3 className="text-xs font-semibold text-neutral-500 uppercase mb-2">{t("confidentlyClassified.byObjectType")}</h3>
                 <div className="flex flex-col gap-2">
                   {objectTypeEntries.map(([objType, count]) => (
                     <div key={objType} className="flex items-center justify-between bg-neutral-50 border border-neutral-100 rounded-lg px-3 py-2">
@@ -214,7 +216,7 @@ export default function AdminWasteAnalysisPage() {
                     <h3 className="text-body font-semibold text-neutral-900 capitalize mb-3">
                       {formatLabel(category)}{" "}
                       <span className="text-body-sm font-normal text-neutral-500">
-                        (highest-confidence examples, {items.length} of {summary.byCategory[category] ?? items.length})
+                        {t("confidentlyClassified.galleryCaption", { shown: items.length, total: summary.byCategory[category] ?? items.length })}
                       </span>
                     </h3>
                     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
@@ -266,18 +268,18 @@ export default function AdminWasteAnalysisPage() {
       </div>
 
       <div className="mb-4">
-        <h2 className="text-h4 text-neutral-900 mb-1">Needs review</h2>
+        <h2 className="text-h4 text-neutral-900 mb-1">{t("needsReview.title")}</h2>
         <p className="text-body-sm text-neutral-500">
-          Items the AI couldn&apos;t confidently classify — review each one to decide if the category list needs to change.
+          {t("needsReview.subtitle")}
         </p>
       </div>
 
       {reports.length === 0 ? (
         <Card className="py-16 text-center flex flex-col items-center justify-center bg-neutral-50 border border-dashed border-neutral-300 shadow-none rounded-2xl">
           <ScanSearch className="w-12 h-12 text-neutral-400 mb-4" />
-          <p className="text-body font-medium text-neutral-900">Nothing needs review</p>
+          <p className="text-body font-medium text-neutral-900">{t("needsReview.emptyTitle")}</p>
           <p className="text-body-sm text-neutral-500 mt-1">
-            Uncertain classifications from pickup submissions will show up here.
+            {t("needsReview.emptySubtitle")}
           </p>
         </Card>
       ) : (
@@ -285,7 +287,7 @@ export default function AdminWasteAnalysisPage() {
           {needsReviewGroups.map(([category, items]) => (
             <div key={category}>
               <h3 className="text-body font-semibold text-neutral-900 capitalize mb-3">
-                {category === "UNCERTAIN" ? "No category suggested" : formatLabel(category)}{" "}
+                {category === "UNCERTAIN" ? t("needsReview.noCategorySuggested") : formatLabel(category)}{" "}
                 <span className="text-body-sm font-normal text-neutral-500">({items.length})</span>
               </h3>
               <div className="flex flex-col gap-2">
@@ -307,9 +309,9 @@ export default function AdminWasteAnalysisPage() {
                       className="text-left flex items-center justify-between gap-4 px-4 py-3 bg-white border border-neutral-100 rounded-xl shadow-sm hover:border-primary-200 hover:shadow-md transition-all flex-1"
                     >
                     <div className="flex items-center gap-3 min-w-0">
-                      <StatusPill tone={getStatusTone(r.reviewStatus)}>{r.reviewStatus}</StatusPill>
+                      <StatusPill tone={getStatusTone(r.reviewStatus)}>{t(`reviewStatuses.${r.reviewStatus}` as any)}</StatusPill>
                       <div className="min-w-0">
-                        <p className="text-body-sm font-medium text-neutral-900 truncate">{r.requester?.fullName || "Unknown"}</p>
+                        <p className="text-body-sm font-medium text-neutral-900 truncate">{r.requester?.fullName || t("detail.unknown")}</p>
                         {r.reviewReason && <p className="text-xs text-neutral-500 truncate">{r.reviewReason}</p>}
                       </div>
                     </div>
@@ -321,7 +323,7 @@ export default function AdminWasteAnalysisPage() {
                         {new Date(r.createdAt).toLocaleDateString()}
                       </span>
                       <span className="text-body-sm font-medium text-primary-600">
-                        {r.reviewStatus === "PENDING" ? "Review" : "Update"}
+                        {r.reviewStatus === "PENDING" ? t("needsReview.review") : t("needsReview.update")}
                       </span>
                     </div>
                   </button>
@@ -337,39 +339,39 @@ export default function AdminWasteAnalysisPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
           <div className="bg-white rounded-2xl w-full max-w-2xl shadow-xl overflow-hidden flex flex-col max-h-[90vh]">
             <div className="flex items-center justify-between p-4 border-b border-neutral-100 shrink-0">
-              <h2 className="text-h4 text-neutral-900">Waste Analysis Detail</h2>
-              <Button variant="ghost" size="sm" onClick={() => setSelectedReport(null)} aria-label="Close">
+              <h2 className="text-h4 text-neutral-900">{t("detail.title")}</h2>
+              <Button variant="ghost" size="sm" onClick={() => setSelectedReport(null)} aria-label={t("detail.close")}>
                 <X className="w-5 h-5 text-neutral-500" />
               </Button>
             </div>
             <div className="p-4 overflow-y-auto flex flex-col gap-4">
               <div className="flex items-center gap-3 flex-wrap">
-                <span className="text-body-sm font-medium text-neutral-500">ID: {selectedReport.id.slice(-6).toUpperCase()}</span>
+                <span className="text-body-sm font-medium text-neutral-500">{t("detail.idLabel", { id: selectedReport.id.slice(-6).toUpperCase() })}</span>
                 <span className="text-body-sm text-neutral-400">•</span>
                 <span className="text-body-sm text-neutral-500">{new Date(selectedReport.createdAt).toLocaleDateString()}</span>
-                <StatusPill tone={getStatusTone(selectedReport.reviewStatus)}>{selectedReport.reviewStatus}</StatusPill>
+                <StatusPill tone={getStatusTone(selectedReport.reviewStatus)}>{t(`reviewStatuses.${selectedReport.reviewStatus}` as any)}</StatusPill>
                 {selectedReport.suggestedCategory && (
                   <span className="px-2 py-1 rounded text-xs font-semibold bg-blue-100 text-blue-700">
-                    Suggested: {selectedReport.suggestedCategory}
+                    {t("detail.suggested", { category: selectedReport.suggestedCategory })}
                   </span>
                 )}
                 {selectedReport.confidence !== null && (
-                  <span className="text-xs text-neutral-400">{Math.round(selectedReport.confidence * 100)}% confidence</span>
+                  <span className="text-xs text-neutral-400">{t("detail.confidencePercent", { value: Math.round(selectedReport.confidence * 100) })}</span>
                 )}
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="bg-neutral-50 p-3 rounded-lg border border-neutral-100">
-                  <span className="text-xs font-semibold text-neutral-500 uppercase block mb-1">Requester</span>
-                  <div className="text-body-sm font-medium text-neutral-900">{selectedReport.requester?.fullName || "Unknown"}</div>
+                  <span className="text-xs font-semibold text-neutral-500 uppercase block mb-1">{t("detail.requester")}</span>
+                  <div className="text-body-sm font-medium text-neutral-900">{selectedReport.requester?.fullName || t("detail.unknown")}</div>
                   <div className="text-xs text-neutral-600">{selectedReport.requester?.email}</div>
                 </div>
                 <div className="bg-neutral-50 p-3 rounded-lg border border-neutral-100">
-                  <span className="text-xs font-semibold text-neutral-500 uppercase block mb-1">Related Request</span>
+                  <span className="text-xs font-semibold text-neutral-500 uppercase block mb-1">{t("detail.relatedRequest")}</span>
                   <div className="text-body-sm font-medium text-neutral-900">
-                    {selectedReport.pickupRequest && selectedReport.pickupRequestId && `Pickup: ${selectedReport.pickupRequestId.slice(-6).toUpperCase()}`}
-                    {selectedReport.bulkRequest && selectedReport.bulkRequestId && `Bulk Request: ${selectedReport.bulkRequestId.slice(0, 8).toUpperCase()}`}
-                    {!selectedReport.pickupRequest && !selectedReport.bulkRequest && "Unknown"}
+                    {selectedReport.pickupRequest && selectedReport.pickupRequestId && t("detail.pickupLabel", { id: selectedReport.pickupRequestId.slice(-6).toUpperCase() })}
+                    {selectedReport.bulkRequest && selectedReport.bulkRequestId && t("detail.bulkRequestLabel", { id: selectedReport.bulkRequestId.slice(0, 8).toUpperCase() })}
+                    {!selectedReport.pickupRequest && !selectedReport.bulkRequest && t("detail.unknown")}
                   </div>
                 </div>
               </div>
@@ -378,13 +380,13 @@ export default function AdminWasteAnalysisPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-body-sm">
                   {selectedReport.visualCondition && (
                     <div>
-                      <span className="text-xs font-semibold text-neutral-500 uppercase block mb-1">Condition</span>
+                      <span className="text-xs font-semibold text-neutral-500 uppercase block mb-1">{t("detail.condition")}</span>
                       <span className="text-neutral-700 capitalize">{formatLabel(selectedReport.visualCondition)}</span>
                     </div>
                   )}
                   {selectedReport.objectType && (
                     <div>
-                      <span className="text-xs font-semibold text-neutral-500 uppercase block mb-1">Object Type</span>
+                      <span className="text-xs font-semibold text-neutral-500 uppercase block mb-1">{t("detail.objectType")}</span>
                       <span className="text-neutral-700 capitalize">{formatLabel(selectedReport.objectType)}</span>
                     </div>
                   )}
@@ -393,7 +395,7 @@ export default function AdminWasteAnalysisPage() {
 
               {selectedReport.visibleDamage && (
                 <div>
-                  <span className="text-xs font-semibold text-neutral-500 uppercase block mb-1">Visible Damage</span>
+                  <span className="text-xs font-semibold text-neutral-500 uppercase block mb-1">{t("detail.visibleDamage")}</span>
                   <p className="text-body-sm text-neutral-700 bg-neutral-50 p-3 rounded-lg border border-neutral-100">
                     {selectedReport.visibleDamage}
                   </p>
@@ -402,7 +404,7 @@ export default function AdminWasteAnalysisPage() {
 
               {selectedReport.reviewReason && (
                 <div>
-                  <span className="text-xs font-semibold text-amber-600 uppercase block mb-1">Why it needs review</span>
+                  <span className="text-xs font-semibold text-amber-600 uppercase block mb-1">{t("detail.whyNeedsReview")}</span>
                   <p className="text-body-sm text-amber-800 bg-amber-50 p-3 rounded-lg border border-amber-100">
                     {selectedReport.reviewReason}
                   </p>
@@ -411,7 +413,7 @@ export default function AdminWasteAnalysisPage() {
 
               {selectedReport.aiSummary && (
                 <div>
-                  <span className="text-xs font-semibold text-neutral-500 uppercase block mb-1">AI Summary</span>
+                  <span className="text-xs font-semibold text-neutral-500 uppercase block mb-1">{t("detail.aiSummary")}</span>
                   <p className="text-body-sm text-neutral-700 bg-neutral-50 p-3 rounded-lg border border-neutral-100">
                     {selectedReport.aiSummary}
                   </p>
@@ -420,7 +422,7 @@ export default function AdminWasteAnalysisPage() {
 
               {selectedReport.description && (
                 <div>
-                  <span className="text-xs font-semibold text-neutral-500 uppercase block mb-1">User Description</span>
+                  <span className="text-xs font-semibold text-neutral-500 uppercase block mb-1">{t("detail.userDescription")}</span>
                   <p className="text-body-sm text-neutral-700 bg-neutral-50 p-3 rounded-lg border border-neutral-100">
                     {selectedReport.description}
                   </p>
@@ -433,7 +435,7 @@ export default function AdminWasteAnalysisPage() {
                     <button key={idx} type="button" onClick={() => setPreviewUrl(photoUrl.startsWith('http') ? photoUrl : `${UPLOAD_BASE_URL}${photoUrl}`)}>
                       <img
                         src={photoUrl.startsWith('http') ? photoUrl : `${UPLOAD_BASE_URL}${photoUrl}`}
-                        alt={`Attachment ${idx + 1}`}
+                        alt={t("detail.attachmentAlt", { index: idx + 1 })}
                         className="h-24 w-24 object-cover rounded-md border border-neutral-200 hover:opacity-90 transition-opacity"
                       />
                     </button>
@@ -443,12 +445,12 @@ export default function AdminWasteAnalysisPage() {
 
               {selectedReport.reviewNotes && (
                 <div>
-                  <span className="text-xs font-semibold text-neutral-500 uppercase block mb-1">Previous Admin Notes</span>
+                  <span className="text-xs font-semibold text-neutral-500 uppercase block mb-1">{t("detail.previousAdminNotes")}</span>
                   <p className="text-body-sm text-primary-800 bg-primary-50 p-4 rounded-xl border border-primary-100">
                     {selectedReport.reviewNotes}
                   </p>
                   <div className="text-xs text-neutral-500 mt-1">
-                    Reviewed by {selectedReport.reviewedByAdmin?.fullName} on {selectedReport.reviewedAt ? new Date(selectedReport.reviewedAt).toLocaleDateString() : ""}
+                    {t("detail.reviewedBy", { name: selectedReport.reviewedByAdmin?.fullName ?? "", date: selectedReport.reviewedAt ? new Date(selectedReport.reviewedAt).toLocaleDateString() : "" })}
                   </div>
                 </div>
               )}
@@ -456,7 +458,7 @@ export default function AdminWasteAnalysisPage() {
               <form onSubmit={handleUpdateReview} className="flex flex-col gap-4 pt-4 border-t border-neutral-100">
                 <div>
                   <label htmlFor="decision" className="block text-body-sm font-medium text-neutral-700 mb-1">
-                    Decision
+                    {t("form.decisionLabel")}
                   </label>
                   <select
                     id="decision"
@@ -465,14 +467,14 @@ export default function AdminWasteAnalysisPage() {
                     onChange={(e) => setReviewDecision(e.target.value as "REVIEWED" | "DISMISSED")}
                     disabled={isUpdating}
                   >
-                    <option value="REVIEWED">Reviewed (category taxonomy addressed)</option>
-                    <option value="DISMISSED">Dismissed (delete this report)</option>
+                    <option value="REVIEWED">{t("form.decisionReviewed")}</option>
+                    <option value="DISMISSED">{t("form.decisionDismissed")}</option>
                   </select>
                 </div>
 
                 <div>
                   <label htmlFor="reviewNotes" className="block text-body-sm font-medium text-neutral-700 mb-1">
-                    Notes (Optional)
+                    {t("form.notesLabel")}
                   </label>
                   <textarea
                     id="reviewNotes"
@@ -480,17 +482,17 @@ export default function AdminWasteAnalysisPage() {
                     className="w-full rounded-xl border-neutral-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 text-body"
                     value={reviewNotes}
                     onChange={(e) => setReviewNotes(e.target.value)}
-                    placeholder="e.g. added a new 'TEXTILE' category to cover this..."
+                    placeholder={t("form.notesPlaceholder")}
                     disabled={isUpdating}
                   />
                 </div>
 
                 <div className="flex justify-end gap-3 items-center">
                   <Button variant="secondary" type="button" onClick={() => setSelectedReport(null)} disabled={isUpdating}>
-                    Cancel
+                    {t("form.cancel")}
                   </Button>
                   <Button variant="primary" type="submit" disabled={isUpdating}>
-                    {isUpdating ? "Saving..." : "Save Changes"}
+                    {isUpdating ? t("form.saving") : t("form.save")}
                   </Button>
                 </div>
               </form>
@@ -507,14 +509,14 @@ export default function AdminWasteAnalysisPage() {
           <button
             type="button"
             onClick={() => setPreviewUrl(null)}
-            aria-label="Close preview"
+            aria-label={t("preview.closeAlt")}
             className="absolute top-4 right-4 flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20 transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
           <img
             src={previewUrl}
-            alt="Full-size preview"
+            alt={t("preview.imageAlt")}
             onClick={(e) => e.stopPropagation()}
             className="max-h-[90vh] max-w-[90vw] object-contain rounded-lg"
           />
@@ -524,19 +526,19 @@ export default function AdminWasteAnalysisPage() {
       {selectedIds.length > 0 && (
         <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-neutral-200 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)] p-4 z-40 flex items-center justify-between px-8">
           <span className="text-body font-medium text-neutral-900">
-            {selectedIds.length} item{selectedIds.length > 1 ? "s" : ""} selected
+            {t("bulkBar.selected", { count: selectedIds.length })}
           </span>
           <div className="flex gap-3 items-center">
             {isConfirmingBulkDelete ? (
               <>
                 <span className="text-body-sm font-medium text-error-600 mr-2 hidden sm:inline">
-                  Are you sure? This cannot be undone.
+                  {t("bulkBar.confirmDelete")}
                 </span>
                 <Button variant="secondary" onClick={() => setIsConfirmingBulkDelete(false)} disabled={isUpdating}>
-                  Cancel
+                  {t("bulkBar.cancel")}
                 </Button>
                 <Button variant="destructive" onClick={handleBulkDelete} disabled={isUpdating}>
-                  {isUpdating ? "Deleting..." : "Yes, Delete"}
+                  {isUpdating ? t("bulkBar.deleting") : t("bulkBar.deleteConfirm")}
                 </Button>
               </>
             ) : (
@@ -545,10 +547,10 @@ export default function AdminWasteAnalysisPage() {
                   setSelectedIds([]);
                   setIsConfirmingBulkDelete(false);
                 }} disabled={isUpdating}>
-                  Deselect All
+                  {t("bulkBar.deselectAll")}
                 </Button>
                 <Button variant="destructive" onClick={() => setIsConfirmingBulkDelete(true)} disabled={isUpdating}>
-                  Delete Selected
+                  {t("bulkBar.deleteSelected")}
                 </Button>
               </>
             )}

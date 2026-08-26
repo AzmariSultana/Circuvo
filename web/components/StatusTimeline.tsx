@@ -1,7 +1,11 @@
+"use client";
+
 import * as React from "react";
 import { UserCheck, Truck, MapPin, CheckCircle2, type LucideIcon } from "lucide-react";
 import { Icon } from "@/components/Icon";
 import { cn } from "@/lib/utils";
+import { useTranslations } from "next-intl";
+import { usePickupStatusLabel } from "@/lib/pickupStatus";
 
 export type PickupTrackingStatus = "ASSIGNED" | "EN_ROUTE" | "ARRIVED" | "COMPLETED";
 
@@ -12,15 +16,14 @@ export interface StatusTimelineProps {
 
 interface Stage {
   status: PickupTrackingStatus;
-  label: string;
   icon: LucideIcon;
 }
 
 const STAGES: Stage[] = [
-  { status: "ASSIGNED", label: "Assigned", icon: UserCheck },
-  { status: "EN_ROUTE", label: "En route", icon: Truck },
-  { status: "ARRIVED", label: "Arrived", icon: MapPin },
-  { status: "COMPLETED", label: "Completed", icon: CheckCircle2 },
+  { status: "ASSIGNED", icon: UserCheck },
+  { status: "EN_ROUTE", icon: Truck },
+  { status: "ARRIVED", icon: MapPin },
+  { status: "COMPLETED", icon: CheckCircle2 },
 ];
 
 type StageState = "completed" | "current" | "upcoming";
@@ -48,17 +51,18 @@ const connectorClasses: Record<"filled" | "upcoming", string> = {
   upcoming: "border-neutral-200",
 };
 
-const stageStateLabel: Record<StageState, string> = {
-  completed: "completed",
-  current: "current step",
-  upcoming: "upcoming",
-};
-
 export function StatusTimeline({ currentStatus, className }: StatusTimelineProps) {
+  const t = useTranslations("statusTimeline");
+  const PICKUP_STATUS_LABEL = usePickupStatusLabel();
+  const stageStateLabel: Record<StageState, string> = {
+    completed: t("stageState.completed"),
+    current: t("stageState.current"),
+    upcoming: t("stageState.upcoming"),
+  };
   const currentIndex = STAGES.findIndex((stage) => stage.status === currentStatus);
 
   return (
-    <ol aria-label="Pickup status progress" className={cn("flex w-full items-start", className)}>
+    <ol aria-label={t("ariaLabel")} className={cn("flex w-full items-start", className)}>
       {STAGES.map((stage, index) => {
         const stageState: StageState = index < currentIndex ? "completed" : index === currentIndex ? "current" : "upcoming";
         const isLast = index === STAGES.length - 1;
@@ -87,7 +91,7 @@ export function StatusTimeline({ currentStatus, className }: StatusTimelineProps
             </div>
 
             <p className={cn("text-center text-label", labelClasses[stageState])}>
-              {stage.label}
+              {PICKUP_STATUS_LABEL[stage.status]}
               <span className="sr-only"> — {stageStateLabel[stageState]}</span>
             </p>
           </li>

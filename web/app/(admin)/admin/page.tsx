@@ -29,6 +29,7 @@ import { cn } from "@/lib/utils";
 import { useRequireRole } from "@/lib/auth/AuthContext";
 import { Activity, BarChart, FileText, CheckCircle, Clock, Trash2, Edit3, Save } from "lucide-react";
 import { Icon } from "@/components/Icon";
+import { useTranslations } from "next-intl";
 
 type TabKind = "OVERVIEW" | "MARKET_PRICES" | "AI_REVIEWS" | "COLLECTOR";
 
@@ -62,16 +63,17 @@ function VerificationSection<T extends VerifiableUser>({
   renderDetails: (item: T) => React.ReactNode;
   onAction: (id: string, action: "APPROVE" | "REJECT") => void;
 }) {
+  const t = useTranslations("adminOverview.verification");
   const pending = items.filter((c) => c.verificationStatus === "PENDING");
   const verified = items.filter((c) => c.verificationStatus !== "PENDING");
 
   return (
     <div className="flex flex-col gap-12">
       <section>
-        <h2 className="text-h3 text-neutral-900 mb-4">Awaiting Verification</h2>
+        <h2 className="text-h3 text-neutral-900 mb-4">{t("awaitingVerification")}</h2>
         {pending.length === 0 ? (
           <Card className="py-12 text-center flex flex-col items-center justify-center bg-neutral-50 border border-dashed border-neutral-300 shadow-none rounded-2xl">
-            <p className="text-body font-medium text-neutral-900">No pending approvals</p>
+            <p className="text-body font-medium text-neutral-900">{t("noPendingApprovals")}</p>
             <p className="text-body-sm text-neutral-500 mt-1">{emptyPendingLabel}</p>
           </Card>
         ) : (
@@ -91,9 +93,9 @@ function VerificationSection<T extends VerifiableUser>({
                     <div>
                       <div className="flex flex-wrap items-center gap-3 mb-1">
                         <h3 className="text-h4 font-bold text-neutral-900">{item.user.fullName}</h3>
-                        <StatusPill tone="warning">Pending Verification</StatusPill>
+                        <StatusPill tone="warning">{t("pendingVerification")}</StatusPill>
                         {item.verificationRejectionReason && (
-                          <StatusPill tone="error">Previously Rejected</StatusPill>
+                          <StatusPill tone="error">{t("previouslyRejected")}</StatusPill>
                         )}
                       </div>
                       <div className="text-body-sm text-neutral-600 flex flex-wrap gap-x-4 gap-y-1">
@@ -107,19 +109,19 @@ function VerificationSection<T extends VerifiableUser>({
                       </div>
                       {item.verificationRejectionReason && (
                         <div className="mt-2 text-body-sm text-error-700 bg-error-50 p-2.5 rounded-lg border border-error-100 max-w-lg">
-                          <strong className="font-semibold block mb-0.5">Previous Rejection Reason:</strong>
+                          <strong className="font-semibold block mb-0.5">{t("previousRejectionReason")}</strong>
                           {item.verificationRejectionReason}
                         </div>
                       )}
                     </div>
                   </div>
-                  
+
                   <div className="flex items-center gap-3 w-full md:w-auto mt-2 md:mt-0">
                     <Button variant="secondary" className="bg-white flex-1 md:flex-none" onClick={() => onAction(item.user.id, "REJECT")}>
-                      Reject
+                      {t("reject")}
                     </Button>
                     <Button variant="primary" className="flex-1 md:flex-none" onClick={() => onAction(item.user.id, "APPROVE")}>
-                      Approve
+                      {t("approve")}
                     </Button>
                   </div>
                 </div>
@@ -165,7 +167,7 @@ function VerificationSection<T extends VerifiableUser>({
                       <div className="flex flex-wrap items-center gap-3 mb-1">
                         <h3 className="text-h4 font-bold text-neutral-900">{item.user.fullName}</h3>
                         <StatusPill tone={item.verificationStatus === "APPROVED" ? "success" : "error"}>
-                          {item.verificationStatus === "APPROVED" ? "Approved" : "Rejected"}
+                          {item.verificationStatus === "APPROVED" ? t("approved") : t("rejected")}
                         </StatusPill>
                       </div>
                       <div className="text-body-sm text-neutral-600 flex flex-wrap gap-x-4 gap-y-1">
@@ -183,11 +185,11 @@ function VerificationSection<T extends VerifiableUser>({
                   <div className="flex items-center gap-3 w-full md:w-auto mt-2 md:mt-0">
                     {item.verificationStatus === "APPROVED" ? (
                       <Button variant="secondary" className="bg-white flex-1 md:flex-none" onClick={() => onAction(item.user.id, "REJECT")}>
-                        Revoke Approval
+                        {t("revokeApproval")}
                       </Button>
                     ) : (
                       <Button variant="secondary" className="bg-white flex-1 md:flex-none" onClick={() => onAction(item.user.id, "APPROVE")}>
-                        Approve Now
+                        {t("approveNow")}
                       </Button>
                     )}
                   </div>
@@ -207,19 +209,20 @@ function VerificationSection<T extends VerifiableUser>({
   );
 }
 
-const TABS: { key: TabKind; label: string; icon: any }[] = [
-  { key: "OVERVIEW", label: "Overview", icon: BarChart },
-  { key: "MARKET_PRICES", label: "Market Prices", icon: Activity },
-  { key: "AI_REVIEWS", label: "AI Reviews", icon: FileText },
-  { key: "COLLECTOR", label: "Collectors", icon: CheckCircle },
-];
-
 export default function AdminDashboardPage() {
-  const { user, isLoading: isAuthLoading } = useRequireRole(["ADMIN"], { 
-    loginRedirectTo: "/admin/login", 
-    forbiddenRedirectTo: "/admin/login" 
+  const { user, isLoading: isAuthLoading } = useRequireRole(["ADMIN"], {
+    loginRedirectTo: "/admin/login",
+    forbiddenRedirectTo: "/admin/login"
   });
-  
+  const t = useTranslations("adminOverview");
+
+  const TABS: { key: TabKind; label: string; icon: any }[] = [
+    { key: "OVERVIEW", label: t("tabs.overview"), icon: BarChart },
+    { key: "MARKET_PRICES", label: t("tabs.marketPrices"), icon: Activity },
+    { key: "AI_REVIEWS", label: t("tabs.aiReviews"), icon: FileText },
+    { key: "COLLECTOR", label: t("tabs.collectors"), icon: CheckCircle },
+  ];
+
   const [activeTab, setActiveTab] = React.useState<TabKind>("OVERVIEW");
   const [overview, setOverview] = React.useState<AdminOverview | null>(null);
   const [prices, setPrices] = React.useState<Record<string, number>>({});
@@ -245,15 +248,15 @@ export default function AdminDashboardPage() {
       ]);
       setOverview(overviewRes);
       setPrices(pricesRes.prices);
-      setReports(reportsRes.reports);
-      setCollectors(collectorsRes.collectors);
+      setReports(reportsRes.items);
+      setCollectors(collectorsRes.items);
       setError(null);
     } catch (err: any) {
-      setError(err.message || "Failed to load admin data.");
+      setError(err.message || t("errors.loadFailed"));
     } finally {
       setIsDataLoading(false);
     }
-  }, []);
+  }, [t]);
 
   React.useEffect(() => {
     if (!isAuthLoading && user) {
@@ -269,10 +272,10 @@ export default function AdminDashboardPage() {
     }
     try {
       await verifyCollector(id, action);
-      setSuccessMsg(`Collector approved.`);
+      setSuccessMsg(t("messages.collectorApproved"));
       fetchAll();
     } catch (err: any) {
-      setError(err.message || "Failed to update collector.");
+      setError(err.message || t("errors.updateCollectorFailed"));
     }
   };
 
@@ -280,10 +283,10 @@ export default function AdminDashboardPage() {
     if (!rejectCollectorId) return;
     try {
       await verifyCollector(rejectCollectorId, "REJECT", rejectReason.trim() || undefined);
-      setSuccessMsg("Collector rejected.");
+      setSuccessMsg(t("messages.collectorRejected"));
       fetchAll();
     } catch (err: any) {
-      setError(err.message || "Failed to reject collector.");
+      setError(err.message || t("errors.rejectCollectorFailed"));
     } finally {
       setRejectCollectorId(null);
       setRejectReason("");
@@ -293,30 +296,30 @@ export default function AdminDashboardPage() {
   const savePrice = async (category: string) => {
     try {
       const p = parseFloat(editPriceValue);
-      if (isNaN(p) || p < 0) throw new Error("Invalid price");
+      if (isNaN(p) || p < 0) throw new Error(t("errors.invalidPrice"));
       await updateMarketPrice(category, p);
-      setSuccessMsg(`Price for ${category} updated to ${p} BDT`);
+      setSuccessMsg(t("messages.priceUpdated", { category: t(`wasteCategories.${category}` as any), price: p }));
       setEditingPrice(null);
       fetchAll();
     } catch (err: any) {
-      setError(err.message || "Failed to update price.");
+      setError(err.message || t("errors.updatePriceFailed"));
     }
   };
 
   const handleReportAction = async (id: string, action: "REVIEWED" | "DISMISSED") => {
     try {
       await updateWasteAnalysisReview(id, action);
-      setSuccessMsg(`Report marked as ${action.toLowerCase()}.`);
+      setSuccessMsg(t("messages.reportMarkedAs", { status: action === "REVIEWED" ? t("reportStatusLabels.reviewed") : t("reportStatusLabels.dismissed") }));
       fetchAll();
     } catch (err: any) {
-      setError(err.message || "Failed to update report.");
+      setError(err.message || t("errors.updateReportFailed"));
     }
   };
 
   if (isAuthLoading || isDataLoading || !user) {
     return (
       <PageContainer className="flex min-h-[60vh] items-center justify-center py-16">
-        <p className="text-body-sm text-neutral-500">Loading admin dashboard…</p>
+        <p className="text-body-sm text-neutral-500">{t("loading")}</p>
       </PageContainer>
     );
   }
@@ -324,15 +327,19 @@ export default function AdminDashboardPage() {
   const pendingCounts: Record<TabKind, number> = {
     OVERVIEW: 0,
     MARKET_PRICES: 0,
-    AI_REVIEWS: reports.length,
-    COLLECTOR: collectors.filter((c) => c.verificationStatus === "PENDING").length,
+    // Sourced from /admin/overview's real counts, not the (paginated) list
+    // lengths below — reports/collectors are capped to a page size and
+    // would otherwise silently understate these badges once either list
+    // grows past that page.
+    AI_REVIEWS: overview?.pendingWasteAnalysisReviews ?? 0,
+    COLLECTOR: overview?.pendingCollectors ?? 0,
   };
 
   return (
     <PageContainer className="py-8 lg:py-10 max-w-6xl">
-      <PageHeader 
-        title="Admin Operations Center" 
-        subtitle="Manage active routes, verify collectors, and oversee AI operations." 
+      <PageHeader
+        title={t("pageTitle")}
+        subtitle={t("pageSubtitle")}
       />
 
       {successMsg && (
@@ -340,7 +347,7 @@ export default function AdminDashboardPage() {
           {successMsg}
         </div>
       )}
-      {error && <ErrorBanner title="Action failed" className="mb-8">{error}</ErrorBanner>}
+      {error && <ErrorBanner title={t("actionFailed")} className="mb-8">{error}</ErrorBanner>}
 
       <div className="flex gap-2 mb-8 border-b border-neutral-200 overflow-x-auto">
         {TABS.map((tab) => (
@@ -369,19 +376,19 @@ export default function AdminDashboardPage() {
       {activeTab === "OVERVIEW" && overview && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 animate-slide-up">
           <Card className="p-6">
-            <h3 className="text-body-sm font-semibold text-neutral-500 uppercase tracking-wider mb-2">Active Routes</h3>
+            <h3 className="text-body-sm font-semibold text-neutral-500 uppercase tracking-wider mb-2">{t("stats.activeRoutes")}</h3>
             <p className="text-h2 font-bold text-neutral-900">{overview.activeRoutes}</p>
           </Card>
           <Card className="p-6">
-            <h3 className="text-body-sm font-semibold text-neutral-500 uppercase tracking-wider mb-2">Pending Pickups</h3>
+            <h3 className="text-body-sm font-semibold text-neutral-500 uppercase tracking-wider mb-2">{t("stats.pendingPickups")}</h3>
             <p className="text-h2 font-bold text-amber-600">{overview.pendingPickups}</p>
           </Card>
           <Card className="p-6">
-            <h3 className="text-body-sm font-semibold text-neutral-500 uppercase tracking-wider mb-2">Completed Today</h3>
+            <h3 className="text-body-sm font-semibold text-neutral-500 uppercase tracking-wider mb-2">{t("stats.completedToday")}</h3>
             <p className="text-h2 font-bold text-success-600">{overview.completedPickupsToday}</p>
           </Card>
           <Card className="p-6">
-            <h3 className="text-body-sm font-semibold text-neutral-500 uppercase tracking-wider mb-2">Pending Collectors</h3>
+            <h3 className="text-body-sm font-semibold text-neutral-500 uppercase tracking-wider mb-2">{t("stats.pendingCollectors")}</h3>
             <p className="text-h2 font-bold text-neutral-900">{overview.pendingCollectors}</p>
           </Card>
         </div>
@@ -391,21 +398,21 @@ export default function AdminDashboardPage() {
         <div className="animate-slide-up">
           <Card className="p-6 bg-white">
             <div className="mb-6">
-              <h2 className="text-h3 text-neutral-900">Scrap Market Prices (BDT / kg)</h2>
+              <h2 className="text-h3 text-neutral-900">{t("marketPrices.title")}</h2>
               <p className="text-body-sm text-neutral-500">
-                Update the live market prices. These values are directly injected into the AI for value estimation.
+                {t("marketPrices.subtitle")}
               </p>
             </div>
-            
+
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {["PLASTIC", "PAPER", "ORGANIC", "GLASS", "METAL", "ELECTRONIC", "OTHER"].map(category => (
                 <div key={category} className="flex items-center justify-between p-4 border border-neutral-200 rounded-xl bg-neutral-50">
-                  <span className="font-semibold text-neutral-800">{category}</span>
+                  <span className="font-semibold text-neutral-800">{t(`wasteCategories.${category}` as any)}</span>
                   {editingPrice === category ? (
                     <div className="flex items-center gap-2">
-                      <Input 
-                        type="number" 
-                        value={editPriceValue} 
+                      <Input
+                        type="number"
+                        value={editPriceValue}
                         onChange={(e) => setEditPriceValue(e.target.value)}
                         className="w-24 h-9"
                         autoFocus
@@ -414,13 +421,13 @@ export default function AdminDashboardPage() {
                         <Icon icon={Save} size="sm" />
                       </Button>
                       <Button variant="secondary" onClick={() => setEditingPrice(null)} className="px-3 h-9">
-                        Cancel
+                        {t("marketPrices.cancel")}
                       </Button>
                     </div>
                   ) : (
                     <div className="flex items-center gap-3">
                       <span className="text-body font-bold text-primary-700">
-                        {prices[category] !== undefined ? `${prices[category]} ৳` : "Not Set"}
+                        {prices[category] !== undefined ? `${prices[category]} ৳` : t("marketPrices.notSet")}
                       </span>
                       <button onClick={() => { setEditingPrice(category); setEditPriceValue(prices[category]?.toString() || "0"); }} className="text-neutral-400 hover:text-primary-600 transition-colors">
                         <Icon icon={Edit3} size="sm" />
@@ -437,16 +444,16 @@ export default function AdminDashboardPage() {
       {activeTab === "AI_REVIEWS" && (
         <div className="animate-slide-up flex flex-col gap-6">
           <div className="mb-2">
-            <h2 className="text-h3 text-neutral-900">Pending AI Reviews</h2>
+            <h2 className="text-h3 text-neutral-900">{t("aiReviews.title")}</h2>
             <p className="text-body-sm text-neutral-500">
-              These scans were flagged by the AI due to low confidence or anomalies. Review them to improve the model.
+              {t("aiReviews.subtitle")}
             </p>
           </div>
-          
+
           {reports.length === 0 ? (
             <Card className="py-12 text-center flex flex-col items-center justify-center bg-neutral-50 border border-dashed border-neutral-300 shadow-none rounded-2xl">
-              <p className="text-body font-medium text-neutral-900">No pending AI reviews</p>
-              <p className="text-body-sm text-neutral-500 mt-1">All flagged scans have been reviewed.</p>
+              <p className="text-body font-medium text-neutral-900">{t("aiReviews.emptyTitle")}</p>
+              <p className="text-body-sm text-neutral-500 mt-1">{t("aiReviews.emptySubtitle")}</p>
             </Card>
           ) : (
             reports.map(report => (
@@ -455,36 +462,36 @@ export default function AdminDashboardPage() {
                   {report.photoUrls.length > 0 ? (
                     <img src={report.photoUrls[0]} alt="Waste" className="rounded-lg max-h-48 object-cover shadow-sm" />
                   ) : (
-                    <div className="h-32 w-full bg-neutral-200 rounded-lg flex items-center justify-center">No Photo</div>
+                    <div className="h-32 w-full bg-neutral-200 rounded-lg flex items-center justify-center">{t("aiReviews.noPhoto")}</div>
                   )}
                 </div>
                 <div className="p-6 md:w-2/3 flex flex-col justify-between">
                   <div>
                     <div className="flex justify-between items-start mb-4">
                       <div>
-                        <h3 className="text-h4 font-bold text-neutral-900">{report.suggestedCategory || "Unknown Category"}</h3>
-                        <p className="text-body-sm text-neutral-500">Confidence: {report.confidence ? (report.confidence * 100).toFixed(0) : "0"}%</p>
+                        <h3 className="text-h4 font-bold text-neutral-900">{report.suggestedCategory || t("aiReviews.unknownCategory")}</h3>
+                        <p className="text-body-sm text-neutral-500">{t("aiReviews.confidence", { value: report.confidence ? (report.confidence * 100).toFixed(0) : "0" })}</p>
                       </div>
-                      <StatusPill tone="warning">Needs Review</StatusPill>
+                      <StatusPill tone="warning">{t("aiReviews.needsReview")}</StatusPill>
                     </div>
-                    
+
                     <div className="grid grid-cols-2 gap-4 mb-4">
-                      <PropertyItem label="Object Type" value={report.objectType} />
-                      <PropertyItem label="Visual Condition" value={report.visualCondition} />
+                      <PropertyItem label={t("aiReviews.objectType")} value={report.objectType} />
+                      <PropertyItem label={t("aiReviews.visualCondition")} value={report.visualCondition} />
                     </div>
-                    
+
                     <div className="bg-neutral-50 p-3 rounded-xl border border-neutral-100 mb-4">
-                      <span className="text-[11px] font-semibold tracking-wider uppercase text-neutral-500 block mb-1">AI Reason for Flag</span>
-                      <span className="text-body-sm text-amber-700">{report.reviewReason || "Low confidence in categorization."}</span>
+                      <span className="text-[11px] font-semibold tracking-wider uppercase text-neutral-500 block mb-1">{t("aiReviews.reasonForFlag")}</span>
+                      <span className="text-body-sm text-amber-700">{report.reviewReason || t("aiReviews.defaultReviewReason")}</span>
                     </div>
                   </div>
-                  
+
                   <div className="flex justify-end gap-3 pt-4 border-t border-neutral-100">
                     <Button variant="secondary" onClick={() => handleReportAction(report.id, "DISMISSED")}>
-                      Dismiss (Delete)
+                      {t("aiReviews.dismiss")}
                     </Button>
                     <Button variant="primary" onClick={() => handleReportAction(report.id, "REVIEWED")}>
-                      Approve Analysis
+                      {t("aiReviews.approve")}
                     </Button>
                   </div>
                 </div>
@@ -497,43 +504,43 @@ export default function AdminDashboardPage() {
       {activeTab === "COLLECTOR" && (
         <div className="animate-slide-up">
           <VerificationSection
-            title="Collectors"
+            title={t("collectorsSection.title")}
             items={collectors}
-            emptyPendingLabel="All caught up!"
-            emptyVerifiedLabel="No verified collectors yet"
+            emptyPendingLabel={t("collectorsSection.emptyPending")}
+            emptyVerifiedLabel={t("collectorsSection.emptyVerified")}
             onAction={handleCollectorAction}
             renderDetails={(c) => (
               <>
-                <PropertyItem label="Vehicle" value={`${VEHICLE_TYPE_LABELS[c.vehicleType as keyof typeof VEHICLE_TYPE_LABELS] || c.vehicleType} (${c.vehicleNumber})`} />
-                <PropertyItem label="Driver License" value={c.licenseNumber} />
-                <PropertyItem label="NID Number" value={c.nidNumber} />
-                <PropertyItem label="Present Address" value={c.presentAddress} />
-                <PropertyItem label="Permanent Address" value={c.permanentAddress} />
-                <PropertyItem label="Service Area" value={c.serviceArea} />
+                <PropertyItem label={t("collectorsSection.vehicle")} value={`${VEHICLE_TYPE_LABELS[c.vehicleType as keyof typeof VEHICLE_TYPE_LABELS] || c.vehicleType} (${c.vehicleNumber})`} />
+                <PropertyItem label={t("collectorsSection.driverLicense")} value={c.licenseNumber} />
+                <PropertyItem label={t("collectorsSection.nidNumber")} value={c.nidNumber} />
+                <PropertyItem label={t("collectorsSection.presentAddress")} value={c.presentAddress} />
+                <PropertyItem label={t("collectorsSection.permanentAddress")} value={c.permanentAddress} />
+                <PropertyItem label={t("collectorsSection.serviceArea")} value={c.serviceArea} />
               </>
             )}
           />
         </div>
       )}
 
-      <Modal 
-        isOpen={rejectCollectorId !== null} 
+      <Modal
+        isOpen={rejectCollectorId !== null}
         onClose={() => setRejectCollectorId(null)}
-        title="Reject Collector"
+        title={t("rejectModal.title")}
       >
         <div className="flex flex-col gap-4">
           <p className="text-body-sm text-neutral-600">
-            Please provide a reason for rejecting this collector's verification. This will be shown to the user.
+            {t("rejectModal.description")}
           </p>
-          <Input 
-            label="Rejection Reason (Optional)"
-            placeholder="e.g., ID is blurry, License expired..."
+          <Input
+            label={t("rejectModal.reasonLabel")}
+            placeholder={t("rejectModal.reasonPlaceholder")}
             value={rejectReason}
             onChange={(e) => setRejectReason(e.target.value)}
           />
           <div className="flex gap-3 justify-end mt-4">
-            <Button variant="secondary" onClick={() => setRejectCollectorId(null)}>Cancel</Button>
-            <Button variant="destructive" onClick={submitRejection}>Reject Collector</Button>
+            <Button variant="secondary" onClick={() => setRejectCollectorId(null)}>{t("rejectModal.cancel")}</Button>
+            <Button variant="destructive" onClick={submitRejection}>{t("rejectModal.confirm")}</Button>
           </div>
         </div>
       </Modal>

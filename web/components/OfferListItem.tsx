@@ -9,6 +9,7 @@ import { OFFER_STATUS_TONE, OFFER_STATUS_LABEL, type OfferStatus } from "@/lib/o
 import { VEHICLE_TYPE_LABELS, type VehicleType } from "@/lib/vehicleType";
 import { type PickupRequestSummary } from "@/lib/api/pickups";
 import { cn, formatBdt } from "@/lib/utils";
+import { useTranslations } from "next-intl";
 
 interface OfferListItemCollector {
   id: string;
@@ -46,10 +47,12 @@ export function OfferListItem({
   className,
 }: OfferListItemProps) {
   const [confirming, setConfirming] = React.useState(false);
+  const t = useTranslations("pickups");
+  const tCats = useTranslations("wasteCategories");
 
   const vehicleLabel = offer.collector.vehicleType
     ? VEHICLE_TYPE_LABELS[offer.collector.vehicleType]
-    : "Standard Vehicle";
+    : t("card.details.standardVehicle");
 
   const showAcceptControl = offer.status === "PENDING";
   const canAccept = showAcceptControl && isPickupOpen;
@@ -78,7 +81,7 @@ export function OfferListItem({
                 const amount = offer.bidAmountsPerKg?.[item.category] ?? 0;
                 return (
                   <div key={item.id} className="flex justify-between sm:justify-end gap-3 w-full border-b border-neutral-100 last:border-0 pb-1 last:pb-0">
-                    <span className="text-neutral-500">{item.category}</span>
+                    <span className="text-neutral-500">{tCats(`${item.category}.label`)}</span>
                     <span className="text-neutral-900 font-medium">{formatBdt(amount)}<span className="text-neutral-400">/kg</span></span>
                   </div>
                 );
@@ -86,7 +89,7 @@ export function OfferListItem({
               {estimatedTotalBidRange && (
                 <div className="mt-1 pt-1 flex justify-between sm:justify-end gap-3 w-full">
                   <span className="text-neutral-500 font-medium">
-                    {estimatedTotalBidRange.min === estimatedTotalBidRange.max ? "Total" : "Est. Total"}
+                    {estimatedTotalBidRange.min === estimatedTotalBidRange.max ? t("offers.total") : t("offers.estTotal")}
                   </span>
                   <span className="font-bold text-neutral-900">
                     {estimatedTotalBidRange.min === estimatedTotalBidRange.max ? formatBdt(estimatedTotalBidRange.max) : `${formatBdt(estimatedTotalBidRange.min)} - ${formatBdt(estimatedTotalBidRange.max)}`}
@@ -119,7 +122,7 @@ export function OfferListItem({
           <div className="flex items-center gap-3">
             {!canAccept && (
               <p className="text-xs text-neutral-500">
-                Pickup closed.
+                {t("offers.pickupClosed")}
               </p>
             )}
             {canAccept && (
@@ -134,12 +137,12 @@ export function OfferListItem({
                     onClick={() => setConfirming(true)}
                     className="px-5 rounded-lg"
                   >
-                    {isAccepting ? "Accepting…" : "Accept Offer"}
+                    {isAccepting ? t("offers.accepting") : t("offers.acceptOffer")}
                   </Button>
                 }
-                message="Accept this offer?"
-                confirmLabel={isAccepting ? "Accepting…" : "Yes, accept"}
-                cancelLabel="Cancel"
+                message={t("offers.acceptPrompt")}
+                confirmLabel={isAccepting ? t("offers.accepting") : t("offers.yesAccept")}
+                cancelLabel={t("offers.cancel")}
                 isConfirmPending={isAccepting}
                 onConfirm={() => {
                   setConfirming(false);

@@ -30,22 +30,21 @@ import {
   createPickupRequest,
   type LoadSize,
 } from "@/lib/api/pickups";
+import { useTranslations } from "next-intl";
 
 // Flattened form: all steps are now displayed simultaneously.
 
-const submitPickupErrorMessages: Record<string, string> = {
-  VALIDATION_ERROR:
-    "That address couldn't be verified — try selecting a suggestion from the list again, or check your pickup details.",
-  GEOCODING_NOT_CONFIGURED: "Address lookup isn't available right now. Please try again later.",
-  GEOCODING_FAILED: "Couldn't verify that address right now. Please try again.",
-  FORBIDDEN: "Your account isn't able to request pickups.",
-};
-
-function resolveSubmitPickupErrorMessage(err: unknown): string {
+function resolveSubmitPickupErrorMessage(err: unknown, t: ReturnType<typeof useTranslations>): string {
   if (err instanceof AuthApiError) {
-    return submitPickupErrorMessages[err.code] ?? "Something went wrong posting your request. Please try again.";
+    const messages: Record<string, string> = {
+      VALIDATION_ERROR: t("errors.VALIDATION_ERROR"),
+      GEOCODING_NOT_CONFIGURED: t("errors.GEOCODING_NOT_CONFIGURED"),
+      GEOCODING_FAILED: t("errors.GEOCODING_FAILED"),
+      FORBIDDEN: t("errors.FORBIDDEN"),
+    };
+    return messages[err.code] ?? t("errors.UNKNOWN");
   }
-  return "Something went wrong posting your request. Please try again.";
+  return t("errors.UNKNOWN");
 }
 
 
@@ -82,6 +81,7 @@ function formatWindowSummary(dateStr: string): string {
 }
 
 export default function NewPickupRequestView() {
+  const t = useTranslations("pickupNewPage");
   const router = useRouter();
   const searchParams = useSearchParams();
   const preferredCollectorId = searchParams.get("preferredCollectorId");
@@ -138,8 +138,8 @@ export default function NewPickupRequestView() {
         if (cancelled) return;
         const message =
           err instanceof AuthApiError
-            ? "Couldn't load your saved address. You can still enter one below."
-            : "Couldn't load your profile. You can still enter an address below.";
+            ? t("profileLoadErrorAuth")
+            : t("profileLoadErrorGeneric");
         setProfileError(message);
       });
     return () => {
@@ -249,8 +249,8 @@ export default function NewPickupRequestView() {
       setIsLoadingAddressSuggestions(false);
       setAddressSuggestionsError(
         err instanceof PlacesConfigError
-          ? "Address search isn't available right now."
-          : "Couldn't load address suggestions. Try again.",
+          ? t("addressSearchUnavailable")
+          : t("addressSuggestionsError"),
       );
     }
   }
@@ -262,7 +262,7 @@ export default function NewPickupRequestView() {
 
   const handleDetectLocation = React.useCallback(() => {
     if (typeof navigator === "undefined" || !navigator.geolocation) {
-      setCurrentLocationError("Geolocation isn't supported by this browser.");
+      setCurrentLocationError(t("geolocationUnsupported"));
       return;
     }
     setIsLoadingCurrentLocation(true);
@@ -275,12 +275,12 @@ export default function NewPickupRequestView() {
             setIsLoadingCurrentLocation(false);
           })
           .catch((err: unknown) => {
-            setCurrentLocationError(err instanceof Error ? err.message : "Couldn't detect your address.");
+            setCurrentLocationError(err instanceof Error ? err.message : t("couldntDetectAddress"));
             setIsLoadingCurrentLocation(false);
           });
       },
       (err) => {
-        setCurrentLocationError(`Couldn't get your location (${err.message}). Make sure permissions are granted.`);
+        setCurrentLocationError(t("couldntGetLocation", { message: err.message }));
         setIsLoadingCurrentLocation(false);
       },
       { enableHighAccuracy: true, timeout: 15000 }
@@ -326,7 +326,7 @@ export default function NewPickupRequestView() {
     setSelectedCustomPlaceDetails(null);
     fetchPlaceDetails(suggestion.placeId)
       .then(setSelectedCustomPlaceDetails)
-      .catch(() => setAddressSuggestionsError("Couldn't resolve that address. Try selecting it again."));
+      .catch(() => setAddressSuggestionsError(t("couldntResolveAddress")));
   }
 
   const pickupDateIso = date ? buildTimeSlotIso(date) : null;
@@ -375,7 +375,7 @@ export default function NewPickupRequestView() {
     if (!date || !resolvedPlaceId || categories.length === 0 || !allCategoriesHaveQuantity) return;
 
     if (computedTotalWeight >= 50) {
-      setSubmitError("This request qualifies as a Bulk Waste Pickup. Please use the Bulk Waste Pickup feature instead.");
+      setSubmitError(t("bulkWeightError"));
       return;
     }
 
@@ -410,16 +410,16 @@ export default function NewPickupRequestView() {
       await createPickupRequest(payload);
       router.push("/dashboard/active-pickups");
     } catch (err) {
-      setSubmitError(resolveSubmitPickupErrorMessage(err));
+      setSubmitError(resolveSubmitPickupErrorMessage(err, t));
       setIsSubmitting(false);
     }
   }
 
   return (
     <PageContainer className="py-8 lg:py-10 max-w-4xl">
-      <PageHeader 
-        title="Schedule a pickup" 
-        subtitle="Tell us what you're recycling and when — we'll match you with a nearby collector." 
+      <PageHeader
+        title={t("title")}
+        subtitle={t("subtitle")}
       />
 
       {profileError && <ErrorBanner>{profileError}</ErrorBanner>}
@@ -428,7 +428,7 @@ export default function NewPickupRequestView() {
 
       {isLoadingAnalysis && (
         <div className="flex justify-center py-8">
-          <p className="text-body-sm text-neutral-500">Loading your AI analysis details...</p>
+          <p className="text-body-sm text-neutral-500">{t("loadingAnalysis")}</p>
         </div>
       )}
 
@@ -443,14 +443,14 @@ export default function NewPickupRequestView() {
                 <Icon icon={Package} size="lg" />
               </div>
               <div>
-                <h2 className="font-heading text-h3 text-neutral-900">What are you selling?</h2>
-                <p className="mt-1 text-body-sm text-neutral-500">Select every category that applies to this pickup.</p>
+                <h2 className="font-heading text-h3 text-neutral-900">{t("whatAreYouSelling")}</h2>
+                <p className="mt-1 text-body-sm text-neutral-500">{t("whatAreYouSellingSub")}</p>
               </div>
             </div>
             <WasteCategorySelector
               value={categories}
               onChange={handleCategoriesChange}
-              aria-label="What are you selling?"
+              aria-label={t("whatAreYouSelling")}
               className="mt-5"
             />
           </Card>
@@ -462,24 +462,24 @@ export default function NewPickupRequestView() {
                 <Icon icon={Clock} size="lg" />
               </div>
               <div>
-                <h2 className="font-heading text-h3 text-neutral-900">Quantities & time</h2>
-                <p className="mt-1 text-body-sm text-neutral-500">Enter how much you have of each category, and pick a pickup window.</p>
+                <h2 className="font-heading text-h3 text-neutral-900">{t("quantitiesAndTime")}</h2>
+                <p className="mt-1 text-body-sm text-neutral-500">{t("quantitiesAndTimeSub")}</p>
               </div>
             </div>
             <div className="mt-8 flex flex-col gap-6">
               <div className="flex flex-col gap-3">
                 <div className="flex justify-between items-end mb-2">
-                  <p className="text-body font-semibold text-neutral-900">Estimated Weight</p>
+                  <p className="text-body font-semibold text-neutral-900">{t("estimatedWeight")}</p>
                   {computedTotalWeight > 0 && (
                     <span className="text-body-sm font-semibold text-primary-600 bg-primary-50 px-3 py-1 rounded-full">
-                      Total: {computedTotalWeight} kg
+                      {t("totalWeight", { weight: computedTotalWeight })}
                     </span>
                   )}
                 </div>
 
                 {categories.length === 0 ? (
                   <div className="rounded-xl border border-dashed border-neutral-200 bg-neutral-50 p-6 text-center">
-                    <p className="text-body-sm text-neutral-500">Select materials above to enter their quantities.</p>
+                    <p className="text-body-sm text-neutral-500">{t("selectMaterialsMsg")}</p>
                   </div>
                 ) : (
                   <div className="flex flex-col gap-3 rounded-xl border border-neutral-100 bg-neutral-50/50 p-4">
@@ -503,10 +503,10 @@ export default function NewPickupRequestView() {
                             onChange={(e) => setCategoryQuantities(prev => ({ ...prev, [cat]: { ...prev[cat], unit: e.target.value } }))}
                             className="w-28 bg-white"
                             options={[
-                              { value: "kg", label: "kg" },
-                              { value: "pieces", label: "pieces" },
-                              { value: "bags", label: "bags" },
-                              { value: "boxes", label: "boxes" }
+                              { value: "kg", label: t("units.kg") },
+                              { value: "pieces", label: t("units.pieces") },
+                              { value: "bags", label: t("units.bags") },
+                              { value: "boxes", label: t("units.boxes") }
                             ]}
                           />
                         </div>
@@ -521,7 +521,7 @@ export default function NewPickupRequestView() {
               <div className="flex flex-col gap-3">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-neutral-50/50 border border-neutral-100 rounded-xl p-5">
                   <DatePicker
-                    label="Pickup date"
+                    label={t("pickupDate")}
                     min={earliestAvailableDateIso()}
                     value={date}
                     onChange={(event) => setDate(event.target.value)}
@@ -542,7 +542,7 @@ export default function NewPickupRequestView() {
                 <Icon icon={MapPin} size="md" />
               </div>
               <div>
-                <h2 className="font-heading text-h3 text-neutral-900 leading-tight">Pickup address</h2>
+                <h2 className="font-heading text-h3 text-neutral-900 leading-tight">{t("pickupAddress")}</h2>
               </div>
             </div>
 
@@ -570,10 +570,10 @@ export default function NewPickupRequestView() {
                 </div>
                 <div>
                   <p className={cn("text-body font-semibold", addressMode === "saved" ? "text-primary-900" : "text-neutral-900")}>
-                    Saved Address
+                    {t("savedAddress")}
                   </p>
                   <p className="text-label text-neutral-500">
-                    Use the address from your profile
+                    {t("savedAddressSub")}
                   </p>
                 </div>
               </button>
@@ -598,10 +598,10 @@ export default function NewPickupRequestView() {
                 </div>
                 <div>
                   <p className={cn("text-body font-semibold", addressMode === "current" ? "text-primary-900" : "text-neutral-900")}>
-                    Current Location
+                    {t("currentLocation")}
                   </p>
                   <p className="text-label text-neutral-500">
-                    Use your device&apos;s GPS
+                    {t("currentLocationSub")}
                   </p>
                 </div>
               </button>
@@ -626,10 +626,10 @@ export default function NewPickupRequestView() {
                 </div>
                 <div>
                   <p className={cn("text-body font-semibold", addressMode === "custom" ? "text-primary-900" : "text-neutral-900")}>
-                    Different Address
+                    {t("differentAddress")}
                   </p>
                   <p className="text-label text-neutral-500">
-                    Search for a new location
+                    {t("differentAddressSub")}
                   </p>
                 </div>
               </button>
@@ -638,12 +638,12 @@ export default function NewPickupRequestView() {
             <div className="mt-6 pt-6 border-t border-neutral-100">
               {addressMode === "saved" ? (
                 !profile ? (
-                  <p className="text-body-sm text-neutral-500">Loading your saved address…</p>
+                  <p className="text-body-sm text-neutral-500">{t("loadingSavedAddress")}</p>
                 ) : profile.placeId ? (
                   <p className="text-body-sm text-neutral-900">{profile.formattedAddress}</p>
                 ) : (
                   <p className="text-body-sm text-neutral-500">
-                    You don&apos;t have a saved address yet. Add one from your profile, or enter a different one below.
+                    {t("noSavedAddress")}
                   </p>
                 )
               ) : addressMode === "current" ? (
@@ -651,9 +651,9 @@ export default function NewPickupRequestView() {
                   {currentLocationError && <ErrorBanner>{currentLocationError}</ErrorBanner>}
                   {!currentLocationPlace ? (
                     <div className="flex flex-col items-start gap-2">
-                      <p className="text-body-sm text-neutral-500">We&apos;ll use your device&apos;s GPS to find your address.</p>
+                      <p className="text-body-sm text-neutral-500">{t("useGpsMsg")}</p>
                       {isLoadingCurrentLocation && (
-                        <p className="text-body-sm text-neutral-500">Detecting location…</p>
+                        <p className="text-body-sm text-neutral-500">{t("detectingLocation")}</p>
                       )}
                     </div>
                   ) : (
@@ -664,8 +664,8 @@ export default function NewPickupRequestView() {
                 </div>
               ) : (
                 <AddressAutocomplete
-                  label="Address"
-                  placeholder="Start typing your address…"
+                  label={t("addressLabel")}
+                  placeholder={t("addressPlaceholder")}
                   value={customAddressQuery}
                   onChange={handleCustomAddressQueryChange}
                   suggestions={customAddressSuggestions}
@@ -680,16 +680,16 @@ export default function NewPickupRequestView() {
               {preferredCollectorId ? (
                 <div className="p-4 bg-primary-50 rounded-xl border border-primary-100">
                   <h3 className="font-semibold text-primary-900 mb-1">
-                    Requesting from {preferredCollectorName ?? "this collector"}
+                    {t("requestingFrom", { name: preferredCollectorName ?? "this collector" })}
                   </h3>
                   <p className="text-body-sm text-primary-800 mb-4">
-                    Send it only to this collector, or open it up to every nearby verified collector.
+                    {t("requestingFromSub")}
                   </p>
                   <PillRadioGroup
                     aria-label="Request scope"
                     options={[
-                      { id: "exclusive", label: `Only ${preferredCollectorName ?? "this collector"}` },
-                      { id: "broadcast", label: "Broadcast to everyone" },
+                      { id: "exclusive", label: t("onlyCollector", { name: preferredCollectorName ?? "this collector" }) },
+                      { id: "broadcast", label: t("broadcastEveryone") },
                     ]}
                     value={isExclusiveToPreferred ? "exclusive" : "broadcast"}
                     onChange={(id) => setIsExclusiveToPreferred(id === "exclusive")}
@@ -698,16 +698,16 @@ export default function NewPickupRequestView() {
               ) : (
                 resolvedLocation && localCollectors.length > 0 && (
                   <div className="p-4 bg-primary-50 rounded-xl border border-primary-100">
-                    <h3 className="font-semibold text-primary-900 mb-2">Optional: Request a Specific Collector</h3>
+                    <h3 className="font-semibold text-primary-900 mb-2">{t("requestSpecificCollector")}</h3>
                     <p className="text-body-sm text-primary-800 mb-4">
-                      Choose a highly-rated collector near you to send this request directly to them.
+                      {t("requestSpecificCollectorSub")}
                     </p>
                     <Select
-                      label="Preferred Collector"
+                      label={t("preferredCollectorLabel")}
                       value={selectedCollectorId}
                       onChange={(e) => setSelectedCollectorId(e.target.value)}
                       options={[
-                        { value: "", label: "Broadcast to everyone (Default)" },
+                        { value: "", label: t("broadcastEveryoneDefault") },
                         ...localCollectors.map(col => ({
                           value: col.id,
                           label: `${col.fullName} - ⭐ ${col.averageRating ? col.averageRating.toFixed(1) : "New"}`
@@ -722,7 +722,7 @@ export default function NewPickupRequestView() {
                           onChange={(e) => setIsExclusiveToPreferred(e.target.checked)}
                           className="rounded text-primary-600 focus:ring-primary-500 w-4 h-4"
                         />
-                        Send this request ONLY to the selected collector.
+                        {t("sendOnlyToSelected")}
                       </label>
                     )}
                   </div>
@@ -734,19 +734,19 @@ export default function NewPickupRequestView() {
           </Card>
 
           <SummaryPanel
-            title="Request summary"
+            title={t("requestSummary")}
             className="p-6 md:p-8 bg-white rounded-2xl shadow-sm border border-neutral-100 transition-all"
             footer={
             <div className="flex flex-col gap-3">
               {submitError && <ErrorBanner>{submitError}</ErrorBanner>}
               <Button fullWidth disabled={!canSubmit} onClick={() => void handleSubmitPickupRequest()} className="rounded-full h-12 shadow-md hover:shadow-lg transition-all text-body font-bold">
-                {isSubmitting ? "Posting request…" : "Post pickup request"}
+                {isSubmitting ? t("postingRequest") : t("postPickupRequest")}
               </Button>
             </div>
           }
         >
           <div>
-            <p className="text-body-sm text-neutral-500">Categories & estimated weight</p>
+            <p className="text-body-sm text-neutral-500">{t("categoriesEstimatedWeight")}</p>
             <div className="mt-2 flex flex-col gap-2">
               {categories.length > 0 ? (
                 <div className="flex flex-col gap-2">
@@ -759,20 +759,20 @@ export default function NewPickupRequestView() {
                   </div>
                   {estimatedTotalWeight !== "" && (
                     <p className="text-body-sm font-semibold text-neutral-900 mt-2">
-                      Total Weight: {estimatedTotalWeight} kg
+                      {t("totalWeightSummary", { weight: estimatedTotalWeight })}
                     </p>
                   )}
                 </div>
               ) : (
-                <span className="text-body-sm text-neutral-500">Not selected yet</span>
+                <span className="text-body-sm text-neutral-500">{t("notSelectedYet")}</span>
               )}
             </div>
           </div>
           <SummaryRow
-            label="Window"
-            value={date ? formatWindowSummary(date) : "Not selected yet"}
+            label={t("window")}
+            value={date ? formatWindowSummary(date) : t("notSelectedYet")}
           />
-          <SummaryRow label="Address" value={resolvedAddressLabel ?? "Not selected yet"} />
+          <SummaryRow label={t("addressLabel")} value={resolvedAddressLabel ?? t("notSelectedYet")} />
         </SummaryPanel>
       </div>
       </div>

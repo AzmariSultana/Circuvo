@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { User, Bell, ShieldCheck, MapPin, X, Check } from "lucide-react";
+import { User, Bell, ShieldCheck, MapPin, X, Check, Globe } from "lucide-react";
 import { AvatarUpload } from "@/components/AvatarUpload";
 import { AddressAutocomplete, type AddressSuggestion } from "@/components/AddressAutocomplete";
 import { Button } from "@/components/Button";
@@ -11,6 +11,8 @@ import { DeleteAccountSection } from "@/components/DeleteAccountSection";
 import { Divider } from "@/components/Divider";
 import { EditableField } from "@/components/EditableField";
 import { ErrorBanner } from "@/components/ErrorBanner";
+import { useTranslations } from "next-intl";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { Icon } from "@/components/Icon";
 import { FieldDisplayRow } from "@/components/FieldDisplayRow";
 import { PageContainer } from "@/components/PageContainer";
@@ -26,21 +28,21 @@ import {
   type UpdateProfileInput,
 } from "@/lib/api/users";
 
-const profileErrorMessages: Record<string, string> = {
-  VALIDATION_ERROR: "Please check that value and try again.",
-  PHONE_IN_USE: "That phone number is already linked to another account.",
-  UNSUPPORTED_FILE_TYPE: "Please upload a JPEG, PNG, or WEBP image.",
-  FILE_TOO_LARGE: "Image must be smaller than 10MB.",
-  FILE_REQUIRED: "Please choose an image to upload.",
-  GEOCODING_NOT_CONFIGURED: "Address lookup isn't available right now. Please try again later.",
-  GEOCODING_FAILED: "Couldn't verify that address right now. Please try again.",
+const profileErrorKeys: Record<string, string> = {
+  VALIDATION_ERROR: "errors.validationError",
+  PHONE_IN_USE: "errors.phoneInUse",
+  UNSUPPORTED_FILE_TYPE: "errors.unsupportedFileType",
+  FILE_TOO_LARGE: "errors.fileTooLarge",
+  FILE_REQUIRED: "errors.fileRequired",
+  GEOCODING_NOT_CONFIGURED: "errors.geocodingNotConfigured",
+  GEOCODING_FAILED: "errors.geocodingFailed",
 };
 
-function resolveProfileErrorMessage(err: unknown, fallback: string): string {
+function resolveProfileErrorKey(err: unknown): string | null {
   if (err instanceof AuthApiError) {
-    return profileErrorMessages[err.code] ?? fallback;
+    return profileErrorKeys[err.code] ?? null;
   }
-  return fallback;
+  return null;
 }
 
 const ADDRESS_DEBOUNCE_MS = 300;
@@ -65,6 +67,7 @@ const idleSaveState: FieldSaveState = { isSaving: false, error: null };
 
 export default function ProfileView() {
   const { user, isLoading, refetchUser } = useRequireRole(["USER"], { allowedAccountTypes: ["HOUSEHOLD"] });
+  const t = useTranslations("profilePage");
 
   const [fullName, setFullName] = React.useState(user?.fullName ?? "");
   const [phone, setPhone] = React.useState(user?.phone ?? "");
@@ -100,7 +103,7 @@ export default function ProfileView() {
       .catch((err: unknown) => {
         if (cancelled) return;
         setExtrasError(
-          resolveProfileErrorMessage(err, "Couldn't load your profile details. Try refreshing the page."),
+          resolveProfileErrorKey(err) ? t(resolveProfileErrorKey(err) as any) : t("errors.loadProfileFailed"),
         );
       });
 
@@ -178,8 +181,8 @@ export default function ProfileView() {
       setIsLoadingAddressSuggestions(false);
       setAddressSuggestionsError(
         err instanceof PlacesConfigError
-          ? "Address search isn't available right now."
-          : "Couldn't load address suggestions. Try again.",
+          ? t("errors.addressSearchFailed")
+          : t("errors.addressSuggestionsFailed"),
       );
     }
   }
@@ -256,7 +259,7 @@ export default function ProfileView() {
     } catch (err) {
       setAddressSave({
         isSaving: false,
-        error: resolveProfileErrorMessage(err, "Couldn't save that address. Try again."),
+        error: resolveProfileErrorKey(err) ? t(resolveProfileErrorKey(err) as any) : t("errors.saveAddressFailed"),
       });
     }
   }
@@ -277,7 +280,7 @@ export default function ProfileView() {
     } catch (err) {
       setFullNameSave({
         isSaving: false,
-        error: resolveProfileErrorMessage(err, "Couldn't save your name. Try again."),
+        error: resolveProfileErrorKey(err) ? t(resolveProfileErrorKey(err) as any) : t("errors.saveNameFailed"),
       });
     }
   }
@@ -291,7 +294,7 @@ export default function ProfileView() {
     } catch (err) {
       setPhoneSave({
         isSaving: false,
-        error: resolveProfileErrorMessage(err, "Couldn't save your phone number. Try again."),
+        error: resolveProfileErrorKey(err) ? t(resolveProfileErrorKey(err) as any) : t("errors.savePhoneFailed"),
       });
     }
   }
@@ -305,7 +308,7 @@ export default function ProfileView() {
     } catch (err) {
       setAvatarUploadState({
         isUploading: false,
-        error: resolveProfileErrorMessage(err, "Couldn't upload that photo. Try again."),
+        error: resolveProfileErrorKey(err) ? t(resolveProfileErrorKey(err) as any) : t("errors.uploadPhotoFailed"),
       });
     }
   }
@@ -325,7 +328,7 @@ export default function ProfileView() {
       await updateMyProfile({ [key]: checked } as UpdateProfileInput);
     } catch (err) {
       setExtras(previous);
-      setNotificationError(resolveProfileErrorMessage(err, "Couldn't save that preference. Try again."));
+      setNotificationError(resolveProfileErrorKey(err) ? t(resolveProfileErrorKey(err) as any) : t("errors.savePreferenceFailed"));
     }
   }
 
@@ -347,7 +350,7 @@ export default function ProfileView() {
     } catch (err) {
       setEmailSave({
         isSaving: false,
-        error: resolveProfileErrorMessage(err, "Couldn't save your email. Try again."),
+        error: resolveProfileErrorKey(err) ? t(resolveProfileErrorKey(err) as any) : t("errors.saveEmailFailed"),
       });
     }
   }
@@ -355,7 +358,7 @@ export default function ProfileView() {
   if (isLoading) {
     return (
       <PageContainer className="flex min-h-[60vh] items-center justify-center py-16">
-        <p className="text-body-sm text-neutral-500">Loading your profile…</p>
+        <p className="text-body-sm text-neutral-500">{t("fields.loading")}</p>
       </PageContainer>
     );
   }
@@ -366,10 +369,18 @@ export default function ProfileView() {
 
   return (
     <PageContainer className="py-8 lg:py-10 max-w-4xl mx-auto">
-      <PageHeader 
-        title="Your Profile" 
-        subtitle="Manage your contact details, address, and notification preferences." 
-      />
+      
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <PageHeader 
+          title={t("title")} 
+          subtitle={t("subtitle")} 
+          className="mb-0"
+        />
+        <div className="flex items-center p-1 bg-white border border-neutral-200 rounded-full shadow-sm self-start sm:self-auto">
+          <LanguageSwitcher className="text-neutral-700 hover:text-neutral-900 hover:bg-neutral-50 transition-colors" />
+        </div>
+      </div>
+
 
       {extrasError && (
         <ErrorBanner className="mb-8">{extrasError}</ErrorBanner>
@@ -383,7 +394,7 @@ export default function ProfileView() {
             <div className="p-2 bg-primary-50 text-primary-600 rounded-lg">
               <User className="h-5 w-5" />
             </div>
-            <h3 className="text-lg font-bold text-neutral-900">Personal Information</h3>
+            <h3 className="text-lg font-bold text-neutral-900">{t("personalInformation")}</h3>
           </div>
           
           <div className="p-6 md:p-8 grid grid-cols-1 md:grid-cols-12 gap-8">
@@ -400,33 +411,33 @@ export default function ProfileView() {
               />
               <div className="mt-4 w-full flex flex-col items-center justify-center gap-2">
                 <span className="text-caption text-primary-700 bg-primary-50 px-4 py-2 rounded-full font-medium flex items-center gap-2">
-                  <Icon icon={User} size="sm" /> User Account
+                  <Icon icon={User} size="sm" /> {t("userAccount")}
                 </span>
               </div>
             </div>
 
             <div className="md:col-span-8 flex flex-col gap-5">
               <EditableField
-                label="Full name"
+                label={t("fields.fullName")}
                 value={fullName}
                 onSave={handleSaveFullName}
                 isSaving={fullNameSave.isSaving}
                 errorText={fullNameSave.error}
               />
               <EditableField
-                label="Phone"
+                label={t("fields.phone")}
                 value={phone}
                 type="tel"
-                placeholder="Not set"
+                placeholder={t("fields.notSet")}
                 onSave={handleSavePhone}
                 isSaving={phoneSave.isSaving}
                 errorText={phoneSave.error}
               />
               <EditableField
-                label="Email"
+                label={t("fields.email")}
                 value={email}
                 type="email"
-                placeholder="Not set"
+                placeholder={t("fields.notSet")}
                 onSave={handleSaveEmail}
                 isSaving={emailSave.isSaving}
                 errorText={emailSave.error}
@@ -434,9 +445,9 @@ export default function ProfileView() {
               <div>
                 {!isEditingAddress ? (
                   <FieldDisplayRow
-                    label="Address"
+                    label={t("fields.address")}
                     value={extras?.formattedAddress ?? ""}
-                    placeholder={extras ? "Not set" : "Loading…"}
+                    placeholder={extras ? t("fields.notSet") : t("fields.loading")}
                     onEdit={handleEditAddress}
                     editDisabled={!extras}
                     editButtonRef={addressEditButtonRef}
@@ -444,9 +455,9 @@ export default function ProfileView() {
                 ) : (
                   <>
                     <AddressAutocomplete
-                      label="Address"
+                      label={t("fields.address")}
                       name="address"
-                      placeholder="Start typing your address…"
+                      placeholder={t("address.placeholder")}
                       value={addressQuery}
                       onChange={handleAddressQueryChange}
                       suggestions={addressSuggestions}
@@ -457,9 +468,9 @@ export default function ProfileView() {
                     />
                     <div className="mt-2 flex items-center gap-2">
                       <Button variant="ghost" size="sm" disabled={addressSave.isSaving} onClick={handleCancelAddress}>
-                        Cancel
+                        {t("address.cancel")}
                       </Button>
-                      {addressSave.isSaving && <span className="text-caption text-neutral-500">Saving…</span>}
+                      {addressSave.isSaving && <span className="text-caption text-neutral-500">{t("address.saving")}</span>}
                     </div>
                   </>
                 )}
@@ -478,7 +489,7 @@ export default function ProfileView() {
                 <div className="p-2 bg-primary-50 text-primary-600 rounded-lg">
                   <Bell className="h-5 w-5" />
                 </div>
-                <h3 className="text-lg font-bold text-neutral-900">Notifications</h3>
+                <h3 className="text-lg font-bold text-neutral-900">{t("notifications.title")}</h3>
               </div>
               
               <div className="p-5 md:p-6">
@@ -491,7 +502,7 @@ export default function ProfileView() {
                       disabled={!extras}
                       onChange={(event) => void handleToggleNotification("email", event.target.checked)}
                     />
-                    Email me about pickup updates
+                    {t("notifications.emailPickupUpdates")}
                   </label>
                   <label className="flex items-center gap-3 text-body-sm text-neutral-900 cursor-pointer p-2 rounded-xl hover:bg-neutral-50 transition-colors border border-transparent hover:border-neutral-200">
                     <input
@@ -501,16 +512,15 @@ export default function ProfileView() {
                       disabled={!extras}
                       onChange={(event) => void handleToggleNotification("rewardsEmail", event.target.checked)}
                     />
-                    Email me about rewards &amp; referral updates
+                    {t("notifications.emailRewardsUpdates")}
                   </label>
                 </div>
                 {!extras && (
-                  <p className="text-caption text-neutral-500 mt-4">Loading your saved preferences…</p>
+                  <p className="text-caption text-neutral-500 mt-4">{t("notifications.loadingPreferences")}</p>
                 )}
                 {notificationError && <ErrorBanner className="mt-4">{notificationError}</ErrorBanner>}
               </div>
             </Card>
-
             <DeleteAccountSection hasPassword={user.hasPassword} hideDetails={true} />
           </div>
 

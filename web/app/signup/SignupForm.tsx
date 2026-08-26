@@ -11,18 +11,11 @@ import { OAuthButtons } from "../_components/OAuthButtons";
 import { OrDivider } from "../_components/OrDivider";
 import { cn } from "@/lib/utils";
 import { Home, Truck, CheckCircle2 } from "lucide-react";
+import { useTranslations } from 'next-intl';
 
 export type SignupRoleChoice = "HOUSEHOLD" | "COLLECTOR";
 
-const roleChoiceCards: {
-  value: SignupRoleChoice;
-  label: string;
-  description: string;
-  icon: React.ElementType;
-}[] = [
-  { value: "HOUSEHOLD", label: "Household", description: "Schedule pickups for your home", icon: Home },
-  { value: "COLLECTOR", label: "Collector", description: "Pick up and deliver waste", icon: Truck },
-];
+// roleChoiceCards moved inside component for translation
 
 function resolveRoleChoice(
   choice: SignupRoleChoice
@@ -35,20 +28,6 @@ function resolveRoleChoice(
   }
 }
 
-const signupErrorMessages: Record<string, string> = {
-  VALIDATION_ERROR:
-    "Please check your details — make sure your email is valid and your password is at least 8 characters.",
-  ACCOUNT_EXISTS: "An account with that email or phone number already exists. Try logging in instead.",
-  INVALID_REFERRAL_CODE: "The referral code you entered is invalid or expired.",
-};
-
-function resolveSignupErrorMessage(err: unknown): string {
-  if (err instanceof AuthApiError) {
-    return signupErrorMessages[err.code] ?? "Something went wrong creating your account. Please try again.";
-  }
-  return "Something went wrong creating your account. Please try again.";
-}
-
 export interface SignupFormProps {
   defaultRoleChoice: SignupRoleChoice;
   defaultReferralCode?: string | null;
@@ -57,10 +36,30 @@ export interface SignupFormProps {
 export function SignupForm({ defaultRoleChoice, defaultReferralCode }: SignupFormProps) {
   const { signup } = useAuth();
   const router = useRouter();
+  const t = useTranslations('signup');
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
   const [roleChoice, setRoleChoice] = React.useState<SignupRoleChoice>(defaultRoleChoice);
   const isPhoneRequired = roleChoice === "COLLECTOR";
+
+  const roleChoiceCards: {
+    value: SignupRoleChoice;
+    label: string;
+    description: string;
+    icon: React.ElementType;
+  }[] = [
+    { value: "HOUSEHOLD", label: t('roles.HOUSEHOLD.label'), description: t('roles.HOUSEHOLD.description'), icon: Home },
+    { value: "COLLECTOR", label: t('roles.COLLECTOR.label'), description: t('roles.COLLECTOR.description'), icon: Truck },
+  ];
+
+  function resolveSignupErrorMessage(err: unknown): string {
+    if (err instanceof AuthApiError) {
+      if (err.code === "VALIDATION_ERROR") return t('errors.VALIDATION_ERROR');
+      if (err.code === "ACCOUNT_EXISTS") return t('errors.ACCOUNT_EXISTS');
+      if (err.code === "INVALID_REFERRAL_CODE") return t('errors.INVALID_REFERRAL_CODE');
+    }
+    return t('errors.UNKNOWN');
+  }
 
   return (
     <form
@@ -80,7 +79,7 @@ export function SignupForm({ defaultRoleChoice, defaultReferralCode }: SignupFor
         const { role, accountType } = resolveRoleChoice(roleChoice);
 
         if (password !== confirmPassword) {
-          setErrorMessage("Passwords do not match.");
+          setErrorMessage(t('errors.PASSWORDS_DO_NOT_MATCH'));
           return;
         }
 
@@ -168,9 +167,9 @@ export function SignupForm({ defaultRoleChoice, defaultReferralCode }: SignupFor
       <OrDivider />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <Input label="Full name" name="fullName" autoComplete="name" required disabled={isSubmitting} />
+        <Input label={t('fields.fullName')} name="fullName" autoComplete="name" required disabled={isSubmitting} />
         <Input
-          label={isPhoneRequired ? "Phone" : "Phone (optional)"}
+          label={isPhoneRequired ? t('fields.phone') : t('fields.phoneOptional')}
           name="phone"
           type="tel"
           autoComplete="tel"
@@ -180,7 +179,7 @@ export function SignupForm({ defaultRoleChoice, defaultReferralCode }: SignupFor
         />
       </div>
       <Input
-        label="Email"
+        label={t('fields.email')}
         name="email"
         type="email"
         autoComplete="email"
@@ -190,7 +189,7 @@ export function SignupForm({ defaultRoleChoice, defaultReferralCode }: SignupFor
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <Input
-          label="Password"
+          label={t('fields.password')}
           name="password"
           type="password"
           autoComplete="new-password"
@@ -199,7 +198,7 @@ export function SignupForm({ defaultRoleChoice, defaultReferralCode }: SignupFor
           disabled={isSubmitting}
         />
         <Input
-          label="Confirm password"
+          label={t('fields.confirmPassword')}
           name="confirmPassword"
           type="password"
           autoComplete="new-password"
@@ -210,7 +209,7 @@ export function SignupForm({ defaultRoleChoice, defaultReferralCode }: SignupFor
       </div>
 
       <Input
-        label="Referral Code (Optional)"
+        label={t('fields.referralCode')}
         name="referralCode"
         type="text"
         autoComplete="off"
@@ -219,7 +218,7 @@ export function SignupForm({ defaultRoleChoice, defaultReferralCode }: SignupFor
       />
 
       <Button type="submit" fullWidth className="mt-2" disabled={isSubmitting}>
-        {isSubmitting ? "Creating account…" : "Create account"}
+        {isSubmitting ? t('creatingAccount') : t('createAccount')}
       </Button>
     </form>
   );

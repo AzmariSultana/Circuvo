@@ -14,10 +14,12 @@ import {
   Cell,
 } from "recharts";
 import { format } from "date-fns";
+import { useTranslations } from "next-intl";
 
 const COLORS = ["#10b981", "#3b82f6", "#f59e0b", "#ef4444", "#8b5cf6", "#ec4899", "#14b8a6", "#f97316", "#06b6d4"];
 
 export function CollectorStatsChart() {
+  const t = useTranslations("collectorStats");
   const [dailyStats, setDailyStats] = React.useState<CollectorDailyStat[]>([]);
   const [categoryStats, setCategoryStats] = React.useState<CollectorCategoryStat[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
@@ -45,10 +47,10 @@ export function CollectorStatsChart() {
     return (
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Card className="h-80 flex items-center justify-center bg-neutral-50 animate-pulse">
-          <p className="text-body-sm text-neutral-400">Loading charts...</p>
+          <p className="text-body-sm text-neutral-400">{t("loadingCharts")}</p>
         </Card>
         <Card className="h-80 flex items-center justify-center bg-neutral-50 animate-pulse">
-          <p className="text-body-sm text-neutral-400">Loading charts...</p>
+          <p className="text-body-sm text-neutral-400">{t("loadingCharts")}</p>
         </Card>
       </div>
     );
@@ -62,7 +64,7 @@ export function CollectorStatsChart() {
     <>
       {/* 7-Day Collection Bar Chart */}
       <Card className="glass-panel p-6 flex flex-col h-[400px] border-0 shadow-lg rounded-2xl md:col-span-2 lg:col-span-2">
-        <h3 className="text-h4 text-neutral-900 mb-6 font-heading">Waste Collected (Last 7 Days)</h3>
+        <h3 className="text-h4 text-neutral-900 mb-6 font-heading">{t("wasteCollectedTitle")}</h3>
         <div className="flex-1 w-full h-full min-h-[250px]">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart
@@ -88,7 +90,7 @@ export function CollectorStatsChart() {
                 cursor={{ fill: "#f5f5f5" }}
                 contentStyle={{ borderRadius: "8px", border: "none", boxShadow: "0 4px 6px -1px rgb(0 0 0 / 0.1)" }}
                 labelFormatter={(label) => format(new Date(label as string), "MMM d, yyyy")}
-                formatter={(value: any) => [`${Number(value || 0).toFixed(1)} kg`, "Collected"]}
+                formatter={(value: any) => [`${Number(value || 0).toFixed(1)} kg`, t("collected")]}
               />
               <Bar 
                 dataKey="weight" 
@@ -109,7 +111,7 @@ export function CollectorStatsChart() {
 
       {/* Category Bar Chart */}
       <Card className="glass-panel p-6 flex flex-col h-[400px] border-0 shadow-lg rounded-2xl md:col-span-2 lg:col-span-2">
-        <h3 className="text-h4 text-neutral-900 mb-6 font-heading">Waste by Category (All Time)</h3>
+        <h3 className="text-h4 text-neutral-900 mb-6 font-heading">{t("wasteByCategoryTitle")}</h3>
         <div className="flex-1 w-full h-full min-h-[250px]">
           {hasCategoryData ? (
             <ResponsiveContainer width="100%" height="100%">
@@ -136,7 +138,7 @@ export function CollectorStatsChart() {
                 <Tooltip 
                   cursor={{ fill: "#f5f5f5" }}
                   contentStyle={{ borderRadius: "8px", border: "none", boxShadow: "0 4px 6px -1px rgb(0 0 0 / 0.1)" }}
-                  formatter={(value: any) => [`${Number(value || 0).toFixed(1)} kg`, "Total Weight"]}
+                  formatter={(value: any) => [`${Number(value || 0).toFixed(1)} kg`, t("totalWeight")]}
                 />
                 <Bar 
                   dataKey="weight" 
@@ -151,7 +153,7 @@ export function CollectorStatsChart() {
             </ResponsiveContainer>
           ) : (
             <div className="h-full flex flex-col items-center justify-center text-center pb-8">
-              <p className="text-body text-neutral-500">No waste categories collected yet.</p>
+              <p className="text-body text-neutral-500">{t("noCategoriesYet")}</p>
             </div>
           )}
         </div>

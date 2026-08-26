@@ -17,9 +17,10 @@ import {
   type PickupRequestSummary,
 } from "@/lib/api/pickups";
 import { AuthApiError } from "@/lib/api/auth";
-import { PICKUP_STATUS_TONE, PICKUP_STATUS_LABEL } from "@/lib/pickupStatus";
+import { PICKUP_STATUS_TONE, usePickupStatusLabel } from "@/lib/pickupStatus";
 import { cn } from "@/lib/utils";
 import { publicEnv } from "@/lib/env";
+import { useTranslations } from 'next-intl';
 
 interface PickupCardProps {
   pickup: PickupRequestSummary;
@@ -35,18 +36,13 @@ interface PickupCardProps {
   cancelError?: string | null;
 }
 
-const cancelPickupErrorMessages: Record<string, string> = {
-  INVALID_STATUS_TRANSITION:
-    "This pickup can no longer be cancelled — its status changed (e.g. a collector may have already accepted it).",
-  FORBIDDEN: "You're not able to cancel this pickup.",
-  NOT_FOUND: "This pickup no longer exists.",
-};
-
-function resolveCancelPickupErrorMessage(err: unknown): string {
+function resolveCancelPickupErrorMessage(err: unknown, t: any): string {
   if (err instanceof AuthApiError) {
-    return cancelPickupErrorMessages[err.code] ?? "Couldn't cancel this pickup. Try again.";
+    if (err.code === "INVALID_STATUS_TRANSITION") return t('cancelErrors.INVALID_STATUS_TRANSITION');
+    if (err.code === "FORBIDDEN") return t('cancelErrors.FORBIDDEN');
+    if (err.code === "NOT_FOUND") return t('cancelErrors.NOT_FOUND');
   }
-  return "Couldn't cancel this pickup. Try again.";
+  return t('cancelErrors.UNKNOWN');
 }
 
 function formatPickupWindow(pickupDate: string): string {
@@ -58,7 +54,7 @@ function formatPickupWindow(pickupDate: string): string {
   });
 }
 
-function renderProgressTimeline(pickup: PickupRequestSummary) {
+function renderProgressTimeline(pickup: PickupRequestSummary, t: any) {
   const isBulk = pickup.isBulk;
   
   // Status progressions
@@ -85,19 +81,19 @@ function renderProgressTimeline(pickup: PickupRequestSummary) {
       <div className="relative flex justify-between text-center">
         <div className="flex flex-col items-center gap-2 w-20 -ml-6">
           <div className={cn("h-4 w-4 rounded-full border-4 border-white z-10", step >= 0 ? "bg-emerald-500" : "bg-neutral-300")} />
-          <span className={cn("text-[10px] uppercase font-bold tracking-wider", step >= 0 ? "text-emerald-700" : "text-neutral-400")}>Submitted</span>
+          <span className={cn("text-[10px] uppercase font-bold tracking-wider", step >= 0 ? "text-emerald-700" : "text-neutral-400")}>{t('card.timeline.submitted')}</span>
         </div>
         <div className="flex flex-col items-center gap-2 w-20">
           <div className={cn("h-4 w-4 rounded-full border-4 border-white z-10", step >= 1 ? "bg-emerald-500" : "bg-neutral-300")} />
-          <span className={cn("text-[10px] uppercase font-bold tracking-wider", step >= 1 ? "text-emerald-700" : "text-neutral-400")}>Assigned</span>
+          <span className={cn("text-[10px] uppercase font-bold tracking-wider", step >= 1 ? "text-emerald-700" : "text-neutral-400")}>{t('card.timeline.assigned')}</span>
         </div>
         <div className="flex flex-col items-center gap-2 w-20">
           <div className={cn("h-4 w-4 rounded-full border-4 border-white z-10", step >= 2 ? "bg-emerald-500" : "bg-neutral-300")} />
-          <span className={cn("text-[10px] uppercase font-bold tracking-wider", step >= 2 ? "text-emerald-700" : "text-neutral-400")}>In Progress</span>
+          <span className={cn("text-[10px] uppercase font-bold tracking-wider", step >= 2 ? "text-emerald-700" : "text-neutral-400")}>{t('card.timeline.inProgress')}</span>
         </div>
         <div className="flex flex-col items-center gap-2 w-20 -mr-6">
           <div className={cn("h-4 w-4 rounded-full border-4 border-white z-10", step >= 3 ? "bg-emerald-500" : "bg-neutral-300")} />
-          <span className={cn("text-[10px] uppercase font-bold tracking-wider", step >= 3 ? "text-emerald-700" : "text-neutral-400")}>Completed</span>
+          <span className={cn("text-[10px] uppercase font-bold tracking-wider", step >= 3 ? "text-emerald-700" : "text-neutral-400")}>{t('card.timeline.completed')}</span>
         </div>
       </div>
     </div>
@@ -112,6 +108,8 @@ export function PickupCard({
   onReceipt,
   onRefresh,
 }: PickupCardProps) {
+  const t = useTranslations('pickups');
+  const PICKUP_STATUS_LABEL = usePickupStatusLabel();
   const isExpanded = expandedView !== null;
   const isOffersView = expandedView === "offers";
   const isTrackView = expandedView === "track";
@@ -133,7 +131,7 @@ export function PickupCard({
       onRefresh();
     } catch (err) {
       setLocalCancelling(false);
-      setLocalCancelError(resolveCancelPickupErrorMessage(err));
+      setLocalCancelError(resolveCancelPickupErrorMessage(err, t));
       if (err instanceof AuthApiError && (err.code === "INVALID_STATUS_TRANSITION" || err.code === "NOT_FOUND")) {
         onRefresh();
       }
@@ -152,7 +150,7 @@ export function PickupCard({
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <h3 className="text-lg font-bold text-neutral-900 leading-tight truncate">
-                  {isBulk ? "Bulk Waste Pickup" : "Smart Pickup"}
+                  {isBulk ? t('card.types.bulk') : t('card.types.smart')}
                 </h3>
                 <span className="text-xs font-data text-neutral-400 bg-neutral-100 px-2 py-0.5 rounded-full">#{pickup.id.slice(-6).toUpperCase()}</span>
               </div>
@@ -177,13 +175,13 @@ export function PickupCard({
         {/* Expanded Details */}
         {isExpanded && (
           <div className="flex flex-col gap-6 animate-fade-in-up">
-            {renderProgressTimeline(pickup)}
+            {renderProgressTimeline(pickup, t)}
             
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {/* Items */}
               <div className="flex flex-col gap-3 bg-neutral-50/50 border border-neutral-100 rounded-xl p-4">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-caption text-neutral-500 uppercase tracking-wider">Materials & Weight</p>
+                  <p className="text-caption text-neutral-500 uppercase tracking-wider">{t('card.details.materialsWeight')}</p>
                   {!isBulk && formatEstimatedWeightRange(pickup.estimatedMinKg, pickup.estimatedMaxKg, pickup.items) && (
                     <p className="text-caption text-neutral-500">
                       {formatEstimatedWeightRange(pickup.estimatedMinKg, pickup.estimatedMaxKg, pickup.items)}
@@ -192,7 +190,7 @@ export function PickupCard({
                 </div>
                 <div className="grid grid-cols-2 lg:grid-cols-3 gap-2">
                   {pickup.items.map((item) => {
-                    const weighedLabel = item.exactWeightKg ? `${item.exactWeightKg} kg` : (isBulk ? "Bulk Weight" : (item.quantity && item.quantityUnit ? `${item.quantity} ${item.quantityUnit}` : "Pending weigh-in"));
+                    const weighedLabel = item.exactWeightKg ? `${item.exactWeightKg} kg` : (isBulk ? t('card.details.bulkWeight') : (item.quantity && item.quantityUnit ? `${item.quantity} ${item.quantityUnit}` : t('card.details.pendingWeighIn')));
                     return (
                       <div key={item.id} className="flex flex-col gap-1 items-start bg-white border border-neutral-100 p-2 rounded-lg shadow-sm">
                         <WasteCategoryChip category={item.category} />
@@ -206,7 +204,7 @@ export function PickupCard({
                 
                 {pickup.wasteDescription && (
                   <div className="mt-2 text-body-sm text-neutral-600">
-                    <p className="font-semibold text-neutral-900 mb-1">Description / Notes</p>
+                    <p className="font-semibold text-neutral-900 mb-1">{t('card.details.descriptionNotes')}</p>
                     <p>{pickup.wasteDescription}</p>
                   </div>
                 )}
@@ -227,14 +225,14 @@ export function PickupCard({
                 <div className="flex-1 flex items-center gap-4 bg-neutral-50/50 border border-neutral-100 rounded-xl p-4">
                   <Icon icon={Calendar} size="sm" className="text-emerald-600 shrink-0" />
                   <div>
-                    <p className="text-caption text-neutral-500 mb-0.5">Time window</p>
+                    <p className="text-caption text-neutral-500 mb-0.5">{t('card.details.timeWindow')}</p>
                     <p className="text-body-sm font-semibold text-neutral-900">{formatPickupWindow(pickup.pickupDate)}</p>
                   </div>
                 </div>
                 <div className="flex-1 flex items-center gap-4 bg-neutral-50/50 border border-neutral-100 rounded-xl p-4">
                   <Icon icon={MapPin} size="sm" className="text-emerald-600 shrink-0" />
                   <div className="min-w-0">
-                    <p className="text-caption text-neutral-500 mb-0.5">Address</p>
+                    <p className="text-caption text-neutral-500 mb-0.5">{t('card.details.address')}</p>
                     <p className="text-body-sm font-semibold text-neutral-900 truncate" title={pickup.pickupFormattedAddress}>{pickup.pickupFormattedAddress}</p>
                   </div>
                 </div>
@@ -249,7 +247,7 @@ export function PickupCard({
                   className="bg-emerald-600 hover:bg-emerald-700 text-white"
                   size="sm"
                 >
-                  Rate collector
+                  {t('card.actions.rateCollector')}
                 </Button>
               )}
               {pickup.status === "COMPLETED" && (
@@ -258,7 +256,7 @@ export function PickupCard({
                   variant="secondary"
                   size="sm"
                 >
-                  View receipt
+                  {t('card.actions.viewReceipt')}
                 </Button>
               )}
 
@@ -270,7 +268,7 @@ export function PickupCard({
                     variant="secondary" 
                     size="sm"
                   >
-                    {expandedView === "offers" ? "Hide offers" : "View offers"}
+                    {expandedView === "offers" ? t('card.actions.hideOffers') : t('card.actions.viewOffers')}
                   </Button>
                   <InlineConfirm
                     confirming={localConfirming}
@@ -283,12 +281,12 @@ export function PickupCard({
                         disabled={localCancelling}
                         onClick={() => setLocalConfirming(true)}
                       >
-                        {localCancelling ? "Cancelling…" : "Cancel request"}
+                        {localCancelling ? t('card.actions.cancelling') : t('card.actions.cancelRequest')}
                       </Button>
                     }
-                    message="Cancel this pickup request? This can't be undone."
-                    confirmLabel={localCancelling ? "Cancelling…" : "Yes, cancel"}
-                    cancelLabel="Never mind"
+                    message={t('card.actions.cancelPrompt')}
+                    confirmLabel={localCancelling ? t('card.actions.cancelling') : t('card.actions.yesCancel')}
+                    cancelLabel={t('card.actions.neverMind')}
                     isConfirmPending={localCancelling}
                     onConfirm={() => {
                       setLocalConfirming(false);
@@ -305,7 +303,7 @@ export function PickupCard({
                   variant="secondary" 
                   size="sm"
                 >
-                  {expandedView === "track" ? "Hide tracking" : "Track pickup"}
+                  {expandedView === "track" ? t('card.actions.hideTracking') : t('card.actions.trackPickup')}
                 </Button>
               )}
             </div>

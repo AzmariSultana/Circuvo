@@ -1,7 +1,8 @@
 import { Router } from "express";
 import { prisma } from "../lib/prisma";
 import { requireAuth } from "../lib/rbac";
-import { sendData, sendError } from "../lib/apiResponse";
+import { sendData, sendPaginated, sendError } from "../lib/apiResponse";
+import { paginationQuerySchema, paginationArgs, paginateResults } from "../lib/pagination";
 
 export const notificationsRouter = Router();
 
@@ -9,13 +10,15 @@ notificationsRouter.use(requireAuth);
 
 notificationsRouter.get("/", async (req, res, next) => {
   try {
+    const query = paginationQuerySchema.parse(req.query);
     const notifications = await prisma.notification.findMany({
       where: { userId: req.user!.id },
       orderBy: { createdAt: "desc" },
-      take: 50,
+      ...paginationArgs(query),
     });
+    const { items, nextCursor } = paginateResults(notifications, query.limit);
 
-    sendData(res, 200, notifications);
+    sendPaginated(res, 200, items, nextCursor);
   } catch (error) {
     next(error);
   }

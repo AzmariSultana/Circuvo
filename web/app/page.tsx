@@ -26,8 +26,10 @@ import { ScrollAnimation, ScrollAnimationChild } from "@/components/animations/S
 import { FeaturesSection } from "@/components/FeaturesSection";
 import { ImpactSection } from "@/components/ImpactSection";
 import { publicEnv } from "@/lib/env";
+import { getTranslations } from "next-intl/server";
 
 export default async function Home() {
+  const t = await getTranslations("home");
   const cookieStore = await cookies();
   const token = cookieStore.get("access_token")?.value;
   if (token) {
@@ -75,10 +77,10 @@ export default async function Home() {
       <NavBar
         brand={<BrandLogo />}
         links={[
-          { label: "How It Works", href: "/#how-it-works" },
-          { label: "Impact", href: "/#impact" },
-          { label: "Solution", href: "/solutions" },
-          { label: "About", href: "/about" },
+          { label: t("nav.howItWorks"), href: "/#how-it-works" },
+          { label: t("nav.impact"), href: "/#impact" },
+          { label: t("nav.solution"), href: "/solutions" },
+          { label: t("nav.about"), href: "/about" },
         ]}
         actions={<NavAuthActions />}
       />
@@ -103,26 +105,30 @@ export default async function Home() {
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                   <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
                 </span>
-                Now available in Dhaka
+                {t("hero.badge")}
               </div>
-              
+
               {/* Headline */}
               <h1 className="font-heading text-3xl md:text-4xl lg:text-5xl font-extrabold text-neutral-900 mb-6 tracking-tight leading-[1.1] max-w-[560px]">
-                Transforming Waste into <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#114E29] to-emerald-500 relative inline-block whitespace-nowrap">Value</span>
+                {t.rich("hero.headline", {
+                  highlight: (chunks) => (
+                    <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#114E29] to-emerald-500 relative inline-block whitespace-nowrap">{chunks}</span>
+                  ),
+                })}
               </h1>
-              
+
               {/* Description */}
               <p className="font-body text-base md:text-lg font-medium text-neutral-600 mb-8 leading-relaxed max-w-[480px]">
-                What you throw away could be worth more than you think.
+                {t("hero.description")}
               </p>
-              
+
               {/* CTA Buttons */}
               <div className="flex flex-col sm:flex-row gap-3 mb-6">
                 <Button size="lg" href="/signup" className="bg-[#114E29] hover:bg-[#0A3019] text-white rounded-[12px] px-8 h-[52px] text-[15px] font-semibold transition-all hover:-translate-y-0.5 border-none shadow-[0_8px_20px_rgb(17,78,41,0.2)]">
-                  Request a pickup
+                  {t("hero.ctaPrimary")}
                 </Button>
                 <Button size="lg" variant="secondary" href="#how-it-works" className="rounded-[12px] px-8 h-[52px] border-transparent text-[#114E29] text-[15px] font-semibold transition-all hover:-translate-y-0.5 bg-[#114E29]/5 hover:bg-[#114E29]/10 shadow-none">
-                  Learn how it works
+                  {t("hero.ctaSecondary")}
                 </Button>
               </div>
               
@@ -132,19 +138,19 @@ export default async function Home() {
                   <div className="w-8 h-8 rounded-full bg-emerald-100/50 flex items-center justify-center">
                     <ShieldCheck className="text-[#114E29]" size={16} />
                   </div>
-                  <span className="text-[13px] font-medium text-[#4B6358]">Verified Collectors</span>
+                  <span className="text-[13px] font-medium text-[#4B6358]">{t("hero.trust.verifiedCollectors")}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <div className="w-8 h-8 rounded-full bg-emerald-100/50 flex items-center justify-center">
                     <MapPin className="text-[#114E29]" size={16} />
                   </div>
-                  <span className="text-[13px] font-medium text-[#4B6358]">Smart Tracking</span>
+                  <span className="text-[13px] font-medium text-[#4B6358]">{t("hero.trust.smartTracking")}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <div className="w-8 h-8 rounded-full bg-emerald-100/50 flex items-center justify-center">
                     <Gift className="text-[#114E29]" size={16} />
                   </div>
-                  <span className="text-[13px] font-medium text-[#4B6358]">Green Rewards</span>
+                  <span className="text-[13px] font-medium text-[#4B6358]">{t("hero.trust.greenRewards")}</span>
                 </div>
               </div>
             </div>
@@ -205,8 +211,8 @@ export default async function Home() {
                       <Camera size={10} className="md:w-3 md:h-3" />
                     </div>
                     <div className="flex flex-col">
-                      <span className="text-[7px] md:text-[8px] font-bold text-neutral-400 uppercase tracking-widest leading-none mb-0.5">AI Vision</span>
-                      <span className="text-[9px] md:text-[10px] font-medium text-[#1A2E22] leading-none whitespace-nowrap">Identify your waste</span>
+                      <span className="text-[7px] md:text-[8px] font-bold text-neutral-400 uppercase tracking-widest leading-none mb-0.5">{t("hero.card.aiVision.label")}</span>
+                      <span className="text-[9px] md:text-[10px] font-medium text-[#1A2E22] leading-none whitespace-nowrap">{t("hero.card.aiVision.value")}</span>
                     </div>
                   </div>
 
@@ -216,8 +222,8 @@ export default async function Home() {
                       <span className="font-bold text-[10px] md:text-[11px]">৳</span>
                     </div>
                     <div className="flex flex-col">
-                      <span className="text-[7px] md:text-[8px] font-bold text-neutral-400 uppercase tracking-widest leading-none mb-0.5">Estimate</span>
-                      <span className="text-[9px] md:text-[10px] font-medium text-[#1A2E22] leading-none whitespace-nowrap">Know its worth</span>
+                      <span className="text-[7px] md:text-[8px] font-bold text-neutral-400 uppercase tracking-widest leading-none mb-0.5">{t("hero.card.estimate.label")}</span>
+                      <span className="text-[9px] md:text-[10px] font-medium text-[#1A2E22] leading-none whitespace-nowrap">{t("hero.card.estimate.value")}</span>
                     </div>
                   </div>
 
@@ -227,8 +233,8 @@ export default async function Home() {
                       <Truck size={10} className="md:w-3 md:h-3" />
                     </div>
                     <div className="flex flex-col">
-                      <span className="text-[7px] md:text-[8px] font-bold text-neutral-400 uppercase tracking-widest leading-none mb-0.5">Logistics</span>
-                      <span className="text-[9px] md:text-[10px] font-medium text-[#1A2E22] leading-none whitespace-nowrap">Get it collected</span>
+                      <span className="text-[7px] md:text-[8px] font-bold text-neutral-400 uppercase tracking-widest leading-none mb-0.5">{t("hero.card.logistics.label")}</span>
+                      <span className="text-[9px] md:text-[10px] font-medium text-[#1A2E22] leading-none whitespace-nowrap">{t("hero.card.logistics.value")}</span>
                     </div>
                   </div>
 
@@ -238,8 +244,8 @@ export default async function Home() {
                       <Leaf size={10} className="md:w-3 md:h-3" />
                     </div>
                     <div className="flex flex-col">
-                      <span className="text-[7px] md:text-[8px] font-bold text-neutral-400 uppercase tracking-widest leading-none mb-0.5">Impact</span>
-                      <span className="text-[9px] md:text-[10px] font-medium text-[#1A2E22] leading-none whitespace-nowrap">See your impact</span>
+                      <span className="text-[7px] md:text-[8px] font-bold text-neutral-400 uppercase tracking-widest leading-none mb-0.5">{t("hero.card.impact.label")}</span>
+                      <span className="text-[9px] md:text-[10px] font-medium text-[#1A2E22] leading-none whitespace-nowrap">{t("hero.card.impact.value")}</span>
                     </div>
                   </div>
                   
@@ -271,8 +277,8 @@ export default async function Home() {
                         </div>
                      </div>
                      <div className="flex flex-col w-full px-0.5 text-center pb-0.5">
-                       <span className="text-[7px] md:text-[8px] font-bold text-[#1A2E22] leading-tight">Plastic Bottle</span>
-                       <span className="text-[6px] md:text-[7px] font-bold text-emerald-600 leading-tight mt-0.5">92% Match</span>
+                       <span className="text-[7px] md:text-[8px] font-bold text-[#1A2E22] leading-tight">{t("hero.card.scan.name")}</span>
+                       <span className="text-[6px] md:text-[7px] font-bold text-emerald-600 leading-tight mt-0.5">{t("hero.card.scan.match")}</span>
                      </div>
                   </div>
 
@@ -301,13 +307,13 @@ export default async function Home() {
         </div>
         <PageContainer className="px-6 md:px-12 lg:px-16 max-w-4xl mx-auto text-center relative z-10">
           <ScrollAnimation type="fade-up">
-            <h2 className="font-heading text-2xl md:text-3xl lg:text-4xl font-bold text-neutral-900 mb-3 tracking-tight leading-tight">Ready to Get Started?</h2>
+            <h2 className="font-heading text-2xl md:text-3xl lg:text-4xl font-bold text-neutral-900 mb-3 tracking-tight leading-tight">{t("finalCta.heading")}</h2>
             <p className="font-body text-[15px] md:text-base text-neutral-600 max-w-lg mx-auto mb-8 leading-relaxed">
-              Take the first step toward making your waste more valuable with Circuvo.
+              {t("finalCta.description")}
             </p>
             <div className="flex flex-col sm:flex-row justify-center gap-4">
               <Button href="/signup" className="bg-[#114E29] hover:bg-green-800 text-white rounded-full px-8 h-[52px]">
-                Get Started for Free
+                {t("finalCta.cta")}
               </Button>
             </div>
           </ScrollAnimation>
@@ -319,10 +325,10 @@ export default async function Home() {
         <PageContainer className="px-6 md:px-12 lg:px-16 max-w-[800px] mx-auto flex flex-col items-center justify-center text-center gap-1.5">
           <BrandLogo footer />
           <p className="text-[13px] text-neutral-500 leading-tight">
-            Building a cleaner, greener, and smarter Bangladesh.
+            {t("footer.tagline")}
           </p>
           <p className="text-[12px] text-neutral-400 leading-tight mt-1">
-            &copy; {new Date().getFullYear()} Circuvo. All rights reserved.
+            {t("footer.copyright", { year: new Date().getFullYear() })}
           </p>
         </PageContainer>
       </footer>

@@ -6,55 +6,53 @@ import type { Complaint } from "@/lib/api/complaints";
 import { publicEnv } from "@/lib/env";
 import { Card } from "@/components/Card";
 import { Button } from "@/components/Button";
+import { LoadMoreButton } from "@/components/LoadMoreButton";
+import { useCursorPagination } from "@/hooks/useCursorPagination";
 import { PageHeader } from "@/components/PageHeader";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { StatusPill } from "@/components/StatusPill";
 import { PageContainer } from "@/components/PageContainer";
 import { Megaphone, MessageSquare } from "lucide-react";
 import { Modal } from "@/components/Modal";
+import { useTranslations } from "next-intl";
 
 export default function AdminComplaintsPage() {
-  const [complaints, setComplaints] = React.useState<Complaint[]>([]);
-  const [isLoading, setIsLoading] = React.useState(true);
-  const [error, setError] = React.useState<string | null>(null);
+  const t = useTranslations("adminComplaints");
   const [successMsg, setSuccessMsg] = React.useState<string | null>(null);
+  const [actionError, setActionError] = React.useState<string | null>(null);
 
   const [selectedComplaint, setSelectedComplaint] = React.useState<Complaint | null>(null);
   const [resolutionStatus, setResolutionStatus] = React.useState("RESOLVED");
   const [resolutionNotes, setResolutionNotes] = React.useState("");
   const [isUpdating, setIsUpdating] = React.useState(false);
 
-  const fetchComplaints = React.useCallback(async () => {
-    setIsLoading(true);
-    try {
-      const { complaints: data } = await getAllComplaints();
-      setComplaints(data);
-      setError(null);
-    } catch (err: any) {
-      setError(err.message || "Failed to load complaints.");
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
-  React.useEffect(() => {
-    fetchComplaints();
-  }, [fetchComplaints]);
+  const fetchPage = React.useCallback((cursor: string | undefined) => getAllComplaints({ cursor }), []);
+  const {
+    items: complaints,
+    isInitialLoading,
+    isLoading: isLoadingMore,
+    hasMore,
+    loadMore,
+    reload,
+    error: loadError,
+  } = useCursorPagination(fetchPage);
+  const isLoading = isInitialLoading;
+  const error = actionError ?? (loadError ? t("errors.loadFailed") : null);
 
   const handleUpdateStatus = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedComplaint) return;
 
     setIsUpdating(true);
-    setError(null);
+    setActionError(null);
     try {
       await updateComplaintStatus(selectedComplaint.id, resolutionStatus, resolutionNotes.trim() || undefined);
-      setSuccessMsg("Complaint status updated successfully.");
+      setSuccessMsg(t("messages.updated"));
       setSelectedComplaint(null);
-      fetchComplaints();
+      void reload();
       setTimeout(() => setSuccessMsg(null), 5000);
     } catch (err: any) {
-      setError(err.message || "Failed to update complaint status.");
+      setActionError(err.message || t("errors.updateFailed"));
     } finally {
       setIsUpdating(false);
     }
@@ -71,14 +69,14 @@ export default function AdminComplaintsPage() {
   };
 
   if (isLoading) {
-    return <div className="p-8 text-neutral-500">Loading complaints...</div>;
+    return <div className="p-8 text-neutral-500">{t("loading")}</div>;
   }
 
   return (
     <PageContainer className="py-8 lg:py-10 max-w-6xl">
-      <PageHeader 
-        title="Complaints Management" 
-        subtitle="Review, investigate, and resolve user complaints across the platform." 
+      <PageHeader
+        title={t("pageTitle")}
+        subtitle={t("pageSubtitle")}
       />
 
       {successMsg && (
@@ -86,14 +84,14 @@ export default function AdminComplaintsPage() {
           {successMsg}
         </div>
       )}
-      {error && <ErrorBanner title="Action failed" className="mb-8">{error}</ErrorBanner>}
+      {error && <ErrorBanner title={t("actionFailed")} className="mb-8">{error}</ErrorBanner>}
 
       {complaints.length === 0 ? (
         <Card className="py-16 text-center flex flex-col items-center justify-center bg-neutral-50 border border-dashed border-neutral-300 shadow-none rounded-2xl">
           <MessageSquare className="w-12 h-12 text-neutral-400 mb-4" />
-          <p className="text-body font-medium text-neutral-900">No complaints found</p>
+          <p className="text-body font-medium text-neutral-900">{t("empty.title")}</p>
           <p className="text-body-sm text-neutral-500 mt-1">
-            There are currently no complaints in the system.
+            {t("empty.description")}
           </p>
         </Card>
       ) : (
@@ -104,41 +102,41 @@ export default function AdminComplaintsPage() {
                 <div className="flex-1">
                   <div className="flex items-center gap-3 mb-2">
                     <span className="text-body-sm font-medium text-neutral-500">
-                      ID: {c.id.slice(-6).toUpperCase()}
+                      {t("card.idLabel", { id: c.id.slice(-6).toUpperCase() })}
                     </span>
                     <span className="text-body-sm text-neutral-400">•</span>
                     <span className="text-body-sm text-neutral-500">
                       {new Date(c.createdAt).toLocaleDateString()}
                     </span>
                     <StatusPill tone={getStatusTone(c.status)}>
-                      {c.status.replace("_", " ")}
+                      {t(`statuses.${c.status}` as any)}
                     </StatusPill>
                   </div>
-                  
+
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                     <div className="bg-neutral-50 p-3 rounded-lg border border-neutral-100">
-                      <span className="text-xs font-semibold text-neutral-500 uppercase block mb-1">Complainant</span>
-                      <div className="text-body-sm font-medium text-neutral-900">{c.complainant?.fullName || "Unknown"}</div>
+                      <span className="text-xs font-semibold text-neutral-500 uppercase block mb-1">{t("card.complainant")}</span>
+                      <div className="text-body-sm font-medium text-neutral-900">{c.complainant?.fullName || t("card.unknown")}</div>
                       <div className="text-xs text-neutral-600">{c.complainant?.email}</div>
                     </div>
-                    
+
                     <div className="bg-neutral-50 p-3 rounded-lg border border-neutral-100">
-                      <span className="text-xs font-semibold text-neutral-500 uppercase block mb-1">Pickup Request / Against</span>
+                      <span className="text-xs font-semibold text-neutral-500 uppercase block mb-1">{t("card.pickupRequestAgainst")}</span>
                       <div className="text-body-sm font-medium text-neutral-900">
-                        {c.pickupRequest && c.pickupRequestId && `Pickup: ${c.pickupRequestId.slice(-6).toUpperCase()}`}
-                        {c.bulkRequest && c.bulkRequestId && `Bulk Request: ${c.bulkRequestId.slice(0, 8).toUpperCase()}`}
-                        {!c.pickupRequest && !c.bulkRequest && "General Complaint"}
+                        {c.pickupRequest && c.pickupRequestId && t("card.pickupLabel", { id: c.pickupRequestId.slice(-6).toUpperCase() })}
+                        {c.bulkRequest && c.bulkRequestId && t("card.bulkRequestLabel", { id: c.bulkRequestId.slice(0, 8).toUpperCase() })}
+                        {!c.pickupRequest && !c.bulkRequest && t("card.generalComplaint")}
                       </div>
                       {c.againstUser && (
                         <div className="text-xs text-neutral-600 mt-1">
-                          Against: {c.againstUser.fullName} ({c.againstUser.email})
+                          {t("card.against", { name: c.againstUser.fullName, email: c.againstUser.email })}
                         </div>
                       )}
                     </div>
                   </div>
 
                   <div className="mb-4">
-                    <span className="text-xs font-semibold text-neutral-500 uppercase block mb-1">Description</span>
+                    <span className="text-xs font-semibold text-neutral-500 uppercase block mb-1">{t("card.description")}</span>
                     <div className="text-body-sm text-neutral-700 bg-neutral-50 p-4 rounded-xl border border-neutral-100">
                       {c.description}
                       {c.photos && c.photos.length > 0 && (
@@ -164,12 +162,12 @@ export default function AdminComplaintsPage() {
 
                   {c.resolutionNotes && (
                     <div className="mb-4">
-                      <span className="text-xs font-semibold text-neutral-500 uppercase block mb-1">Resolution Notes</span>
+                      <span className="text-xs font-semibold text-neutral-500 uppercase block mb-1">{t("card.resolutionNotes")}</span>
                       <p className="text-body-sm text-primary-800 bg-primary-50 p-4 rounded-xl border border-primary-100">
                         {c.resolutionNotes}
                       </p>
                       <div className="text-xs text-neutral-500 mt-1">
-                        Resolved by {c.resolvedByAdmin?.fullName} on {c.resolvedAt ? new Date(c.resolvedAt).toLocaleDateString() : ""}
+                        {t("card.resolvedBy", { name: c.resolvedByAdmin?.fullName ?? "", date: c.resolvedAt ? new Date(c.resolvedAt).toLocaleDateString() : "" })}
                       </div>
                     </div>
                   )}
@@ -184,20 +182,25 @@ export default function AdminComplaintsPage() {
                       setResolutionNotes(c.resolutionNotes || "");
                     }}
                   >
-                    Update Status
+                    {t("card.updateStatus")}
                   </Button>
                 </div>
               </div>
             </Card>
           ))}
+          {hasMore && (
+            <div className="flex justify-center mt-2">
+              <LoadMoreButton hasMore={hasMore} isLoading={isLoadingMore} onClick={loadMore} />
+            </div>
+          )}
         </div>
       )}
 
-      <Modal isOpen={!!selectedComplaint} onClose={() => setSelectedComplaint(null)} title="Update Complaint Status">
+      <Modal isOpen={!!selectedComplaint} onClose={() => setSelectedComplaint(null)} title={t("modal.title")}>
         <form onSubmit={handleUpdateStatus} className="flex flex-col gap-4 mt-4">
           <div>
             <label htmlFor="status" className="block text-body-sm font-medium text-neutral-700 mb-1">
-              Status
+              {t("modal.statusLabel")}
             </label>
             <select
               id="status"
@@ -206,16 +209,16 @@ export default function AdminComplaintsPage() {
               onChange={(e) => setResolutionStatus(e.target.value)}
               disabled={isUpdating}
             >
-              <option value="OPEN">Open</option>
-              <option value="IN_REVIEW">In Review</option>
-              <option value="RESOLVED">Resolved</option>
-              <option value="DISMISSED">Dismissed</option>
+              <option value="OPEN">{t("statuses.OPEN")}</option>
+              <option value="IN_REVIEW">{t("statuses.IN_REVIEW")}</option>
+              <option value="RESOLVED">{t("statuses.RESOLVED")}</option>
+              <option value="DISMISSED">{t("statuses.DISMISSED")}</option>
             </select>
           </div>
 
           <div>
             <label htmlFor="notes" className="block text-body-sm font-medium text-neutral-700 mb-1">
-              Resolution Notes (Optional)
+              {t("modal.notesLabel")}
             </label>
             <textarea
               id="notes"
@@ -223,20 +226,20 @@ export default function AdminComplaintsPage() {
               className="w-full rounded-xl border-neutral-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 text-body"
               value={resolutionNotes}
               onChange={(e) => setResolutionNotes(e.target.value)}
-              placeholder="Internal notes or message to complainant..."
+              placeholder={t("modal.notesPlaceholder")}
               disabled={isUpdating}
             />
             <p className="text-xs text-neutral-500 mt-1">
-              These notes will be visible to the user and sent via notification.
+              {t("modal.notesHelper")}
             </p>
           </div>
 
           <div className="flex justify-end gap-3 mt-4">
             <Button variant="secondary" type="button" onClick={() => setSelectedComplaint(null)} disabled={isUpdating}>
-              Cancel
+              {t("modal.cancel")}
             </Button>
             <Button variant="primary" type="submit" disabled={isUpdating}>
-              {isUpdating ? "Saving..." : "Save Changes"}
+              {isUpdating ? t("modal.saving") : t("modal.save")}
             </Button>
           </div>
         </form>

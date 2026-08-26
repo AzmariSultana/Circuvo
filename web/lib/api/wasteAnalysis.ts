@@ -4,6 +4,7 @@
 // Reuses auth.ts's authFetch/readCsrfToken/AuthApiError, same pattern as
 // lib/api/users.ts.
 import { authFetch, readCsrfToken } from "./auth";
+import type { PaginatedResult } from "@/hooks/useCursorPagination";
 
 export type WasteCategory =
   | "PLASTIC"
@@ -120,9 +121,16 @@ export function getWasteScanById(id: string): Promise<{ scan: WasteAnalysisRepor
 }
 
 /** GET /api/v1/waste-analysis — the current user's own scan history. */
-export function getMyWasteScans(): Promise<{ reports: WasteAnalysisReport[] }> {
-  return authFetch<{ reports: WasteAnalysisReport[] }>("/waste-analysis", { 
+export function getMyWasteScans(params?: {
+  cursor?: string;
+  limit?: number;
+}): Promise<PaginatedResult<WasteAnalysisReport>> {
+  const qs = new URLSearchParams();
+  if (params?.cursor) qs.set("cursor", params.cursor);
+  if (params?.limit) qs.set("limit", String(params.limit));
+  const query = qs.toString();
+  return authFetch(`/waste-analysis${query ? `?${query}` : ""}`, {
     method: "GET",
-    cache: "no-store" 
+    cache: "no-store",
   });
 }

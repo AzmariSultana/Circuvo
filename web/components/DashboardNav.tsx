@@ -11,6 +11,8 @@ import { Avatar } from "@/components/Avatar";
 import { resolveAvatarUrl } from "@/lib/api/users";
 import type { RoleAccent } from "@/components/NavBar";
 import { cn } from "@/lib/utils";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+
 
 export interface DashboardNavItem {
   label: string;
@@ -198,6 +200,7 @@ export function DashboardNav({
           ))}
         </div>
         <div className="mt-auto px-4 pb-4">
+          
           <div className="flex items-center justify-between p-3 rounded-xl hover:bg-white/5 transition-colors group mt-2 border border-transparent hover:border-white/5">
             <Link href={accent === "collector" ? "/collector/profile" : "/profile"} className="flex items-center gap-3 overflow-hidden flex-1">
               <Avatar
@@ -426,9 +429,10 @@ export function DashboardNav({
           ))}
         </div>
 
-        {/* Logout — only shown when no other logout exists in the portal (e.g. top NavBar) */}
+        {/* Logout */}
         {showLogoutInDrawer && (
-          <div className="px-4 pb-3 pt-2 border-t border-white/10">
+          <div className="px-4 pb-3 pt-2 border-t border-white/10 flex flex-col gap-2">
+            
             <button
               type="button"
               onClick={() => {
@@ -438,6 +442,7 @@ export function DashboardNav({
               }}
               className="flex w-full items-center gap-4 px-3 py-3 rounded-xl text-white/60 hover:text-white hover:bg-white/5 active:bg-white/10 transition-colors text-sm font-medium"
             >
+
               <div className="flex items-center justify-center h-8 w-8 shrink-0 text-white/40">
                 <Icon icon={LogOut} size="sm" />
               </div>

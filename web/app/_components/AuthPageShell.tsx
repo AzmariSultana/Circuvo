@@ -3,7 +3,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { Leaf, Recycle, Globe, CheckCircle2 } from "lucide-react";
 import { Icon } from "@/components/Icon";
-
+import { useTranslations } from "next-intl";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 export interface AuthPageShellProps {
   title: string;
   subtitle: string;
@@ -13,6 +14,8 @@ export interface AuthPageShellProps {
 }
 
 export function AuthPageShell({ title, subtitle, banner, children, footerNote }: AuthPageShellProps) {
+  const t = useTranslations("authShell");
+  
   return (
     <main className="min-h-screen w-full flex bg-white">
       {/* Left Column: Branding (Hidden on mobile) */}
@@ -35,20 +38,22 @@ export function AuthPageShell({ title, subtitle, banner, children, footerNote }:
         {/* Middle: Value Proposition */}
         <div className="relative z-10 my-auto py-12">
           <h1 className="text-4xl xl:text-5xl font-bold text-white leading-[1.15] tracking-tight mb-6">
-            Give Your Waste a <span className="text-primary-400">Second Life.</span>
+            {t.rich("headline", {
+              highlight: (chunks) => <span className="text-primary-400">{chunks}</span>
+            })}
           </h1>
           <p className="text-lg text-neutral-400 max-w-lg mb-8">
-            Every piece of recyclable waste has potential. Circuvo makes it easier to turn that potential into value.
+            {t("paragraph1")}
           </p>
           <p className="text-lg font-medium text-white max-w-lg">
-            Waste less. Recover more. Start with Circuvo.
+            {t("paragraph2")}
           </p>
         </div>
 
         {/* Bottom: Environmental impact or footer */}
         <div className="relative z-10 flex items-center gap-3 text-neutral-500 text-sm font-medium">
           <Icon icon={Globe} size="sm" className="text-primary-500" />
-          <span>Building a greener future, together.</span>
+          <span>{t("footer")}</span>
         </div>
       </div>
 
@@ -63,6 +68,13 @@ export function AuthPageShell({ title, subtitle, banner, children, footerNote }:
               Circuvo
             </span>
           </Link>
+        </div>
+        
+        {/* Language Switcher */}
+        <div className="absolute top-8 right-6 sm:right-12 z-20">
+          <div className="flex items-center p-1 bg-white border border-neutral-200 rounded-full shadow-sm">
+            <LanguageSwitcher className="text-neutral-700 hover:text-neutral-900 hover:bg-neutral-50 transition-colors" />
+          </div>
         </div>
 
         <div className="w-full max-w-[480px] mx-auto mt-16 lg:mt-auto mb-auto">

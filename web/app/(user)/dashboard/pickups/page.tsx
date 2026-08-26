@@ -14,6 +14,8 @@ import { CollectorRatingModal } from "@/components/CollectorRatingModal";
 import { ReceiptModal } from "@/components/ReceiptModal";
 import { StatusPill } from "@/components/StatusPill";
 import { PickupCard } from "@/components/PickupCard";
+import { LoadMoreButton } from "@/components/LoadMoreButton";
+import { useCursorPagination } from "@/hooks/useCursorPagination";
 import {
   getTrackingSocket,
   PICKUP_JOIN_EVENT,
@@ -27,39 +29,26 @@ import {
   formatEstimatedWeightRange,
   type PickupRequestSummary,
 } from "@/lib/api/pickups";
-import { PICKUP_STATUS_TONE, PICKUP_STATUS_LABEL } from "@/lib/pickupStatus";
+import { PICKUP_STATUS_TONE, usePickupStatusLabel } from "@/lib/pickupStatus";
 import { cn } from "@/lib/utils";
-
-const cancelPickupErrorMessages: Record<string, string> = {
-  INVALID_STATUS_TRANSITION:
-    "This pickup can no longer be cancelled — its status changed (e.g. a collector may have already accepted it). The list below has been refreshed.",
-  FORBIDDEN: "You're not able to cancel this pickup.",
-  NOT_FOUND: "This pickup no longer exists. The list below has been refreshed.",
-};
-
-function resolveCancelPickupErrorMessage(err: unknown): string {
-  if (err instanceof AuthApiError) {
-    return cancelPickupErrorMessages[err.code] ?? "Couldn't cancel this pickup. Try again.";
-  }
-  return "Couldn't cancel this pickup. Try again.";
-}
-
-function formatPickupWindow(pickupDate: string): string {
-  const start = new Date(pickupDate);
-  const dateStr = start.toLocaleDateString(undefined, {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-  });
-  return `${dateStr}`;
-}
-
-type LoadState = "loading" | "ready" | "error";
+import { useTranslations } from 'next-intl';
 
 export default function MyPickupsView() {
-  const [loadState, setLoadState] = React.useState<LoadState>("loading");
-  const [loadError, setLoadError] = React.useState<string | null>(null);
-  const [pickups, setPickups] = React.useState<PickupRequestSummary[]>([]);
+  const t = useTranslations('pickups');
+  const PICKUP_STATUS_LABEL = usePickupStatusLabel();
+  const fetchPage = React.useCallback((cursor: string | undefined) => listPickups({ cursor }), []);
+  const {
+    items: pickups,
+    setItems: setPickups,
+    isInitialLoading,
+    isLoading: isLoadingMore,
+    hasMore,
+    loadMore,
+    reload,
+    error,
+  } = useCursorPagination(fetchPage);
+  const loadState: "loading" | "ready" | "error" = isInitialLoading ? "loading" : error ? "error" : "ready";
+  const loadError = error ? t('history.loadError') : null;
 
   const [statusFilter, setStatusFilter] = React.useState<string>("ALL");
   const [searchQuery, setSearchQuery] = React.useState("");
@@ -84,41 +73,6 @@ export default function MyPickupsView() {
 
   const [receiptModalPickupId, setReceiptModalPickupId] = React.useState<string | null>(null);
   const [ratingModalPickupId, setRatingModalPickupId] = React.useState<string | null>(null);
-
-  const fetchPickups = React.useCallback((silent: boolean = false) => {
-    if (!silent) {
-      setLoadState("loading");
-      setLoadError(null);
-    }
-    return listPickups()
-      .then(({ pickups: rows }) => {
-        setPickups(rows);
-        if (!silent) {
-          setLoadState("ready");
-        }
-      })
-      .catch((err: unknown) => {
-        if (!silent) {
-          setLoadError(
-            err instanceof AuthApiError
-              ? "Couldn't load your pickups. Try refreshing the page."
-              : "Something went wrong loading your pickups. Try refreshing the page.",
-          );
-          setLoadState("error");
-        }
-      });
-  }, []);
-
-  React.useEffect(() => {
-    let cancelled = false;
-    void (async () => {
-      if (cancelled) return;
-      await fetchPickups();
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [fetchPickups]);
 
   // Global socket listener
   React.useEffect(() => {
@@ -186,7 +140,7 @@ export default function MyPickupsView() {
       }
       return true;
     });
-  }, [pickups, statusFilter, searchQuery]);
+  }, [pickups, statusFilter, searchQuery, PICKUP_STATUS_LABEL]);
 
   // Statistics
   const smartPickupsOnly = pickups.filter(p => !p.isBulk);
@@ -200,13 +154,13 @@ export default function MyPickupsView() {
   return (
     <PageContainer className="py-8 lg:py-10 max-w-6xl">
       <PageHeader 
-        title="Pickup History" 
-        subtitle="View your completed and cancelled pickup requests." 
+        title={t('history.title')} 
+        subtitle={t('history.subtitle')} 
       />
 
       {loadState === "loading" && (
         <Card className="text-center p-12">
-          <p className="text-body-sm text-neutral-500">Loading your pickups…</p>
+          <p className="text-body-sm text-neutral-500">{t('history.loading')}</p>
         </Card>
       )}
 
@@ -218,12 +172,12 @@ export default function MyPickupsView() {
             <Icon icon={ClipboardList} size="lg" aria-hidden />
           </div>
           <div>
-            <h3 className="text-lg font-bold text-neutral-900 mb-2">No past pickups</h3>
+            <h3 className="text-lg font-bold text-neutral-900 mb-2">{t('history.empty.title')}</h3>
             <p className="text-sm text-neutral-500 max-w-sm mx-auto">
-              Your completed and cancelled pickups will appear here.
+              {t('history.empty.description')}
             </p>
           </div>
-          <Button href="/dashboard/analyze" className="mt-6 px-8 bg-emerald-600 hover:bg-emerald-700 text-white">Request your first pickup</Button>
+          <Button href="/dashboard/analyze" className="mt-6 px-8 bg-emerald-600 hover:bg-emerald-700 text-white">{t('history.empty.action')}</Button>
         </Card>
       )}
 
@@ -232,15 +186,15 @@ export default function MyPickupsView() {
           {/* Stats Cards */}
           <div className="grid grid-cols-3 gap-4 mb-8">
             <Card className="p-4 bg-white border border-neutral-100 shadow-sm text-center">
-              <p className="text-xs font-bold text-neutral-500 uppercase tracking-widest">Total Pickups</p>
+              <p className="text-xs font-bold text-neutral-500 uppercase tracking-widest">{t('history.stats.total')}</p>
               <p className="text-3xl font-black text-neutral-900 mt-2">{totalRequests}</p>
             </Card>
             <Card className="p-4 bg-white border border-neutral-100 shadow-sm text-center">
-              <p className="text-xs font-bold text-neutral-500 uppercase tracking-widest">Completed</p>
+              <p className="text-xs font-bold text-neutral-500 uppercase tracking-widest">{t('history.stats.completed')}</p>
               <p className="text-3xl font-black text-neutral-900 mt-2">{completedCount}</p>
             </Card>
             <Card className="p-4 bg-white border border-neutral-100 shadow-sm text-center">
-              <p className="text-xs font-bold text-neutral-500 uppercase tracking-widest">Cancelled</p>
+              <p className="text-xs font-bold text-neutral-500 uppercase tracking-widest">{t('history.stats.cancelled')}</p>
               <p className="text-3xl font-black text-neutral-900 mt-2">{cancelledCount}</p>
             </Card>
           </div>
@@ -252,15 +206,15 @@ export default function MyPickupsView() {
               onChange={e => setStatusFilter(e.target.value)}
               className="bg-white border border-neutral-200 text-sm font-medium rounded-xl px-4 py-2.5 outline-none focus:ring-2 focus:ring-emerald-500 w-full sm:w-[200px] shrink-0"
             >
-              <option value="ALL">All Statuses</option>
-              <option value="COMPLETED">Completed</option>
-              <option value="CANCELLED">Cancelled</option>
+              <option value="ALL">{t('history.filters.allStatuses')}</option>
+              <option value="COMPLETED">{t('history.filters.completed')}</option>
+              <option value="CANCELLED">{t('history.filters.cancelled')}</option>
             </select>
             <div className="relative w-full sm:w-[360px] shrink-0">
               <Icon icon={Search} size="sm" className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />
               <input 
                 type="text" 
-                placeholder="Search material, ID, location..."
+                placeholder={t('history.filters.searchPlaceholder')}
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
                 className="bg-white border border-neutral-200 text-sm font-medium rounded-xl pl-10 pr-4 py-2.5 outline-none focus:ring-2 focus:ring-emerald-500 w-full"
@@ -272,9 +226,9 @@ export default function MyPickupsView() {
           {filteredPickups.length === 0 ? (
             <Card className="flex flex-col items-center justify-center p-12 text-center bg-neutral-50 border border-dashed border-neutral-300 shadow-none min-h-[200px]">
               <Icon icon={Search} size="lg" className="text-neutral-400 mb-4" />
-              <h3 className="text-lg font-bold text-neutral-900 mb-1">No matches found</h3>
+              <h3 className="text-lg font-bold text-neutral-900 mb-1">{t('history.noMatches.title')}</h3>
               <p className="text-sm text-neutral-500">
-                Try adjusting your filters or search query.
+                {t('history.noMatches.description')}
               </p>
             </Card>
           ) : (
@@ -295,9 +249,14 @@ export default function MyPickupsView() {
                   }}
                   onRate={(id) => setRatingModalPickupId(id)}
                   onReceipt={(id) => setReceiptModalPickupId(id)}
-                  onRefresh={() => fetchPickups(true)}
+                  onRefresh={() => reload()}
                 />
               ))}
+            </div>
+          )}
+          {hasMore && (
+            <div className="flex justify-center mt-6">
+              <LoadMoreButton hasMore={hasMore} isLoading={isLoadingMore} onClick={loadMore} />
             </div>
           )}
         </div>
@@ -321,7 +280,7 @@ export default function MyPickupsView() {
           onClose={() => setRatingModalPickupId(null)}
           onSuccess={() => {
             setRatingModalPickupId(null);
-            void fetchPickups(true);
+            void reload();
           }}
         />
       )}

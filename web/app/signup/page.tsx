@@ -1,6 +1,7 @@
 import { AuthPageShell } from "../_components/AuthPageShell";
 import { Suspense } from "react";
 import { SignupForm, type SignupRoleChoice } from "./SignupForm";
+import { getTranslations } from "next-intl/server";
 
 
 const roleParamToChoice: Record<string, SignupRoleChoice> = {
@@ -20,6 +21,7 @@ export default async function SignupPage({
 }: {
   searchParams: Promise<{ role?: string | string[]; referral?: string | string[]; ref?: string | string[] }>;
 }) {
+  const t = await getTranslations("signup");
   const resolvedSearchParams = await searchParams;
   const defaultRoleChoice = resolveDefaultRoleChoice(resolvedSearchParams.role);
   const rawReferral = resolvedSearchParams.ref || resolvedSearchParams.referral;
@@ -27,18 +29,18 @@ export default async function SignupPage({
 
   return (
     <AuthPageShell
-      title="Create your account"
-      subtitle="Select your role below to get started."
+      title={t("title")}
+      subtitle={t("subtitle")}
       footerNote={
         <>
-          Already have an account?{" "}
+          {t("footerNote")}{" "}
           <a href="/login" className="text-primary-600 hover:text-primary-700">
-            Log in
+            {t("footerAction")}
           </a>
         </>
       }
     >
-      <Suspense fallback={<div className="flex justify-center p-8 text-neutral-500">Loading signup...</div>}>
+      <Suspense fallback={<div className="flex justify-center p-8 text-neutral-500">{t("loading")}</div>}>
         <SignupForm defaultRoleChoice={defaultRoleChoice} defaultReferralCode={defaultReferralCode} />
       </Suspense>
     </AuthPageShell>

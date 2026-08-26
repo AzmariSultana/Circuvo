@@ -3,7 +3,7 @@ import { AuthPageShell } from "../_components/AuthPageShell";
 import { OAuthButtons } from "../_components/OAuthButtons";
 import { OrDivider } from "../_components/OrDivider";
 import { LoginForm } from "./LoginForm";
-
+import { getTranslations } from "next-intl/server";
 
 
 const oauthErrorMessages: Record<string, string> = {
@@ -14,10 +14,10 @@ const oauthErrorMessages: Record<string, string> = {
   oauth_account_not_found: "No account found with this email. Please sign up instead.",
 };
 
-function resolveOAuthErrorMessage(errorParam: string | string[] | undefined): string | null {
+function resolveOAuthErrorMessage(errorParam: string | string[] | undefined, t: any): string | null {
   const code = Array.isArray(errorParam) ? errorParam[0] : errorParam;
   if (!code) return null;
-  return oauthErrorMessages[code] ?? "Something went wrong signing you in. Please try again.";
+  return t(`oauthErrors.${code}`) ?? t(`errors.UNKNOWN`);
 }
 
 export default async function LoginPage({
@@ -25,28 +25,29 @@ export default async function LoginPage({
 }: {
   searchParams: Promise<{ error?: string | string[]; passwordReset?: string | string[] }>;
 }) {
+  const t = await getTranslations("auth");
   const searchParamsValue = await searchParams;
-  const errorMessage = resolveOAuthErrorMessage(searchParamsValue.error);
+  const errorMessage = resolveOAuthErrorMessage(searchParamsValue.error, t);
   const passwordWasReset = Boolean(searchParamsValue.passwordReset);
 
   return (
     <AuthPageShell
-      title="Log in"
-      subtitle="Welcome back — pick up where you left off."
+      title={t("login")}
+      subtitle={t("subtitle")}
       banner={
         errorMessage ? (
           <ErrorBanner className="mt-4">{errorMessage}</ErrorBanner>
         ) : passwordWasReset ? (
           <p className="mt-4 rounded-md border border-success-500 bg-success-50 p-3 text-body-sm text-success-700">
-            Your password has been reset. Log in with your new password.
+            {t("resetSuccess")}
           </p>
         ) : null
       }
       footerNote={
         <>
-          Don&apos;t have an account?{" "}
+          {t("footerNote")}{" "}
           <a href="/signup" className="text-primary-600 hover:text-primary-700">
-            Sign up
+            {t("footerAction")}
           </a>
         </>
       }

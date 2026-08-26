@@ -1,4 +1,6 @@
 import { authFetch } from "./auth";
+import type { PaginatedResult } from "@/hooks/useCursorPagination";
+
 export type NotificationType =
   | "PICKUP_STATUS_UPDATE"
   | "OFFER_RECEIVED"
@@ -19,8 +21,15 @@ export interface Notification {
   updatedAt: string;
 }
 
-export async function getNotifications(): Promise<Notification[]> {
-  return authFetch("/notifications");
+export async function getNotifications(params?: {
+  cursor?: string;
+  limit?: number;
+}): Promise<PaginatedResult<Notification>> {
+  const qs = new URLSearchParams();
+  if (params?.cursor) qs.set("cursor", params.cursor);
+  if (params?.limit) qs.set("limit", String(params.limit));
+  const query = qs.toString();
+  return authFetch(`/notifications${query ? `?${query}` : ""}`);
 }
 
 export async function markNotificationAsRead(id: string): Promise<Notification> {
