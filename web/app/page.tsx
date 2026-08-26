@@ -25,6 +25,7 @@ import { HowItWorks } from "@/components/HowItWorks";
 import { ScrollAnimation, ScrollAnimationChild } from "@/components/animations/ScrollAnimation";
 import { FeaturesSection } from "@/components/FeaturesSection";
 import { ImpactSection } from "@/components/ImpactSection";
+import { SustainabilitySection } from "@/components/SustainabilitySection";
 import { publicEnv } from "@/lib/env";
 
 export default async function Home() {
@@ -85,7 +86,7 @@ export default async function Home() {
 
       <main className="flex flex-col">
         {/* HERO SECTION */}
-        <section id="home" className="relative bg-[#F4F8F5] py-4 md:py-6 lg:py-8 lg:min-h-[90vh] flex flex-col justify-center overflow-hidden border-b border-emerald-100/50">
+        <section id="home" className="relative bg-[#F4F8F5] pt-16 pb-16 md:pt-24 md:pb-20 lg:pt-32 lg:pb-24 flex flex-col justify-center overflow-hidden border-b border-emerald-100/50">
           {/* Subtle Ambient Gradients & Organic Shapes */}
           <div className="absolute inset-0 bg-[url('/noise.png')] opacity-[0.03] mix-blend-overlay pointer-events-none"></div>
           <div className="absolute top-0 right-0 w-full h-[800px] bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-emerald-100/50 via-transparent to-transparent pointer-events-none"></div>
@@ -291,10 +292,13 @@ export default async function Home() {
         <div id="impact">
           <ImpactSection initialStats={initialStats} />
         </div>
+        
+        {/* SUSTAINABILITY & CIRCULAR IMPACT */}
+        <SustainabilitySection />
       </main>
 
       {/* FINAL CTA SECTION */}
-      <section className="py-10 md:py-12 lg:py-16 bg-[#F2F6F9] border-t border-blue-100/50 relative overflow-hidden flex flex-col justify-center">
+      <section className="py-16 md:py-20 lg:py-24 bg-[#F2F6F9] border-t border-blue-100/50 relative overflow-hidden flex flex-col justify-center">
         <div className="absolute inset-0 pointer-events-none">
           <div className="absolute top-0 left-0 w-full h-full bg-[url('/noise.png')] opacity-[0.02] mix-blend-overlay"></div>
           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-emerald-300/10 via-blue-300/10 to-transparent rounded-full blur-[80px]"></div>
