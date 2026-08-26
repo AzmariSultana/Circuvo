@@ -119,7 +119,8 @@ governmentRouter.get(
         _all: true
       },
       where: {
-        serviceArea: { not: null, not: "" }
+        serviceArea: { not: "" },
+        NOT: { serviceArea: null }
       }
     });
 
