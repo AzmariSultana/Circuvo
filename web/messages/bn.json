@@ -1314,6 +1314,14 @@
       "checkAgain": "আবার পরীক্ষা করুন"
     }
   },
+  "availableJobListItem": {
+    "noPhoneProvided": "কোন ফোন নম্বর দেওয়া নেই",
+    "descriptionNotes": "বিবরণ / নোট",
+    "wasteItemAlt": "বর্জ্য ছবি",
+    "dismiss": "বাতিল করুন",
+    "viewDetails": "বিস্তারিত দেখুন",
+    "fullPreviewAlt": "ফুল স্ক্রিন প্রিভিউ"
+  },
   "availableJobsBoard": {
     "loading": "উপলব্ধ কাজ লোড হচ্ছে...",
     "validBidError": "অনুগ্রহ করে {category} এর জন্য একটি বৈধ অফার পরিমাণ লিখুন।",

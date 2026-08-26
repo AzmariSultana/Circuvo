@@ -10,8 +10,10 @@ import { getMyProfile, type UserProfile } from "@/lib/api/users";
 import { AlertCircle, CheckCircle2, UserCircle2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { ActiveJobTracker } from "@/components/ActiveJobTracker";
-import { CollectorRatingsPanel } from "@/components/CollectorRatingsPanel";
 import { CollectorStatsChart } from "@/components/CollectorStatsChart";
+import { CollectorCircularContribution } from "@/components/CollectorCircularContribution";
+import { CollectorTopMetrics } from "@/components/CollectorTopMetrics";
+import { CollectorRecentFeedback } from "@/components/CollectorRecentFeedback";
 import { listAssignedPickups, type PickupRequestSummary } from "@/lib/api/pickups";
 import { useTranslations } from "next-intl";
 
@@ -140,14 +142,22 @@ export default function CollectorDashboardPage() {
         <div className="flex flex-col gap-8 w-full max-w-6xl">
           {/* Welcome Hero Removed (Moved to top of page) */}
 
-          {/* Bento Grid Layout */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 auto-rows-max">
-            <CollectorRatingsPanel 
-              averageRating={profile?.collectorProfile?.averageRating ?? null}
-              totalRatings={profile?.collectorProfile?.totalRatings ?? 0}
-            />
+          {/* Top Row: Key Metrics */}
+          <CollectorTopMetrics 
+            averageRating={profile?.collectorProfile?.averageRating ?? null}
+            totalRatings={profile?.collectorProfile?.totalRatings ?? 0}
+          />
+
+          {/* Analytics Section */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 w-full">
             <CollectorStatsChart />
           </div>
+
+          {/* Recent Household Feedback */}
+          <CollectorRecentFeedback />
+
+          {/* Circular Contribution */}
+          <CollectorCircularContribution />
         </div>
       )}
     </PageContainer>
