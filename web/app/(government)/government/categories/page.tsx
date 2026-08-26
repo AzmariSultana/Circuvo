@@ -33,15 +33,15 @@ export default function GovernmentCategories() {
   const totalWeight = categories.reduce((sum, c) => sum + c.totalWeight, 0);
 
   return (
-    <div className="space-y-8 animate-slide-up bg-[#F0FDF4] -m-6 md:-m-8 p-6 md:p-8 rounded-3xl min-h-[calc(100vh-4rem)]">
+    <div className="space-y-4 animate-slide-up bg-[#F1F5F9] -m-4 md:-m-6 p-4 md:p-5 rounded-3xl min-h-[calc(100vh-4rem)]">
       <PageHeader
         title="Waste Categories"
         subtitle="Breakdown of collected waste items by material type and weight."
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <Card className="p-6 lg:col-span-2 bg-white border border-[#E2E8F0] shadow-sm flex flex-col">
-          <div className="flex justify-between items-center mb-6">
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
+        <Card className="p-4 xl:col-span-2 bg-white border border-[#E2E8F0] shadow-sm flex flex-col">
+          <div className="flex justify-between items-center mb-4">
             <h3 className="text-lg font-bold text-[#0F172A]">Material Distribution</h3>
             <div className="flex bg-[#F1F5F9] rounded-lg p-1">
               <button
@@ -117,12 +117,12 @@ export default function GovernmentCategories() {
         </Card>
 
         <Card className="p-0 bg-white border border-[#E2E8F0] shadow-sm overflow-hidden flex flex-col">
-          <div className="p-6 border-b border-[#E2E8F0] bg-[#F8FAFC]">
+          <div className="p-4 border-b border-[#E2E8F0] bg-[#F8FAFC]">
             <h3 className="text-lg font-bold text-[#0F172A]">Category Statistics</h3>
             <p className="text-sm text-[#475569] mt-1">Detailed breakdown by count and weight.</p>
           </div>
           
-          <div className="flex-1 overflow-y-auto p-2">
+          <div className="flex-1 overflow-auto p-2 w-full">
             {categories.length > 0 ? (
               <table className="w-full text-sm text-left">
                 <thead className="text-xs text-[#64748B] uppercase bg-white border-b border-[#F1F5F9]">

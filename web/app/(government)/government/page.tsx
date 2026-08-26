@@ -64,20 +64,18 @@ function StatCard({ title, value, icon: Icon, trend, color = "blue", description
   );
 }
 
-function AverageCard({ title, value, unit, icon: Icon, desc }: { title: string, value: string, unit: string, icon: any, desc: string }) {
+function CompactInsightCard({ title, value, unit, icon: Icon, desc, borderColor = "border-[#475569]" }: { title: string, value: string, unit: string, icon: any, desc: string, borderColor?: string }) {
   return (
-    <Card className="p-4 bg-white shadow-sm flex flex-col h-full rounded-md border-t-4 border-[#475569] hover:shadow-md transition-shadow relative">
-      <div className="flex items-center gap-2 mb-2">
-        <div className="w-7 h-7 rounded bg-[#F8FAFC] flex items-center justify-center shrink-0 border border-[#E2E8F0]">
-          <Icon size={14} className="text-[#475569]" />
-        </div>
-        <p className="text-[11px] font-bold text-[#475569] uppercase tracking-wide">{title}</p>
+    <Card className={`p-3 bg-white shadow-sm flex flex-col h-[85px] rounded-md border-l-4 ${borderColor} hover:shadow-md transition-shadow relative overflow-hidden`}>
+      <div className="flex justify-between items-start mb-1">
+        <p className="text-[10px] font-bold text-[#64748B] uppercase tracking-wider truncate mr-2">{title}</p>
+        <Icon size={12} className="text-[#475569] shrink-0" />
       </div>
-      <div className="flex items-baseline gap-1 mb-1">
-        <p className="text-xl font-bold text-[#0F172A]">{value}</p>
-        {unit && <p className="text-[10px] font-bold text-[#64748B]">{unit}</p>}
+      <div className="flex items-baseline gap-1 mt-auto">
+        <p className="text-lg font-bold text-[#0F172A] leading-none">{value}</p>
+        {unit && <p className="text-[10px] font-bold text-[#64748B] leading-none">{unit}</p>}
       </div>
-      <p className="text-[10px] text-[#94A3B8] pt-2 border-t border-[#F1F5F9] mt-auto">{desc}</p>
+      <p className="text-[9px] text-[#94A3B8] leading-tight truncate mt-1">{desc}</p>
     </Card>
   )
 }
@@ -130,7 +128,7 @@ export default function GovernmentDashboard() {
     : null;
 
   return (
-    <div className="flex flex-col gap-4 animate-slide-up bg-[#F1F5F9] -m-6 md:-m-8 p-4 md:p-6 min-h-[calc(100vh-4rem)] font-sans">
+    <div className="flex flex-col gap-4 animate-slide-up bg-[#F8FAFC] -m-4 md:-m-6 p-4 md:p-5 min-h-[calc(100vh-4rem)] font-sans">
       
       {/* Header */}
       <div className="flex justify-between items-end bg-white p-4 rounded-md border border-[#E2E8F0] shadow-sm">
@@ -138,7 +136,7 @@ export default function GovernmentDashboard() {
           <h1 className="text-lg font-bold text-[#0F172A]">Municipal Analytics Command Center</h1>
           <p className="text-[11px] font-medium text-[#64748B] mt-1">Enterprise operations and performance tracking</p>
         </div>
-        <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#475569] bg-[#F8FAFC] px-3 py-1.5 rounded-md border border-[#E2E8F0]">
+        <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#475569] bg-[#F1F5F9] px-3 py-1.5 rounded-md border border-[#E2E8F0]">
           <CalendarDays size={14} />
           Last 30 Days
         </div>
@@ -146,7 +144,7 @@ export default function GovernmentDashboard() {
 
       {/* Top: Compact KPI Grid */}
       <section>
-        <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-4">
+        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-4 2xl:grid-cols-8 gap-4">
           <StatCard 
             title="Registered Households" 
             value={overview.totalHouseholds.toLocaleString()} 
@@ -164,7 +162,7 @@ export default function GovernmentDashboard() {
           />
           <StatCard 
             title="Waste (kg)" 
-            value={overview.completedPickups > 0 ? overview.totalWasteCollected.toLocaleString() : "N/A"} 
+            value={overview.completedPickups > 0 ? overview.totalWasteCollected.toLocaleString() : "No data available"}
             icon={Scale} 
             color="emerald"
             description="Verified recovery"
@@ -178,27 +176,27 @@ export default function GovernmentDashboard() {
           />
           <StatCard 
             title="Completion %" 
-            value={overview.totalPickups > 0 ? `${overview.pickupCompletionRate.toFixed(1)}%` : "N/A"} 
+            value={overview.totalPickups > 0 ? `${overview.pickupCompletionRate.toFixed(1)}%` : "No data available"}
             icon={Percent} 
             color="emerald"
             description="Completed vs Requested"
           />
           <StatCard 
-            title="Pending" 
+            title="Pending Requests" 
             value={overview.totalPendingPickups.toLocaleString()} 
             icon={Clock} 
             color="orange"
             description="Awaiting assignment"
           />
           <StatCard 
-            title="Cancelled" 
+            title="Cancelled Requests" 
             value={overview.totalCancelledPickups.toLocaleString()} 
             icon={XCircle} 
             color="red"
             description="Aborted operations"
           />
           <StatCard 
-            title="Pickup Requests (30d)" 
+            title="Pickup Requests" 
             value={overview.recentPickupRequests.toLocaleString()} 
             icon={Activity} 
             color="blue"
@@ -207,12 +205,12 @@ export default function GovernmentDashboard() {
         </div>
       </section>
 
-      {/* Middle: Collection Trends & Smart Insights */}
-      <section className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      {/* Middle: Collection Trends */}
+      <section className="grid grid-cols-1 gap-4">
         {/* Collection Trends */}
-        <Card className="p-0 lg:p-0 bg-white shadow-sm border border-[#E2E8F0] rounded-md lg:col-span-2 flex flex-col h-[280px]">
-          <div className="p-3 border-b border-[#E2E8F0] flex justify-between items-center bg-[#F8FAFC]">
-            <h3 className="text-[12px] font-bold text-[#0F172A] uppercase tracking-wide">Daily Collection Volume</h3>
+        <Card className="p-0 lg:p-0 bg-white shadow-sm border border-[#E2E8F0] rounded-md flex flex-col h-[260px]">
+          <div className="p-3 border-b border-[#E2E8F0] flex justify-between items-center bg-[#F1F5F9]">
+            <h3 className="text-[12px] font-bold text-[#1E293B] uppercase tracking-wide">Daily Collection Volume</h3>
             <div className="flex items-center gap-1.5 bg-white px-2 py-1 rounded border border-[#E2E8F0] shadow-sm">
               <span className="w-2 h-2 rounded-full bg-[#166534]" />
               <span className="text-[10px] font-bold text-[#475569] uppercase tracking-wider">Completed Pickups</span>
@@ -252,92 +250,55 @@ export default function GovernmentDashboard() {
                 </AreaChart>
               </ResponsiveContainer>
             ) : (
-              <div className="h-full flex items-center justify-center text-neutral-400 text-[11px] font-medium">
+              <div className="h-full flex items-center justify-center text-[#64748B] text-[11px] font-medium">
                 No trend data available.
-              </div>
-            )}
-          </div>
-        </Card>
-
-        {/* Smart Insights */}
-        <Card className="p-0 lg:p-0 bg-white border border-[#E2E8F0] shadow-sm rounded-md flex flex-col h-[280px]">
-          <div className="p-3 border-b border-[#E2E8F0] flex items-center justify-between bg-[#F8FAFC]">
-            <h3 className="text-[12px] font-bold text-[#0F172A] uppercase tracking-wide">Automated Insights</h3>
-            <Activity className="text-[#059669]" size={14} />
-          </div>
-          <div className="p-3 flex-1 flex flex-col gap-3 overflow-y-auto bg-white">
-            {insights.length > 0 ? (
-              insights.map((insight, idx) => (
-                <div key={idx} className="flex items-start gap-2.5 p-3 rounded-md border border-[#F1F5F9] bg-[#F8FAFC]">
-                  <div className="mt-0.5 shrink-0 bg-[#ECFDF5] p-1 rounded-full border border-[#A7F3D0]">
-                    <Info size={12} className="text-[#059669]" />
-                  </div>
-                  <p className="text-[11px] text-[#334155] leading-relaxed font-medium">
-                    {insight.split(/(\d+(?:\.\d+)?%|\d+ kg)/).map((part, i) => 
-                      part.match(/(\d+(?:\.\d+)?%|\d+ kg)/) 
-                        ? <strong key={i} className="text-[#0F172A] bg-white border border-[#E2E8F0] px-1 py-0.5 rounded">{part}</strong> 
-                        : part
-                    )}
-                  </p>
-                </div>
-              ))
-            ) : (
-              <div className="text-center p-4 flex-1 flex flex-col items-center justify-center">
-                <p className="text-[11px] font-medium text-[#94A3B8]">Insufficient data to generate automated insights.</p>
               </div>
             )}
           </div>
         </Card>
       </section>
 
-      {/* Bottom: Averages & Material Insights */}
+      {/* Bottom: Automated Insights */}
       <section>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-          <AverageCard 
+        <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
+          <CompactInsightCard 
             title="Pickups / Home"
-            value={overview.completedPickups > 0 && overview.totalHouseholds > 0 ? overview.averagePickupsPerHousehold.toFixed(1) : "N/A"}
+            value={overview.completedPickups > 0 && overview.totalHouseholds > 0 ? overview.averagePickupsPerHousehold.toFixed(1) : "No data available"}
             unit={overview.completedPickups > 0 && overview.totalHouseholds > 0 ? "avg" : ""}
             icon={CheckCircle}
             desc="Completed pickups per home"
           />
-          <AverageCard 
+          <CompactInsightCard 
             title="Collector Rating"
-            value={overview.averageCollectorRating > 0 ? overview.averageCollectorRating.toFixed(1) : "N/A"}
+            value={overview.averageCollectorRating > 0 ? overview.averageCollectorRating.toFixed(1) : "No data available"}
             unit={overview.averageCollectorRating > 0 ? "/ 5.0" : ""}
             icon={Award}
             desc="Average post-pickup feedback"
           />
-          <AverageCard 
+          <CompactInsightCard 
             title="Avg. Weight"
-            value={overview.completedPickups > 0 ? averageCollectionWeight.toFixed(1) : "N/A"}
+            value={overview.completedPickups > 0 ? averageCollectionWeight.toFixed(1) : "No data available"}
             unit={overview.completedPickups > 0 ? "kg" : ""}
             icon={Scale}
             desc="Mean weight per completion"
           />
-          <AverageCard 
+          <CompactInsightCard 
             title="Completion Time"
-            value={overview.completedPickups > 0 ? overview.averageCompletionHours.toFixed(1) : "N/A"}
+            value={overview.completedPickups > 0 ? overview.averageCompletionHours.toFixed(1) : "No data available"}
             unit={overview.completedPickups > 0 ? "hrs" : ""}
             icon={Timer}
             desc="Request to collection time"
           />
           
           {topCategory && totalCatWeight > 0 && (
-            <Card className="p-4 bg-white shadow-sm flex flex-col h-full rounded-md border-t-4 border-[#166534] hover:shadow-md transition-shadow relative">
-              <div className="flex justify-between items-start mb-4">
-                <p className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider">Top Material</p>
-                <div className="p-1.5 rounded-md bg-[#F0FDF4]">
-                  <PieChartIcon size={14} className="text-[#166534]" />
-                </div>
-              </div>
-              <div className="mt-auto">
-                <h3 className="text-xl font-bold text-[#0F172A] uppercase tracking-wide">{topCategory.category}</h3>
-                <div className="flex items-end gap-1.5 mt-1">
-                  <span className="text-[14px] font-bold text-[#166534]">{topCategory.totalWeight.toFixed(1)} kg</span>
-                  <span className="text-[11px] font-medium text-[#64748B] mb-0.5">({((topCategory.totalWeight / totalCatWeight) * 100).toFixed(1)}% of total)</span>
-                </div>
-              </div>
-            </Card>
+            <CompactInsightCard 
+              title="Top Material"
+              value={topCategory.category}
+              unit=""
+              icon={PieChartIcon}
+              desc={`${topCategory.totalWeight.toFixed(1)} kg (${((topCategory.totalWeight / totalCatWeight) * 100).toFixed(1)}%)`}
+              borderColor="border-[#166534]"
+            />
           )}
         </div>
       </section>
