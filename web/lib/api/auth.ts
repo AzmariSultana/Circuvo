@@ -1,6 +1,6 @@
 import { publicEnv } from "../env";
 
-export type Role = "USER" | "COLLECTOR" | "ADMIN";
+export type Role = "USER" | "COLLECTOR" | "ADMIN" | "GOVERNMENT";
 
 export type SelectableRole = Extract<Role, "USER" | "COLLECTOR">;
 
