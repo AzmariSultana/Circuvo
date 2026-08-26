@@ -113,7 +113,7 @@ export default function GovernmentReportsPage() {
             <FileText size={18} />
             Generate PDF Report
           </Button>
-          <Button onClick={handleDownloadCSV} variant="outline" className="flex items-center gap-2 border-2 border-[#E2E8F0] text-[#0F172A] hover:bg-[#F8FAFC] bg-white px-6 py-2.5 rounded-lg font-medium transition-colors">
+          <Button onClick={handleDownloadCSV} variant="secondary" className="flex items-center gap-2 border-2 border-[#E2E8F0] text-[#0F172A] hover:bg-[#F8FAFC] bg-white px-6 py-2.5 rounded-lg font-medium transition-colors">
             <Download size={18} />
             Export CSV
           </Button>
