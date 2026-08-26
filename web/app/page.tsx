@@ -3,7 +3,7 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { Button } from "@/components/Button";
-import { NavBar } from "@/components/NavBar";
+import { SiteNavBar } from "@/components/SiteNavBar";
 import { BrandLogo } from "@/components/BrandLogo";
 import { NavAuthActions } from "@/components/NavAuthActions";
 import { PageContainer } from "@/components/PageContainer";
@@ -75,17 +75,7 @@ export default async function Home() {
 
   return (
     <>
-      <NavBar
-        brand={<BrandLogo />}
-        links={[
-          { label: t("nav.howItWorks"), href: "/#how-it-works" },
-          { label: t("nav.impact"), href: "/#impact" },
-          { label: t("nav.solution"), href: "/solutions" },
-          { label: t("nav.about"), href: "/about" },
-        ]}
-        actions={<NavAuthActions />}
-      />
-
+      <SiteNavBar />
       <main className="flex flex-col">
         {/* HERO SECTION */}
         <section id="home" className="relative bg-[#F4F8F5] pt-16 pb-16 md:pt-24 md:pb-20 lg:pt-32 lg:pb-24 flex flex-col justify-center overflow-hidden border-b border-emerald-100/50">

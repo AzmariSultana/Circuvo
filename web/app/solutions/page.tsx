@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { NavBar } from "@/components/NavBar";
+import { SiteNavBar } from "@/components/SiteNavBar";
 import { BrandLogo } from "@/components/BrandLogo";
 import { NavAuthActions } from "@/components/NavAuthActions";
 import { PageContainer } from "@/components/PageContainer";
@@ -13,21 +13,10 @@ import { useTranslations } from "next-intl";
 
 export default function SolutionsPage() {
   const t = useTranslations("solutions");
-  const navLinks = [
-    { label: t("nav.howItWorks"), href: "/#how-it-works" },
-    { label: t("nav.impact"), href: "/#impact" },
-    { label: t("nav.solution"), href: "/solutions" },
-    { label: t("nav.about"), href: "/about" },
-  ];
 
   return (
     <>
-      <NavBar
-        brand={<BrandLogo />}
-        links={navLinks}
-        actions={<NavAuthActions />}
-      />
-
+      <SiteNavBar />
       <main className="flex flex-col min-h-screen bg-stone-50 pb-24">
         {/* HEADER SECTION */}
         <section className="relative bg-gradient-to-b from-stone-50 to-white py-10 md:py-12 lg:py-16 border-b border-neutral-100 overflow-hidden">
