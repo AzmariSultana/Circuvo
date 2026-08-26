@@ -1,19 +1,49 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { getGovernmentOverview, type GovernmentOverview } from "@/lib/api/government";
+import { 
+  getGovernmentOverview, 
+  getGovernmentSustainability,
+  getGovernmentReports,
+  type GovernmentOverview,
+  type SustainabilityMetrics,
+  type GovernmentReports
+} from "@/lib/api/government";
 import { Card } from "@/components/Card";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/Button";
-import { FileText, Download, FileSpreadsheet } from "lucide-react";
+import { FileText, FileSpreadsheet, Download } from "lucide-react";
 
-export default function GovernmentReports() {
+const ReportMetricRow = ({ label, value, highlightColor = 'gray' }: { label: string, value: string | number, highlightColor?: 'green' | 'blue' | 'gray' }) => {
+  const valueColor = highlightColor === 'green' ? 'text-[#059669]' : 
+                     highlightColor === 'blue' ? 'text-[#2563EB]' : 
+                     'text-[#0F172A]';
+                     
+  return (
+    <div className="flex justify-between items-center py-3.5 border-b border-[#F1F5F9] last:border-0 hover:bg-[#F8FAFC] transition-colors -mx-6 px-6">
+      <span className="text-[14px] font-medium text-[#475569]">{label}</span>
+      <span className={`text-[15px] md:text-[16px] font-semibold ${valueColor}`}>{value}</span>
+    </div>
+  );
+};
+
+export default function GovernmentReportsPage() {
   const [overview, setOverview] = useState<GovernmentOverview | null>(null);
+  const [metrics, setMetrics] = useState<SustainabilityMetrics | null>(null);
+  const [reports, setReports] = useState<GovernmentReports | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    getGovernmentOverview()
-      .then(setOverview)
+    Promise.all([
+      getGovernmentOverview(),
+      getGovernmentSustainability(),
+      getGovernmentReports()
+    ])
+      .then(([overviewData, metricsData, reportsData]) => {
+        setOverview(overviewData);
+        setMetrics(metricsData);
+        setReports(reportsData);
+      })
       .finally(() => setIsLoading(false));
   }, []);
 
@@ -26,18 +56,28 @@ export default function GovernmentReports() {
     );
   }
 
-  if (!overview) return null;
+  if (!overview || !metrics || !reports) return null;
 
   const handleDownloadCSV = () => {
-    const headers = ["Metric", "Value"];
+    const headers = ["Category", "Metric", "Value"];
     const rows = [
-      ["Total Households", overview.totalHouseholds],
-      ["Total Collectors", overview.totalCollectors],
-      ["Completed Pickups", overview.completedPickups],
-      ["Total Waste Collected (kg)", overview.totalWasteCollected],
-      ["Recycling Rate (%)", overview.recyclingRate.toFixed(2)],
-      ["Average Household Rating", overview.averageHouseholdRating.toFixed(2)],
-      ["Average Collector Rating", overview.averageCollectorRating.toFixed(2)],
+      ["Network Size", "Total Households", overview.totalHouseholds],
+      ["Network Size", "Active Households", overview.activeHouseholds],
+      ["Network Size", "Total Collectors", overview.totalCollectors],
+      ["Network Size", "Active Users (30d)", overview.activeUsers],
+      ["Operations", "Total Pickups Processed", overview.totalPickups],
+      ["Operations", "Completed Pickups", overview.completedPickups],
+      ["Operations", "Pending Pickups", overview.totalPendingPickups],
+      ["Operations", "Cancelled Pickups", overview.totalCancelledPickups],
+      ["Operations", "Average Completion (Hours)", overview.completedPickups > 0 ? overview.averageCompletionHours.toFixed(1) : "N/A"],
+      ["Operations", "Total Waste Recovered (kg)", overview.completedPickups > 0 ? overview.totalWasteCollected : "N/A"],
+      ["Operations", "Avg. Pickups per Household", overview.completedPickups > 0 && overview.totalHouseholds > 0 ? overview.averagePickupsPerHousehold.toFixed(1) : "N/A"],
+      ["Operations", "Pickup Completion Rate (%)", overview.totalPickups > 0 ? overview.pickupCompletionRate.toFixed(2) : "N/A"],
+      ["Quality & Safety", "Average Collector Rating", overview.averageCollectorRating > 0 ? overview.averageCollectorRating.toFixed(2) : "N/A"],
+      ["Sustainability", "Verified Recycling Activities", metrics.verifiedRecyclingActivities],
+      ["Sustainability", "Green Points Issued", overview.totalGreenPointsIssued],
+      ["Monthly Snapshot", "Monthly Completed Pickups", reports.monthly.completedPickups],
+      ["Monthly Snapshot", "Monthly Waste (kg)", reports.monthly.totalWasteCollectedKg],
     ];
     
     const csvContent = "data:text/csv;charset=utf-8," 
@@ -56,13 +96,28 @@ export default function GovernmentReports() {
     window.print();
   };
 
+  const calculatedCompletionRate = overview.totalPickups > 0 
+    ? `${((overview.completedPickups / overview.totalPickups) * 100).toFixed(1)}%` 
+    : "N/A";
+
   return (
-    <div className="space-y-8 animate-slide-up bg-[#F1F5F9] -m-6 md:-m-8 p-6 md:p-8 rounded-3xl min-h-[calc(100vh-4rem)] print:m-0 print:space-y-4 print:bg-white print:rounded-none">
-      <div className="print:hidden">
-        <PageHeader
-          title="Analytics Reports"
-          subtitle="Generate and export system-wide operational reports."
-        />
+    <div className="space-y-8 animate-slide-up bg-[#F1F5F9] -m-6 md:-m-8 p-6 md:p-8 rounded-3xl min-h-[calc(100vh-4rem)] print:m-0 print:space-y-4 print:bg-white print:rounded-none font-sans">
+      
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8 print:hidden">
+        <div>
+          <h1 className="text-[28px] md:text-[32px] font-bold text-[#0F172A]">Analytics Reports</h1>
+          <p className="text-[14px] md:text-[16px] text-[#64748B] mt-2">Generate and export system-wide operational reports.</p>
+        </div>
+        <div className="flex items-center gap-4">
+          <Button onClick={handlePrintPDF} className="bg-[#166534] hover:bg-[#14532D] text-white flex items-center gap-2 border-none px-6 py-2.5 rounded-lg shadow-sm font-medium transition-colors">
+            <FileText size={18} />
+            Generate PDF Report
+          </Button>
+          <Button onClick={handleDownloadCSV} variant="outline" className="flex items-center gap-2 border-2 border-[#E2E8F0] text-[#0F172A] hover:bg-[#F8FAFC] bg-white px-6 py-2.5 rounded-lg font-medium transition-colors">
+            <Download size={18} />
+            Export CSV
+          </Button>
+        </div>
       </div>
       
       {/* Print-only Header */}
@@ -72,81 +127,81 @@ export default function GovernmentReports() {
         <p className="text-sm text-[#475569]">Confidential - For internal government use only.</p>
       </div>
 
-      <div className="flex items-center gap-4 mb-8 print:hidden">
-        <Button onClick={handlePrintPDF} variant="primary" className="bg-[#166534] hover:bg-[#14532D] flex items-center gap-2">
-          <FileText size={18} />
-          Export to PDF
-        </Button>
-        <Button onClick={handleDownloadCSV} variant="secondary" className="flex items-center gap-2">
-          <FileSpreadsheet size={18} />
-          Export to CSV
-        </Button>
-      </div>
-
-      <Card className="p-8 bg-white border border-[#E2E8F0] shadow-sm print:shadow-none print:border-none print:p-0">
-        <div className="flex items-center gap-3 mb-6">
-          <div className="w-10 h-10 rounded-lg bg-[#F8FAFC] flex items-center justify-center text-[#166534] print:hidden">
-            <FileText size={20} />
+      {/* Report Information Section */}
+      <Card className="p-0 bg-white border border-[#E2E8F0] shadow-sm rounded-xl overflow-hidden mb-8">
+        <div className="grid grid-cols-2 md:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-[#E2E8F0]">
+          <div className="p-5 lg:p-6 bg-[#F8FAFC]">
+            <p className="text-[12px] font-bold text-[#64748B] uppercase tracking-wider mb-2">Report Period</p>
+            <p className="text-[15px] font-bold text-[#0F172A]">Last 30 Days</p>
           </div>
-          <div>
-            <h3 className="text-xl font-bold text-[#0F172A]">Platform Performance Summary</h3>
-            <p className="text-sm text-[#475569]">Current operational metrics and averages.</p>
+          <div className="p-5 lg:p-6 bg-[#F8FAFC]">
+            <p className="text-[12px] font-bold text-[#64748B] uppercase tracking-wider mb-2">Generated Date</p>
+            <p className="text-[15px] font-bold text-[#0F172A]">{new Date().toLocaleDateString()}</p>
           </div>
-        </div>
-
-        <div className="overflow-x-auto rounded-xl border border-[#E2E8F0]">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-[#F8FAFC] text-[#475569] font-semibold border-b border-[#E2E8F0]">
-              <tr>
-                <th className="px-6 py-4">Metric Category</th>
-                <th className="px-6 py-4">Data Point</th>
-                <th className="px-6 py-4 text-right">Value</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#E2E8F0] bg-white">
-              <tr className="hover:bg-[#F8FAFC]">
-                <td className="px-6 py-4 font-medium text-[#0F172A]">Network Size</td>
-                <td className="px-6 py-4 text-[#475569]">Registered Households</td>
-                <td className="px-6 py-4 text-right font-semibold text-[#0F172A]">{overview.totalHouseholds.toLocaleString()}</td>
-              </tr>
-              <tr className="hover:bg-[#F8FAFC]">
-                <td className="px-6 py-4 font-medium text-[#0F172A] border-b border-[#E2E8F0]">Network Size</td>
-                <td className="px-6 py-4 text-[#475569]">Active Collectors</td>
-                <td className="px-6 py-4 text-right font-semibold text-[#0F172A]">{overview.totalCollectors.toLocaleString()}</td>
-              </tr>
-              <tr className="bg-[#F8FAFC]/50 hover:bg-[#F8FAFC]">
-                <td className="px-6 py-4 font-medium text-[#0F172A]">Operations</td>
-                <td className="px-6 py-4 text-[#475569]">Total Pickups Processed</td>
-                <td className="px-6 py-4 text-right font-semibold text-[#0F172A]">{overview.totalPickups.toLocaleString()}</td>
-              </tr>
-              <tr className="bg-[#F8FAFC]/50 hover:bg-[#F8FAFC]">
-                <td className="px-6 py-4 font-medium text-[#0F172A]">Operations</td>
-                <td className="px-6 py-4 text-[#475569]">Completed Pickups</td>
-                <td className="px-6 py-4 text-right font-semibold text-[#0F172A]">{overview.completedPickups.toLocaleString()}</td>
-              </tr>
-              <tr className="bg-[#F8FAFC]/50 hover:bg-[#F8FAFC] border-b border-[#E2E8F0]">
-                <td className="px-6 py-4 font-medium text-[#0F172A]">Operations</td>
-                <td className="px-6 py-4 text-[#475569]">Total Waste Recovered</td>
-                <td className="px-6 py-4 text-right font-semibold text-[#0F172A]">{overview.totalWasteCollected.toLocaleString()} kg</td>
-              </tr>
-              <tr className="hover:bg-[#F8FAFC]">
-                <td className="px-6 py-4 font-medium text-[#0F172A]">Quality & Safety</td>
-                <td className="px-6 py-4 text-[#475569]">Average Household Rating</td>
-                <td className="px-6 py-4 text-right font-semibold text-[#0F172A]">{overview.averageHouseholdRating.toFixed(2)} / 5</td>
-              </tr>
-              <tr className="hover:bg-[#F8FAFC]">
-                <td className="px-6 py-4 font-medium text-[#0F172A]">Quality & Safety</td>
-                <td className="px-6 py-4 text-[#475569]">Average Collector Rating</td>
-                <td className="px-6 py-4 text-right font-semibold text-[#0F172A]">{overview.averageCollectorRating.toFixed(2)} / 5</td>
-              </tr>
-              <tr className="bg-[#0F172A] text-white">
-                <td className="px-6 py-4 font-bold" colSpan={2}>Overall System Efficiency (Recycling Rate)</td>
-                <td className="px-6 py-4 text-right font-bold text-[#34D399]">{overview.recyclingRate.toFixed(2)}%</td>
-              </tr>
-            </tbody>
-          </table>
+          <div className="p-5 lg:p-6 bg-[#F8FAFC]">
+            <p className="text-[12px] font-bold text-[#64748B] uppercase tracking-wider mb-2">Report Type</p>
+            <p className="text-[15px] font-bold text-[#0F172A]">Municipal Analytics</p>
+          </div>
+          <div className="p-5 lg:p-6 bg-[#F8FAFC]">
+            <p className="text-[12px] font-bold text-[#64748B] uppercase tracking-wider mb-2">Data Source</p>
+            <p className="text-[15px] font-bold text-[#0F172A]">Circuvo Enterprise DB</p>
+          </div>
         </div>
       </Card>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        
+        {/* Network Overview */}
+        <Card className="p-6 bg-white border border-[#E2E8F0] shadow-sm rounded-xl overflow-hidden">
+          <div className="border-b border-[#E2E8F0] pb-4 mb-2">
+            <h2 className="text-[18px] md:text-[20px] font-semibold text-[#0F172A]">Network Overview</h2>
+          </div>
+          <div className="flex flex-col">
+            <ReportMetricRow label="Registered Households" value={overview.totalHouseholds.toLocaleString()} />
+            <ReportMetricRow label="Active Households" value={overview.activeHouseholds.toLocaleString()} highlightColor="blue" />
+            <ReportMetricRow label="Active Users (30d)" value={overview.activeUsers.toLocaleString()} />
+            <ReportMetricRow label="Registered Collectors" value={overview.totalCollectors.toLocaleString()} />
+          </div>
+        </Card>
+
+        {/* Operations Summary */}
+        <Card className="p-6 bg-white border border-[#E2E8F0] shadow-sm rounded-xl overflow-hidden">
+          <div className="border-b border-[#E2E8F0] pb-4 mb-2">
+            <h2 className="text-[18px] md:text-[20px] font-semibold text-[#0F172A]">Operations Summary</h2>
+          </div>
+          <div className="flex flex-col">
+            <ReportMetricRow label="Total Pickup Requests" value={overview.totalPickups.toLocaleString()} />
+            <ReportMetricRow label="Completed Pickups" value={overview.completedPickups.toLocaleString()} highlightColor="blue" />
+            <ReportMetricRow label="Pending Pickups" value={overview.totalPendingPickups.toLocaleString()} />
+            <ReportMetricRow label="Cancelled Pickups" value={overview.totalCancelledPickups.toLocaleString()} />
+            <ReportMetricRow label="Average Completion Time" value={overview.completedPickups > 0 ? `${overview.averageCompletionHours.toFixed(1)} hrs` : "N/A"} />
+          </div>
+        </Card>
+
+        {/* Sustainability Performance */}
+        <Card className="p-6 bg-white border border-[#E2E8F0] shadow-sm rounded-xl overflow-hidden h-fit">
+          <div className="border-b border-[#E2E8F0] pb-4 mb-2">
+            <h2 className="text-[18px] md:text-[20px] font-semibold text-[#0F172A]">Sustainability Performance</h2>
+          </div>
+          <div className="flex flex-col">
+            <ReportMetricRow label="Total Waste Recovered" value={overview.completedPickups > 0 ? `${overview.totalWasteCollected.toLocaleString()} kg` : "N/A"} highlightColor="green" />
+            <ReportMetricRow label="Verified Recycling Activities" value={metrics.verifiedRecyclingActivities.toLocaleString()} highlightColor="green" />
+            <ReportMetricRow label="Green Points Issued" value={overview.totalGreenPointsIssued.toLocaleString()} highlightColor="green" />
+          </div>
+        </Card>
+
+        {/* Quality Metrics */}
+        <Card className="p-6 bg-white border border-[#E2E8F0] shadow-sm rounded-xl overflow-hidden h-fit">
+          <div className="border-b border-[#E2E8F0] pb-4 mb-2">
+            <h2 className="text-[18px] md:text-[20px] font-semibold text-[#0F172A]">Quality Metrics</h2>
+          </div>
+          <div className="flex flex-col">
+            <ReportMetricRow label="Pickup Completion Rate" value={calculatedCompletionRate} highlightColor="blue" />
+            <ReportMetricRow label="Average Collector Rating" value={overview.averageCollectorRating > 0 ? `${overview.averageCollectorRating.toFixed(2)} / 5.0` : "N/A"} />
+          </div>
+        </Card>
+
+      </div>
       
       <style jsx global>{`
         @media print {

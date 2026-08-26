@@ -5,11 +5,18 @@ export interface GovernmentOverview {
   totalCollectors: number;
   activePickups: number;
   completedPickups: number;
+  totalPendingPickups: number;
+  totalCancelledPickups: number;
   totalPickups: number;
-  recyclingRate: number;
+  pickupCompletionRate: number;
   totalWasteCollected: number;
-  averageHouseholdRating: number;
+  averagePickupsPerHousehold: number;
   averageCollectorRating: number;
+  activeUsers: number;
+  newUsersLast7Days: number;
+  activeHouseholds: number;
+  totalGreenPointsIssued: number;
+  averageCompletionHours: number;
 }
 
 export function getGovernmentOverview(): Promise<GovernmentOverview> {
@@ -19,6 +26,7 @@ export function getGovernmentOverview(): Promise<GovernmentOverview> {
 export interface WasteTrend {
   date: string;
   count: number;
+  weight: number;
 }
 
 export function getGovernmentTrends(): Promise<{ trends: WasteTrend[] }> {
@@ -28,6 +36,7 @@ export function getGovernmentTrends(): Promise<{ trends: WasteTrend[] }> {
 export interface WasteCategoryCount {
   category: string;
   count: number;
+  totalWeight: number;
 }
 
 export function getGovernmentCategories(): Promise<{ categories: WasteCategoryCount[] }> {
@@ -41,4 +50,30 @@ export interface WasteHotspot {
 
 export function getGovernmentHotspots(): Promise<{ hotspots: WasteHotspot[] }> {
   return authFetch<{ hotspots: WasteHotspot[] }>("/government/hotspots");
+}
+
+export interface SustainabilityMetrics {
+  totalRecyclableMaterialsRecoveredKg: number;
+  verifiedRecyclingActivities: number;
+  totalGreenPointsAwarded: number;
+}
+
+export function getGovernmentSustainability(): Promise<SustainabilityMetrics> {
+  return authFetch<SustainabilityMetrics>("/government/sustainability");
+}
+
+export interface GovernmentReports {
+  monthly: {
+    completedPickups: number;
+    totalWasteCollectedKg: number;
+    activeHouseholds: number;
+  };
+}
+
+export function getGovernmentReports(): Promise<GovernmentReports> {
+  return authFetch<GovernmentReports>("/government/reports");
+}
+
+export function getGovernmentInsights(): Promise<{ insights: string[] }> {
+  return authFetch<{ insights: string[] }>("/government/insights");
 }

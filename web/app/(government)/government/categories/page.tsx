@@ -5,12 +5,14 @@ import { getGovernmentCategories, type WasteCategoryCount } from "@/lib/api/gove
 import { Card } from "@/components/Card";
 import { PageHeader } from "@/components/PageHeader";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip as RechartsTooltip, Legend } from "recharts";
+import { Scale, Hash } from "lucide-react";
 
 const COLORS = ['#166534', '#059669', '#2563EB', '#0F172A', '#34D399', '#475569', '#60A5FA'];
 
 export default function GovernmentCategories() {
   const [categories, setCategories] = useState<WasteCategoryCount[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [viewMode, setViewMode] = useState<"weight" | "count">("weight");
 
   useEffect(() => {
     getGovernmentCategories()
@@ -27,20 +29,41 @@ export default function GovernmentCategories() {
     );
   }
 
-  const total = categories.reduce((sum, c) => sum + c.count, 0);
+  const totalCount = categories.reduce((sum, c) => sum + c.count, 0);
+  const totalWeight = categories.reduce((sum, c) => sum + c.totalWeight, 0);
 
   return (
     <div className="space-y-8 animate-slide-up bg-[#F0FDF4] -m-6 md:-m-8 p-6 md:p-8 rounded-3xl min-h-[calc(100vh-4rem)]">
       <PageHeader
         title="Waste Categories"
-        subtitle="Breakdown of collected waste items by material type."
+        subtitle="Breakdown of collected waste items by material type and weight."
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <Card className="p-6 lg:col-span-2 bg-white border border-[#E2E8F0] shadow-sm">
-          <h3 className="text-lg font-bold text-[#0F172A] mb-6">Material Distribution</h3>
+        <Card className="p-6 lg:col-span-2 bg-white border border-[#E2E8F0] shadow-sm flex flex-col">
+          <div className="flex justify-between items-center mb-6">
+            <h3 className="text-lg font-bold text-[#0F172A]">Material Distribution</h3>
+            <div className="flex bg-[#F1F5F9] rounded-lg p-1">
+              <button
+                onClick={() => setViewMode("weight")}
+                className={`flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded-md transition-colors ${
+                  viewMode === "weight" ? "bg-white text-[#166534] shadow-sm" : "text-[#64748B] hover:text-[#0F172A]"
+                }`}
+              >
+                <Scale size={16} /> By Weight
+              </button>
+              <button
+                onClick={() => setViewMode("count")}
+                className={`flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded-md transition-colors ${
+                  viewMode === "count" ? "bg-white text-[#2563EB] shadow-sm" : "text-[#64748B] hover:text-[#0F172A]"
+                }`}
+              >
+                <Hash size={16} /> By Count
+              </button>
+            </div>
+          </div>
           
-          <div className="h-[400px] w-full">
+          <div className="flex-1 min-h-[400px] w-full">
             {categories.length > 0 ? (
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
@@ -52,7 +75,7 @@ export default function GovernmentCategories() {
                     outerRadius={150}
                     innerRadius={80}
                     fill="#8884d8"
-                    dataKey="count"
+                    dataKey={viewMode === "weight" ? "totalWeight" : "count"}
                     nameKey="category"
                     paddingAngle={2}
                     label={({ cx, cy, midAngle, innerRadius, outerRadius, percent, index }: any) => {
@@ -77,7 +100,10 @@ export default function GovernmentCategories() {
                   </Pie>
                   <RechartsTooltip 
                     contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
-                    formatter={(value: any) => [`${value} items`, 'Count']}
+                    formatter={(value: any) => [
+                      viewMode === "weight" ? `${Number(value).toFixed(1)} kg` : `${value} items`, 
+                      viewMode === "weight" ? 'Weight' : 'Count'
+                    ]}
                   />
                   <Legend verticalAlign="bottom" height={36} />
                 </PieChart>
@@ -93,24 +119,39 @@ export default function GovernmentCategories() {
         <Card className="p-0 bg-white border border-[#E2E8F0] shadow-sm overflow-hidden flex flex-col">
           <div className="p-6 border-b border-[#E2E8F0] bg-[#F8FAFC]">
             <h3 className="text-lg font-bold text-[#0F172A]">Category Statistics</h3>
-            <p className="text-sm text-[#475569] mt-1">Detailed breakdown by count.</p>
+            <p className="text-sm text-[#475569] mt-1">Detailed breakdown by count and weight.</p>
           </div>
           
           <div className="flex-1 overflow-y-auto p-2">
             {categories.length > 0 ? (
               <table className="w-full text-sm text-left">
+                <thead className="text-xs text-[#64748B] uppercase bg-white border-b border-[#F1F5F9]">
+                  <tr>
+                    <th className="px-4 py-2 font-medium">Category</th>
+                    <th className="px-4 py-2 font-medium text-right">Items</th>
+                    <th className="px-4 py-2 font-medium text-right">Weight</th>
+                  </tr>
+                </thead>
                 <tbody>
                   {categories.map((c, i) => (
                     <tr key={c.category} className="border-b border-[#F1F5F9] last:border-0 hover:bg-[#F8FAFC] transition-colors">
                       <td className="px-4 py-3 font-medium text-[#0F172A] flex items-center gap-2">
-                        <div className="w-3 h-3 rounded-full" style={{ backgroundColor: COLORS[i % COLORS.length] }} />
-                        {c.category}
+                        <div className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: COLORS[i % COLORS.length] }} />
+                        <span className="truncate">{c.category}</span>
                       </td>
-                      <td className="px-4 py-3 text-right font-semibold text-[#0F172A]">
-                        {c.count.toLocaleString()}
+                      <td className="px-4 py-3 text-right">
+                        <span className="font-semibold text-[#0F172A]">{c.count.toLocaleString()}</span>
+                        <br />
+                        <span className="text-xs text-[#64748B]">
+                          {totalCount > 0 ? ((c.count / totalCount) * 100).toFixed(1) : 0}%
+                        </span>
                       </td>
-                      <td className="px-4 py-3 text-right text-[#475569]">
-                        {total > 0 ? ((c.count / total) * 100).toFixed(1) : 0}%
+                      <td className="px-4 py-3 text-right">
+                        <span className="font-semibold text-[#0F172A]">{c.totalWeight.toFixed(1)} kg</span>
+                        <br />
+                        <span className="text-xs text-[#64748B]">
+                          {totalWeight > 0 ? ((c.totalWeight / totalWeight) * 100).toFixed(1) : 0}%
+                        </span>
                       </td>
                     </tr>
                   ))}
