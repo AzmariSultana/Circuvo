@@ -82,6 +82,8 @@ export function createSocketServer(httpServer: HttpServer): Server {
     // shared client used elsewhere (e.g. scheduler locking).
     const pubClient = redis.duplicate();
     const subClient = redis.duplicate();
+    pubClient.on("error", (err) => logger.error({ err }, "Redis pub client error"));
+    subClient.on("error", (err) => logger.error({ err }, "Redis sub client error"));
     io.adapter(createAdapter(pubClient, subClient));
     logger.info("Socket.IO Redis adapter attached — events will fan out across instances");
   }
