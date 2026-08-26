@@ -1,7 +1,7 @@
 import { WeightRecord } from "@prisma/client";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function toPickupSummary(pickup: any) {
+export function toPickupSummary(pickup: any, currentCollectorId?: string) {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const acceptedOffer = pickup.offers?.find((o: any) => o.status === "ACCEPTED");
   return {
@@ -28,6 +28,10 @@ export function toPickupSummary(pickup: any) {
     isExclusiveToPreferred: pickup.isExclusiveToPreferred,
     isBulk: pickup.isBulk,
     bidAmountsPerKg: acceptedOffer?.bidAmountsPerKg ?? null,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    hasSubmittedOffer: currentCollectorId
+      ? !!pickup.offers?.some((o: any) => o.collectorId === currentCollectorId)
+      : false,
     hasRating: !!pickup.rating,
     estimatedMinKg: pickup.weightRecord?.estimatedMinKg ?? null,
     estimatedMaxKg: pickup.weightRecord?.estimatedMaxKg ?? null,

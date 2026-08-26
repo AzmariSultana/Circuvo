@@ -107,6 +107,8 @@ export interface PickupRequestSummary {
   } | null;
   wasteDescription: string | null;
   bidAmountsPerKg: Record<string, number> | null;
+  /** Whether the requesting collector already has an offer on this pickup. Only meaningful on collector-facing endpoints like /pickups/open. */
+  hasSubmittedOffer: boolean;
   hasRating: boolean;
   /** The household's own entered weight estimate for the whole pickup — not broken down per item. */
   estimatedMinKg: number | null;

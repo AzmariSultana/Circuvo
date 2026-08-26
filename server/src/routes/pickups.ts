@@ -224,7 +224,7 @@ pickupsRouter.get(
     });
     const { items, nextCursor } = paginateResults(pickups, query.limit);
 
-    sendPaginated(res, 200, items.map(toPickupSummary), nextCursor);
+    sendPaginated(res, 200, items.map((p) => toPickupSummary(p)), nextCursor);
   }),
 );
 
@@ -303,9 +303,9 @@ pickupsRouter.get(
           }
         ]
       },
-      include: { items: true, offers: { where: { status: OfferStatus.ACCEPTED } }, weightRecord: true, requester: { select: { fullName: true, phone: true, avatarUrl: true } }, wasteAnalysisReport: { select: { photoUrls: true, objectType: true, visualCondition: true, visibleDamage: true, aiSummary: true } } },
+      include: { items: true, offers: { where: { OR: [{ status: OfferStatus.ACCEPTED }, { collectorId: req.user!.id }] } }, weightRecord: true, requester: { select: { fullName: true, phone: true, avatarUrl: true } }, wasteAnalysisReport: { select: { photoUrls: true, objectType: true, visualCondition: true, visibleDamage: true, aiSummary: true } } },
     });
-    
+
     logger.debug(`[GET /open] Found ${pickups.length} PENDING pickups for collector ${req.user!.id}`);
 
     // A collector 100km away can't realistically make the trip — cap browsing
@@ -346,7 +346,7 @@ pickupsRouter.get(
       return b.pickup.createdAt.getTime() - a.pickup.createdAt.getTime(); // Newest first fallback
     });
 
-    sendData(res, 200, { pickups: nearbyPickups.map(p => toPickupSummary(p.pickup)).slice(0, PICKUP_LIST_LIMIT) });
+    sendData(res, 200, { pickups: nearbyPickups.map(p => toPickupSummary(p.pickup, req.user!.id)).slice(0, PICKUP_LIST_LIMIT) });
     logger.debug(`[GET /open] Filtered to ${nearbyPickups.length} nearby pickups`);
   }),
 );
@@ -369,7 +369,7 @@ pickupsRouter.get(
     });
     const { items, nextCursor } = paginateResults(pickups, query.limit);
 
-    sendPaginated(res, 200, items.map(toPickupSummary), nextCursor);
+    sendPaginated(res, 200, items.map((p) => toPickupSummary(p)), nextCursor);
   }),
 );
 
@@ -391,7 +391,7 @@ pickupsRouter.get(
     });
     const { items, nextCursor } = paginateResults(pickups, query.limit);
 
-    sendPaginated(res, 200, items.map(toPickupSummary), nextCursor);
+    sendPaginated(res, 200, items.map((p) => toPickupSummary(p)), nextCursor);
   }),
 );
 
