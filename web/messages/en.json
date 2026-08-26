@@ -1314,6 +1314,14 @@
       "checkAgain": "Check Again"
     }
   },
+  "availableJobListItem": {
+    "noPhoneProvided": "No phone provided",
+    "descriptionNotes": "Description / Notes",
+    "wasteItemAlt": "Waste item photo",
+    "dismiss": "Dismiss",
+    "viewDetails": "View Details",
+    "fullPreviewAlt": "Full screen preview"
+  },
   "availableJobsBoard": {
     "loading": "Loading available jobs...",
     "validBidError": "Please enter a valid bid amount for {category}.",

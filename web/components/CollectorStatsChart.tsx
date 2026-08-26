@@ -16,7 +16,8 @@ import {
 import { format } from "date-fns";
 import { useTranslations } from "next-intl";
 
-const COLORS = ["#10b981", "#3b82f6", "#f59e0b", "#ef4444", "#8b5cf6", "#ec4899", "#14b8a6", "#f97316", "#06b6d4"];
+// Premium, professional palette with forest greens, elegant teals, soft blues, and warm ambers
+const COLORS = ["#047857", "#0f766e", "#0369a1", "#4338ca", "#b45309", "#be123c", "#1d4ed8", "#15803d", "#0e7490"];
 
 export function CollectorStatsChart() {
   const t = useTranslations("collectorStats");
@@ -45,63 +46,61 @@ export function CollectorStatsChart() {
 
   if (isLoading) {
     return (
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card className="h-80 flex items-center justify-center bg-neutral-50 animate-pulse">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 w-full">
+        <Card className="h-80 flex items-center justify-center bg-white border-0 ring-1 ring-neutral-200/60 shadow-sm rounded-2xl animate-pulse">
           <p className="text-body-sm text-neutral-400">{t("loadingCharts")}</p>
         </Card>
-        <Card className="h-80 flex items-center justify-center bg-neutral-50 animate-pulse">
+        <Card className="h-80 flex items-center justify-center bg-white border-0 ring-1 ring-neutral-200/60 shadow-sm rounded-2xl animate-pulse">
           <p className="text-body-sm text-neutral-400">{t("loadingCharts")}</p>
         </Card>
       </div>
     );
   }
 
-  // If there's absolutely no data, we could show a fallback.
-  // But let's show the empty 7-day chart anyway to encourage them.
   const hasCategoryData = categoryStats.some((c) => c.weight > 0);
 
   return (
     <>
       {/* 7-Day Collection Bar Chart */}
-      <Card className="glass-panel p-6 flex flex-col h-[400px] border-0 shadow-lg rounded-2xl md:col-span-2 lg:col-span-2">
-        <h3 className="text-h4 text-neutral-900 mb-6 font-heading">{t("wasteCollectedTitle")}</h3>
+      <Card className="p-7 flex flex-col h-[400px] bg-white border-0 ring-1 ring-neutral-200/60 shadow-sm rounded-2xl md:col-span-2 lg:col-span-1">
+        <h3 className="text-h4 text-neutral-900 mb-6 font-heading tracking-tight">{t("wasteCollectedTitle")}</h3>
         <div className="flex-1 w-full h-full min-h-[250px]">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart
               data={dailyStats}
               margin={{ top: 5, right: 10, left: -20, bottom: 5 }}
             >
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5e5e5" />
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f5f5f5" />
               <XAxis 
                 dataKey="date" 
                 tickFormatter={(dateStr) => format(new Date(dateStr), "EEE")}
                 axisLine={false}
                 tickLine={false}
-                tick={{ fill: "#737373", fontSize: 12 }}
+                tick={{ fill: "#a3a3a3", fontSize: 12, fontWeight: 500 }}
                 dy={10}
               />
               <YAxis 
                 axisLine={false}
                 tickLine={false}
-                tick={{ fill: "#737373", fontSize: 12 }}
+                tick={{ fill: "#a3a3a3", fontSize: 12, fontWeight: 500 }}
                 tickFormatter={(value) => `${value}kg`}
               />
               <Tooltip 
-                cursor={{ fill: "#f5f5f5" }}
-                contentStyle={{ borderRadius: "8px", border: "none", boxShadow: "0 4px 6px -1px rgb(0 0 0 / 0.1)" }}
+                cursor={{ fill: "#fafafa" }}
+                contentStyle={{ borderRadius: "12px", border: "1px solid #e5e5e5", boxShadow: "0 10px 15px -3px rgb(0 0 0 / 0.05)" }}
                 labelFormatter={(label) => format(new Date(label as string), "MMM d, yyyy")}
                 formatter={(value: any) => [`${Number(value || 0).toFixed(1)} kg`, t("collected")]}
               />
               <Bar 
                 dataKey="weight" 
                 fill="url(#colorUv)" 
-                radius={[4, 4, 0, 0]}
+                radius={[6, 6, 0, 0]}
                 barSize={32}
               />
               <defs>
                 <linearGradient id="colorUv" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#10b981" stopOpacity={0.8}/>
-                  <stop offset="95%" stopColor="#10b981" stopOpacity={1}/>
+                  <stop offset="5%" stopColor="#047857" stopOpacity={0.9}/>
+                  <stop offset="95%" stopColor="#047857" stopOpacity={0.2}/>
                 </linearGradient>
               </defs>
             </BarChart>
@@ -110,8 +109,8 @@ export function CollectorStatsChart() {
       </Card>
 
       {/* Category Bar Chart */}
-      <Card className="glass-panel p-6 flex flex-col h-[400px] border-0 shadow-lg rounded-2xl md:col-span-2 lg:col-span-2">
-        <h3 className="text-h4 text-neutral-900 mb-6 font-heading">{t("wasteByCategoryTitle")}</h3>
+      <Card className="p-7 flex flex-col h-[400px] bg-white border-0 ring-1 ring-neutral-200/60 shadow-sm rounded-2xl md:col-span-2 lg:col-span-1">
+        <h3 className="text-h4 text-neutral-900 mb-6 font-heading tracking-tight">{t("wasteByCategoryTitle")}</h3>
         <div className="flex-1 w-full h-full min-h-[250px]">
           {hasCategoryData ? (
             <ResponsiveContainer width="100%" height="100%">
@@ -119,12 +118,12 @@ export function CollectorStatsChart() {
                 data={categoryStats}
                 margin={{ top: 5, right: 10, left: -20, bottom: 60 }}
               >
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5e5e5" />
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f5f5f5" />
                 <XAxis 
                   dataKey="category" 
                   axisLine={false}
                   tickLine={false}
-                  tick={{ fill: "#737373", fontSize: 11, angle: -45, textAnchor: 'end' }}
+                  tick={{ fill: "#a3a3a3", fontSize: 11, angle: -45, textAnchor: 'end', fontWeight: 500 }}
                   dy={15}
                   dx={-5}
                   interval={0}
@@ -132,17 +131,17 @@ export function CollectorStatsChart() {
                 <YAxis 
                   axisLine={false}
                   tickLine={false}
-                  tick={{ fill: "#737373", fontSize: 12 }}
+                  tick={{ fill: "#a3a3a3", fontSize: 12, fontWeight: 500 }}
                   tickFormatter={(value) => `${value}kg`}
                 />
                 <Tooltip 
-                  cursor={{ fill: "#f5f5f5" }}
-                  contentStyle={{ borderRadius: "8px", border: "none", boxShadow: "0 4px 6px -1px rgb(0 0 0 / 0.1)" }}
+                  cursor={{ fill: "#fafafa" }}
+                  contentStyle={{ borderRadius: "12px", border: "1px solid #e5e5e5", boxShadow: "0 10px 15px -3px rgb(0 0 0 / 0.05)" }}
                   formatter={(value: any) => [`${Number(value || 0).toFixed(1)} kg`, t("totalWeight")]}
                 />
                 <Bar 
                   dataKey="weight" 
-                  radius={[4, 4, 0, 0]}
+                  radius={[6, 6, 0, 0]}
                   maxBarSize={60}
                 >
                   {categoryStats.map((entry, index) => (
@@ -153,7 +152,7 @@ export function CollectorStatsChart() {
             </ResponsiveContainer>
           ) : (
             <div className="h-full flex flex-col items-center justify-center text-center pb-8">
-              <p className="text-body text-neutral-500">{t("noCategoriesYet")}</p>
+              <p className="text-body text-neutral-400 font-medium">{t("noCategoriesYet")}</p>
             </div>
           )}
         </div>
