@@ -98,7 +98,7 @@ export function ImpactSection({ initialStats }: { initialStats?: LandingStats | 
   ];
 
   return (
-    <section id="impact" className="py-10 md:py-12 lg:py-16 lg:min-h-[85vh] flex flex-col justify-center bg-gradient-to-b from-stone-50 to-white relative overflow-hidden border-t border-neutral-100">
+    <section id="impact" className="py-16 md:py-20 lg:py-24 flex flex-col justify-center bg-gradient-to-b from-stone-50 to-white relative overflow-hidden border-t border-neutral-100">
       <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-gradient-to-bl from-blue-400/5 to-transparent rounded-bl-full pointer-events-none -translate-y-1/4 translate-x-1/4"></div>
       <div className="absolute bottom-0 left-0 w-[400px] h-[400px] bg-gradient-to-tr from-emerald-400/5 to-transparent rounded-tr-full pointer-events-none translate-y-1/4 -translate-x-1/4"></div>
 

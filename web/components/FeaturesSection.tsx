@@ -9,7 +9,7 @@ import { useTranslations } from "next-intl";
 export function FeaturesSection() {
   const t = useTranslations("features");
   return (
-    <section id="features" className="py-10 md:py-12 lg:py-16 lg:min-h-[90vh] flex flex-col justify-center bg-[#F8FAF9] relative overflow-hidden border-t border-emerald-50">
+    <section id="features" className="py-16 md:py-20 lg:py-24 flex flex-col justify-center bg-[#F8FAF9] relative overflow-hidden border-t border-emerald-50">
       <div className="absolute inset-0 bg-[url('/noise.png')] opacity-[0.02] mix-blend-overlay pointer-events-none"></div>
       
       {/* Decorative Gradients */}
