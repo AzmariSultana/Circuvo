@@ -1040,11 +1040,11 @@
       "about": "About"
     },
     "hero": {
-      "badge": "Smarter Waste Management",
-      "headline": "Turn your waste into <highlight>Green Rewards</highlight>",
-      "description": "Join the circular economy. Schedule pickups, track your environmental impact, and get rewarded for recycling your plastic waste.",
-      "ctaPrimary": "Get Started",
-      "ctaSecondary": "Learn More",
+      "badge": "Now available in Dhaka",
+      "headline": "Transforming Waste into <highlight>Value</highlight>",
+      "description": "What you throw away could be worth more than you think.",
+      "ctaPrimary": "Request a pickup",
+      "ctaSecondary": "Learn how it works",
       "trust": {
         "verifiedCollectors": "Verified Collectors",
         "smartTracking": "Smart Tracking",
@@ -1074,9 +1074,9 @@
       }
     },
     "finalCta": {
-      "heading": "Ready to make a difference?",
-      "description": "Join thousands of households making a positive impact on the environment while earning rewards.",
-      "cta": "Join Now"
+      "heading": "Ready to Get Started?",
+      "description": "Take the first step toward making your waste more valuable with Circuvo.",
+      "cta": "Get Started for Free"
     },
     "footer": {
       "tagline": "Empowering communities for a cleaner tomorrow.",
