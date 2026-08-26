@@ -99,8 +99,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 variant="secondary"
                 size="sm"
                 onClick={async () => {
-                  await logout();
-                  router.push("/admin/login");
+                  try {
+                    await logout();
+                    router.push("/admin/login");
+                  } catch {
+                    window.alert("Logout failed. Please check your connection and try again.");
+                  }
                 }}
               >
                 {t("logOut")}

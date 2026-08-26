@@ -153,11 +153,23 @@ export function login(input: LoginInput): Promise<{ user: AuthUser }> {
   });
 }
 
-export function logout(): Promise<{ success: boolean }> {
-  return authFetch<{ success: boolean }>("/auth/logout", {
-    method: "POST",
-    headers: { "x-csrf-token": readCsrfToken() },
-  });
+export async function logout(): Promise<{ success: boolean }> {
+  const attempts = 3;
+  let lastError: unknown;
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    try {
+      return await authFetch<{ success: boolean }>("/auth/logout", {
+        method: "POST",
+        headers: { "x-csrf-token": readCsrfToken() },
+      });
+    } catch (err) {
+      lastError = err;
+      if (attempt < attempts - 1) {
+        await new Promise((resolve) => setTimeout(resolve, 300 * (attempt + 1)));
+      }
+    }
+  }
+  throw lastError;
 }
 
 export async function getCurrentUser(): Promise<AuthUser | null> {

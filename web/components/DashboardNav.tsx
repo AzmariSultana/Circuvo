@@ -219,9 +219,13 @@ export function DashboardNav({
             </Link>
             <button
               onClick={() => {
-                void logout().catch(() => undefined).finally(() => {
-                  window.location.href = "/";
-                });
+                void logout()
+                  .then(() => {
+                    window.location.href = "/";
+                  })
+                  .catch(() => {
+                    window.alert("Logout failed. Please check your connection and try again.");
+                  });
               }}
               className="ml-2 shrink-0 text-white/40 transition-colors hover:text-white h-8 w-8 flex items-center justify-center rounded-md hover:bg-white/10"
               title="Log out"
@@ -315,9 +319,13 @@ export function DashboardNav({
           {/* Logout */}
           <button
             onClick={() => {
-              void logout().catch(() => undefined).finally(() => {
-                window.location.href = "/";
-              });
+              void logout()
+                .then(() => {
+                  window.location.href = "/";
+                })
+                .catch(() => {
+                  window.alert("Logout failed. Please check your connection and try again.");
+                });
             }}
             className="group relative flex h-12 w-12 items-center justify-center rounded-full text-white/80 transition-colors hover:bg-white/10 hover:text-white border border-transparent hover:border-white/5"
             title="Log out"
@@ -436,9 +444,13 @@ export function DashboardNav({
             <button
               type="button"
               onClick={() => {
-                void logout().catch(() => undefined).finally(() => {
-                  window.location.href = "/";
-                });
+                void logout()
+                  .then(() => {
+                    window.location.href = "/";
+                  })
+                  .catch(() => {
+                    window.alert("Logout failed. Please check your connection and try again.");
+                  });
               }}
               className="flex w-full items-center gap-4 px-3 py-3 rounded-xl text-white/60 hover:text-white hover:bg-white/5 active:bg-white/10 transition-colors text-sm font-medium"
             >

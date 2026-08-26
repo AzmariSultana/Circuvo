@@ -67,11 +67,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const logout = useCallback(async () => {
-    try {
-      await apiLogout();
-    } finally {
-      setUser(null);
-    }
+    // Only clear local state once the server confirms the auth cookies were
+    // actually cleared. Clearing local state on a failed request would show
+    // a "logged out" UI while a still-valid session cookie sits in the
+    // browser, silently re-authenticating the user on their next visit.
+    await apiLogout();
+    setUser(null);
   }, []);
 
   const refetchUser = useCallback(async () => {
