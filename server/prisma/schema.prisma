@@ -636,3 +636,15 @@ model GeocodeCache {
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 }
+
+model SystemFeedback {
+  id              String   @id @default(cuid())
+  willUse         String   // YES, NO, MAYBE
+  helpInRealLife  Int      // 1-5
+  positiveImpact  Int      // 1-5
+  suggestions     String?
+  dislikes        String?
+  rating          Int      // 1-5
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}

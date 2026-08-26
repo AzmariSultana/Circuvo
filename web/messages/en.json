@@ -1415,7 +1415,8 @@
       "verifications": "Verifications",
       "complaints": "Complaints",
       "payments": "Payments",
-      "wasteAnalysis": "Waste Analysis"
+      "wasteAnalysis": "Waste Analysis",
+      "feedback": "Feedback"
     },
     "loggedInAs": "Logged in as",
     "logOut": "Log out"
@@ -1796,6 +1797,40 @@
     "footer": {
       "tagline": "A cleaner world, one pickup at a time.",
       "copyright": "© {year} Circuvo. All rights reserved."
+    }
+  },
+  "feedback": {
+    "pageTitle": "Share Your Feedback",
+    "pageDescription": "Help us improve by sharing your thoughts.",
+    "willUse": "Will you use it?",
+    "helpInRealLife": "Do you think it will help you in real life?",
+    "positiveImpact": "Do you think it will have a positive impact in our city?",
+    "suggestions": "Any suggestions or improvements?",
+    "dislikes": "Anything you don't like?",
+    "rating": "How would you rate it?",
+    "submit": "Submit Feedback",
+    "submitting": "Submitting...",
+    "successMessage": "Thank you for your feedback!",
+    "options": {
+      "yes": "Yes",
+      "no": "No",
+      "maybe": "Maybe"
+    }
+  },
+  "adminFeedback": {
+    "title": "System Feedback",
+    "generateQR": "Generate QR Code",
+    "qrTitle": "Feedback QR Code",
+    "qrDescription": "Share this QR code or link to collect feedback.",
+    "close": "Close",
+    "table": {
+      "date": "Date",
+      "willUse": "Will Use?",
+      "help": "Helpful?",
+      "impact": "Impact?",
+      "rating": "Rating",
+      "suggestions": "Suggestions",
+      "dislikes": "Dislikes"
     }
   }
 }

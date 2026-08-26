@@ -1415,7 +1415,8 @@
       "verifications": "যাচাইকরণ",
       "complaints": "অভিযোগ",
       "payments": "পেমেন্ট",
-      "wasteAnalysis": "বর্জ্য বিশ্লেষণ"
+      "wasteAnalysis": "বর্জ্য বিশ্লেষণ",
+      "feedback": "মতামত"
     },
     "loggedInAs": "লগ ইন আছেন",
     "logOut": "লগ আউট"
@@ -1796,6 +1797,40 @@
     "footer": {
       "tagline": "A cleaner world, one pickup at a time.",
       "copyright": "© {year} Circuvo. All rights reserved."
+    }
+  },
+  "feedback": {
+    "pageTitle": "আপনার মতামত শেয়ার করুন",
+    "pageDescription": "আপনার মতামত শেয়ার করে আমাদের উন্নতি করতে সাহায্য করুন।",
+    "willUse": "আপনি কি এটি ব্যবহার করবেন?",
+    "helpInRealLife": "আপনি কি মনে করেন এটি বাস্তব জীবনে আপনাকে সাহায্য করবে?",
+    "positiveImpact": "আপনি কি মনে করেন এটি আমাদের শহরে ইতিবাচক প্রভাব ফেলবে?",
+    "suggestions": "কোন পরামর্শ বা উন্নতি?",
+    "dislikes": "এমন কিছু যা আপনি অপছন্দ করেন?",
+    "rating": "আপনি এটিকে কীভাবে রেট করবেন?",
+    "submit": "মতামত জমা দিন",
+    "submitting": "জমা দেওয়া হচ্ছে...",
+    "successMessage": "আপনার মতামতের জন্য ধন্যবাদ!",
+    "options": {
+      "yes": "হ্যাঁ",
+      "no": "না",
+      "maybe": "সম্ভবত"
+    }
+  },
+  "adminFeedback": {
+    "title": "সিস্টেম মতামত",
+    "generateQR": "QR কোড তৈরি করুন",
+    "qrTitle": "মতামত QR কোড",
+    "qrDescription": "মতামত সংগ্রহ করতে এই QR কোড বা লিঙ্ক শেয়ার করুন।",
+    "close": "বন্ধ করুন",
+    "table": {
+      "date": "তারিখ",
+      "willUse": "ব্যবহার করবেন?",
+      "help": "সাহায্যকারী?",
+      "impact": "প্রভাব?",
+      "rating": "রেটিং",
+      "suggestions": "পরামর্শ",
+      "dislikes": "অপছন্দ"
     }
   }
 }
