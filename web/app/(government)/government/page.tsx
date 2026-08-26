@@ -148,12 +148,12 @@ export default function GovernmentDashboard() {
       <section>
         <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-4">
           <StatCard 
-            title="Households" 
+            title="Registered Households" 
             value={overview.totalHouseholds.toLocaleString()} 
             icon={Users} 
-            trend={`${overview.activeHouseholds} active`}
+            trend={`${overview.activeHouseholds} Participating`}
             color="blue"
-            description="Registered accounts"
+            description="Households with verified recycling activity"
           />
           <StatCard 
             title="Collectors" 
@@ -198,12 +198,12 @@ export default function GovernmentDashboard() {
             description="Aborted operations"
           />
           <StatCard 
-            title="Active Users" 
+            title="Participating (30d)" 
             value={overview.activeUsers.toLocaleString()} 
             icon={Activity} 
-            trend={`+${overview.newUsersLast7Days} new`}
+            trend={overview.newUsersLast7Days > 0 ? `+${overview.newUsersLast7Days} new` : undefined}
             color="blue"
-            description="30-day engagement"
+            description="30-day recycling participation"
           />
         </div>
       </section>

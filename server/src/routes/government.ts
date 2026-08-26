@@ -64,12 +64,11 @@ governmentRouter.get(
       prisma.collectorProfile.aggregate({ _avg: { averageRating: true } }),
       prisma.user.count({
         where: {
+          role: Role.USER,
+          accountType: "HOUSEHOLD",
           isBanned: false,
           NOT: { email: { contains: "test", mode: "insensitive" } },
-          OR: [
-            { pickupRequestsMade: { some: { createdAt: { gte: thirtyDaysAgo } } } },
-            { pickupRequestsAssigned: { some: { updatedAt: { gte: thirtyDaysAgo } } } }
-          ]
+          pickupRequestsMade: { some: { createdAt: { gte: thirtyDaysAgo } } }
         }
       }),
       prisma.user.count({ 
