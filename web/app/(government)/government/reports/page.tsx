@@ -159,7 +159,7 @@ export default function GovernmentReportsPage() {
           <div className="flex flex-col">
             <ReportMetricRow label="Registered Households" value={overview.totalHouseholds.toLocaleString()} />
             <ReportMetricRow label="Active Households" value={overview.activeHouseholds.toLocaleString()} highlightColor="blue" />
-            <ReportMetricRow label="Active Users (30d)" value={overview.activeUsers.toLocaleString()} />
+            <ReportMetricRow label="Pickup Requests (30d)" value={overview.recentPickupRequests.toLocaleString()} />
             <ReportMetricRow label="Registered Collectors" value={overview.totalCollectors.toLocaleString()} />
           </div>
         </Card>
