@@ -67,7 +67,7 @@ export default function GovernmentReportsPage() {
       ["Network Size", "Total Households", overview.totalHouseholds],
       ["Network Size", "Participating Households", overview.activeHouseholds],
       ["Network Size", "Total Collectors", overview.totalCollectors],
-      ["Network Size", "Active Users (30d)", overview.activeUsers],
+      ["Network Size", "New Users (7d)", overview.newUsersLast7Days],
       ["Operations", "Total Pickups Processed", overview.totalPickups],
       ["Operations", "Completed Pickups", overview.completedPickups],
       ["Operations", "Pending Requests", overview.totalPendingPickups],
