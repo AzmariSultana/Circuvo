@@ -220,16 +220,16 @@ export function LivePickupTrackerCard({
               <Avatar
                 src={resolveAvatarUrl(pickup.collector.avatarUrl)}
                 name={pickup.collector.fullName}
-                className="w-10 h-10 shrink-0 ring-2 ring-emerald-50"
+                className="w-12 h-12 shrink-0 ring-2 ring-emerald-50"
               />
             ) : (
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg shrink-0 bg-emerald-50 text-emerald-600">
+              <div className="flex h-12 w-12 items-center justify-center rounded-lg shrink-0 bg-emerald-50 text-emerald-600">
                 <Icon icon={Truck} size="sm" className="w-5 h-5" />
               </div>
             )}
             <div>
-              <div className="flex items-center gap-2 mb-0.5">
-                <span className="text-[10px] font-semibold text-neutral-500 uppercase tracking-wide">
+              <div className="flex items-center gap-2 mb-1">
+                <span className="text-[11px] font-semibold text-neutral-500 uppercase tracking-wide">
                   {pickup.collector ? t("card.details.yourCollector") : `${t("card.details.idLabel")} ${pickup.id.slice(-8)}`}
                 </span>
                 {pickup.status !== "COMPLETED" && pickup.status !== "CANCELLED" && (
@@ -241,22 +241,22 @@ export function LivePickupTrackerCard({
               </div>
               {pickup.collector ? (
                 <>
-                  <h3 className="text-base font-bold text-neutral-900 leading-none">{pickup.collector.fullName}</h3>
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1.5">
+                  <h3 className="text-[17px] font-bold text-neutral-900 leading-tight">{pickup.collector.fullName}</h3>
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2">
                     {pickup.collector.phone && (
-                      <a href={`tel:${pickup.collector.phone}`} className="flex items-center gap-1 text-[11px] font-medium text-neutral-500 hover:text-emerald-600">
-                        <Icon icon={Phone} size="sm" className="w-3 h-3" />
+                      <a href={`tel:${pickup.collector.phone}`} className="flex items-center gap-2 text-xs font-medium text-neutral-500 hover:text-emerald-600">
+                        <Icon icon={Phone} size="sm" className="w-4 h-4" />
                         {pickup.collector.phone}
                       </a>
                     )}
                     {pickup.collector.email && (
-                      <a href={`mailto:${pickup.collector.email}`} className="flex items-center gap-1 text-[11px] font-medium text-neutral-500 hover:text-emerald-600">
-                        <Icon icon={Mail} size="sm" className="w-3 h-3" />
+                      <a href={`mailto:${pickup.collector.email}`} className="flex items-center gap-2 text-xs font-medium text-neutral-500 hover:text-emerald-600">
+                        <Icon icon={Mail} size="sm" className="w-4 h-4" />
                         {pickup.collector.email}
                       </a>
                     )}
-                    <span className="flex items-center gap-1 text-[11px] font-medium text-neutral-500">
-                      <Icon icon={Truck} size="sm" className="w-3 h-3" />
+                    <span className="flex items-center gap-2 text-xs font-medium text-neutral-500">
+                      <Icon icon={Truck} size="sm" className="w-4 h-4" />
                       {pickup.collector.vehicleType ? VEHICLE_TYPE_LABELS[pickup.collector.vehicleType] : t("card.details.standardVehicle")}
                     </span>
                   </div>
@@ -266,12 +266,12 @@ export function LivePickupTrackerCard({
                   {t("card.types.smart")}
                 </h3>
               )}
-              <div className="flex items-center gap-2 mt-2">
-                <span className="text-[11px] font-medium text-neutral-700 bg-neutral-100 px-2 py-0.5 rounded-md">
+              <div className="flex items-center gap-2 mt-3">
+                <span className="text-xs font-medium text-neutral-700 bg-neutral-100 px-2 py-0.5 rounded-md">
                   {pickup.items.map(i => tCats(`${i.category}.label`)).join(" · ")}
                 </span>
                 {formatEstimatedWeightRange(pickup.estimatedMinKg, pickup.estimatedMaxKg, pickup.items) && (
-                  <span className="text-[11px] font-medium text-neutral-500">
+                  <span className="text-xs font-medium text-neutral-500">
                     {formatEstimatedWeightRange(pickup.estimatedMinKg, pickup.estimatedMaxKg, pickup.items)}
                   </span>
                 )}
@@ -279,13 +279,18 @@ export function LivePickupTrackerCard({
             </div>
           </div>
 
-          <div className="flex flex-col items-start md:items-end gap-1">
+          <div className="flex flex-col items-start md:items-end gap-2">
             <StatusPill tone={PICKUP_STATUS_TONE[pickup.status]} className="text-[11px] px-2.5 py-0.5 shadow-none font-medium">
               {PICKUP_STATUS_LABEL[pickup.status]}
             </StatusPill>
-            <p className="text-[11px] text-neutral-400">
-              {new Date(pickup.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
-            </p>
+            <div className="flex items-center gap-2 text-xs font-medium text-neutral-700">
+              <Icon icon={Calendar} size="sm" className="text-neutral-400 w-4 h-4" />
+              {formatPickupWindow(pickup.pickupDate)}
+            </div>
+            <div className="flex items-center gap-2 text-xs font-medium text-neutral-700 max-w-[220px] md:justify-end">
+              <Icon icon={MapPin} size="sm" className="text-neutral-400 w-4 h-4 shrink-0" />
+              <span className="truncate" title={pickup.pickupFormattedAddress}>{pickup.pickupFormattedAddress || t("card.details.noAddress")}</span>
+            </div>
           </div>
         </div>
 
@@ -324,25 +329,8 @@ export function LivePickupTrackerCard({
         )}
       </div>
 
-      {/* Footer Info & Actions */}
-      <div className="bg-neutral-50/50 px-6 py-4 border-t border-neutral-100 flex flex-col sm:flex-row justify-between items-center gap-4">
-        <div className="flex flex-col sm:flex-row gap-4 lg:gap-8 w-full sm:w-auto">
-          <div className="flex items-center gap-2.5">
-            <Icon icon={Calendar} size="sm" className="text-neutral-400 w-4 h-4" />
-            <div>
-              <p className="text-[10px] font-semibold text-neutral-400 uppercase tracking-wide leading-none mb-0.5">{t("card.details.schedule")}</p>
-              <p className="text-xs font-medium text-neutral-700">{formatPickupWindow(pickup.pickupDate)}</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2.5">
-            <Icon icon={MapPin} size="sm" className="text-neutral-400 w-4 h-4" />
-            <div>
-              <p className="text-[10px] font-semibold text-neutral-400 uppercase tracking-wide leading-none mb-0.5">{t("card.details.address")}</p>
-              <p className="text-xs font-medium text-neutral-700 truncate max-w-[200px]" title={pickup.pickupFormattedAddress}>{pickup.pickupFormattedAddress || t("card.details.noAddress")}</p>
-            </div>
-          </div>
-        </div>
-        
+      {/* Footer Actions */}
+      <div className="bg-neutral-50/50 px-6 py-4 border-t border-neutral-100 flex flex-col sm:flex-row justify-end items-center gap-4">
         <div className="shrink-0 w-full sm:w-auto flex flex-col items-end gap-2 relative">
           {pickup.status === "PENDING" && (
             <div className="flex items-center gap-2">

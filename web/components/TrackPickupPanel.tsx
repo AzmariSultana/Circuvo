@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Ban, Clock, Navigation, CheckCircle2, MessageSquare } from "lucide-react";
+import { Ban, Clock, Navigation, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/Button";
 import { ChatWidget } from "@/components/ChatWidget";
 import { ErrorBanner } from "@/components/ErrorBanner";
@@ -184,14 +184,11 @@ export function TrackPickupPanel({
         )}
 
         <div className="flex-1 flex flex-col bg-white rounded-2xl border border-neutral-200 shadow-sm overflow-hidden min-h-[400px]">
-          <div className="px-4 py-3 border-b border-neutral-100 bg-neutral-50 flex items-center gap-2">
-            <Icon icon={MessageSquare} size="sm" className="text-neutral-400" />
-            <span className="text-xs font-bold text-neutral-600 uppercase tracking-widest">{t("tracking.chatWith", { name: collector.fullName.split(' ')[0] })}</span>
-          </div>
           <ChatWidget
             targetUserId={collector.id}
             targetUserName={collector.fullName}
             isActive={true}
+            showHeader={false}
             className="flex-1 border-0 rounded-none h-full"
           />
         </div>
@@ -263,14 +260,11 @@ export function TrackPickupPanel({
 
         {collector && status !== "COMPLETED" && status !== "CANCELLED" && status !== "VERIFYING_WEIGHTS" && (
           <div className="flex-1 flex flex-col bg-white rounded-2xl border border-neutral-200 shadow-sm overflow-hidden min-h-[400px]">
-            <div className="px-4 py-3 border-b border-neutral-100 bg-neutral-50 flex items-center gap-2">
-              <Icon icon={MessageSquare} size="sm" className="text-neutral-400" />
-              <span className="text-xs font-bold text-neutral-600 uppercase tracking-widest">{t("tracking.chatWith", { name: collector.fullName.split(' ')[0] })}</span>
-            </div>
             <ChatWidget
               targetUserId={collector.id}
               targetUserName={collector.fullName}
               isActive={true}
+              showHeader={false}
               className="flex-1 border-0 rounded-none h-full"
             />
           </div>

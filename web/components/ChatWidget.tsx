@@ -16,9 +16,10 @@ interface ChatWidgetProps {
   targetUserName: string;
   isActive: boolean; // if false, input is hidden and a message says pickup is complete
   className?: string;
+  showHeader?: boolean; // set false when the target's name is already shown elsewhere on the page
 }
 
-export function ChatWidget({ targetUserId, targetUserName, isActive, className }: ChatWidgetProps) {
+export function ChatWidget({ targetUserId, targetUserName, isActive, className, showHeader = true }: ChatWidgetProps) {
   const t = useTranslations("chatWidget");
   const { user } = useAuth();
   const [messages, setMessages] = React.useState<Message[]>([]);
@@ -89,9 +90,11 @@ export function ChatWidget({ targetUserId, targetUserName, isActive, className }
 
   return (
     <Card className={cn("flex flex-col overflow-hidden h-[400px] border border-neutral-200 shadow-sm", className)}>
-      <div className="bg-neutral-50 px-4 py-3 border-b border-neutral-200">
-        <h3 className="font-semibold text-neutral-900">{t("chatWith", { name: targetUserName })}</h3>
-      </div>
+      {showHeader && (
+        <div className="bg-neutral-50 px-4 py-3 border-b border-neutral-200">
+          <h3 className="font-semibold text-neutral-900">{t("chatWith", { name: targetUserName })}</h3>
+        </div>
+      )}
 
       <div ref={scrollContainerRef} className="flex-1 overflow-y-auto p-4 space-y-4 bg-white">
         {loading ? (
