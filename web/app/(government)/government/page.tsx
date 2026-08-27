@@ -112,6 +112,7 @@ export default function GovernmentDashboard() {
         setInsights(validInsights);
         setCategories(categoriesData.categories);
       })
+      .catch(() => {})
       .finally(() => setIsLoading(false));
   }, []);
 

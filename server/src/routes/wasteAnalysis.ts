@@ -16,7 +16,12 @@ import {
   isGeminiConfigured,
   GeminiApiError,
   type GeminiImageInput,
+  type AnalysisLanguage,
 } from "../lib/geminiClient";
+
+function resolveLanguage(value: unknown): AnalysisLanguage {
+  return value === "bn" ? "bn" : "en";
+}
 
 export const wasteAnalysisRouter = Router();
 const PHOTO_MIME_EXTENSIONS: Record<string, string> = {
@@ -134,6 +139,7 @@ wasteAnalysisRouter.post(
 
     const files = req.files as Express.Multer.File[] | undefined;
     const description = req.body.description as string | undefined;
+    const language = resolveLanguage(req.body.language);
     const photoUrlsRaw = req.body.photoUrls;
     const photoUrls = Array.isArray(photoUrlsRaw) ? photoUrlsRaw : typeof photoUrlsRaw === 'string' ? [photoUrlsRaw] : [];
 
@@ -211,6 +217,7 @@ wasteAnalysisRouter.post(
         description: description || null,
         images: geminiImages,
         categories: Object.values(WasteCategory),
+        language,
       });
     } catch (err) {
       if (err instanceof GeminiApiError) {
@@ -280,6 +287,7 @@ wasteAnalysisRouter.post(
       sendError(res, 400, "VALIDATION_ERROR", "userAnswers object is required.");
       return;
     }
+    const language = resolveLanguage(req.body.language);
 
     const existing = await prisma.wasteAnalysisReport.findUnique({
       where: { id: req.params.id },
@@ -304,7 +312,7 @@ wasteAnalysisRouter.post(
         objectType: existing.objectType,
         visualCondition: existing.visualCondition,
         visibleDamage: existing.visibleDamage,
-      }, userAnswers, marketPrices);
+      }, userAnswers, marketPrices, language);
     } catch (err) {
       if (err instanceof GeminiApiError) {
         logger.error({ err: err.details }, "Gemini API estimation failed");

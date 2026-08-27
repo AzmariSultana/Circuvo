@@ -47,6 +47,7 @@ export default function GovernmentReportsPage() {
         setMetrics(metricsData);
         setReports(reportsData);
       })
+      .catch(() => {})
       .finally(() => setIsLoading(false));
   }, []);
 

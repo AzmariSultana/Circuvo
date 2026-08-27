@@ -17,6 +17,7 @@ export default function GovernmentSustainability() {
         setOverview(overviewData);
         setMetrics(metricsData);
       })
+      .catch(() => {})
       .finally(() => setIsLoading(false));
   }, []);
 

@@ -14,6 +14,7 @@ export default function GovernmentCollectorsPage() {
   useEffect(() => {
     getGovernmentCollectors()
       .then(data => setCollectors(data.collectors))
+      .catch(() => {})
       .finally(() => setIsLoading(false));
   }, []);
 

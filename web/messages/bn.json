@@ -846,8 +846,9 @@
     }
   },
   "wasteAnalysisPage": {
-    "title": "সার্কুভো ভিশন এআই",
+    "title": "ভিশন এআই",
     "subtitle": "আপনার বর্জ্যের ছবি আপলোড করুন এবং তাৎক্ষণিক এআই অ্যানালাইসিস পান, যার মধ্যে রিসাইক্লিং টিপস এবং স্ক্র্যাপ বা সেকেন্ড-হ্যান্ড ভ্যালু অন্তর্ভুক্ত।",
+    "badge": "এআই-চালিত স্ক্যানিং",
     "errors": {
       "unsupportedFileType": "দয়া করে JPEG, PNG, বা WEBP ছবি আপলোড করুন।",
       "fileTooLarge": "প্রতিটি ছবির আকার ৫ মেগাবাইটের কম হতে হবে।",
@@ -866,6 +867,7 @@
       "uploadPhotos": "ছবি আপলোড করুন",
       "uploadInstructions": "বিভিন্ন দিক থেকে আইটেমটির ৪টি পরিষ্কার ছবি যুক্ত করুন।",
       "browseFiles": "ফাইল ব্রাউজ করুন",
+      "takePhoto": "ছবি তুলুন",
       "uploadViaPhone": "ফোনের মাধ্যমে আপলোড করুন",
       "selectedPhotos": "নির্বাচিত ছবি",
       "addMore": "আরও যোগ করুন",
@@ -898,12 +900,11 @@
       "visibleDamage": "দৃশ্যমান ক্ষতি",
       "noneVisible": "কিছুই দৃশ্যমান নয়",
       "valuationOptions": "মূল্যায়ন বিকল্প",
-      "option1Scrap": "বিকল্প ১: তাৎক্ষণিক স্ক্র্যাপ",
+      "instantScrap": "তাৎক্ষণিক স্ক্র্যাপ",
       "notAvailable": "প্রযোজ্য নয়",
       "guaranteedInstantCash": "উপাদানের কাঁচা ওজনের উপর ভিত্তি করে নিশ্চিত নগদ।",
       "rawMaterialUnit": "/ কাঁচামাল",
-      "option2Resale": "বিকল্প ২: রিসেল / রিফার্বিশ",
-      "recommended": "প্রস্তাবিত",
+      "aiEstimated": "এআই অনুমান",
       "unableToEstimate": "অনুমান করা সম্ভব নয়",
       "basedOnSecondHand": "সেকেন্ড-হ্যান্ড বাজার মূল্যের উপর ভিত্তি করে।",
       "environmentalImpact": "পরিবেশগত প্রভাব",
@@ -913,7 +914,15 @@
       "co2Footnote": "*শনাক্তকৃত উপাদান, আনুমানিক পরিমাণ এবং সার্কুভোর পরিবেশগত প্রভাবের উপর ভিত্তি করে অনুমান।",
       "recyclable": "রিসাইকেলযোগ্য",
       "notRecyclable": "রিসাইকেলযোগ্য নয়",
-      "preparationTip": "প্রস্তুতির টিপস"
+      "preparationTip": "প্রস্তুতির টিপস",
+      "recyclabilityLevels": {
+        "highlyRecyclable": "সহজে রিসাইকেলযোগ্য",
+        "recyclable": "রিসাইকেলযোগ্য",
+        "partiallyRecyclable": "আংশিক রিসাইকেলযোগ্য",
+        "difficultToRecycle": "রিসাইকেল করা কঠিন",
+        "notCurrentlyRecyclable": "বর্তমানে রিসাইকেলযোগ্য নয়",
+        "unknown": "অজানা"
+      }
     },
     "recentScans": {
       "title": "সাম্প্রতিক স্ক্যান",
@@ -922,6 +931,12 @@
       "upToValue": "সর্বোচ্চ ৳{val}",
       "yesRecyclable": "রিসাইকেলযোগ্য",
       "noRecyclable": "না"
+    },
+    "scanningTips": {
+      "title": "এআই আপনার ছবি স্ক্যান করার সময়",
+      "item1": "ভালোভাবে আলোকিত ছবি নির্ভুলতা বাড়ায়",
+      "item2": "একাধিক অ্যাঙ্গেল ক্ষতি শনাক্ত করতে সাহায্য করে",
+      "item3": "সাধারণ ব্যাকগ্রাউন্ড বিভ্রান্তি কমায়"
     }
   },
   "userLoadingPage": {

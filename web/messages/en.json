@@ -846,8 +846,9 @@
     }
   },
   "wasteAnalysisPage": {
-    "title": "Circuvo Vision AI",
+    "title": "Vision AI",
     "subtitle": "Upload photos of your waste items to get a deep, instant AI analysis, including recyclability tips and estimated scrap or second-hand value.",
+    "badge": "AI-Powered Scanning",
     "errors": {
       "unsupportedFileType": "Please upload JPEG, PNG, or WEBP images.",
       "fileTooLarge": "Each image must be smaller than 5MB.",
@@ -866,6 +867,7 @@
       "uploadPhotos": "Upload Photos",
       "uploadInstructions": "Add up to 4 clear photos of the item from different angles.",
       "browseFiles": "Browse Files",
+      "takePhoto": "Take Photo",
       "uploadViaPhone": "Upload via Phone",
       "selectedPhotos": "Selected Photos",
       "addMore": "Add More",
@@ -898,12 +900,11 @@
       "visibleDamage": "Visible Damage",
       "noneVisible": "None visible",
       "valuationOptions": "Valuation Options",
-      "option1Scrap": "Option 1: Instant Scrap",
+      "instantScrap": "Instant Scrap",
       "notAvailable": "N/A",
       "guaranteedInstantCash": "Guaranteed instant cash based on the raw weight of the materials.",
       "rawMaterialUnit": "/ raw material",
-      "option2Resale": "Option 2: Resale / Refurbish",
-      "recommended": "Recommended",
+      "aiEstimated": "AI Estimated",
       "unableToEstimate": "Unable to estimate",
       "basedOnSecondHand": "Based on second-hand market value.",
       "environmentalImpact": "Environmental Impact",
@@ -913,7 +914,15 @@
       "co2Footnote": "*Estimate based on the identified material, estimated quantity, and Circuvo's environmental impact factors.",
       "recyclable": "Recyclable",
       "notRecyclable": "Not Recyclable",
-      "preparationTip": "Preparation Tip"
+      "preparationTip": "Preparation Tip",
+      "recyclabilityLevels": {
+        "highlyRecyclable": "Highly Recyclable",
+        "recyclable": "Recyclable",
+        "partiallyRecyclable": "Partially Recyclable",
+        "difficultToRecycle": "Difficult to Recycle",
+        "notCurrentlyRecyclable": "Not Currently Recyclable",
+        "unknown": "Unknown"
+      }
     },
     "recentScans": {
       "title": "Recent Scans",
@@ -922,6 +931,12 @@
       "upToValue": "Up to ৳{val}",
       "yesRecyclable": "Recyclable",
       "noRecyclable": "No"
+    },
+    "scanningTips": {
+      "title": "While AI scans your photos",
+      "item1": "Well-lit photos improve accuracy",
+      "item2": "Multiple angles help detect damage",
+      "item3": "A plain background reduces confusion"
     }
   },
   "userLoadingPage": {

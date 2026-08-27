@@ -17,6 +17,7 @@ export default function GovernmentCategories() {
   useEffect(() => {
     getGovernmentCategories()
       .then(data => setCategories(data.categories))
+      .catch(() => {})
       .finally(() => setIsLoading(false));
   }, []);
 
