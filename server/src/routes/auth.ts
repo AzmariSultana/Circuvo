@@ -72,6 +72,7 @@ function toPublicUser(user: User) {
     nextGiftEligibleDate: user.nextGiftEligibleDate,
     discountCouponClaimed: user.discountCouponClaimed,
     nextDiscountEligibleDate: user.nextDiscountEligibleDate,
+    cityCorporation: user.cityCorporation,
     createdAt: user.createdAt,
   };
 }
