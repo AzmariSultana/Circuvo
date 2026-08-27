@@ -53,6 +53,7 @@ function StatusBadge({ status }: { status: HandoverRequest["status"] }) {
 export default function GovernmentHandoversPage() {
   const [handovers, setHandovers] = useState<HandoverRequest[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [acceptingId, setAcceptingId] = useState<string | null>(null);
   const [rejectingId, setRejectingId] = useState<string | null>(null);
   const [rejectionReason, setRejectionReason] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -82,18 +83,17 @@ export default function GovernmentHandoversPage() {
     loadData();
   }, []);
 
-  const handleAccept = async (id: string) => {
-    if (!window.confirm("Are you sure you want to accept this handover? This will deduct the stock from the collector.")) {
-      return;
-    }
+  const handleAccept = async () => {
+    if (!acceptingId) return;
     
     try {
       setIsSubmitting(true);
-      await authFetch<any>(`/handovers/${id}/accept`, { 
+      await authFetch<any>(`/handovers/${acceptingId}/accept`, { 
         method: "POST",
         headers: { "x-csrf-token": readCsrfToken() }
       });
       showToast("Handover accepted", "success");
+      setAcceptingId(null);
       await loadData();
     } catch (error: any) {
       console.error(error);
@@ -198,7 +198,7 @@ export default function GovernmentHandoversPage() {
                       {h.status === "PENDING" && (
                         <div className="flex justify-end space-x-1">
                           <button
-                            onClick={() => handleAccept(h.id)}
+                            onClick={() => setAcceptingId(h.id)}
                             disabled={isSubmitting}
                             className="p-2 text-green-600 hover:bg-green-50 rounded-full transition-colors disabled:opacity-50"
                             title="Accept Handover"
@@ -228,6 +228,42 @@ export default function GovernmentHandoversPage() {
           </div>
         )}
       </Card>
+
+      {acceptingId && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-xl shadow-xl w-full max-w-md overflow-hidden">
+            <div className="px-6 py-4 border-b border-neutral-100 flex justify-between items-center">
+              <h3 className="text-lg font-bold text-neutral-900">Accept Handover</h3>
+              <button 
+                onClick={() => setAcceptingId(null)}
+                className="text-neutral-400 hover:text-neutral-600"
+              >
+                <XCircle className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="p-6">
+              <p className="text-sm text-neutral-600">
+                Are you sure you want to accept this handover? This will deduct the stock from the collector.
+              </p>
+            </div>
+            <div className="px-6 py-4 bg-neutral-50 border-t border-neutral-100 flex justify-end space-x-3">
+              <button
+                onClick={() => setAcceptingId(null)}
+                className="px-4 py-2 text-sm font-medium text-neutral-700 bg-white border border-neutral-300 rounded-lg hover:bg-neutral-50"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleAccept}
+                disabled={isSubmitting}
+                className="px-4 py-2 text-sm font-medium text-white bg-green-600 rounded-lg hover:bg-green-700 disabled:opacity-50"
+              >
+                {isSubmitting ? "Accepting..." : "Yes"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {rejectingId && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">

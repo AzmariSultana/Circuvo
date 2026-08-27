@@ -32,12 +32,7 @@ interface HandoverRequest {
   reviewedAt?: string;
 }
 
-interface CollectionHistoryItem {
-  id: string;
-  updatedAt: string;
-  requester: { fullName: string };
-  items: { category: string; exactWeightKg: number | null }[];
-}
+
 
 function StatusBadge({ status }: { status: HandoverRequest["status"] }) {
   if (status === "ACCEPTED") {
@@ -66,7 +61,7 @@ export default function CollectorStockPage() {
   const [summary, setSummary] = useState<StockSummary | null>(null);
   const [hasPending, setHasPending] = useState(false);
   const [handovers, setHandovers] = useState<HandoverRequest[]>([]);
-  const [collectionHistory, setCollectionHistory] = useState<CollectionHistoryItem[]>([]);
+
   const [isLoading, setIsLoading] = useState(true);
   const [isRequesting, setIsRequesting] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -89,9 +84,7 @@ export default function CollectorStockPage() {
         setStock(stockRes.stock);
         setSummary(stockRes.summary);
         setHasPending(stockRes.hasPendingHandover);
-        if (stockRes.collectionHistory) {
-          setCollectionHistory(stockRes.collectionHistory);
-        }
+
       }
       if (handoversRes) {
         setHandovers(handoversRes.handovers);
