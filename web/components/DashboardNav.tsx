@@ -39,25 +39,25 @@ export interface DashboardNavProps {
 const sidebarFillClasses: Record<RoleAccent, string> = {
   user: "bg-role-user-900 border-r border-white/10 shadow-2xl",
   collector: "bg-role-collector-900/95 backdrop-blur-xl border-r border-white/5 shadow-2xl",
-  admin: "bg-role-admin-900/95 backdrop-blur-xl border-r border-white/5 shadow-2xl",
+  admin: "bg-[#3C096C] backdrop-blur-xl border-r border-[rgba(255,255,255,0.08)] shadow-2xl",
 };
 
 const activePillFillClasses: Record<RoleAccent, string> = {
   user: "bg-role-user-700/50 shadow-sm ring-1 ring-white/5",
   collector: "bg-[#243B5A] shadow-sm relative overflow-hidden before:absolute before:inset-y-0 before:left-0 before:w-1 before:bg-[#3B82F6]",
-  admin: "bg-role-admin-500 shadow-md shadow-role-admin-500/20 ring-1 ring-white/10",
+  admin: "bg-[#7B2CBF] shadow-md shadow-[#7B2CBF]/20 ring-1 ring-[#7B2CBF]/50",
 };
 
 const ringOffsetClasses: Record<RoleAccent, string> = {
   user: "focus-visible:ring-offset-role-user-900",
   collector: "focus-visible:ring-offset-role-collector-900",
-  admin: "focus-visible:ring-offset-role-admin-900",
+  admin: "focus-visible:ring-offset-[#3C096C]",
 };
 
 const mobileActiveTextClasses: Record<RoleAccent, string> = {
   user: "text-role-user-500",
   collector: "text-[#60A5FA]",
-  admin: "text-role-admin-500",
+  admin: "text-[#FFFFFF]",
 };
 
 const darkSurfaceFocusRing =
@@ -140,7 +140,7 @@ export function DashboardNav({
           className
         )}
       >
-        <div className="flex shrink-0 items-center justify-between px-6 h-[88px] border-b border-white/10">
+        <div className={cn("flex shrink-0 items-center justify-between px-6 h-[88px] border-b", accent === "admin" ? "border-[rgba(255,255,255,0.08)]" : "border-white/10")}>
           <div className="flex flex-col justify-center">
             <Link href="/" className="font-brand text-3xl font-bold tracking-wide text-white drop-shadow-md leading-none">
               Circuvo
@@ -154,7 +154,10 @@ export function DashboardNav({
           {sections.map((section, sIdx) => (
             <div key={sIdx} className="mb-6 last:mb-0">
               {section.section && (
-                <h3 className="px-6 mb-2 text-[10px] font-semibold uppercase tracking-wider text-white/40">
+                <h3 className={cn(
+                  "px-6 mb-3 uppercase opacity-100",
+                  accent === "admin" ? "!text-white/60 tracking-wider text-xs font-semibold" : "text-[10px] text-white/40 tracking-wider font-semibold"
+                )}>
                   {section.section}
                 </h3>
               )}
@@ -178,15 +181,19 @@ export function DashboardNav({
                           darkSurfaceFocusRing,
                           ringOffsetClasses[accent],
                           isActive
-                            ? cn(activePillFillClasses[accent], "text-neutral-0")
+                            ? cn(activePillFillClasses[accent], accent === "admin" ? "text-[#FFFFFF]" : "text-neutral-0")
                             : accent === "user"
                             ? "text-white/60 hover:text-white hover:bg-role-user-700/30"
-                            : "text-neutral-0/80 hover:text-neutral-0 hover:bg-white/5"
+                            : accent === "admin"
+                            ? "text-[#FFFFFF] hover:text-[#FFFFFF] hover:bg-[#5A189A]"
+                            : "text-neutral-0/80 hover:text-neutral-0 hover:bg-white/5",
+                          item.label === "Operations" && accent === "admin" && "!text-white/60 hover:!text-white/60"
                         )}
                       >
                         <div className={cn(
                           "flex items-center justify-center h-8 w-8 shrink-0 transition-colors", 
-                          isActive ? (accent === "user" ? "text-role-user-500" : accent === "collector" ? "text-[#60A5FA]" : "bg-white/20 rounded-full") : (accent === "user" ? "text-white/40 group-hover:text-white/80" : accent === "collector" ? "text-white/40 group-hover:text-white/80" : "bg-white/5 group-hover:bg-white/10 rounded-full")
+                          isActive ? (accent === "user" ? "text-role-user-500" : accent === "collector" ? "text-[#60A5FA]" : accent === "admin" ? "text-[#FFFFFF]" : "bg-white/20 rounded-full") : (accent === "user" ? "text-white/40 group-hover:text-white/80" : accent === "collector" ? "text-white/40 group-hover:text-white/80" : accent === "admin" ? "text-[#EDE9FE] group-hover:text-[#FFFFFF]" : "bg-white/5 group-hover:bg-white/10 rounded-full"),
+                          item.label === "Operations" && accent === "admin" && "!text-white/60 group-hover:!text-white/60"
                         )}>
                           <Icon icon={item.icon} size="sm" />
                         </div>
@@ -201,7 +208,7 @@ export function DashboardNav({
         </div>
         <div className="mt-auto px-4 pb-4">
           
-          <div className="flex items-center justify-between p-3 rounded-xl hover:bg-white/5 transition-colors group mt-2 border border-transparent hover:border-white/5">
+          <div className={cn("flex items-center justify-between p-3 rounded-xl transition-colors group mt-2 border border-transparent", accent === "admin" ? "hover:bg-[#4C1D95] hover:border-[rgba(255,255,255,0.08)]" : "hover:bg-white/5 hover:border-white/5")}>
             <Link href={accent === "collector" ? "/collector/profile" : accent === "admin" ? "/admin" : "/profile"} className="flex items-center gap-3 overflow-hidden flex-1">
               <Avatar
                 name={user?.fullName || "User"}
@@ -245,7 +252,7 @@ export function DashboardNav({
           sidebarFillClasses[accent]
         )}
       >
-        <div className="flex h-16 w-full shrink-0 items-center justify-center border-b border-white/10">
+        <div className={cn("flex h-16 w-full shrink-0 items-center justify-center border-b", accent === "admin" ? "border-[rgba(255,255,255,0.08)]" : "border-white/10")}>
           <Link href="/" className="font-brand text-3xl font-bold text-white drop-shadow-md" aria-label="Circuvo Home">
             W
           </Link>
@@ -271,13 +278,15 @@ export function DashboardNav({
                     darkSurfaceFocusRing,
                     ringOffsetClasses[accent],
                     isActive
-                      ? cn(activePillFillClasses[accent], accent === "collector" ? "text-[#60A5FA]" : "text-neutral-0")
+                      ? cn(activePillFillClasses[accent], accent === "collector" ? "text-[#60A5FA]" : accent === "admin" ? "text-[#FFFFFF]" : "text-neutral-0")
                       : accent === "user"
                       ? "text-white/60 hover:text-white hover:bg-role-user-700/30"
+                      : accent === "admin"
+                      ? "text-[#D8D4FE] hover:text-[#FFFFFF] hover:bg-[#4C1D95]"
                       : "text-neutral-0/80 hover:text-neutral-0 hover:bg-white/5"
                   )}
                 >
-                  <Icon icon={item.icon} size="md" />
+                  <Icon icon={item.icon} size="md" className={cn(accent === "admin" && !isActive && "text-[#EDE9FE] group-hover:text-[#FFFFFF]", accent === "admin" && isActive && "text-[#FFFFFF]", item.label === "Operations" && accent === "admin" && "!text-white/60 group-hover:!text-white/60")} />
                 </Link>
                 {/* aria-hidden: the Link's own aria-label already conveys the accessible name —
                     otherwise some screen readers would announce this as a redundant second item. */}
@@ -296,7 +305,7 @@ export function DashboardNav({
           {/* Profile link */}
           <Link
             href={accent === "collector" ? "/collector/profile" : accent === "admin" ? "/admin" : "/profile"}
-            className="group relative flex h-12 w-12 items-center justify-center rounded-full transition-colors hover:bg-white/10 border border-transparent hover:border-white/5"
+            className={cn("group relative flex h-12 w-12 items-center justify-center rounded-full transition-colors border border-transparent", accent === "admin" ? "hover:bg-[#4C1D95] hover:border-[rgba(255,255,255,0.08)]" : "hover:bg-white/10 hover:border-white/5")}
             title="Your profile"
             aria-label="Your profile"
           >
@@ -327,7 +336,7 @@ export function DashboardNav({
                   window.alert("Logout failed. Please check your connection and try again.");
                 });
             }}
-            className="group relative flex h-12 w-12 items-center justify-center rounded-full text-white/80 transition-colors hover:bg-white/10 hover:text-white border border-transparent hover:border-white/5"
+            className={cn("group relative flex h-12 w-12 items-center justify-center rounded-full text-white/80 transition-colors border border-transparent", accent === "admin" ? "hover:bg-[#4C1D95] hover:border-[rgba(255,255,255,0.08)] hover:text-[#FFFFFF]" : "hover:bg-white/10 hover:text-white hover:border-white/5")}
             title="Log out"
           >
             <Icon icon={LogOut} size="md" />
@@ -369,11 +378,11 @@ export function DashboardNav({
         </div>
 
         {/* Profile card */}
-        <div className="px-4 pt-2 pb-4 border-b border-white/10">
+        <div className={cn("px-4 pt-2 pb-4 border-b", accent === "admin" ? "border-[rgba(255,255,255,0.08)]" : "border-white/10")}>
           <Link
             href={accent === "collector" ? "/collector/profile" : accent === "admin" ? "/admin" : "/profile"}
             onClick={() => setIsMoreOpen(false)}
-            className="flex items-center gap-3 p-3 rounded-2xl hover:bg-white/5 active:bg-white/10 transition-colors"
+            className={cn("flex items-center gap-3 p-3 rounded-2xl transition-colors", accent === "admin" ? "hover:bg-[#4C1D95] active:bg-[#4C1D95]" : "hover:bg-white/5 active:bg-white/10")}
           >
             <Avatar
               name={user?.fullName || "User"}
@@ -395,7 +404,10 @@ export function DashboardNav({
           {drawerSections.map((section, sIdx) => (
             <div key={sIdx}>
               {section.section && (
-                <h3 className="px-3 mb-2 text-[10px] font-semibold uppercase tracking-wider text-white/40">
+                <h3 className={cn(
+                  "px-3 mb-3 uppercase opacity-100",
+                  accent === "admin" ? "!text-white/60 tracking-wider text-xs font-semibold" : "text-[10px] text-white/40 tracking-wider font-semibold"
+                )}>
                   {section.section}
                 </h3>
               )}
@@ -414,13 +426,15 @@ export function DashboardNav({
                           darkSurfaceFocusRing,
                           ringOffsetClasses[accent],
                           isActive
-                            ? cn(activePillFillClasses[accent], "text-white")
-                            : "text-white/70 hover:text-white hover:bg-white/5 active:bg-white/10"
+                            ? cn(activePillFillClasses[accent], accent === "admin" ? "text-[#FFFFFF]" : "text-white")
+                            : accent === "admin" ? "text-[#FFFFFF] hover:text-[#FFFFFF] hover:bg-[#5A189A] active:bg-[#5A189A]" : "text-white/70 hover:text-white hover:bg-white/5 active:bg-white/10",
+                          item.label === "Operations" && accent === "admin" && "!text-white/60 hover:!text-white/60 active:!text-white/60"
                         )}
                       >
                         <div className={cn(
                           "flex items-center justify-center h-8 w-8 shrink-0",
-                          isActive ? "text-white" : "text-white/40"
+                          isActive ? (accent === "admin" ? "text-[#FFFFFF]" : "text-white") : (accent === "admin" ? "text-[#EDE9FE] group-hover:text-[#FFFFFF]" : "text-white/40"),
+                          item.label === "Operations" && accent === "admin" && "!text-white/60 group-hover:!text-white/60"
                         )}>
                           <Icon icon={item.icon} size="sm" />
                         </div>
@@ -439,7 +453,7 @@ export function DashboardNav({
 
         {/* Logout */}
         {showLogoutInDrawer && (
-          <div className="px-4 pb-3 pt-2 border-t border-white/10 flex flex-col gap-2">
+          <div className={cn("px-4 pb-3 pt-2 border-t flex flex-col gap-2", accent === "admin" ? "border-[rgba(255,255,255,0.08)]" : "border-white/10")}>
             
             <button
               type="button"
@@ -452,7 +466,7 @@ export function DashboardNav({
                     window.alert("Logout failed. Please check your connection and try again.");
                   });
               }}
-              className="flex w-full items-center gap-4 px-3 py-3 rounded-xl text-white/60 hover:text-white hover:bg-white/5 active:bg-white/10 transition-colors text-sm font-medium"
+              className={cn("flex w-full items-center gap-4 px-3 py-3 rounded-xl transition-colors text-sm font-medium", accent === "admin" ? "text-[#FFFFFF] hover:text-[#FFFFFF] hover:bg-[#5A189A] active:bg-[#5A189A]" : "text-white/60 hover:text-white hover:bg-white/5 active:bg-white/10")}
             >
 
               <div className="flex items-center justify-center h-8 w-8 shrink-0 text-white/40">
@@ -494,7 +508,8 @@ export function DashboardNav({
                   >
                     <div className={cn(
                       "flex items-center justify-center h-8 w-8 shrink-0 transition-colors",
-                      isActive ? (accent === "user" ? "text-role-user-500" : accent === "collector" ? "text-[#60A5FA]" : "bg-white/20 rounded-full") : "bg-transparent"
+                      isActive ? (accent === "user" ? "text-role-user-500" : accent === "collector" ? "text-[#60A5FA]" : "bg-white/20 rounded-full") : "bg-transparent",
+                      item.label === "Operations" && accent === "admin" && "!text-white/60"
                     )}>
                       <Icon icon={item.icon} size="sm" className="shrink-0" />
                     </div>

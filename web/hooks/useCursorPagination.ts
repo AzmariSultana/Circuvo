@@ -12,12 +12,16 @@ export interface PaginatedResult<T> {
  * `fetchPage` must be stable (e.g. wrapped in useCallback) — it re-runs
  * the initial fetch whenever its identity changes.
  */
-export function useCursorPagination<T>(fetchPage: (cursor: string | undefined) => Promise<PaginatedResult<T>>) {
+export function useCursorPagination<T>(
+  fetchPage: (cursor: string | undefined) => Promise<PaginatedResult<T>>,
+  options?: { pollIntervalMs?: number }
+) {
   const [items, setItems] = React.useState<T[]>([]);
   const [nextCursor, setNextCursor] = React.useState<string | null>(null);
   const [isLoading, setIsLoading] = React.useState(false);
   const [isInitialLoading, setIsInitialLoading] = React.useState(true);
   const [error, setError] = React.useState<Error | null>(null);
+  const [hasLoadedMore, setHasLoadedMore] = React.useState(false);
 
   const load = React.useCallback(
     (cursor?: string) => {
@@ -25,7 +29,13 @@ export function useCursorPagination<T>(fetchPage: (cursor: string | undefined) =
       setError(null);
       return fetchPage(cursor)
         .then((res) => {
-          setItems((prev) => (cursor ? [...prev, ...res.items] : res.items));
+          setItems((prev) => {
+            if (cursor) {
+              setHasLoadedMore(true);
+              return [...prev, ...res.items];
+            }
+            return res.items;
+          });
           setNextCursor(res.nextCursor);
         })
         .catch((err: unknown) => setError(err instanceof Error ? err : new Error(String(err))))
@@ -40,6 +50,22 @@ export function useCursorPagination<T>(fetchPage: (cursor: string | undefined) =
   React.useEffect(() => {
     void load(undefined);
   }, [load]);
+
+  React.useEffect(() => {
+    if (!options?.pollIntervalMs || hasLoadedMore) return;
+
+    const interval = setInterval(() => {
+      // Background poll doesn't set isLoading=true to avoid UI flicker
+      fetchPage(undefined)
+        .then((res) => {
+          setItems(res.items);
+          setNextCursor(res.nextCursor);
+        })
+        .catch(console.error);
+    }, options.pollIntervalMs);
+
+    return () => clearInterval(interval);
+  }, [fetchPage, options?.pollIntervalMs, hasLoadedMore]);
 
   const loadMore = React.useCallback(() => {
     if (nextCursor) void load(nextCursor);
