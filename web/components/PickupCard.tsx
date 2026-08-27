@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Truck, Calendar, MapPin, ChevronDown, ChevronUp } from "lucide-react";
+import { Truck, Calendar, MapPin, ChevronDown, ChevronUp, Sparkles } from "lucide-react";
 import { Card } from "@/components/Card";
 import { Button } from "@/components/Button";
 import { Icon } from "@/components/Icon";
@@ -213,6 +213,30 @@ export function PickupCard({
                         <img src={url.startsWith('http') ? url : `${publicEnv.NEXT_PUBLIC_API_URL.replace("/api/v1", "")}${url}`} alt="Waste item" className="w-full h-full object-cover" />
                       </div>
                     ))}
+                  </div>
+                )}
+
+                {pickup.aiConditionReport && (
+                  <div className="mt-2 bg-primary-50/50 border border-primary-100 rounded-2xl p-5 shadow-sm">
+                    <div className="flex items-center gap-2 mb-3">
+                      <Icon icon={Sparkles} size="sm" className="text-primary-600" />
+                      <h3 className="text-xs font-semibold text-primary-700 uppercase tracking-wider">{t('card.aiReport.title')}</h3>
+                    </div>
+                    <div className="grid grid-cols-2 gap-4 mb-4">
+                      <div className="bg-white p-3 rounded-xl border border-primary-50 shadow-sm">
+                        <p className="text-[10px] text-neutral-500 uppercase font-semibold mb-1">{t('card.aiReport.visualCondition')}</p>
+                        <p className="text-sm font-medium text-neutral-900">{pickup.aiConditionReport.visualCondition || t('card.aiReport.unknown')}</p>
+                      </div>
+                      <div className="bg-white p-3 rounded-xl border border-primary-50 shadow-sm">
+                        <p className="text-[10px] text-neutral-500 uppercase font-semibold mb-1">{t('card.aiReport.visibleDamage')}</p>
+                        <p className="text-sm font-medium text-red-600 line-clamp-2">{pickup.aiConditionReport.visibleDamage || t('card.aiReport.noneVisible')}</p>
+                      </div>
+                    </div>
+                    {pickup.aiConditionReport.aiSummary && (
+                      <p className="text-xs text-neutral-600 leading-relaxed italic border-l-2 border-primary-300 pl-3">
+                        &quot;{pickup.aiConditionReport.aiSummary}&quot;
+                      </p>
+                    )}
                   </div>
                 )}
               </div>

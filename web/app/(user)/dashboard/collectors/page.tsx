@@ -15,6 +15,7 @@ import { LocationPickerPill, type ResolvedLocation, type SavedAddress } from "@/
 import Image from "next/image";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { cn } from "@/lib/utils";
 
 const RATING_OPTION_KEYS = [
   { value: "", labelKey: "ratingAny" },
@@ -42,6 +43,24 @@ export default function CollectorsDirectoryView() {
 
   const [collectors, setCollectors] = React.useState<CollectorDirectoryEntry[]>([]);
   const [isLoading, setIsLoading] = React.useState(false);
+
+  const MAX_SELECTED_COLLECTORS = 5;
+  const [selectedIds, setSelectedIds] = React.useState<string[]>([]);
+  const selectedCollectors = collectors.filter((c) => selectedIds.includes(c.id));
+
+  function toggleSelected(collectorId: string) {
+    setSelectedIds((prev) => {
+      if (prev.includes(collectorId)) return prev.filter((id) => id !== collectorId);
+      if (prev.length >= MAX_SELECTED_COLLECTORS) return prev;
+      return [...prev, collectorId];
+    });
+  }
+
+  function buildRequestHref(ids: string[], names: string[]) {
+    const idsParam = ids.join(",");
+    const namesParam = names.map((n) => encodeURIComponent(n)).join(",");
+    return `/dashboard/analyze?preferredCollectorIds=${idsParam}&collectorNames=${namesParam}`;
+  }
 
   React.useEffect(() => {
     let active = true;
@@ -170,6 +189,22 @@ export default function CollectorsDirectoryView() {
           {collectors.map((collector) => (
             <Card key={collector.id} className="flex flex-col p-6 shadow-sm hover:border-green-300 transition-colors bg-white">
               <div className="flex items-start gap-4 mb-4">
+                <label
+                  className={cn(
+                    "flex items-center justify-center h-5 w-5 shrink-0 cursor-pointer",
+                    !selectedIds.includes(collector.id) && selectedIds.length >= MAX_SELECTED_COLLECTORS && "opacity-50 cursor-not-allowed",
+                  )}
+                  title={t("selectCollectorLabel")}
+                >
+                  <input
+                    type="checkbox"
+                    checked={selectedIds.includes(collector.id)}
+                    disabled={!selectedIds.includes(collector.id) && selectedIds.length >= MAX_SELECTED_COLLECTORS}
+                    onChange={() => toggleSelected(collector.id)}
+                    className="rounded text-green-600 focus:ring-green-500 w-4 h-4"
+                    aria-label={t("selectCollectorLabel")}
+                  />
+                </label>
                 <div className="relative h-16 w-16 overflow-hidden rounded-full border border-neutral-200 shrink-0">
                   {collector.avatarUrl ? (
                     <Image
@@ -221,7 +256,7 @@ export default function CollectorsDirectoryView() {
                   <Icon icon={MapPin} size="sm" className="shrink-0" />
                   {collector.distanceKm !== null ? t("distanceAway", { distance: collector.distanceKm.toFixed(1) }) : t("locationNotSet")}
                 </span>
-                <Link href={`/dashboard/analyze?preferredCollectorId=${collector.id}&collectorName=${encodeURIComponent(collector.fullName)}`}>
+                <Link href={buildRequestHref([collector.id], [collector.fullName])}>
                   <Button variant="secondary" size="sm" className="text-green-800">
                     {t("requestButton")}
                   </Button>
@@ -229,6 +264,19 @@ export default function CollectorsDirectoryView() {
               </div>
             </Card>
           ))}
+        </div>
+      )}
+
+      {selectedIds.length > 0 && (
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-20 flex items-center gap-4 bg-white shadow-lg border border-neutral-200 rounded-full px-5 py-3">
+          <span className="text-body-sm font-medium text-neutral-800">
+            {t("collectorsSelectedCount", { count: selectedIds.length, max: MAX_SELECTED_COLLECTORS })}
+          </span>
+          <Link href={buildRequestHref(selectedIds, selectedCollectors.map((c) => c.fullName))}>
+            <Button size="sm" className="rounded-full">
+              {t("requestSelectedButton", { count: selectedIds.length })}
+            </Button>
+          </Link>
         </div>
       )}
     </PageContainer>

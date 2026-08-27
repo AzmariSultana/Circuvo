@@ -198,6 +198,7 @@ export function AvailableJobsBoard() {
                     wasteDescription: job.wasteDescription,
                     requester: job.requester,
                   }}
+                  isRequestedDirectly={job.isExclusiveToPreferred}
                   estimatedWeightRangeLabel={formatEstimatedWeightRange(job.estimatedMinKg, job.estimatedMaxKg, job.items) ?? t("notSpecified")}
                   onSelect={(id) => setExpandedJobId(isExpanded ? null : id)}
                   onIgnore={handleIgnoreJob}

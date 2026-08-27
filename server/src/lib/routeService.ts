@@ -40,7 +40,7 @@ async function getNearbyOpenPickupIds(
       id: { notIn: excludePickupIds },
       latitude: { not: null },
       longitude: { not: null },
-      OR: [{ isExclusiveToPreferred: { not: true } }, { preferredCollectorId: collectorId }],
+      OR: [{ isExclusiveToPreferred: { not: true } }, { preferredCollectors: { some: { id: collectorId } } }],
     },
     select: { id: true, latitude: true, longitude: true },
     take: 100,

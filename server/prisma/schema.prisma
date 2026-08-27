@@ -74,6 +74,7 @@ model User {
   wasteAnalysisReportsReviewed     WasteAnalysisReport[]    @relation("WasteAnalysisReviewer")
   weightRecordsLogged              WeightRecord[]           @relation("WeightLogger")
   ignoredPickups                   PickupRequest[]          @relation("IgnoredPickups")
+  preferredForPickups              PickupRequest[]          @relation("PreferredPickupCollectors")
   pickupStopEvents                 PickupStopEvent[]        @relation("PickupStopReporter")
   collectorStocks                  CollectorStock[]         @relation("CollectorStockUser")
   handovers                        HandoverRequest[]        @relation("CollectorHandovers")
@@ -177,7 +178,6 @@ model PickupRequest {
   pickupFormattedAddress  String
   placeId                 String
   isExclusiveToPreferred  Boolean                  @default(false)
-  preferredCollectorId    String?
   serviceArea             String?
   photoUrls               String[]                 @default([])
   wasteDescription        String?
@@ -200,6 +200,7 @@ model PickupRequest {
   routeStops              RouteStop[]
   weightRecord            WeightRecord?
   ignoredByCollectors     User[]                   @relation("IgnoredPickups")
+  preferredCollectors     User[]                   @relation("PreferredPickupCollectors")
   stopEvents              PickupStopEvent[]
 
   @@index([status])

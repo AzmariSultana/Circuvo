@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Clock, MapPin, Scale, Phone, X } from "lucide-react";
+import { Clock, MapPin, Scale, Phone, Star, X } from "lucide-react";
 import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
 import { CategoryQuantityRow } from "@/components/CategoryQuantityRow";
@@ -35,6 +35,8 @@ interface AvailableJobListItemPickup {
 export interface AvailableJobListItemProps {
   pickup: AvailableJobListItemPickup;
   estimatedWeightRangeLabel: string;
+  /** True when the household targeted this collector directly (not yet fallen back to a broadcast). */
+  isRequestedDirectly?: boolean;
   onSelect?: (pickupId: string) => void;
   onIgnore?: (pickupId: string) => void;
   className?: string;
@@ -48,6 +50,7 @@ export function formatDate(dateIso: string): string {
 export function AvailableJobListItem({
   pickup,
   estimatedWeightRangeLabel,
+  isRequestedDirectly,
   onSelect,
   onIgnore,
   className,
@@ -60,6 +63,12 @@ export function AvailableJobListItem({
     <Card className={cn("glass-panel border-0 shadow-md hover:shadow-lg transition-shadow flex flex-col gap-4 rounded-2xl p-6", className)}>
       <div className="flex items-start justify-between gap-4">
         <div className="flex flex-col gap-3">
+          {isRequestedDirectly && (
+            <span className="inline-flex items-center gap-1.5 self-start rounded-full bg-primary-50 px-3 py-1 text-caption font-semibold text-primary-700">
+              <Icon icon={Star} size="sm" />
+              {t("requestedDirectly")}
+            </span>
+          )}
           {pickup.requester && (
             <div className="flex items-center gap-3">
               <Avatar src={resolveAvatarUrl(pickup.requester.avatarUrl ?? null)} name={pickup.requester.fullName} size="md" />

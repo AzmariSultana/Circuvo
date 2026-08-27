@@ -227,6 +227,13 @@
         "yourCollector": "Your Collector",
         "standardVehicle": "Standard vehicle"
       },
+      "aiReport": {
+        "title": "AI Condition Report",
+        "visualCondition": "Visual Condition",
+        "unknown": "Unknown",
+        "visibleDamage": "Visible Damage",
+        "noneVisible": "None Visible"
+      },
       "statusMessage": {
         "completed": "Pickup successfully completed.",
         "cancelled": "This pickup was cancelled."
@@ -437,9 +444,25 @@
     "newCollector": "New",
     "distanceAway": "{distance} km away",
     "locationNotSet": "Location not set",
-    "requestButton": "Request"
+    "requestButton": "Request",
+    "selectCollectorLabel": "Select collector",
+    "collectorsSelectedCount": "{count} of {max} selected",
+    "requestSelectedButton": "Request pickup ({count})"
   },
   "pickupNewPage": {
+    "photosTitle": "Photos",
+    "photosSub": "Upload 1 to 4 clear photos of what you're sending.",
+    "photosRequired": "At least one photo is required.",
+    "descriptionLabel": "Description (Optional)",
+    "descriptionPlaceholder": "Add any extra details...",
+    "aiPreview": {
+      "title": "AI Analysis",
+      "wasteItemAlt": "Waste item photo",
+      "visualCondition": "Visual Condition",
+      "unknown": "Unknown",
+      "visibleDamage": "Visible Damage",
+      "noneVisible": "None Visible"
+    },
     "profileLoadErrorAuth": "Please log in again.",
     "profileLoadErrorGeneric": "Couldn't load your profile.",
     "addressSearchUnavailable": "Address search unavailable.",
@@ -461,7 +484,7 @@
     "loadingAnalysis": "Loading analysis...",
     "whatAreYouSelling": "What are you selling?",
     "whatAreYouSellingSub": "Select every category that applies to this pickup.",
-    "quantitiesAndTime": "Quantities & time",
+    "quantitiesAndTime": "Quantities & Date",
     "quantitiesAndTimeSub": "Enter how much you have of each category, and pick a pickup window.",
     "estimatedWeight": "Estimated Weight",
     "totalWeight": "Total: {weight} kg",
@@ -487,21 +510,20 @@
     "detectingLocation": "Detecting location…",
     "addressLabel": "Address",
     "addressPlaceholder": "Start typing your address…",
-    "requestSpecificCollector": "Optional: Request a Specific Collector",
-    "requestSpecificCollectorSub": "Choose a highly-rated collector near you to send this request directly to them.",
-    "preferredCollectorLabel": "Preferred Collector",
-    "broadcastEveryoneDefault": "Broadcast to everyone (Default)",
-    "sendOnlyToSelected": "Send this request ONLY to the selected collector.",
-    "requestingFrom": "Requesting from {name}",
-    "requestingFromSub": "Send it only to this collector, or open it up to every nearby verified collector.",
-    "onlyCollector": "Only {name}",
-    "broadcastEveryone": "Broadcast to everyone",
+    "requestSpecificCollector": "Optional: Request Specific Collectors",
     "requestSummary": "Request summary",
     "postingRequest": "Posting request…",
     "postPickupRequest": "Post pickup request",
     "categoriesEstimatedWeight": "Categories & estimated weight",
     "notSelectedYet": "Not selected yet",
-    "window": "Window"
+    "window": "Window",
+    "requestSpecificCollectorSub": "Pick up to 5 collectors and we'll send this request only to them. If none of them are able to take it, we'll automatically open it up to every verified collector nearby.",
+    "collectorsSelectedCount": "{count} of {max} selected",
+    "smartPickupPhotosSub": "Captured and analyzed during your Smart Pickup scan.",
+    "searchCollectorsPlaceholder": "Search collectors by name...",
+    "noCollectorsFound": "No collectors found",
+    "maxCollectorsReached": "Maximum of 5 reached — remove one to add another.",
+    "removeCollectorLabel": "Remove {name}"
   },
   "wasteCategories": {
     "PLASTIC": {
@@ -906,7 +928,14 @@
     "loading": "Loading..."
   },
   "collectorShell": {
-    "loading": "Loading..."
+    "loading": "Loading...",
+    "error": {
+      "title": "Something went wrong",
+      "description": "We've encountered an unexpected error in the collector portal. Please try refreshing.",
+      "banner": "If the issue persists, please contact support or try logging out and back in.",
+      "tryAgain": "Try again",
+      "backToHomepage": "Back to homepage"
+    }
   },
   "notFound": {
     "title": "Page not found",
@@ -1380,7 +1409,8 @@
     "wasteItemAlt": "Waste item photo",
     "dismiss": "Dismiss",
     "viewDetails": "View Details",
-    "fullPreviewAlt": "Full screen preview"
+    "fullPreviewAlt": "Full screen preview",
+    "requestedDirectly": "Requested you directly"
   },
   "availableJobsBoard": {
     "loading": "Loading available jobs...",
@@ -1960,6 +1990,16 @@
     }
   },
   "activeJobTracker": {
+    "aiReport": {
+      "title": "AI Condition Report",
+      "visualCondition": "Visual Condition",
+      "unknown": "Unknown",
+      "visibleDamage": "Visible Damage",
+      "noneVisible": "None Visible",
+      "wasteItemAlt": "Waste item photo",
+      "fullPreviewAlt": "Full-size waste item photo",
+      "descriptionNotes": "Description / Notes"
+    },
     "loadingActiveJob": "Loading your active job...",
     "loadErrors": {
       "FORBIDDEN": "You're not authorized to view this job.",
@@ -2039,14 +2079,5 @@
     "EMERGENCY": "Emergency",
     "ROUTE_SCHEDULING_ISSUE": "Route or scheduling issue",
     "OTHER": "Other"
-  },
-  "collectorShell": {
-    "error": {
-      "title": "Something went wrong",
-      "description": "We've encountered an unexpected error in the collector portal. Please try refreshing.",
-      "banner": "If the issue persists, please contact support or try logging out and back in.",
-      "tryAgain": "Try again",
-      "backToHomepage": "Back to homepage"
-    }
   }
 }
