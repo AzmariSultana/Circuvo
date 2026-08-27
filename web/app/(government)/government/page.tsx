@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { useEffect, useState } from "react";
 import { 
   getGovernmentOverview, 
@@ -27,7 +29,7 @@ import {
   AreaChart,
 } from "recharts";
 
-function StatCard({ title, value, icon: Icon, trend, color = "blue", description }: { title: string; value: string | number; icon: any; trend?: string; color?: "blue" | "green" | "emerald" | "red" | "orange" | "slate", description?: string }) {
+function StatCard({ title, value, icon: Icon, trend, color = "blue", description, href, linkLabel }: { title: string; value: string | number; icon: any; trend?: string; color?: "blue" | "green" | "emerald" | "red" | "orange" | "slate", description?: string, href?: string, linkLabel?: string }) {
   const colorMap = {
     blue: { bg: "bg-[#EFF6FF]", text: "text-[#2563EB]", border: "border-[#2563EB]", icon: "text-[#2563EB]" },
     green: { bg: "bg-[#F0FDF4]", text: "text-[#166534]", border: "border-[#166534]", icon: "text-[#166534]" },
@@ -39,7 +41,7 @@ function StatCard({ title, value, icon: Icon, trend, color = "blue", description
 
   const colors = colorMap[color] || colorMap.blue;
 
-  return (
+  const Content = (
     <Card className={`p-4 bg-white shadow-sm flex flex-col h-full rounded-md border-t-4 ${colors.border} hover:shadow-md transition-shadow relative`}>
       <div className="flex justify-between items-start mb-2">
         <p className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider">{title}</p>
@@ -55,13 +57,20 @@ function StatCard({ title, value, icon: Icon, trend, color = "blue", description
           </span>
         )}
       </div>
-      {description && (
-        <p className="text-[10px] text-[#94A3B8] leading-tight mt-auto border-t border-[#F1F5F9] pt-2">
-          {description}
-        </p>
+      {(description || linkLabel) && (
+        <div className="mt-auto border-t border-[#F1F5F9] pt-2 flex justify-between items-end">
+          {description && <p className="text-[10px] text-[#94A3B8] leading-tight">{description}</p>}
+          {linkLabel && <span className="text-[10px] font-bold text-[#2563EB] hover:underline whitespace-nowrap ml-2">{linkLabel}</span>}
+        </div>
       )}
     </Card>
   );
+
+  if (href) {
+    return <Link href={href} className="block h-full transition-transform hover:-translate-y-0.5">{Content}</Link>;
+  }
+
+  return Content;
 }
 
 function CompactInsightCard({ title, value, unit, icon: Icon, desc, borderColor = "border-[#475569]" }: { title: string, value: string, unit: string, icon: any, desc: string, borderColor?: string }) {
@@ -159,6 +168,8 @@ export default function GovernmentDashboard() {
             icon={Truck} 
             color="slate"
             description="Active personnel"
+            href="/government/collectors"
+            linkLabel="View Details →"
           />
           <StatCard 
             title="Waste (kg)" 
