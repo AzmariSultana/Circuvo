@@ -61,8 +61,8 @@ export default function AdminWasteAnalysisPage() {
     });
   };
 
-  const fetchReports = React.useCallback(async () => {
-    setIsLoading(true);
+  const fetchReports = React.useCallback(async (background = false) => {
+    if (!background) setIsLoading(true);
     try {
       const [{ items: data }, { summary: summaryData, topClassified: topClassifiedData }] = await Promise.all([
         getWasteAnalysisReports(),
@@ -75,13 +75,22 @@ export default function AdminWasteAnalysisPage() {
     } catch (err: any) {
       setError(err.message || t("errors.loadFailed"));
     } finally {
-      setIsLoading(false);
+      if (!background) setIsLoading(false);
     }
   }, [t]);
 
   React.useEffect(() => {
     fetchReports();
-  }, [fetchReports]);
+    
+    const interval = setInterval(() => {
+      // Skip background polling if user is actively reviewing or selecting reports
+      if (!selectedReport && !isConfirmingBulkDelete && selectedIds.length === 0) {
+        fetchReports(true).catch(console.error);
+      }
+    }, 30000);
+
+    return () => clearInterval(interval);
+  }, [fetchReports, selectedReport, isConfirmingBulkDelete, selectedIds.length]);
 
   const handleUpdateReview = async (e: React.FormEvent) => {
     e.preventDefault();

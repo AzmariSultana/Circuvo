@@ -70,7 +70,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   return (
     <DashboardLayout
-      bgClassName="bg-neutral-50"
+      bgClassName="bg-[#F7F5FC] admin-portal-theme"
       sidebar={<DashboardNav accent="admin" roleLabel={t("portalLabel")} sections={navSections} />}
       header={
         <NavBar

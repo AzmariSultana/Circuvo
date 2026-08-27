@@ -45,8 +45,12 @@ export default function AdminMarketPricesPage() {
   React.useEffect(() => {
     if (!isAuthLoading && user && user.role === "ADMIN") {
       fetchPrices();
+      const interval = setInterval(() => {
+        if (!editingPrice) fetchPrices();
+      }, 30000);
+      return () => clearInterval(interval);
     }
-  }, [fetchPrices, isAuthLoading, user]);
+  }, [fetchPrices, isAuthLoading, user, editingPrice]);
 
   const savePrice = async (category: string) => {
     const p = parseFloat(editPriceValue);

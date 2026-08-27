@@ -29,9 +29,9 @@ import { useTranslations } from "next-intl";
 
 function PropertyItem({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <div className="flex flex-col gap-1 bg-neutral-50 p-3.5 rounded-xl border border-neutral-100 h-full">
-      <span className="text-[11px] font-semibold tracking-wider uppercase text-neutral-500">{label}</span>
-      <span className="text-body-sm font-medium text-neutral-900 break-words">{value || "—"}</span>
+    <div className="flex flex-col justify-center gap-1.5 bg-neutral-50 p-4 rounded-xl border border-neutral-100 h-full min-w-0 min-h-[84px]">
+      <span className="text-[11px] font-semibold tracking-wider uppercase text-neutral-500 truncate block">{label}</span>
+      <span className="text-body-sm font-medium text-neutral-900 break-words [word-break:break-word] leading-snug">{value || "—"}</span>
     </div>
   );
 }
@@ -101,11 +101,13 @@ function CollectorCard({
                 : "bg-amber-50/50 border-amber-100",
         )}
       >
-        <div className="flex items-center gap-4">
-          <Avatar src={resolveAvatarUrl(item.user.avatarUrl)} name={item.user.fullName} size="lg" accent="admin" />
-          <div>
+        <div className="flex items-start md:items-center gap-4 flex-1 min-w-0">
+          <div className="shrink-0">
+            <Avatar src={resolveAvatarUrl(item.user.avatarUrl)} name={item.user.fullName} size="lg" accent="admin" />
+          </div>
+          <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2 mb-1">
-              <h3 className="text-h4 font-bold text-neutral-900">{item.user.fullName}</h3>
+              <h3 className="text-h4 font-bold text-neutral-900 break-words break-all sm:break-words">{item.user.fullName}</h3>
               <StatusPill
                 tone={
                   item.verificationStatus === "APPROVED"
@@ -124,16 +126,16 @@ function CollectorCard({
               {isBanned && <StatusPill tone="error">{t("card.banned")}</StatusPill>}
             </div>
             <div className="text-body-sm text-neutral-600 flex flex-wrap gap-x-4 gap-y-1">
-              <span>{item.user.email}</span>
+              <span className="break-all">{item.user.email}</span>
               {item.user.phone && (
                 <>
-                  <span className="text-neutral-300">•</span>
-                  <span>{item.user.phone}</span>
+                  <span className="text-neutral-300 shrink-0">•</span>
+                  <span className="break-words">{item.user.phone}</span>
                 </>
               )}
             </div>
             {item.verificationRejectionReason && (
-              <div className="mt-2 text-body-sm text-error-700 bg-error-50 p-2.5 rounded-lg border border-error-100 max-w-lg">
+              <div className="mt-2 text-body-sm text-error-700 bg-error-50 p-2.5 rounded-lg border border-error-100 max-w-lg break-words">
                 <strong className="font-semibold block mb-0.5">{t("card.previousRejectionReason")}</strong>
                 {item.verificationRejectionReason}
               </div>
@@ -250,7 +252,7 @@ export default function AdminCollectorsPage() {
     loadMore,
     reload,
     error: loadError,
-  } = useCursorPagination(fetchPage);
+  } = useCursorPagination(fetchPage, { pollIntervalMs: 30000 });
 
   const isLoading = isAuthLoading || isInitialLoading;
   const error = actionError ?? (loadError ? t("errors.loadFailed") : null);

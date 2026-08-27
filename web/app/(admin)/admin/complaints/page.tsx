@@ -53,7 +53,7 @@ export default function AdminComplaintsPage() {
     loadMore,
     reload,
     error: loadError,
-  } = useCursorPagination(fetchPage);
+  } = useCursorPagination(fetchPage, { pollIntervalMs: 30000 });
   const isLoading = isInitialLoading;
   const error = actionError ?? (loadError ? t("errors.loadFailed") : null);
 

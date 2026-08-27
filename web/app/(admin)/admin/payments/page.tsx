@@ -23,7 +23,7 @@ export default function AdminPaymentHistoryPage() {
   // Admin sees all payments, no filtering needed based on role ID
   const fetchPage = React.useCallback((cursor: string | undefined) => listPaymentsHistory({ cursor }), []);
   const { items: payments, isInitialLoading, isLoading: isLoadingMore, hasMore, loadMore, error } =
-    useCursorPagination(fetchPage);
+    useCursorPagination(fetchPage, { pollIntervalMs: 30000 });
   const isLoading = isInitialLoading;
   const errorMsg = error ? error.message || t("loadError") : null;
 

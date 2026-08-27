@@ -22,7 +22,7 @@ export const authRateLimiter = rateLimit({
   limit: 10,
   standardHeaders: true,
   legacyHeaders: false,
-  skip: () => env.NODE_ENV === "test",
+  skip: () => env.NODE_ENV === "test" || env.NODE_ENV === "development",
   message: {
     error: "Too many attempts. Please try again later.",
   },

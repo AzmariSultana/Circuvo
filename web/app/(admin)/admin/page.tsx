@@ -82,14 +82,21 @@ export default function AdminOverviewPage() {
 
   React.useEffect(() => {
     if (isAuthLoading || !user || user.role !== "ADMIN") return;
-    Promise.all([getOverview(), getOverviewTrends()])
-      .then(([overviewRes, trendsRes]) => {
-        setOverview(overviewRes);
-        setTrends(trendsRes);
-        setError(null);
-      })
-      .catch((err: any) => setError(err.message || t("errors.loadFailed")))
-      .finally(() => setIsDataLoading(false));
+
+    const loadData = () => {
+      Promise.all([getOverview(), getOverviewTrends()])
+        .then(([overviewRes, trendsRes]) => {
+          setOverview(overviewRes);
+          setTrends(trendsRes);
+          setError(null);
+        })
+        .catch((err: any) => setError(err.message || t("errors.loadFailed")))
+        .finally(() => setIsDataLoading(false));
+    };
+
+    loadData();
+    const interval = setInterval(loadData, 30000);
+    return () => clearInterval(interval);
   }, [isAuthLoading, user, t]);
 
   if (isAuthLoading || isDataLoading || !user || user.role !== "ADMIN") {

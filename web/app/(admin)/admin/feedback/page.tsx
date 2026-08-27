@@ -24,7 +24,7 @@ export default function AdminFeedbackPage() {
 
   const fetchPage = React.useCallback((cursor: string | undefined) => listFeedback({ cursor }), []);
   const { items: feedbackList, isInitialLoading, isLoading: isLoadingMore, hasMore, loadMore, error: listError } =
-    useCursorPagination(fetchPage);
+    useCursorPagination(fetchPage, { pollIntervalMs: 30000 });
 
   const [stats, setStats] = React.useState<FeedbackStats | null>(null);
   const [statsError, setStatsError] = React.useState<string | null>(null);
@@ -36,9 +36,16 @@ export default function AdminFeedbackPage() {
 
   React.useEffect(() => {
     if (!user) return;
-    getFeedbackStats()
-      .then(setStats)
-      .catch(() => setStatsError(t("errorLoading")));
+    
+    const loadStats = () => {
+      getFeedbackStats()
+        .then(setStats)
+        .catch(() => setStatsError(t("errorLoading")));
+    };
+
+    loadStats();
+    const interval = setInterval(loadStats, 30000);
+    return () => clearInterval(interval);
   }, [user, t]);
 
   if (isAuthLoading) {
