@@ -52,8 +52,9 @@ const ADDRESS_MIN_QUERY_LENGTH = 3;
 function earliestAvailableDateIso(): string {
   const now = new Date();
   
-  // Operational Cut-off: If it's 4:00 PM or later, same-day pickup is no longer possible.
-  if (now.getHours() >= 16) {
+  // Operational Cut-off: If it's 11:00 PM or later, same-day pickup is no longer possible.
+  // TEMPORARY CHANGE: Changed from 16 (4 PM) to 23 (11 PM) for testing
+  if (now.getHours() >= 23) {
     now.setDate(now.getDate() + 1); // Shift to tomorrow
   }
   

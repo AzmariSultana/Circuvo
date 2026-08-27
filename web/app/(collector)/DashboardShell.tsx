@@ -5,7 +5,7 @@ import { DashboardLayout } from "@/components/DashboardLayout";
 
 import Image from "next/image";
 import * as React from "react";
-import { Search, User, LayoutDashboard, Briefcase, History, Megaphone, Route, Banknote } from "lucide-react";
+import { Search, User, LayoutDashboard, Briefcase, History, Megaphone, Route, Banknote, Package } from "lucide-react";
 import { DashboardNav, type DashboardNavSection } from "@/components/DashboardNav";
 import { PageContainer } from "@/components/PageContainer";
 import { useRequireRole } from "@/lib/auth/AuthContext";
@@ -25,6 +25,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
       section: t("core"),
       items: [
         { label: t("dashboard"), href: "/collector", icon: LayoutDashboard, active: pathname === "/collector" },
+        { label: t("stock"), href: "/collector/stock", icon: Package, active: pathname === "/collector/stock" },
         { label: t("myRoute"), href: "/collector/route", icon: Route },
         { label: t("findJobs"), href: "/collector/jobs", icon: Search },
       ],

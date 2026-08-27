@@ -344,10 +344,26 @@ async function handleAcceptWeights(socket: Socket, payload: unknown): Promise<vo
     return;
   }
 
-  const [updatedPickup, trackingEvent] = await prisma.$transaction([
-    prisma.pickupRequest.update({ where: { id: pickupRequestId }, data: { status: PickupStatus.COMPLETED } }),
-    prisma.pickupTrackingEvent.create({ data: { pickupRequestId, status: PickupStatus.COMPLETED } }),
-  ]);
+  const items = await prisma.pickupRequestItem.findMany({ where: { pickupRequestId } });
+
+  const [updatedPickup, trackingEvent] = await prisma.$transaction(async (tx) => {
+    const pickup = await tx.pickupRequest.update({ where: { id: pickupRequestId }, data: { status: PickupStatus.COMPLETED } });
+    const tracking = await tx.pickupTrackingEvent.create({ data: { pickupRequestId, status: PickupStatus.COMPLETED } });
+
+    if (pickup.assignedCollectorId) {
+      for (const item of items) {
+        if (item.exactWeightKg && item.exactWeightKg > 0) {
+          await tx.collectorStock.upsert({
+            where: { collectorId_material: { collectorId: pickup.assignedCollectorId, material: item.category } },
+            update: { weightKg: { increment: item.exactWeightKg } },
+            create: { collectorId: pickup.assignedCollectorId, material: item.category, weightKg: item.exactWeightKg },
+          });
+        }
+      }
+    }
+
+    return [pickup, tracking];
+  });
 
   if (updatedPickup.assignedCollectorId) {
     try {
