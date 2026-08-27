@@ -3,15 +3,6 @@ import { WasteCategory } from "@prisma/client";
 import { env } from "./env";
 import { logger } from "./logger";
 
-// Optional image-label context a caller may supply alongside the photo itself
-// (e.g. from a label-detection pass) to steer classification. Currently no
-// caller populates this — it's always passed null — but the prompt-building
-// code below still honors it if a caller ever does.
-export interface VisionLabel {
-  description: string; // e.g. "Plastic bottle", "Glass", "Metal"
-  score: number; // 0.0–1.0 confidence
-}
-
 export class GeminiApiError extends Error {
   constructor(
     message: string,
@@ -35,7 +26,6 @@ export interface AnalyzeWasteWithGeminiInput {
   description: string | null;
   images: GeminiImageInput[];
   categories: WasteCategory[];
-  visionLabels: VisionLabel[] | null;
 }
 
 export interface GeminiWasteAnalysis {
@@ -76,15 +66,6 @@ function buildPrompt(input: AnalyzeWasteWithGeminiInput): string {
     `Predefined waste categories: ${input.categories.join(", ")}.`,
     "",
     `User-provided description: ${input.description?.trim() || "(none provided)"}`,
-  ];
-  if (input.visionLabels && input.visionLabels.length > 0) {
-    lines.push(
-      `Automated image labels (for reference only, may be imprecise): ${input.visionLabels
-        .map((l) => `${l.description} (${Math.round(l.score * 100)}%)`)
-        .join(", ")}`,
-    );
-  }
-  lines.push(
     "",
     "Determine:",
     "1. suggestedCategory: Which single predefined category it best fits, judged by the item's dominant/primary material. Almost every real-world object is technically made of more than one material (a chair has metal, foam, and fabric) — that alone is NOT a reason to avoid picking a category. Use OTHER for genuinely mixed-material items where no single material dominates. Only respond \"UNCERTAIN\" if you cannot tell what the item even is.",
@@ -101,7 +82,7 @@ function buildPrompt(input: AnalyzeWasteWithGeminiInput): string {
     "12. reviewReason: If needsReview is true, explain why; otherwise null.",
     "",
     "Respond ONLY with a valid JSON object matching the requested schema."
-  );
+  ];
   return lines.join("\n");
 }
 

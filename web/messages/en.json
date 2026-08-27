@@ -831,7 +831,6 @@
       "fileTooLarge": "Each image must be smaller than 5MB.",
       "fileRequired": "Please choose at least one photo.",
       "tooManyFiles": "You can upload a maximum of 4 photos.",
-      "noLabelsDetected": "Couldn't identify anything. Try a clearer shot.",
       "visionNotConfigured": "Vision AI isn't available right now.",
       "visionFailed": "Couldn't analyze that photo right now. Please try again.",
       "estimationFailed": "Couldn't estimate value right now. Please try again.",

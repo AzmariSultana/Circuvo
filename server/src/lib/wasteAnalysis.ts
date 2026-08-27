@@ -64,7 +64,6 @@ export async function analyzeWasteSubmission(input: AnalyzeWasteSubmissionInput)
       description: input.description,
       images: photos.map((p) => ({ mimeType: p.mimeType, data: p.buffer.toString("base64") })),
       categories: Object.values(WasteCategory),
-      visionLabels: null,
     });
 
     const report = await prisma.wasteAnalysisReport.create({

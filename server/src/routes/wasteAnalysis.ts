@@ -211,7 +211,6 @@ wasteAnalysisRouter.post(
         description: description || null,
         images: geminiImages,
         categories: Object.values(WasteCategory),
-        visionLabels: null,
       });
     } catch (err) {
       if (err instanceof GeminiApiError) {

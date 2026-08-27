@@ -25,7 +25,6 @@ const scanErrorKeys: Record<string, string> = {
   FILE_TOO_LARGE: "errors.fileTooLarge",
   FILE_REQUIRED: "errors.fileRequired",
   TOO_MANY_FILES: "errors.tooManyFiles",
-  NO_LABELS_DETECTED: "errors.noLabelsDetected",
   VISION_NOT_CONFIGURED: "errors.visionNotConfigured",
   VISION_FAILED: "errors.visionFailed",
   ESTIMATION_FAILED: "errors.estimationFailed",

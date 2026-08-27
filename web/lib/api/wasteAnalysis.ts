@@ -1,6 +1,6 @@
 // Client-side API for /api/v1/waste-analysis/* — a standalone feature
 // (see server/src/routes/wasteAnalysis.ts): a user uploads a photo, the
-// backend classifies it via Google Cloud Vision and returns the result.
+// backend classifies it via Gemini and returns the result.
 // Reuses auth.ts's authFetch/readCsrfToken/AuthApiError, same pattern as
 // lib/api/users.ts.
 import { authFetch, readCsrfToken } from "./auth";
