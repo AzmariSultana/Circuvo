@@ -9,6 +9,50 @@ import { HandoverStatus } from "@prisma/client";
 
 export const handoversRouter = Router();
 
+export async function getDynamicCollectorStock(collectorId: string) {
+  const completedPickups = await prisma.pickupRequest.findMany({
+    where: { assignedCollectorId: collectorId, status: "COMPLETED" },
+    include: { items: true },
+  });
+
+  const acceptedHandovers = await prisma.handoverRequest.findMany({
+    where: { collectorId, status: HandoverStatus.ACCEPTED },
+  });
+
+  const stockMap = new Map<string, number>();
+
+  for (const pickup of completedPickups) {
+    for (const item of pickup.items) {
+      if (item.exactWeightKg) {
+        const current = stockMap.get(item.category) || 0;
+        stockMap.set(item.category, current + item.exactWeightKg);
+      }
+    }
+  }
+
+  for (const handover of acceptedHandovers) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const materials = handover.materials as any[];
+    if (materials && Array.isArray(materials)) {
+      for (const mat of materials) {
+        if (mat.material && typeof mat.weightKg === "number") {
+          const current = stockMap.get(mat.material) || 0;
+          stockMap.set(mat.material, current - mat.weightKg);
+        }
+      }
+    }
+  }
+
+  const stock = [];
+  let idCounter = 1;
+  for (const [material, weightKg] of stockMap.entries()) {
+    if (weightKg > 0.001) {
+      stock.push({ id: `dyn_${idCounter++}`, material, weightKg: Math.round(weightKg * 100) / 100 });
+    }
+  }
+  return { stock, completedPickups };
+}
+
 // Get collector stock & summary
 handoversRouter.get(
   "/stock",
@@ -17,37 +61,23 @@ handoversRouter.get(
   asyncHandler(async (req: Request, res: Response) => {
     const collectorId = req.user!.id;
 
-    const stock = await prisma.collectorStock.findMany({
-      where: { collectorId, weightKg: { gt: 0 } },
-    });
-
     const pendingHandover = await prisma.handoverRequest.findFirst({
       where: { collectorId, status: HandoverStatus.PENDING },
     });
 
-    // We can calculate total from stock array
+    const { stock, completedPickups } = await getDynamicCollectorStock(collectorId);
     const totalCurrentStock = stock.reduce((acc, s) => acc + s.weightKg, 0);
 
-    // Get today and this week's collection weights for summary
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
     const weekStart = new Date(today);
     weekStart.setDate(weekStart.getDate() - weekStart.getDay()); // Start of week (Sunday)
 
-    const collectionHistory = await prisma.pickupRequest.findMany({
-      where: {
-        assignedCollectorId: collectorId,
-        status: "COMPLETED",
-      },
-      include: { items: true, requester: { select: { fullName: true } } },
-      orderBy: { updatedAt: "desc" },
-    });
-
     let todayCollection = 0;
     let thisWeekCollection = 0;
 
-    for (const pickup of collectionHistory) {
+    for (const pickup of completedPickups) {
       const isToday = pickup.updatedAt >= today;
       const isThisWeek = pickup.updatedAt >= weekStart;
       for (const item of pickup.items) {
@@ -67,7 +97,6 @@ handoversRouter.get(
         pendingHandoverWeight: pendingHandover ? pendingHandover.totalWeightKg : 0,
       },
       hasPendingHandover: !!pendingHandover,
-      collectionHistory,
     });
   }),
 );
@@ -141,9 +170,7 @@ handoversRouter.post(
       return;
     }
 
-    const stock = await prisma.collectorStock.findMany({
-      where: { collectorId, weightKg: { gt: 0 } },
-    });
+    const { stock } = await getDynamicCollectorStock(collectorId);
 
     if (stock.length === 0) {
       sendError(res, 400, "BAD_REQUEST", "You do not have any stock to hand over.");
@@ -202,24 +229,9 @@ handoversRouter.post(
       return;
     }
 
-    const updatedHandover = await prisma.$transaction(async (tx) => {
-      // 1. Update Handover status
-      const updated = await tx.handoverRequest.update({
-        where: { id },
-        data: { status: HandoverStatus.ACCEPTED, reviewedAt: new Date() },
-      });
-
-      // 2. Decrement stock
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const materials = updated.materials as any[];
-      for (const mat of materials) {
-        await tx.collectorStock.update({
-          where: { collectorId_material: { collectorId: handover.collectorId, material: mat.material } },
-          data: { weightKg: { decrement: mat.weightKg } },
-        });
-      }
-
-      return updated;
+    const updatedHandover = await prisma.handoverRequest.update({
+      where: { id },
+      data: { status: HandoverStatus.ACCEPTED, reviewedAt: new Date() },
     });
 
     void createNotification({
