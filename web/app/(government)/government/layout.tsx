@@ -4,10 +4,10 @@ import * as React from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useAuth, useRequireRole } from "@/lib/auth/AuthContext";
+import { useAuth } from "@/lib/auth/AuthContext";
 import { DashboardLayout } from "@/components/DashboardLayout";
-import { Button } from "@/components/Button";
-import { cn } from "@/lib/utils";
+import { DashboardNav, type DashboardNavSection } from "@/components/DashboardNav";
+import { NavBar } from "@/components/NavBar";
 import { 
   BarChart3, 
   Map, 
@@ -18,14 +18,6 @@ import {
   LogOut,
   LayoutDashboard
 } from "lucide-react";
-
-const NAV_ITEMS = [
-  { href: "/government", label: "Dashboard", icon: LayoutDashboard, exact: true },
-  { href: "/government/categories", label: "Waste Categories", icon: PieChart },
-  { href: "/government/hotspots", label: "Waste Hotspots", icon: Map },
-  { href: "/government/sustainability", label: "Sustainability", icon: Leaf },
-  { href: "/government/reports", label: "Reports", icon: FileText },
-];
 
 export default function GovernmentLayout({ children }: { children: React.ReactNode }) {
   const { user, isLoading, logout } = useAuth();
@@ -44,6 +36,19 @@ export default function GovernmentLayout({ children }: { children: React.ReactNo
     };
   }, [user, isLoading, pathname, router]);
 
+  const navSections: DashboardNavSection[] = React.useMemo(() => [
+    {
+      section: "Analytics Portal",
+      items: [
+        { label: "Dashboard", href: "/government", icon: LayoutDashboard, active: pathname === "/government" },
+        { label: "Waste Categories", href: "/government/categories", icon: PieChart },
+        { label: "Waste Hotspots", href: "/government/hotspots", icon: Map },
+        { label: "Sustainability", href: "/government/sustainability", icon: Leaf },
+        { label: "Reports", href: "/government/reports", icon: FileText },
+      ],
+    },
+  ], [pathname]);
+
   if (isLoading) return null;
 
   // Don't render the sidebar/header on the login page itself
@@ -51,87 +56,24 @@ export default function GovernmentLayout({ children }: { children: React.ReactNo
     return <>{children}</>;
   }
 
-  const sidebar = (
-    <aside className="fixed inset-y-0 left-0 z-50 w-64 bg-[#0F172A] text-white flex flex-col transition-transform duration-300 hidden md:flex border-r border-[#1E293B]">
-      <div className="flex shrink-0 items-center justify-between px-6 h-[88px] border-b border-[#1E293B] bg-[#0F172A]">
-        <div className="flex flex-col justify-center">
-          <Link href="/" className="font-brand text-3xl font-bold tracking-wide text-white drop-shadow-md leading-none">
-            Circuvo
-          </Link>
-          <span className="text-xs uppercase tracking-wider text-[#059669] mt-1 font-semibold">
-            Government Portal
-          </span>
-        </div>
-      </div>
-
-      <div className="flex-1 overflow-y-auto py-6 px-4 space-y-1">
-        <p className="px-2 mb-4 text-xs font-semibold uppercase tracking-wider text-[#64748B]">Analytics Portal</p>
-        
-        {NAV_ITEMS.map((item) => {
-          const isActive = item.exact ? pathname === item.href : pathname.startsWith(item.href);
-          const Icon = item.icon;
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={cn(
-                "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all",
-                isActive 
-                  ? "bg-[#166534] text-white shadow-sm" 
-                  : "text-[#94A3B8] hover:bg-[#1E293B] hover:text-white"
-              )}
-            >
-              <Icon size={18} className={cn(isActive ? "text-white" : "text-[#64748B]")} />
-              {item.label}
-            </Link>
-          );
-        })}
-      </div>
-
-      <div className="p-4 border-t border-[#1E293B] bg-[#0F172A] space-y-2">
-        <Link
-          href="/government/settings"
-          className={cn(
-            "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all text-[#94A3B8] hover:bg-[#1E293B] hover:text-white",
-            pathname === "/government/settings" && "bg-[#166534] text-white shadow-sm"
-          )}
-        >
-          <Settings size={18} className="text-[#64748B]" />
-          Settings
-        </Link>
-        <button
-          onClick={async () => {
-            await logout();
-            router.push("/government/login");
-          }}
-          className="flex w-full items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all text-[#94A3B8] hover:bg-[#1E293B] hover:text-white"
-        >
-          <LogOut size={18} className="text-[#64748B]" />
-          Log Out
-        </button>
-      </div>
-    </aside>
-  );
-
-  const header = (
-    <header className="md:hidden flex items-center justify-between h-16 px-4 bg-[#0F172A] text-white">
-      <div className="flex flex-col justify-center">
-        <Link href="/" className="font-brand text-xl font-bold tracking-wide text-white drop-shadow-md leading-none">
-          Circuvo
-        </Link>
-        <span className="text-[10px] uppercase tracking-wider text-[#059669] mt-0.5 font-semibold">
-          Government Portal
-        </span>
-      </div>
-      <Button variant="ghost" size="sm" onClick={() => logout()} className="text-[#94A3B8] hover:text-white hover:bg-[#1E293B]">
-        Log Out
-      </Button>
-    </header>
-  );
-
   return (
-    <DashboardLayout sidebar={sidebar} header={header} bgClassName="bg-white">
-      <div className="md:ml-64 p-6 md:p-8 max-w-[1600px] mx-auto w-full min-h-screen">
+    <DashboardLayout
+      bgClassName="bg-white"
+      sidebar={<DashboardNav accent="government" roleLabel="Government Portal" sections={navSections} />}
+      header={
+        <NavBar
+          edgeToEdge
+          brand={
+            <a href="/" className="flex items-center">
+              <Image src="/images/circuvo.png" alt="Circuvo Logo" width={200} height={40} className="h-6 w-auto rounded-sm mr-2" />
+              <span>Circuvo</span>
+            </a>
+          }
+          accent="government"
+        />
+      }
+    >
+      <div className="p-6 md:p-8 max-w-[1600px] mx-auto w-full min-h-screen">
         {children}
       </div>
     </DashboardLayout>

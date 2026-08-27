@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 
-export type RoleAccent = "user" | "collector" | "admin";
+export type RoleAccent = "user" | "collector" | "admin" | "government";
 
 interface NavLink {
   label: string;
@@ -33,18 +33,21 @@ const accentActiveTextClasses: Record<RoleAccent, string> = {
   user: "text-role-user-700",
   collector: "text-role-collector-700",
   admin: "text-role-admin-700",
+  government: "text-[#166534]",
 };
 
 const accentUnderlineClasses: Record<RoleAccent, string> = {
   user: "border-role-user-500",
   collector: "border-role-collector-500",
   admin: "border-role-admin-500",
+  government: "border-[#166534]",
 };
 
 const accentHoverTextClasses: Record<RoleAccent, string> = {
   user: "hover:text-role-user-700",
   collector: "hover:text-role-collector-700",
   admin: "hover:text-role-admin-700",
+  government: "hover:text-[#166534]",
 };
 
 export function NavBar({ brand, links = [], actions, accent = "user", className, edgeToEdge = false }: NavBarProps) {
