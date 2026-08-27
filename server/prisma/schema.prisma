@@ -76,6 +76,8 @@ model User {
   weightRecordsLogged              WeightRecord[]           @relation("WeightLogger")
   ignoredPickups                   PickupRequest[]          @relation("IgnoredPickups")
   pickupStopEvents                 PickupStopEvent[]        @relation("PickupStopReporter")
+  collectorStocks                  CollectorStock[]         @relation("CollectorStockUser")
+  handovers                        HandoverRequest[]        @relation("CollectorHandovers")
 }
 
 model OAuthAccount {
@@ -600,6 +602,12 @@ enum ComplaintStatus {
   DISMISSED
 }
 
+enum HandoverStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+}
+
 enum NotificationType {
   PICKUP_STATUS_UPDATE
   OFFER_RECEIVED
@@ -674,4 +682,34 @@ model SystemFeedback {
   rating         Int // 1-5
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
+}
+
+model CollectorStock {
+  id          String        @id @default(cuid())
+  collectorId String
+  material    WasteCategory
+  weightKg    Float         @default(0)
+  updatedAt   DateTime      @updatedAt
+
+  collector   User          @relation("CollectorStockUser", fields: [collectorId], references: [id], onDelete: Cascade)
+
+  @@unique([collectorId, material])
+  @@index([collectorId])
+}
+
+model HandoverRequest {
+  id              String         @id @default(cuid())
+  collectorId     String
+  status          HandoverStatus @default(PENDING)
+  totalWeightKg   Float
+  materials       Json           // Snapshot of handed over stock
+  rejectionReason String?
+  reviewedAt      DateTime?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  collector       User           @relation("CollectorHandovers", fields: [collectorId], references: [id], onDelete: Cascade)
+
+  @@index([collectorId])
+  @@index([status])
 }

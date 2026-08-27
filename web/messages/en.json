@@ -1247,6 +1247,7 @@
   "collectorNav": {
     "core": "Core",
     "dashboard": "Dashboard",
+    "stock": "Stock",
     "myRoute": "My Route",
     "findJobs": "Find Jobs",
     "recordsAndBilling": "Records & Billing",
@@ -2039,5 +2040,14 @@
     "EMERGENCY": "Emergency",
     "ROUTE_SCHEDULING_ISSUE": "Route or scheduling issue",
     "OTHER": "Other"
+  },
+  "collectorShell": {
+    "error": {
+      "title": "Something went wrong",
+      "description": "We've encountered an unexpected error in the collector portal. Please try refreshing.",
+      "banner": "If the issue persists, please contact support or try logging out and back in.",
+      "tryAgain": "Try again",
+      "backToHomepage": "Back to homepage"
+    }
   }
 }

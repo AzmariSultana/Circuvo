@@ -14,6 +14,7 @@ import { useTranslations } from "next-intl";
 const DASHBOARD_HOME_BY_ROLE: Partial<Record<Role, string>> = {
   COLLECTOR: "/collector",
   ADMIN: "/admin",
+  GOVERNMENT: "/government",
 };
 
 export function NavAuthActions() {
@@ -34,7 +35,7 @@ export function NavAuthActions() {
     </div>
   );
   if (isLoading) {
-    const isDashboardRoute = pathname?.startsWith("/dashboard") || pathname?.startsWith("/collector") || pathname?.startsWith("/admin");
+    const isDashboardRoute = pathname?.startsWith("/dashboard") || pathname?.startsWith("/collector") || pathname?.startsWith("/admin") || pathname?.startsWith("/government");
 
     if (isDashboardRoute) {
       return (

@@ -8,6 +8,7 @@ import { useAuth } from "@/lib/auth/AuthContext";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { DashboardNav, type DashboardNavSection } from "@/components/DashboardNav";
 import { NavBar } from "@/components/NavBar";
+import { NavAuthActions } from "@/components/NavAuthActions";
 import { 
   BarChart3, 
   Map, 
@@ -16,7 +17,8 @@ import {
   Leaf, 
   Settings, 
   LogOut,
-  LayoutDashboard
+  LayoutDashboard,
+  Archive
 } from "lucide-react";
 
 export default function GovernmentLayout({ children }: { children: React.ReactNode }) {
@@ -42,6 +44,7 @@ export default function GovernmentLayout({ children }: { children: React.ReactNo
       items: [
         { label: "Dashboard", href: "/government", icon: LayoutDashboard, active: pathname === "/government" },
         { label: "Waste Categories", href: "/government/categories", icon: PieChart },
+        { label: "Collector Handovers", href: "/government/handovers", icon: Archive },
         { label: "Waste Hotspots", href: "/government/hotspots", icon: Map },
         { label: "Sustainability", href: "/government/sustainability", icon: Leaf },
         { label: "Reports", href: "/government/reports", icon: FileText },
@@ -70,6 +73,7 @@ export default function GovernmentLayout({ children }: { children: React.ReactNo
             </a>
           }
           accent="government"
+          actions={<NavAuthActions />}
         />
       }
     >
