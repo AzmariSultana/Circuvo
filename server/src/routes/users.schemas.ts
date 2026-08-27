@@ -13,7 +13,6 @@ export const updateProfileSchema = z
     latitude: z.number().optional(),
     longitude: z.number().optional(),
     emailNotificationsEnabled: z.boolean().optional(),
-    smsNotificationsEnabled: z.boolean().optional(),
     rewardsEmailNotificationsEnabled: z.boolean().optional(),
   })
   .strict();

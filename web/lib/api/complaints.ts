@@ -30,7 +30,6 @@ export interface Complaint {
     id: string;
     status: string;
     timeSlotStart?: string;
-    timeSlotEnd?: string;
     pickupFormattedAddress?: string;
     stopEvents?: {
       id: string;

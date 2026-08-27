@@ -38,7 +38,6 @@ export interface UserProfile {
   placeId: string | null;
   avatarUrl: string | null;
   emailNotificationsEnabled: boolean;
-  smsNotificationsEnabled: boolean;
   rewardsEmailNotificationsEnabled: boolean;
   createdAt: string;
   updatedAt: string;
@@ -58,7 +57,6 @@ export interface UpdateProfileInput {
   latitude?: number;
   longitude?: number;
   emailNotificationsEnabled?: boolean;
-  smsNotificationsEnabled?: boolean;
   rewardsEmailNotificationsEnabled?: boolean;
 }
 

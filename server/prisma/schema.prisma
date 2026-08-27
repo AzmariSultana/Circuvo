@@ -23,7 +23,6 @@ model User {
   accountType                      AccountType?
   avatarUrl                        String?
   emailNotificationsEnabled        Boolean                  @default(true)
-  smsNotificationsEnabled          Boolean                  @default(true)
   formattedAddress                 String?
   latitude                         Float?
   longitude                        Float?
@@ -168,7 +167,6 @@ model PickupRequest {
   requesterId             String
   assignedCollectorId     String?
   pickupDate              DateTime                 @map("timeSlotStart")
-  timeSlotEnd             DateTime?                @ignore
   status                  PickupStatus             @default(PENDING)
   latitude                Float?
   longitude               Float?
