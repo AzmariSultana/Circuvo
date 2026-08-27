@@ -13,8 +13,8 @@ function hashRefreshToken(rawToken: string): string {
   return sha256Hex(rawToken);
 }
 
-export async function issueTokenPair(user: Pick<User, "id" | "role">): Promise<TokenPair> {
-  const accessToken = signAccessToken({ sub: user.id, role: user.role });
+export async function issueTokenPair(user: Pick<User, "id" | "role" | "cityCorporation">): Promise<TokenPair> {
+  const accessToken = signAccessToken({ sub: user.id, role: user.role, cityCorporation: user.cityCorporation });
 
   const jti = randomUUID();
   const refreshToken = signRefreshToken({ sub: user.id, jti });

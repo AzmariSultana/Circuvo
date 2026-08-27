@@ -40,6 +40,20 @@ function formatDistanceKm(meters: number): string {
   return `${(meters / 1000).toFixed(1)} km`;
 }
 
+/**
+ * Google's Directions API defaults to its one recommended (time-optimized)
+ * route. With `provideRouteAlternatives: true` it returns a few candidates —
+ * pick whichever covers the least total distance, so the drawn line favors
+ * the shortest road path rather than Google's default pick.
+ */
+function pickShortestRoute(routes: google.maps.DirectionsRoute[]): google.maps.DirectionsRoute {
+  return routes.reduce((shortest, candidate) => {
+    const total = (route: google.maps.DirectionsRoute) =>
+      route.legs.reduce((sum, leg) => sum + (leg.distance?.value ?? Infinity), 0);
+    return total(candidate) < total(shortest) ? candidate : shortest;
+  }, routes[0]);
+}
+
 function formatDurationMinutes(seconds: number): string {
   const minutes = Math.round(seconds / 60);
   if (minutes < 60) return `${minutes} min`;
@@ -324,49 +338,60 @@ export function Map({ center, marker, zoom = 14, className, routeOrigin, routeDe
         stopMarker.position = { lat: stop.lat, lng: stop.lng };
       });
 
-      const lastStop = stops[stops.length - 1];
-      const intermediateStops = stops.slice(0, -1);
-
       if (!directionsServiceRef.current) {
         directionsServiceRef.current = new mapsApiRef.current.DirectionsService();
       }
+      const directionsService = directionsServiceRef.current;
+      const travelMode = mapsApiRef.current!.TravelMode.DRIVING;
 
-      directionsServiceRef.current
-        .route({
-          origin: routeOrigin,
-          destination: lastStop,
-          waypoints: intermediateStops.map((s) => ({ location: s, stopover: true })),
-          // Never reorder client-side — the server already computed the
-          // optimal stop sequence (routeService.ts/optimizeRouteAsync); this
-          // just draws the best route for that fixed order.
-          optimizeWaypoints: false,
-          travelMode: mapsApiRef.current!.TravelMode.DRIVING,
-        })
-        .then((result) => {
-          const route = result.routes[0];
-          const pathLatLngs = route.overview_path;
+      // Google only returns route alternatives for waypoint-free requests, so
+      // a single origin->...->lastStop call with intermediate waypoints would
+      // always get Google's one default (time-optimized) pick per leg. To
+      // actually favor the shortest road distance per leg, request each leg
+      // (origin->stop1, stop1->stop2, ...) separately with alternatives, and
+      // keep whichever candidate covers the least distance. The server-decided
+      // visiting order (routeService.ts/optimizeRouteAsync) is never changed —
+      // this only affects which road is drawn for that fixed order.
+      const legPoints: google.maps.LatLngLiteral[] = [routeOrigin, ...stops.map((s) => ({ lat: s.lat, lng: s.lng }))];
 
+      Promise.all(
+        legPoints.slice(0, -1).map((from, i) =>
+          directionsService
+            .route({
+              origin: from,
+              destination: legPoints[i + 1],
+              provideRouteAlternatives: true,
+              travelMode,
+            })
+            .then((result) => pickShortestRoute(result.routes)),
+        ),
+      )
+        .then((legRoutes) => {
+          const pathLatLngs = legRoutes.flatMap((r) => r.overview_path);
           routePolylineRef.current?.setPath(pathLatLngs);
 
           const bounds = new mapsApiRef.current!.LatLngBounds();
           pathLatLngs.forEach((p) => bounds.extend(p));
           mapRef.current?.fitBounds(bounds, { top: 60, bottom: 60, left: 60, right: 60 });
 
+          const legTotals = legRoutes.map((r) => ({
+            distanceMeters: r.legs.reduce((sum, leg) => sum + (leg.distance?.value ?? 0), 0),
+            durationSeconds: r.legs.reduce((sum, leg) => sum + (leg.duration?.value ?? 0), 0),
+          }));
+
           if (onLegsCalculated) {
             onLegsCalculated(
-              route.legs.map((leg) => ({
-                distance: formatDistanceKm(leg.distance?.value ?? 0),
-                duration: formatDurationMinutes(leg.duration?.value ?? 0),
+              legTotals.map((t) => ({
+                distance: formatDistanceKm(t.distanceMeters),
+                duration: formatDurationMinutes(t.durationSeconds),
               })),
             );
           }
 
           if (onRouteCalculated) {
-            const totalDistanceMeters = route.legs.reduce((sum, leg) => sum + (leg.distance?.value ?? 0), 0);
-            const totalDurationSeconds = route.legs.reduce((sum, leg) => sum + (leg.duration?.value ?? 0), 0);
             onRouteCalculated({
-              distance: formatDistanceKm(totalDistanceMeters),
-              duration: formatDurationMinutes(totalDurationSeconds),
+              distance: formatDistanceKm(legTotals.reduce((sum, t) => sum + t.distanceMeters, 0)),
+              duration: formatDurationMinutes(legTotals.reduce((sum, t) => sum + t.durationSeconds, 0)),
             });
           }
         })
@@ -400,10 +425,11 @@ export function Map({ center, marker, zoom = 14, className, routeOrigin, routeDe
       .route({
         origin: routeOrigin,
         destination: routeDestination!,
+        provideRouteAlternatives: true,
         travelMode: mapsApiRef.current.TravelMode.DRIVING,
       })
       .then((result) => {
-        const route = result.routes[0];
+        const route = pickShortestRoute(result.routes);
         const pathLatLngs = route.overview_path;
 
         routePolylineRef.current?.setPath(pathLatLngs);

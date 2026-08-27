@@ -102,8 +102,6 @@ export interface UpdateCollectorProfileInput {
   vehicleNumber: string;
   licenseNumber: string;
   nidNumber: string;
-  presentAddress: string;
-  permanentAddress: string;
   serviceArea: string;
   serviceAreaPlaceId?: string;
   serviceAreaFormattedAddress?: string;

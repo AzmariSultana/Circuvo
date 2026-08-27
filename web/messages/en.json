@@ -1083,7 +1083,7 @@
     "vehicleAndId": "Vehicle & ID",
     "vehicleType": "Vehicle Type",
     "vehicleNumber": "Vehicle Reg. Number",
-    "vehicleNumberPlaceholder": "e.g., Dhaka Metro-Tha-11-2233",
+    "vehicleNumberPlaceholder": "e.g., Dhaka Metro Tha 11 2233",
     "vehicleNumberHelper": "Must match standard BD format",
     "licenseNumber": "Driving License",
     "licenseNumberPlaceholder": "e.g., DK 1234567890123",
@@ -1435,6 +1435,7 @@
     "alreadySubmitted": "Offer Submitted",
     "bidErrors": {
       "COLLECTOR_NOT_VERIFIED": "You must be verified to submit an offer.",
+      "CITY_CORPORATION_REQUIRED": "Select your city corporation area in your profile before you can submit an offer.",
       "PICKUP_NOT_OPEN": "This pickup is no longer open for offers.",
       "OFFER_ALREADY_EXISTS": "You have already submitted an offer on this pickup.",
       "NOT_FOUND": "This pickup request could not be found.",
@@ -1524,6 +1525,7 @@
     "nav": {
       "overview": "Overview",
       "collectors": "Collectors",
+      "governmentAccounts": "Government Accounts",
       "marketPrices": "Market Prices",
       "verifications": "Verifications",
       "complaints": "Complaints",

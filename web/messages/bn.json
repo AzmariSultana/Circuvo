@@ -1083,7 +1083,7 @@
     "vehicleAndId": "গাড়ি ও আইডি",
     "vehicleType": "গাড়ির ধরন",
     "vehicleNumber": "গাড়ির রেজি. নম্বর",
-    "vehicleNumberPlaceholder": "উদাঃ ঢাকা মেট্রো-থ-১১-২২৩৩",
+    "vehicleNumberPlaceholder": "উদাঃ ঢাকা মেট্রো থ ১১ ২২৩৩",
     "vehicleNumberHelper": "সঠিক বাংলাদেশী বিন্যাসের সাথে মিল থাকতে হবে",
     "licenseNumber": "ড্রাইভিং লাইসেন্স",
     "licenseNumberPlaceholder": "উদাঃ DK 1234567890123",
@@ -1434,6 +1434,7 @@
     "alreadySubmitted": "অফার জমা দেওয়া হয়েছে",
     "bidErrors": {
       "COLLECTOR_NOT_VERIFIED": "অফার জমা দেওয়ার জন্য আপনাকে যাচাইকৃত হতে হবে।",
+      "CITY_CORPORATION_REQUIRED": "অফার জমা দেওয়ার আগে আপনার প্রোফাইলে সিটি কর্পোরেশন এলাকা নির্বাচন করুন।",
       "PICKUP_NOT_OPEN": "এই পিকআপটির জন্য আর অফার নেওয়া হচ্ছে না।",
       "OFFER_ALREADY_EXISTS": "আপনি ইতিমধ্যেই এই পিকআপে একটি অফার জমা দিয়েছেন।",
       "NOT_FOUND": "এই পিকআপ অনুরোধটি পাওয়া যায়নি।",
@@ -1523,6 +1524,7 @@
     "nav": {
       "overview": "সংক্ষিপ্ত বিবরণ",
       "collectors": "কালেক্টর",
+      "governmentAccounts": "সরকারি অ্যাকাউন্ট",
       "marketPrices": "বাজার মূল্য",
       "verifications": "যাচাইকরণ",
       "complaints": "অভিযোগ",

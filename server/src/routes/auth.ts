@@ -73,6 +73,7 @@ function toPublicUser(user: User) {
     discountCouponClaimed: user.discountCouponClaimed,
     nextDiscountEligibleDate: user.nextDiscountEligibleDate,
     cityCorporation: user.cityCorporation,
+    mustChangePassword: user.mustChangePassword,
     createdAt: user.createdAt,
   };
 }
@@ -303,7 +304,11 @@ authRouter.post(
     }
 
     const dbUser = await prisma.user.findUnique({ where: { email: parsed.data.email } });
-    if (dbUser) {
+    // Government accounts are provisioned by an admin and have no
+    // self-service password recovery by design — if they forget it, an
+    // admin deletes and recreates the account. Silently skip sending a
+    // code (same generic response either way, so this isn't observable).
+    if (dbUser && dbUser.role !== "GOVERNMENT") {
       const code = randomInt(0, 1_000_000).toString().padStart(6, "0");
       await prisma.passwordResetCode.create({
         data: {

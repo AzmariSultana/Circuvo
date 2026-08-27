@@ -16,6 +16,7 @@ import {
   ScanSearch,
   Banknote,
   MessageSquare,
+  Building2,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -54,6 +55,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       items: [
         { label: t("nav.overview"), href: "/admin", icon: LayoutDashboard, active: pathname === "/admin" },
         { label: t("nav.collectors"), href: "/admin/collectors", icon: Users },
+        { label: t("nav.governmentAccounts"), href: "/admin/government-accounts", icon: Building2 },
         { label: t("nav.marketPrices"), href: "/admin/market-prices", icon: CircleDollarSign },
       ],
     },

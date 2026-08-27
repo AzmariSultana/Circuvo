@@ -234,3 +234,43 @@ export function deleteWasteAnalysisReports(ids: string[]): Promise<{ deletedCoun
     headers: { "x-csrf-token": readCsrfToken() },
   });
 }
+
+export interface GovernmentAccount {
+  id: string;
+  fullName: string;
+  email: string;
+  cityCorporation: "DNCC" | "DSCC";
+  mustChangePassword: boolean;
+  createdAt: string;
+}
+
+export function getGovernmentAccounts(): Promise<{ accounts: GovernmentAccount[] }> {
+  return authFetch<{ accounts: GovernmentAccount[] }>("/admin/government-accounts");
+}
+
+export function createGovernmentAccount(input: {
+  email: string;
+  password: string;
+  cityCorporation: "DNCC" | "DSCC";
+}): Promise<{ account: GovernmentAccount }> {
+  return authFetch<{ account: GovernmentAccount }>("/admin/government-accounts", {
+    method: "POST",
+    body: JSON.stringify(input),
+    headers: { "x-csrf-token": readCsrfToken() },
+  });
+}
+
+export function deleteGovernmentAccount(id: string): Promise<{ success: boolean }> {
+  return authFetch<{ success: boolean }>(`/admin/government-accounts/${id}`, {
+    method: "DELETE",
+    headers: { "x-csrf-token": readCsrfToken() },
+  });
+}
+
+export function resetGovernmentAccountPassword(id: string, password: string): Promise<{ success: boolean }> {
+  return authFetch<{ success: boolean }>(`/admin/government-accounts/${id}/reset-password`, {
+    method: "POST",
+    body: JSON.stringify({ password }),
+    headers: { "x-csrf-token": readCsrfToken() },
+  });
+}

@@ -80,7 +80,6 @@ export default function GovernmentCollectorsPage() {
                     <tr key={collector.id} className="hover:bg-[#F8FAFC] transition-colors">
                       <td className="p-3">
                         <div className="text-[13px] font-bold text-[#0F172A]">{collector.name}</div>
-                        <div className="text-[10px] text-[#64748B] font-mono mt-0.5">ID: {collector.id}</div>
                       </td>
                       <td className="p-3">
                         <div className="text-[12px] text-[#334155]">{collector.email}</div>

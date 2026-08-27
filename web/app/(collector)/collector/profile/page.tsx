@@ -92,8 +92,6 @@ interface CollectorDetailsDraft {
   vehicleNumber: string;
   licenseNumber: string;
   nidNumber: string;
-  presentAddress: string;
-  permanentAddress: string;
   serviceArea: string;
   cityCorporation?: CityCorporation | null;
 }
@@ -104,8 +102,6 @@ function draftFromProfile(profile: CollectorProfileSummary | null, cityCorporati
     vehicleNumber: profile?.vehicleNumber ?? "",
     licenseNumber: profile?.licenseNumber ?? "",
     nidNumber: profile?.nidNumber ?? "",
-    presentAddress: profile?.presentAddress ?? "",
-    permanentAddress: profile?.permanentAddress ?? "",
     serviceArea: profile?.serviceArea ?? "",
     cityCorporation: cityCorporation ?? null,
   };
@@ -338,8 +334,6 @@ export default function CollectorProfileView() {
     details.vehicleNumber !== savedDetails.vehicleNumber ||
     details.licenseNumber !== savedDetails.licenseNumber ||
     details.nidNumber !== savedDetails.nidNumber ||
-    details.presentAddress !== savedDetails.presentAddress ||
-    details.permanentAddress !== savedDetails.permanentAddress ||
     details.serviceArea !== savedDetails.serviceArea ||
     serviceAreaLocation?.placeId !== savedServiceAreaLocation?.placeId ||
     (serviceAreaLocation !== null && serviceAreaRadiusKm !== savedServiceAreaRadiusKm);
@@ -352,8 +346,6 @@ export default function CollectorProfileView() {
     BD_VEHICLE_NUMBER_REGEX.test(details.vehicleNumber.trim()) &&
     BD_LICENSE_NUMBER_REGEX.test(details.licenseNumber.trim()) &&
     details.nidNumber.trim().length >= 10 &&
-    details.presentAddress.trim().length >= 5 &&
-    details.permanentAddress.trim().length >= 5 &&
     details.serviceArea.trim().length > 0;
 
   async function handleToggleNotification(kind: keyof typeof notificationPreferenceKeys, checked: boolean) {
@@ -436,8 +428,6 @@ export default function CollectorProfileView() {
         vehicleNumber: details.vehicleNumber,
         licenseNumber: details.licenseNumber,
         nidNumber: details.nidNumber,
-        presentAddress: details.presentAddress,
-        permanentAddress: details.permanentAddress,
         serviceArea: details.serviceArea,
         ...(details.cityCorporation ? { cityCorporation: details.cityCorporation } : {}),
         ...(serviceAreaLocation
@@ -604,18 +594,12 @@ export default function CollectorProfileView() {
                   <Truck className="h-4 w-4" />
                   <h4 className="font-bold">{t("vehicleAndId")}</h4>
                 </div>
-                <Select
-                  label="City Corporation"
-                  value={details.cityCorporation ?? ""}
+                <Input
+                  label={t("nidNumber")}
+                  value={details.nidNumber}
+                  placeholder={t("nidNumberPlaceholder")}
                   disabled={isProfileFormDisabled}
-                  onChange={(event) =>
-                    setDetails((prev) => ({ ...prev, cityCorporation: (event.target.value as CityCorporation) || null }))
-                  }
-                  options={[
-                    { value: "", label: "Not Set" },
-                    { value: "DNCC", label: "Dhaka North City Corporation (DNCC)" },
-                    { value: "DSCC", label: "Dhaka South City Corporation (DSCC)" },
-                  ]}
+                  onChange={(event) => setDetails((prev) => ({ ...prev, nidNumber: event.target.value }))}
                 />
                 <Select
                   label={t("vehicleType")}
@@ -642,13 +626,6 @@ export default function CollectorProfileView() {
                   disabled={isProfileFormDisabled}
                   onChange={(event) => setDetails((prev) => ({ ...prev, licenseNumber: event.target.value }))}
                 />
-                <Input
-                  label={t("nidNumber")}
-                  value={details.nidNumber}
-                  placeholder={t("nidNumberPlaceholder")}
-                  disabled={isProfileFormDisabled}
-                  onChange={(event) => setDetails((prev) => ({ ...prev, nidNumber: event.target.value }))}
-                />
               </div>
 
               {/* ADDRESS & MAP */}
@@ -657,19 +634,18 @@ export default function CollectorProfileView() {
                   <MapPin className="h-4 w-4" />
                   <h4 className="font-bold">{t("serviceArea")}</h4>
                 </div>
-                <Input
-                  label={t("presentAddress")}
-                  value={details.presentAddress}
-                  placeholder={t("presentAddressPlaceholder")}
+                <Select
+                  label="City Corporation"
+                  value={details.cityCorporation ?? ""}
                   disabled={isProfileFormDisabled}
-                  onChange={(event) => setDetails((prev) => ({ ...prev, presentAddress: event.target.value }))}
-                />
-                <Input
-                  label={t("permanentAddress")}
-                  value={details.permanentAddress}
-                  placeholder={t("permanentAddressPlaceholder")}
-                  disabled={isProfileFormDisabled}
-                  onChange={(event) => setDetails((prev) => ({ ...prev, permanentAddress: event.target.value }))}
+                  onChange={(event) =>
+                    setDetails((prev) => ({ ...prev, cityCorporation: (event.target.value as CityCorporation) || null }))
+                  }
+                  options={[
+                    { value: "", label: "Not Set" },
+                    { value: "DNCC", label: "Dhaka North City Corporation (DNCC)" },
+                    { value: "DSCC", label: "Dhaka South City Corporation (DSCC)" },
+                  ]}
                 />
 
                 <div className="pt-2">

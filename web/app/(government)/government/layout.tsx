@@ -9,7 +9,8 @@ import { DashboardLayout } from "@/components/DashboardLayout";
 import { DashboardNav, type DashboardNavSection } from "@/components/DashboardNav";
 import { NavBar } from "@/components/NavBar";
 import { NavAuthActions } from "@/components/NavAuthActions";
-import { 
+import { ForcePasswordChangeOverlay } from "@/components/ForcePasswordChangeOverlay";
+import {
   BarChart3, 
   Map, 
   PieChart, 
@@ -60,38 +61,41 @@ export default function GovernmentLayout({ children }: { children: React.ReactNo
   }
 
   return (
-    <DashboardLayout
-      bgClassName="bg-white"
-      sidebar={
-        <DashboardNav 
-          accent="government" 
-          roleLabel={
-            user?.cityCorporation === "DNCC" 
-              ? "Dhaka North City Corporation Government" 
-              : user?.cityCorporation === "DSCC" 
-              ? "Dhaka South City Corporation Government" 
-              : "Government Portal"
-          } 
-          sections={navSections} 
-        />
-      }
-      header={
-        <NavBar
-          edgeToEdge
-          brand={
-            <a href="/" className="flex items-center">
-              <Image src="/images/circuvo.png" alt="Circuvo Logo" width={200} height={40} className="h-6 w-auto rounded-sm mr-2" />
-              <span>Circuvo</span>
-            </a>
-          }
-          accent="government"
-          actions={<NavAuthActions />}
-        />
-      }
-    >
-      <div className="p-6 md:p-8 max-w-[1600px] mx-auto w-full min-h-screen">
-        {children}
-      </div>
-    </DashboardLayout>
+    <>
+      {user?.role === "GOVERNMENT" && user.mustChangePassword && <ForcePasswordChangeOverlay />}
+      <DashboardLayout
+        bgClassName="bg-white"
+        sidebar={
+          <DashboardNav
+            accent="government"
+            roleLabel={
+              user?.cityCorporation === "DNCC"
+                ? "Dhaka North City Corporation Government"
+                : user?.cityCorporation === "DSCC"
+                ? "Dhaka South City Corporation Government"
+                : "Government Portal"
+            }
+            sections={navSections}
+          />
+        }
+        header={
+          <NavBar
+            edgeToEdge
+            brand={
+              <a href="/" className="flex items-center">
+                <Image src="/images/circuvo.png" alt="Circuvo Logo" width={200} height={40} className="h-6 w-auto rounded-sm mr-2" />
+                <span>Circuvo</span>
+              </a>
+            }
+            accent="government"
+            actions={<NavAuthActions />}
+          />
+        }
+      >
+        <div className="p-6 md:p-8 max-w-[1600px] mx-auto w-full min-h-screen">
+          {children}
+        </div>
+      </DashboardLayout>
+    </>
   );
 }

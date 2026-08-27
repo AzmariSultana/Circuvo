@@ -18,6 +18,7 @@ model User {
   isEmailVerified                  Boolean                  @default(false)
   isBanned                         Boolean                  @default(false)
   bannedAt                         DateTime?
+  mustChangePassword               Boolean                  @default(false)
   createdAt                        DateTime                 @default(now())
   updatedAt                        DateTime                 @updatedAt
   accountType                      AccountType?

@@ -6,10 +6,11 @@ import { requireAuth, requireRole } from "../lib/rbac";
 import { requireCsrf } from "../lib/csrf";
 import { sendData, sendPaginated, sendError } from "../lib/apiResponse";
 import { paginationQuerySchema, paginationArgs, paginateResults } from "../lib/pagination";
-import { VerificationStatus, PickupStatus, RoutePlanStatus, WasteCategory, ComplaintStatus, type Prisma } from "@prisma/client";
+import { VerificationStatus, PickupStatus, RoutePlanStatus, WasteCategory, ComplaintStatus, Prisma } from "@prisma/client";
 import { createNotification } from "../lib/notifications";
 import { toPublicCollectorProfile } from "./users";
 import { updateComplaintStatusSchema } from "./complaints.schemas";
+import { hashPassword } from "../lib/passwords";
 
 export const adminRouter = Router();
 
@@ -153,7 +154,7 @@ adminRouter.get(
       ];
     }
 
-    const collectors = await prisma.collectorProfile.findMany({
+    const allCollectors = await prisma.collectorProfile.findMany({
       where: {
         ...(query.verificationStatus ? { verificationStatus: query.verificationStatus } : {}),
         ...(Object.keys(userFilter).length > 0 ? { user: userFilter } : {}),
@@ -165,11 +166,21 @@ adminRouter.get(
           }
         },
       },
-      orderBy: {
-        createdAt: "asc",
-      },
-      ...paginationArgs(query),
     });
+
+    // Surface the most recently active collectors first: either their profile
+    // was updated (verified/rejected/approved edit) or they have a pending
+    // update request awaiting admin review, whichever is more recent.
+    const lastActivityOf = (c: (typeof allCollectors)[number]) => {
+      const pendingRequestedAt = c.user.profileUpdateRequests[0]?.createdAt.getTime() ?? 0;
+      return Math.max(c.updatedAt.getTime(), pendingRequestedAt);
+    };
+    const sortedCollectors = [...allCollectors].sort((a, b) => lastActivityOf(b) - lastActivityOf(a));
+
+    const cursorIndex = query.cursor ? sortedCollectors.findIndex((c) => c.id === query.cursor) : -1;
+    const pageStart = cursorIndex >= 0 ? cursorIndex + 1 : 0;
+    const collectors = sortedCollectors.slice(pageStart, pageStart + query.limit + 1);
+
     const { items, nextCursor } = paginateResults(collectors, query.limit);
 
     const complaintCounts = await prisma.complaint.groupBy({
@@ -667,5 +678,161 @@ adminRouter.delete(
     });
 
     sendData(res, 200, { deletedCount: count });
+  }),
+);
+
+// Government accounts are provisioned by an admin, not self-registered
+// (see selectableRole in auth.schemas.ts — GOVERNMENT isn't a choosable
+// public signup role). An admin sets the initial email/password and hands
+// it to the city corporation office; the account is forced to change that
+// password on first login (mustChangePassword, enforced in
+// PATCH /users/me/password) and has no self-service password recovery —
+// if it's forgotten, the admin deletes and recreates the account.
+const createGovernmentAccountSchema = z.object({
+  email: z.string().trim().toLowerCase().email("Enter a valid email address"),
+  password: z.string().min(8, "Password must be at least 8 characters").max(72, "Password must be at most 72 characters"),
+  cityCorporation: z.enum(["DNCC", "DSCC"]),
+});
+
+// The corporation name doubles as the account's display name — there's
+// nothing else to distinguish it by (see the admin UI question that led to
+// this: DNCC/DSCC already uniquely identifies who's logging in).
+const CITY_CORPORATION_NAMES: Record<"DNCC" | "DSCC", string> = {
+  DNCC: "Dhaka North City Corporation",
+  DSCC: "Dhaka South City Corporation",
+};
+
+const governmentAccountSelect = {
+  id: true,
+  fullName: true,
+  email: true,
+  cityCorporation: true,
+  mustChangePassword: true,
+  createdAt: true,
+} satisfies Prisma.UserSelect;
+
+adminRouter.get(
+  "/government-accounts",
+  requireAuth,
+  requireRole("ADMIN"),
+  asyncHandler(async (_req: Request, res: Response) => {
+    const accounts = await prisma.user.findMany({
+      where: { role: "GOVERNMENT" },
+      select: governmentAccountSelect,
+      orderBy: { createdAt: "desc" },
+    });
+    sendData(res, 200, { accounts });
+  }),
+);
+
+adminRouter.post(
+  "/government-accounts",
+  requireAuth,
+  requireRole("ADMIN"),
+  requireCsrf,
+  asyncHandler(async (req: Request, res: Response) => {
+    const parsed = createGovernmentAccountSchema.safeParse(req.body);
+    if (!parsed.success) {
+      sendError(res, 400, "VALIDATION_ERROR", parsed.error.issues[0]?.message ?? "Invalid input");
+      return;
+    }
+    const { email, password, cityCorporation } = parsed.data;
+    const passwordHash = await hashPassword(password);
+
+    try {
+      const account = await prisma.user.create({
+        data: {
+          fullName: CITY_CORPORATION_NAMES[cityCorporation],
+          email,
+          passwordHash,
+          role: "GOVERNMENT",
+          cityCorporation,
+          isEmailVerified: true,
+          mustChangePassword: true,
+        },
+        select: governmentAccountSelect,
+      });
+      sendData(res, 201, { account });
+    } catch (err) {
+      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
+        sendError(res, 409, "ACCOUNT_EXISTS", "An account with this email already exists.");
+        return;
+      }
+      throw err;
+    }
+  }),
+);
+
+const resetGovernmentPasswordSchema = z.object({
+  password: z.string().min(8, "Password must be at least 8 characters").max(72, "Password must be at most 72 characters"),
+});
+
+// Preferred over delete+recreate for a forgotten password — same account,
+// same id, nothing it doesn't already own is touched. Sets a new
+// admin-chosen password, puts mustChangePassword back to true so the office
+// is forced through the one-time change flow again on next login, and signs
+// out every existing session so a stale cookie can't skip that.
+adminRouter.post(
+  "/government-accounts/:id/reset-password",
+  requireAuth,
+  requireRole("ADMIN"),
+  requireCsrf,
+  asyncHandler(async (req: Request, res: Response) => {
+    const account = await prisma.user.findUnique({ where: { id: req.params.id } });
+    if (!account || account.role !== "GOVERNMENT") {
+      sendError(res, 404, "NOT_FOUND", "Government account not found.");
+      return;
+    }
+
+    const parsed = resetGovernmentPasswordSchema.safeParse(req.body);
+    if (!parsed.success) {
+      sendError(res, 400, "VALIDATION_ERROR", parsed.error.issues[0]?.message ?? "Invalid input");
+      return;
+    }
+
+    const passwordHash = await hashPassword(parsed.data.password);
+
+    await prisma.$transaction([
+      prisma.user.update({
+        where: { id: account.id },
+        data: { passwordHash, mustChangePassword: true },
+      }),
+      prisma.refreshToken.updateMany({
+        where: { userId: account.id, revokedAt: null },
+        data: { revokedAt: new Date() },
+      }),
+    ]);
+
+    sendData(res, 200, { success: true });
+  }),
+);
+
+adminRouter.delete(
+  "/government-accounts/:id",
+  requireAuth,
+  requireRole("ADMIN"),
+  requireCsrf,
+  asyncHandler(async (req: Request, res: Response) => {
+    const account = await prisma.user.findUnique({ where: { id: req.params.id } });
+    if (!account || account.role !== "GOVERNMENT") {
+      sendError(res, 404, "NOT_FOUND", "Government account not found.");
+      return;
+    }
+
+    try {
+      await prisma.user.delete({ where: { id: account.id } });
+      sendData(res, 200, { success: true });
+    } catch (err) {
+      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2003") {
+        sendError(
+          res,
+          409,
+          "HAS_RELATED_RECORDS",
+          "This account has related records and can't be deleted.",
+        );
+        return;
+      }
+      throw err;
+    }
   }),
 );

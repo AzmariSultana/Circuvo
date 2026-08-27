@@ -56,6 +56,16 @@ offersRouter.post(
       return;
     }
 
+    if (!req.user!.cityCorporation) {
+      sendError(
+        res,
+        403,
+        "CITY_CORPORATION_REQUIRED",
+        "Select your city corporation area in your profile before you can submit an offer.",
+      );
+      return;
+    }
+
     const pickup = await prisma.pickupRequest.findUnique({ where: { id: pickupRequestId } });
     if (!pickup) {
       sendError(res, 404, "NOT_FOUND", "Pickup not found.");
