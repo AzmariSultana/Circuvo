@@ -329,3 +329,63 @@ governmentRouter.get(
     sendData(res, 200, { insights });
   }),
 );
+
+governmentRouter.get(
+  "/collectors",
+  asyncHandler(async (_req: Request, res: Response) => {
+    const collectors = await prisma.user.findMany({
+      where: {
+        role: Role.COLLECTOR,
+        NOT: { email: { contains: "test", mode: "insensitive" } }
+      },
+      include: {
+        collectorProfile: true,
+        pickupRequestsAssigned: {
+          where: { status: PickupStatus.COMPLETED },
+          include: { items: true, weightRecord: true }
+        },
+        collectorStocks: true,
+        handovers: true
+      },
+      orderBy: { createdAt: 'desc' }
+    });
+
+    const formattedCollectors = collectors.map(c => {
+      // Calculate total waste collected by this collector
+      let totalWasteCollected = 0;
+      c.pickupRequestsAssigned.forEach(p => {
+        if (p.weightRecord && p.weightRecord.exactWeightKg) {
+          totalWasteCollected += p.weightRecord.exactWeightKg;
+        } else {
+          p.items.forEach(item => {
+            totalWasteCollected += item.exactWeightKg || 0;
+          });
+        }
+      });
+
+      // Calculate current stock
+      const currentStock = c.collectorStocks.reduce((sum, stock) => sum + stock.weightKg, 0);
+
+      // Calculate handovers
+      const pendingHandovers = c.handovers.filter(h => h.status === 'PENDING').length;
+      const acceptedHandovers = c.handovers.filter(h => h.status === 'ACCEPTED').length;
+
+      return {
+        id: c.id,
+        name: c.fullName,
+        email: c.email,
+        phone: c.phone || 'N/A',
+        assignedArea: c.collectorProfile?.serviceArea || 'Unassigned',
+        totalCompletedPickups: c.pickupRequestsAssigned.length,
+        totalWasteCollected,
+        currentStock,
+        pendingHandovers,
+        acceptedHandovers,
+        status: c.isBanned ? 'Inactive' : 'Active',
+      };
+    });
+
+    sendData(res, 200, { collectors: formattedCollectors });
+  }),
+);
+

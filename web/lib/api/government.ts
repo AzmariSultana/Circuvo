@@ -77,3 +77,21 @@ export function getGovernmentReports(): Promise<GovernmentReports> {
 export function getGovernmentInsights(): Promise<{ insights: string[] }> {
   return authFetch<{ insights: string[] }>("/government/insights");
 }
+
+export interface GovernmentCollectorData {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  assignedArea: string;
+  totalCompletedPickups: number;
+  totalWasteCollected: number;
+  currentStock: number;
+  pendingHandovers: number;
+  acceptedHandovers: number;
+  status: string;
+}
+
+export function getGovernmentCollectors(): Promise<{ collectors: GovernmentCollectorData[] }> {
+  return authFetch<{ collectors: GovernmentCollectorData[] }>("/government/collectors");
+}
