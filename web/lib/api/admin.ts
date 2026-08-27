@@ -25,12 +25,25 @@ export interface PublicCollectorProfile {
   totalRatings: number;
 }
 
+export interface CollectorProfileUpdateRequest {
+  id: string;
+  collectorId: string;
+  status: "PENDING" | "APPROVED" | "REJECTED";
+  requestedChanges: Record<string, any>;
+  rejectionReason: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface CollectorWithUser extends PublicCollectorProfile {
   complaintCount: number;
   user: Pick<AuthUser, "id" | "email" | "phone" | "fullName" | "avatarUrl"> & {
     isBanned: boolean;
     bannedAt: string | null;
+    createdAt: string;
+    cityCorporation?: string | null;
   };
+  pendingProfileUpdate: CollectorProfileUpdateRequest | null;
 }
 
 export function getCollectors(params?: {
@@ -100,6 +113,18 @@ export function verifyCollector(id: string, action: "APPROVE" | "REJECT", reject
   return authFetch<{ collector: CollectorWithUser }>(`/admin/collectors/${id}/verify`, {
     method: "PATCH",
     body: JSON.stringify({ action, rejectionReason }),
+    headers: { "x-csrf-token": readCsrfToken() },
+  });
+}
+
+export function reviewProfileUpdate(
+  collectorId: string,
+  requestId: string,
+  action: "APPROVE" | "REJECT"
+): Promise<{ success: boolean }> {
+  return authFetch<{ success: boolean }>(`/admin/collectors/${collectorId}/profile-updates/${requestId}`, {
+    method: "POST",
+    body: JSON.stringify({ action }),
     headers: { "x-csrf-token": readCsrfToken() },
   });
 }

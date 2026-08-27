@@ -1,6 +1,6 @@
 import { Router, type Request, type Response } from "express";
 import multer, { MulterError } from "multer";
-import { Prisma, type CollectorProfile, type User } from "@prisma/client";
+import { Prisma, type CollectorProfile, type User, type CollectorProfileUpdateRequest } from "@prisma/client";
 import { prisma } from "../lib/prisma";
 import { requireAuth, requireRole } from "../lib/rbac";
 import { requireCsrf } from "../lib/csrf";
@@ -50,7 +50,7 @@ export function toPublicCollectorProfile(profile: CollectorProfile) {
 function toPublicProfile(
   user: User & {
     collectorProfile?: CollectorProfile | null;
-
+    profileUpdateRequests?: CollectorProfileUpdateRequest[] | null;
   },
 ) {
   return {
@@ -71,8 +71,9 @@ function toPublicProfile(
     rewardsEmailNotificationsEnabled: user.rewardsEmailNotificationsEnabled,
     createdAt: user.createdAt,
     updatedAt: user.updatedAt,
+    cityCorporation: user.cityCorporation,
     collectorProfile: user.collectorProfile ? toPublicCollectorProfile(user.collectorProfile) : null,
-
+    pendingProfileUpdate: user.profileUpdateRequests?.[0] ?? null,
   };
 }
 
@@ -137,7 +138,10 @@ usersRouter.get(
   asyncHandler(async (req, res) => {
     const user = await prisma.user.findUnique({
       where: { id: req.user!.id },
-      include: { collectorProfile: true },
+      include: { 
+        collectorProfile: true,
+        profileUpdateRequests: { where: { status: "PENDING" } }
+      },
     });
     if (!user) {
       clearAuthCookies(res);
@@ -159,43 +163,41 @@ usersRouter.patch(
       sendError(res, 400, "VALIDATION_ERROR", parsed.error.issues[0]?.message ?? "Invalid input");
       return;
     }
-    const { vehicleType, vehicleNumber, licenseNumber, nidNumber, presentAddress, permanentAddress, serviceArea, serviceAreaPlaceId, serviceAreaFormattedAddress, serviceAreaLatitude, serviceAreaLongitude, serviceAreaRadiusKm } = parsed.data;
+    const { cityCorporation, vehicleType, vehicleNumber, licenseNumber, nidNumber, presentAddress, permanentAddress, serviceArea, serviceAreaPlaceId, serviceAreaFormattedAddress, serviceAreaLatitude, serviceAreaLongitude, serviceAreaRadiusKm } = parsed.data;
 
-    const collectorProfile = await prisma.collectorProfile.upsert({
-      where: { userId: req.user!.id },
-      create: {
-        userId: req.user!.id,
-        vehicleType,
-        vehicleNumber,
-        licenseNumber,
-        nidNumber,
-        presentAddress,
-        permanentAddress,
-        serviceArea,
-        serviceAreaPlaceId,
-        serviceAreaFormattedAddress,
-        serviceAreaLatitude,
-        serviceAreaLongitude,
-        serviceAreaRadiusKm,
-        verificationStatus: "PENDING",
-      },
-      update: {
-        vehicleType,
-        vehicleNumber,
-        licenseNumber,
-        nidNumber,
-        presentAddress,
-        permanentAddress,
-        serviceArea,
-        serviceAreaPlaceId,
-        serviceAreaFormattedAddress,
-        serviceAreaLatitude,
-        serviceAreaLongitude,
-        serviceAreaRadiusKm,
-        verificationStatus: "PENDING",
-      },
+    // Check if the collector already has a profile (to ensure they exist)
+    const existingProfile = await prisma.collectorProfile.findUnique({
+      where: { userId: req.user!.id }
     });
-    sendData(res, 200, { collectorProfile: toPublicCollectorProfile(collectorProfile) });
+
+    // Instead of updating the profile directly, create a pending update request
+    // First, find if there's already a pending request
+    const existingPendingRequest = await prisma.collectorProfileUpdateRequest.findFirst({
+      where: {
+        collectorId: req.user!.id,
+        status: "PENDING"
+      }
+    });
+
+    if (existingPendingRequest) {
+      await prisma.collectorProfileUpdateRequest.update({
+        where: { id: existingPendingRequest.id },
+        data: {
+          requestedChanges: parsed.data as any
+        }
+      });
+    } else {
+      await prisma.collectorProfileUpdateRequest.create({
+        data: {
+          collectorId: req.user!.id,
+          status: "PENDING",
+          requestedChanges: parsed.data as any
+        }
+      });
+    }
+
+    // Return the currently approved profile, the frontend will refetch and get the pending request from toPublicUser
+    sendData(res, 200, { collectorProfile: existingProfile ? toPublicCollectorProfile(existingProfile) : null });
   }),
 );
 

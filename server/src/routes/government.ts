@@ -11,7 +11,11 @@ governmentRouter.use(requireAuth, requireRole("GOVERNMENT"));
 
 governmentRouter.get(
   "/overview",
-  asyncHandler(async (_req: Request, res: Response) => {
+  asyncHandler(async (req: Request, res: Response) => {
+    const cityCorporation = req.user?.cityCorporation;
+    const collectorFilter = cityCorporation ? { cityCorporation } : {};
+    const pickupFilter = cityCorporation ? { assignedCollector: { cityCorporation } } : {};
+
     const thirtyDaysAgo = new Date();
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 
@@ -45,26 +49,32 @@ governmentRouter.get(
         where: { 
           role: Role.COLLECTOR,
           isBanned: false,
-          NOT: { email: { contains: "test", mode: "insensitive" } }
+          NOT: { email: { contains: "test", mode: "insensitive" } },
+          ...collectorFilter
         } 
       }),
       prisma.pickupRequest.count({
         where: {
           status: { in: [PickupStatus.PENDING, PickupStatus.ASSIGNED, PickupStatus.EN_ROUTE, PickupStatus.ARRIVED, PickupStatus.VERIFYING_WEIGHTS] },
+          ...pickupFilter
         },
       }),
-      prisma.pickupRequest.count({ where: { status: PickupStatus.COMPLETED } }),
-      prisma.pickupRequest.count({ where: { status: PickupStatus.PENDING } }),
-      prisma.pickupRequest.count({ where: { status: PickupStatus.CANCELLED } }),
+      prisma.pickupRequest.count({ where: { status: PickupStatus.COMPLETED, ...pickupFilter } }),
+      prisma.pickupRequest.count({ where: { status: PickupStatus.PENDING, ...pickupFilter } }),
+      prisma.pickupRequest.count({ where: { status: PickupStatus.CANCELLED, ...pickupFilter } }),
       prisma.pickupRequestItem.aggregate({
         _sum: { exactWeightKg: true },
-        where: { pickupRequest: { status: PickupStatus.COMPLETED } }
+        where: { pickupRequest: { status: PickupStatus.COMPLETED, ...pickupFilter } }
       }),
-      prisma.pickupRequest.count(),
-      prisma.collectorProfile.aggregate({ _avg: { averageRating: true } }),
+      prisma.pickupRequest.count({ where: { ...pickupFilter } }),
+      prisma.collectorProfile.aggregate({ 
+        _avg: { averageRating: true },
+        where: { user: { ...collectorFilter } }
+      }),
       prisma.pickupRequest.count({
         where: {
-          createdAt: { gte: thirtyDaysAgo }
+          createdAt: { gte: thirtyDaysAgo },
+          ...pickupFilter
         }
       }),
       prisma.user.count({ 
@@ -80,12 +90,12 @@ governmentRouter.get(
           accountType: "HOUSEHOLD",
           isBanned: false,
           NOT: { email: { contains: "test", mode: "insensitive" } },
-          pickupRequestsMade: { some: { status: PickupStatus.COMPLETED } }
+          pickupRequestsMade: { some: { status: PickupStatus.COMPLETED, ...pickupFilter } }
         }
       }),
       prisma.greenPointsTransaction.aggregate({
         _sum: { points: true },
-        where: { type: 'EARNED' }
+        where: { type: 'EARNED', pickupRequest: { ...pickupFilter } }
       })
     ]);
 
@@ -97,7 +107,7 @@ governmentRouter.get(
 
     // Estimate average completion time for recent completed pickups
     const recentCompleted = await prisma.pickupRequest.findMany({
-      where: { status: PickupStatus.COMPLETED, updatedAt: { gte: thirtyDaysAgo } },
+      where: { status: PickupStatus.COMPLETED, updatedAt: { gte: thirtyDaysAgo }, ...pickupFilter },
       select: { createdAt: true, updatedAt: true },
       take: 100
     });
@@ -134,14 +144,18 @@ governmentRouter.get(
 
 governmentRouter.get(
   "/trends",
-  asyncHandler(async (_req: Request, res: Response) => {
+  asyncHandler(async (req: Request, res: Response) => {
+    const cityCorporation = req.user?.cityCorporation;
+    const pickupFilter = cityCorporation ? { assignedCollector: { cityCorporation } } : {};
+    
     const thirtyDaysAgo = new Date();
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 
     const pickups = await prisma.pickupRequest.findMany({
       where: {
         status: PickupStatus.COMPLETED,
-        updatedAt: { gte: thirtyDaysAgo }
+        updatedAt: { gte: thirtyDaysAgo },
+        ...pickupFilter
       },
       include: {
         items: true
@@ -168,9 +182,12 @@ governmentRouter.get(
 
 governmentRouter.get(
   "/categories",
-  asyncHandler(async (_req: Request, res: Response) => {
+  asyncHandler(async (req: Request, res: Response) => {
+    const cityCorporation = req.user?.cityCorporation;
+    const pickupFilter = cityCorporation ? { assignedCollector: { cityCorporation } } : {};
+
     const items = await prisma.pickupRequestItem.findMany({
-      where: { pickupRequest: { status: PickupStatus.COMPLETED } },
+      where: { pickupRequest: { status: PickupStatus.COMPLETED, ...pickupFilter } },
       include: { pickupRequest: { select: { status: true } } }
     });
 
@@ -196,13 +213,17 @@ governmentRouter.get(
 
 governmentRouter.get(
   "/hotspots",
-  asyncHandler(async (_req: Request, res: Response) => {
+  asyncHandler(async (req: Request, res: Response) => {
+    const cityCorporation = req.user?.cityCorporation;
+    const pickupFilter = cityCorporation ? { assignedCollector: { cityCorporation } } : {};
+
     const pickups = await prisma.pickupRequest.groupBy({
       by: ['serviceArea'],
       _count: { _all: true },
       where: {
         serviceArea: { not: "" },
-        NOT: { serviceArea: null }
+        NOT: { serviceArea: null },
+        ...pickupFilter
       }
     });
 
@@ -221,16 +242,19 @@ governmentRouter.get(
 
 governmentRouter.get(
   "/sustainability",
-  asyncHandler(async (_req: Request, res: Response) => {
+  asyncHandler(async (req: Request, res: Response) => {
+    const cityCorporation = req.user?.cityCorporation;
+    const pickupFilter = cityCorporation ? { assignedCollector: { cityCorporation } } : {};
+
     const [totalWeight, totalActivities, greenPoints] = await Promise.all([
       prisma.pickupRequestItem.aggregate({
         _sum: { exactWeightKg: true },
-        where: { pickupRequest: { status: PickupStatus.COMPLETED } }
+        where: { pickupRequest: { status: PickupStatus.COMPLETED, ...pickupFilter } }
       }),
-      prisma.pickupRequest.count({ where: { status: PickupStatus.COMPLETED } }),
+      prisma.pickupRequest.count({ where: { status: PickupStatus.COMPLETED, ...pickupFilter } }),
       prisma.greenPointsTransaction.aggregate({
         _sum: { points: true },
-        where: { type: 'EARNED' }
+        where: { type: 'EARNED', pickupRequest: { ...pickupFilter } }
       })
     ]);
 
@@ -244,12 +268,15 @@ governmentRouter.get(
 
 governmentRouter.get(
   "/reports",
-  asyncHandler(async (_req: Request, res: Response) => {
+  asyncHandler(async (req: Request, res: Response) => {
+    const cityCorporation = req.user?.cityCorporation;
+    const pickupFilter = cityCorporation ? { assignedCollector: { cityCorporation } } : {};
+
     const [completedPickups, totalWaste, activeHouseholds] = await Promise.all([
-      prisma.pickupRequest.count({ where: { status: PickupStatus.COMPLETED } }),
+      prisma.pickupRequest.count({ where: { status: PickupStatus.COMPLETED, ...pickupFilter } }),
       prisma.pickupRequestItem.aggregate({
         _sum: { exactWeightKg: true },
-        where: { pickupRequest: { status: PickupStatus.COMPLETED } }
+        where: { pickupRequest: { status: PickupStatus.COMPLETED, ...pickupFilter } }
       }),
       prisma.user.count({
         where: {
@@ -257,7 +284,7 @@ governmentRouter.get(
           accountType: "HOUSEHOLD",
           isBanned: false,
           NOT: { email: { contains: "test", mode: "insensitive" } },
-          pickupRequestsMade: { some: { status: PickupStatus.COMPLETED } }
+          pickupRequestsMade: { some: { status: PickupStatus.COMPLETED, ...pickupFilter } }
         }
       })
     ]);
@@ -274,26 +301,29 @@ governmentRouter.get(
 
 governmentRouter.get(
   "/insights",
-  asyncHandler(async (_req: Request, res: Response) => {
+  asyncHandler(async (req: Request, res: Response) => {
+    const cityCorporation = req.user?.cityCorporation;
+    const pickupFilter = cityCorporation ? { assignedCollector: { cityCorporation } } : {};
+
     const thirtyDaysAgo = new Date();
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
     const sixtyDaysAgo = new Date();
     sixtyDaysAgo.setDate(sixtyDaysAgo.getDate() - 60);
 
     const [currentMonthPickups, lastMonthPickups, currentWeight, lastWeight, topCategories] = await Promise.all([
-      prisma.pickupRequest.count({ where: { status: PickupStatus.COMPLETED, updatedAt: { gte: thirtyDaysAgo } } }),
-      prisma.pickupRequest.count({ where: { status: PickupStatus.COMPLETED, updatedAt: { gte: sixtyDaysAgo, lt: thirtyDaysAgo } } }),
+      prisma.pickupRequest.count({ where: { status: PickupStatus.COMPLETED, updatedAt: { gte: thirtyDaysAgo }, ...pickupFilter } }),
+      prisma.pickupRequest.count({ where: { status: PickupStatus.COMPLETED, updatedAt: { gte: sixtyDaysAgo, lt: thirtyDaysAgo }, ...pickupFilter } }),
       prisma.pickupRequestItem.aggregate({
-        where: { pickupRequest: { status: PickupStatus.COMPLETED, updatedAt: { gte: thirtyDaysAgo } } },
+        where: { pickupRequest: { status: PickupStatus.COMPLETED, updatedAt: { gte: thirtyDaysAgo }, ...pickupFilter } },
         _sum: { exactWeightKg: true }
       }),
       prisma.pickupRequestItem.aggregate({
-        where: { pickupRequest: { status: PickupStatus.COMPLETED, updatedAt: { gte: sixtyDaysAgo, lt: thirtyDaysAgo } } },
+        where: { pickupRequest: { status: PickupStatus.COMPLETED, updatedAt: { gte: sixtyDaysAgo, lt: thirtyDaysAgo }, ...pickupFilter } },
         _sum: { exactWeightKg: true }
       }),
       prisma.pickupRequestItem.groupBy({
         by: ['category'],
-        where: { pickupRequest: { status: PickupStatus.COMPLETED } },
+        where: { pickupRequest: { status: PickupStatus.COMPLETED, ...pickupFilter } },
         _count: { _all: true },
         orderBy: { _count: { category: 'desc' } },
         take: 1
@@ -332,11 +362,15 @@ governmentRouter.get(
 
 governmentRouter.get(
   "/collectors",
-  asyncHandler(async (_req: Request, res: Response) => {
+  asyncHandler(async (req: Request, res: Response) => {
+    const cityCorporation = req.user?.cityCorporation;
+    const collectorFilter = cityCorporation ? { cityCorporation } : {};
+
     const collectors = await prisma.user.findMany({
       where: {
         role: Role.COLLECTOR,
-        NOT: { email: { contains: "test", mode: "insensitive" } }
+        NOT: { email: { contains: "test", mode: "insensitive" } },
+        ...collectorFilter
       },
       include: {
         collectorProfile: true,
@@ -388,4 +422,3 @@ governmentRouter.get(
     sendData(res, 200, { collectors: formattedCollectors });
   }),
 );
-

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { VehicleType } from "@prisma/client";
+import { VehicleType, CityCorporation } from "@prisma/client";
 
 const phoneRegex = /^\+?[0-9]{7,15}$/;
 
@@ -20,12 +20,13 @@ export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
 
 export const updateCollectorProfileSchema = z
   .object({
+    cityCorporation: z.nativeEnum(CityCorporation).optional(),
     vehicleType: z.nativeEnum(VehicleType),
     vehicleNumber: z
       .string()
       .trim()
       .regex(
-        /^[a-zA-Z\s]+[-\s]*[a-zA-Z]+[-\s]*\d{2}[-\s]*\d{4}$/,
+        /^[a-zA-Z\s]+[-\s]*\d{2}[-\s]*\d{4}$/,
         "Must be a valid BD vehicle number (e.g., Dhaka Metro Ga-11-2233)"
       ),
     licenseNumber: z

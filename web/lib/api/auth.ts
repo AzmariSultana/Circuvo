@@ -19,6 +19,7 @@ export interface AuthUser {
   isEmailVerified: boolean;
   hasPassword: boolean;
   avatarUrl: string | null;
+  cityCorporation?: "DNCC" | "DSCC" | null;
   membershipLevel: MembershipLevel;
   membershipBadge: string;
   totalGreenPoints: number;

@@ -62,7 +62,19 @@ export default function GovernmentLayout({ children }: { children: React.ReactNo
   return (
     <DashboardLayout
       bgClassName="bg-white"
-      sidebar={<DashboardNav accent="government" roleLabel="Government Portal" sections={navSections} />}
+      sidebar={
+        <DashboardNav 
+          accent="government" 
+          roleLabel={
+            user?.cityCorporation === "DNCC" 
+              ? "Dhaka North City Corporation Government" 
+              : user?.cityCorporation === "DSCC" 
+              ? "Dhaka South City Corporation Government" 
+              : "Government Portal"
+          } 
+          sections={navSections} 
+        />
+      }
       header={
         <NavBar
           edgeToEdge

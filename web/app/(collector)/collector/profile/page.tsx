@@ -32,6 +32,7 @@ import {
   resolveAvatarUrl,
   type CollectorProfileSummary,
   type UpdateProfileInput,
+  type CityCorporation,
 } from "@/lib/api/users";
 import { VEHICLE_TYPE_LABELS, type VehicleType } from "@/lib/vehicleType";
 import { VERIFICATION_STATUS_TONE, VERIFICATION_STATUS_LABEL } from "@/lib/verificationStatus";
@@ -65,6 +66,13 @@ interface ProfileExtras {
   collectorProfile: CollectorProfileSummary | null;
   emailNotificationsEnabled: boolean;
   rewardsEmailNotificationsEnabled: boolean;
+  cityCorporation: CityCorporation | null;
+  pendingProfileUpdate: {
+    id: string;
+    status: "PENDING" | "APPROVED" | "REJECTED";
+    requestedChanges: Record<string, any>;
+    createdAt: string;
+  } | null;
 }
 
 const notificationPreferenceKeys = {
@@ -87,9 +95,10 @@ interface CollectorDetailsDraft {
   presentAddress: string;
   permanentAddress: string;
   serviceArea: string;
+  cityCorporation?: CityCorporation | null;
 }
 
-function draftFromProfile(profile: CollectorProfileSummary | null): CollectorDetailsDraft {
+function draftFromProfile(profile: CollectorProfileSummary | null, cityCorporation: CityCorporation | null = null): CollectorDetailsDraft {
   return {
     vehicleType: profile?.vehicleType ?? DEFAULT_VEHICLE_TYPE,
     vehicleNumber: profile?.vehicleNumber ?? "",
@@ -98,6 +107,7 @@ function draftFromProfile(profile: CollectorProfileSummary | null): CollectorDet
     presentAddress: profile?.presentAddress ?? "",
     permanentAddress: profile?.permanentAddress ?? "",
     serviceArea: profile?.serviceArea ?? "",
+    cityCorporation: cityCorporation ?? null,
   };
 }
 
@@ -167,8 +177,10 @@ export default function CollectorProfileView() {
           collectorProfile: profile.collectorProfile,
           emailNotificationsEnabled: profile.emailNotificationsEnabled,
           rewardsEmailNotificationsEnabled: profile.rewardsEmailNotificationsEnabled,
+          cityCorporation: profile.cityCorporation ?? null,
+          pendingProfileUpdate: profile.pendingProfileUpdate,
         });
-        setDetails(draftFromProfile(profile.collectorProfile));
+        setDetails(draftFromProfile(profile.collectorProfile, profile.cityCorporation ?? null));
         const savedLocation = serviceAreaLocationFromProfile(profile.collectorProfile);
         setServiceAreaLocation(savedLocation);
         setServiceAreaRadiusKm(profile.collectorProfile?.serviceAreaRadiusKm ?? DEFAULT_SERVICE_RADIUS_KM);
@@ -317,10 +329,11 @@ export default function CollectorProfileView() {
   }
 
   const [detailsSave, setDetailsSave] = React.useState<FieldSaveState>(idleSaveState);
-  const savedDetails = draftFromProfile(extras?.collectorProfile ?? null);
+  const savedDetails = draftFromProfile(extras?.collectorProfile ?? null, extras?.cityCorporation ?? null);
   const savedServiceAreaLocation = serviceAreaLocationFromProfile(extras?.collectorProfile ?? null);
   const savedServiceAreaRadiusKm = extras?.collectorProfile?.serviceAreaRadiusKm ?? DEFAULT_SERVICE_RADIUS_KM;
   const detailsChanged =
+    details.cityCorporation !== savedDetails.cityCorporation ||
     details.vehicleType !== savedDetails.vehicleType ||
     details.vehicleNumber !== savedDetails.vehicleNumber ||
     details.licenseNumber !== savedDetails.licenseNumber ||
@@ -331,10 +344,11 @@ export default function CollectorProfileView() {
     serviceAreaLocation?.placeId !== savedServiceAreaLocation?.placeId ||
     (serviceAreaLocation !== null && serviceAreaRadiusKm !== savedServiceAreaRadiusKm);
 
-  const BD_VEHICLE_NUMBER_REGEX = /^[a-zA-Z\s]+[-\s]*[a-zA-Z]+[-\s]*\d{2}[-\s]*\d{4}$/;
+  const BD_VEHICLE_NUMBER_REGEX = /^[a-zA-Z\s]+[-\s]*\d{2}[-\s]*\d{4}$/;
   const BD_LICENSE_NUMBER_REGEX = /^[a-zA-Z]{2}[a-zA-Z0-9\s/-]{8,18}$/;
 
   const hasRequiredDetails =
+    details.cityCorporation != null &&
     BD_VEHICLE_NUMBER_REGEX.test(details.vehicleNumber.trim()) &&
     BD_LICENSE_NUMBER_REGEX.test(details.licenseNumber.trim()) &&
     details.nidNumber.trim().length >= 10 &&
@@ -417,7 +431,7 @@ export default function CollectorProfileView() {
   async function handleSaveDetails() {
     setDetailsSave({ isSaving: true, error: null });
     try {
-      const { collectorProfile: updated } = await updateCollectorProfile({
+      await updateCollectorProfile({
         vehicleType: details.vehicleType,
         vehicleNumber: details.vehicleNumber,
         licenseNumber: details.licenseNumber,
@@ -425,6 +439,7 @@ export default function CollectorProfileView() {
         presentAddress: details.presentAddress,
         permanentAddress: details.permanentAddress,
         serviceArea: details.serviceArea,
+        ...(details.cityCorporation ? { cityCorporation: details.cityCorporation } : {}),
         ...(serviceAreaLocation
           ? {
               serviceAreaPlaceId: serviceAreaLocation.placeId,
@@ -435,10 +450,8 @@ export default function CollectorProfileView() {
             }
           : {}),
       });
-      setExtras((prev) => (prev ? { ...prev, collectorProfile: updated } : prev));
-      setDetails(draftFromProfile(updated));
-      setServiceAreaLocation(serviceAreaLocationFromProfile(updated));
-      setServiceAreaRadiusKm(updated.serviceAreaRadiusKm ?? DEFAULT_SERVICE_RADIUS_KM);
+      // Instead of updating the local form state with the "updated" profile, we refetch to get the pending request
+      await refetchUser();
       setDetailsSave({ isSaving: false, error: null });
     } catch (err) {
       setDetailsSave({
@@ -459,6 +472,8 @@ export default function CollectorProfileView() {
   if (!user) {
     return null;
   }
+
+  const isProfileFormDisabled = !extras || detailsSave.isSaving || !!extras?.pendingProfileUpdate;
 
   return (
     <PageContainer className="py-8 lg:py-10 max-w-4xl mx-auto">
@@ -556,7 +571,14 @@ export default function CollectorProfileView() {
           </div>
 
           <div className="p-6 md:p-8 border-b border-neutral-100">
-            {extras && !extras.collectorProfile ? (
+            {extras?.pendingProfileUpdate ? (
+              <div className="mb-8 p-4 bg-primary-50 border border-primary-200 rounded-xl">
+                <h4 className="text-body font-bold text-primary-800 mb-1">Pending Admin Approval</h4>
+                <p className="text-body-sm text-primary-700">
+                  Your profile update request was submitted on {new Date(extras.pendingProfileUpdate.createdAt).toLocaleDateString()} and is waiting for admin approval. You cannot make further changes until it is reviewed. The form below shows your currently approved profile.
+                </p>
+              </div>
+            ) : extras && !extras.collectorProfile ? (
               <p className="text-body text-neutral-600 mb-6 bg-neutral-50 p-4 rounded-xl">
                 {t("setupIntro")}
               </p>
@@ -583,9 +605,22 @@ export default function CollectorProfileView() {
                   <h4 className="font-bold">{t("vehicleAndId")}</h4>
                 </div>
                 <Select
+                  label="City Corporation"
+                  value={details.cityCorporation ?? ""}
+                  disabled={isProfileFormDisabled}
+                  onChange={(event) =>
+                    setDetails((prev) => ({ ...prev, cityCorporation: (event.target.value as CityCorporation) || null }))
+                  }
+                  options={[
+                    { value: "", label: "Not Set" },
+                    { value: "DNCC", label: "Dhaka North City Corporation (DNCC)" },
+                    { value: "DSCC", label: "Dhaka South City Corporation (DSCC)" },
+                  ]}
+                />
+                <Select
                   label={t("vehicleType")}
                   value={details.vehicleType}
-                  disabled={!extras || detailsSave.isSaving}
+                  disabled={isProfileFormDisabled}
                   onChange={(event) =>
                     setDetails((prev) => ({ ...prev, vehicleType: event.target.value as VehicleType }))
                   }
@@ -596,7 +631,7 @@ export default function CollectorProfileView() {
                   value={details.vehicleNumber}
                   placeholder={t("vehicleNumberPlaceholder")}
                   helperText={t("vehicleNumberHelper")}
-                  disabled={!extras || detailsSave.isSaving}
+                  disabled={isProfileFormDisabled}
                   onChange={(event) => setDetails((prev) => ({ ...prev, vehicleNumber: event.target.value }))}
                 />
                 <Input
@@ -604,14 +639,14 @@ export default function CollectorProfileView() {
                   value={details.licenseNumber}
                   placeholder={t("licenseNumberPlaceholder")}
                   helperText={t("licenseNumberHelper")}
-                  disabled={!extras || detailsSave.isSaving}
+                  disabled={isProfileFormDisabled}
                   onChange={(event) => setDetails((prev) => ({ ...prev, licenseNumber: event.target.value }))}
                 />
                 <Input
                   label={t("nidNumber")}
                   value={details.nidNumber}
                   placeholder={t("nidNumberPlaceholder")}
-                  disabled={!extras || detailsSave.isSaving}
+                  disabled={isProfileFormDisabled}
                   onChange={(event) => setDetails((prev) => ({ ...prev, nidNumber: event.target.value }))}
                 />
               </div>
@@ -626,14 +661,14 @@ export default function CollectorProfileView() {
                   label={t("presentAddress")}
                   value={details.presentAddress}
                   placeholder={t("presentAddressPlaceholder")}
-                  disabled={!extras || detailsSave.isSaving}
+                  disabled={isProfileFormDisabled}
                   onChange={(event) => setDetails((prev) => ({ ...prev, presentAddress: event.target.value }))}
                 />
                 <Input
                   label={t("permanentAddress")}
                   value={details.permanentAddress}
                   placeholder={t("permanentAddressPlaceholder")}
-                  disabled={!extras || detailsSave.isSaving}
+                  disabled={isProfileFormDisabled}
                   onChange={(event) => setDetails((prev) => ({ ...prev, permanentAddress: event.target.value }))}
                 />
 
@@ -641,7 +676,7 @@ export default function CollectorProfileView() {
                   <AddressAutocomplete
                     label={t("serviceAreaBaseLocation")}
                     value={details.serviceArea}
-                    disabled={!extras || detailsSave.isSaving}
+                    disabled={isProfileFormDisabled}
                     onChange={handleAddressQueryChange}
                     suggestions={addressSuggestions}
                     onSelectSuggestion={(suggestion) => void handleSelectAddressSuggestion(suggestion)}
@@ -680,7 +715,7 @@ export default function CollectorProfileView() {
                           max={MAX_SERVICE_RADIUS_KM}
                           step={1}
                           value={serviceAreaRadiusKm}
-                          disabled={detailsSave.isSaving}
+                          disabled={isProfileFormDisabled}
                           onChange={(event) => setServiceAreaRadiusKm(Number(event.target.value))}
                           className="flex-1 accent-primary-600"
                         />
@@ -700,10 +735,8 @@ export default function CollectorProfileView() {
             <Button
               size="md"
               disabled={
-                !extras ||
-                (!detailsChanged && extras.collectorProfile?.verificationStatus !== "REJECTED") ||
-                !hasRequiredDetails ||
-                detailsSave.isSaving
+                isProfileFormDisabled ||
+                (!detailsChanged && extras?.collectorProfile?.verificationStatus !== "REJECTED")
               }
               onClick={() => void handleSaveDetails()}
             >

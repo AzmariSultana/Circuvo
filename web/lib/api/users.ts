@@ -3,6 +3,7 @@ import { authFetch, readCsrfToken, type AccountType, type Role } from "./auth";
 import type { VehicleType } from "../vehicleType";
 
 export type VerificationStatus = "PENDING" | "APPROVED" | "REJECTED";
+export type CityCorporation = "DNCC" | "DSCC";
 
 export interface CollectorProfileSummary {
   vehicleType: VehicleType;
@@ -41,7 +42,14 @@ export interface UserProfile {
   rewardsEmailNotificationsEnabled: boolean;
   createdAt: string;
   updatedAt: string;
+  cityCorporation?: CityCorporation | null;
   collectorProfile: CollectorProfileSummary | null;
+  pendingProfileUpdate: {
+    id: string;
+    status: "PENDING" | "APPROVED" | "REJECTED";
+    requestedChanges: Record<string, any>;
+    createdAt: string;
+  } | null;
 }
 
 export function getMyProfile(): Promise<{ user: UserProfile }> {
@@ -89,6 +97,7 @@ export function resolveAvatarUrl(avatarUrl: string | null): string | null {
 }
 
 export interface UpdateCollectorProfileInput {
+  cityCorporation?: CityCorporation;
   vehicleType: VehicleType;
   vehicleNumber: string;
   licenseNumber: string;

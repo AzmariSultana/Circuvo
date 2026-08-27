@@ -159,7 +159,11 @@ adminRouter.get(
         ...(Object.keys(userFilter).length > 0 ? { user: userFilter } : {}),
       },
       include: {
-        user: true,
+        user: {
+          include: {
+            profileUpdateRequests: { where: { status: "PENDING" } }
+          }
+        },
       },
       orderBy: {
         createdAt: "asc",
@@ -186,7 +190,10 @@ adminRouter.get(
         avatarUrl: c.user.avatarUrl,
         isBanned: c.user.isBanned,
         bannedAt: c.user.bannedAt,
+        createdAt: c.user.createdAt,
+        cityCorporation: c.user.cityCorporation,
       },
+      pendingProfileUpdate: c.user.profileUpdateRequests?.[0] ?? null,
     }));
 
     sendPaginated(res, 200, publicCollectors, nextCursor);
@@ -295,6 +302,110 @@ adminRouter.patch(
     });
 
     sendData(res, 200, { collector: publicCollector });
+  }),
+);
+
+const profileUpdateActionSchema = z.object({
+  action: z.enum(["APPROVE", "REJECT"]),
+});
+
+adminRouter.post(
+  "/collectors/:id/profile-updates/:requestId",
+  requireAuth,
+  requireRole("ADMIN"),
+  requireCsrf,
+  asyncHandler(async (req: Request, res: Response) => {
+    const parsed = profileUpdateActionSchema.safeParse(req.body);
+    if (!parsed.success) {
+      sendError(res, 400, "VALIDATION_ERROR", parsed.error.issues[0]?.message ?? "Invalid input");
+      return;
+    }
+
+    const { action } = parsed.data;
+    const { id, requestId } = req.params;
+
+    const request = await prisma.collectorProfileUpdateRequest.findUnique({
+      where: { id: requestId },
+      include: { collector: true },
+    });
+
+    if (!request || request.collectorId !== id) {
+      sendError(res, 404, "NOT_FOUND", "Profile update request not found.");
+      return;
+    }
+
+    if (request.status !== "PENDING") {
+      sendError(res, 400, "INVALID_STATE", "Request is no longer pending.");
+      return;
+    }
+
+    if (action === "APPROVE") {
+      const changes: any = request.requestedChanges;
+      const { cityCorporation, vehicleType, vehicleNumber, licenseNumber, nidNumber, presentAddress, permanentAddress, serviceArea, serviceAreaPlaceId, serviceAreaFormattedAddress, serviceAreaLatitude, serviceAreaLongitude, serviceAreaRadiusKm } = changes;
+      
+      await prisma.$transaction(async (tx) => {
+        await tx.collectorProfileUpdateRequest.update({
+          where: { id: requestId },
+          data: {
+            status: "APPROVED",
+            reviewedAt: new Date(),
+            reviewedById: req.user!.id,
+          },
+        });
+
+        await tx.collectorProfile.update({
+          where: { userId: id },
+          data: {
+            ...(vehicleType !== undefined && { vehicleType }),
+            ...(vehicleNumber !== undefined && { vehicleNumber }),
+            ...(licenseNumber !== undefined && { licenseNumber }),
+            ...(nidNumber !== undefined && { nidNumber }),
+            ...(presentAddress !== undefined && { presentAddress }),
+            ...(permanentAddress !== undefined && { permanentAddress }),
+            ...(serviceArea !== undefined && { serviceArea }),
+            ...(serviceAreaPlaceId !== undefined && { serviceAreaPlaceId }),
+            ...(serviceAreaFormattedAddress !== undefined && { serviceAreaFormattedAddress }),
+            ...(serviceAreaLatitude !== undefined && { serviceAreaLatitude }),
+            ...(serviceAreaLongitude !== undefined && { serviceAreaLongitude }),
+            ...(serviceAreaRadiusKm !== undefined && { serviceAreaRadiusKm }),
+          },
+        });
+
+        if (cityCorporation !== undefined) {
+          await tx.user.update({
+            where: { id },
+            data: { cityCorporation },
+          });
+        }
+      });
+
+      void createNotification({
+        userId: id,
+        type: "VERIFICATION_UPDATE",
+        title: "Profile Update Approved",
+        message: "Your requested profile update has been approved and applied to your account.",
+      });
+
+      sendData(res, 200, { success: true });
+    } else {
+      await prisma.collectorProfileUpdateRequest.update({
+        where: { id: requestId },
+        data: {
+          status: "REJECTED",
+          reviewedAt: new Date(),
+          reviewedById: req.user!.id,
+        },
+      });
+
+      void createNotification({
+        userId: id,
+        type: "VERIFICATION_UPDATE",
+        title: "Profile Update Rejected",
+        message: "Your requested profile update was rejected. Please review your information and submit a new request if needed.",
+      });
+
+      sendData(res, 200, { success: true });
+    }
   }),
 );
 

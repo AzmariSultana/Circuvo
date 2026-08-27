@@ -48,6 +48,8 @@ model User {
   rewardsEmailNotificationsEnabled Boolean                  @default(true)
   collectorProfile                 CollectorProfile?        @relation("CollectorProfileUser")
   collectorVerificationsReviewed   CollectorProfile[]       @relation("CollectorVerificationReviewer")
+  profileUpdateRequests            CollectorProfileUpdateRequest[] @relation("ProfileUpdateRequestCollector")
+  reviewedProfileUpdates           CollectorProfileUpdateRequest[] @relation("ProfileUpdateReviewer")
   complaintsAgainst                Complaint[]              @relation("ComplaintTarget")
   complaintsFiled                  Complaint[]              @relation("ComplaintFiler")
   complaintsResolved               Complaint[]              @relation("ComplaintResolver")
@@ -78,6 +80,7 @@ model User {
   pickupStopEvents                 PickupStopEvent[]        @relation("PickupStopReporter")
   collectorStocks                  CollectorStock[]         @relation("CollectorStockUser")
   handovers                        HandoverRequest[]        @relation("CollectorHandovers")
+  cityCorporation                  CityCorporation?
 }
 
 model OAuthAccount {
@@ -164,6 +167,31 @@ model CollectorProfile {
   user                          User               @relation("CollectorProfileUser", fields: [userId], references: [id], onDelete: Cascade)
   verificationReviewedByAdmin   User?              @relation("CollectorVerificationReviewer", fields: [verificationReviewedByAdminId], references: [id])
 }
+
+model CollectorProfileUpdateRequest {
+  id               String       @id @default(cuid())
+  collectorId      String
+  status           UpdateStatus @default(PENDING)
+  requestedChanges Json
+  rejectionReason  String?
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+  reviewedAt       DateTime?
+  reviewedById     String?
+
+  collector        User         @relation("ProfileUpdateRequestCollector", fields: [collectorId], references: [id], onDelete: Cascade)
+  reviewer         User?        @relation("ProfileUpdateReviewer", fields: [reviewedById], references: [id])
+
+  @@index([collectorId])
+  @@index([status])
+}
+
+enum UpdateStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
 
 model PickupRequest {
   id                      String                   @id @default(cuid())
@@ -486,6 +514,11 @@ enum Role {
   COLLECTOR
   ADMIN
   GOVERNMENT
+}
+
+enum CityCorporation {
+  DNCC
+  DSCC
 }
 
 enum MembershipLevel {

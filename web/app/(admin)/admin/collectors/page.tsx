@@ -5,6 +5,7 @@ import {
   getCollectors,
   verifyCollector,
   banCollector,
+  reviewProfileUpdate,
   type CollectorWithUser,
 } from "@/lib/api/admin";
 import { Card } from "@/components/Card";
@@ -48,6 +49,8 @@ function CollectorCard({
   onApprove: (id: string) => Promise<void>;
   onReject: (id: string) => void;
   onBanToggle: (id: string, action: "BAN" | "UNBAN") => Promise<void>;
+  onApproveUpdate?: (id: string, reqId: string) => Promise<void>;
+  onRejectUpdate?: (id: string, reqId: string) => Promise<void>;
 }) {
   const t = useTranslations("adminCollectors");
   const [pendingKind, setPendingKind] = React.useState<ConfirmKind | null>(null);
@@ -203,6 +206,7 @@ function CollectorCard({
           <PropertyItem label={t("card.presentAddress")} value={item.presentAddress} />
           <PropertyItem label={t("card.permanentAddress")} value={item.permanentAddress} />
           <PropertyItem label={t("card.serviceArea")} value={item.serviceArea} />
+          {item.user.cityCorporation && <PropertyItem label="City Corporation" value={item.user.cityCorporation} />}
           {item.complaintCount > 0 && (
             <PropertyItem
               label={t("card.complaints")}
@@ -210,6 +214,31 @@ function CollectorCard({
             />
           )}
         </div>
+
+        {item.pendingProfileUpdate && (
+          <div className="mt-6 border-t pt-6">
+            <h4 className="text-body font-bold text-neutral-900 mb-4">Pending Profile Update</h4>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 mb-4">
+              {Object.entries(item.pendingProfileUpdate.requestedChanges).map(([key, val]) => {
+                let displayVal = String(val);
+                if (key === "vehicleType" && typeof val === "string") {
+                  displayVal = VEHICLE_TYPE_LABELS[val as keyof typeof VEHICLE_TYPE_LABELS] || val;
+                }
+                return (
+                  <PropertyItem key={key} label={`Requested ${key.replace(/([A-Z])/g, ' $1').trim()}`} value={<span className="text-primary-700 font-semibold">{displayVal}</span>} />
+                );
+              })}
+            </div>
+            <div className="flex gap-3">
+              <Button variant="primary" onClick={() => void onApproveUpdate?.(item.user.id, item.pendingProfileUpdate!.id)}>
+                Approve Update
+              </Button>
+              <Button variant="secondary" onClick={() => void onRejectUpdate?.(item.user.id, item.pendingProfileUpdate!.id)}>
+                Reject Update
+              </Button>
+            </div>
+          </div>
+        )}
       </div>
     </Card>
   );
@@ -286,6 +315,28 @@ export default function AdminCollectorsPage() {
     } catch (err: any) {
       setActionError(err.message || t("errors.banFailed"));
       throw err;
+    }
+  };
+
+  const handleApproveUpdate = async (id: string, reqId: string) => {
+    setActionError(null);
+    try {
+      await reviewProfileUpdate(id, reqId, "APPROVE");
+      setSuccessMsg("Profile update approved successfully.");
+      void reload();
+    } catch (err: any) {
+      setActionError(err.message || "Failed to approve profile update.");
+    }
+  };
+
+  const handleRejectUpdate = async (id: string, reqId: string) => {
+    setActionError(null);
+    try {
+      await reviewProfileUpdate(id, reqId, "REJECT");
+      setSuccessMsg("Profile update rejected successfully.");
+      void reload();
+    } catch (err: any) {
+      setActionError(err.message || "Failed to reject profile update.");
     }
   };
 
@@ -378,6 +429,8 @@ export default function AdminCollectorsPage() {
               onApprove={handleApprove}
               onReject={setRejectCollectorId}
               onBanToggle={handleBanToggle}
+              onApproveUpdate={handleApproveUpdate}
+              onRejectUpdate={handleRejectUpdate}
             />
           ))}
           {hasMore && (
