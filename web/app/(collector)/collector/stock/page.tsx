@@ -271,7 +271,7 @@ export default function CollectorStockPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+      <div className="mb-8">
         <div className="bg-white rounded-xl shadow-sm border border-neutral-200 overflow-hidden">
           <div className="px-6 py-4 border-b border-neutral-100 bg-neutral-50/50 flex items-center">
             <History className="w-5 h-5 mr-2 text-neutral-500" />
@@ -320,56 +320,7 @@ export default function CollectorStockPage() {
           )}
         </div>
 
-        <div className="bg-white rounded-xl shadow-sm border border-neutral-200 overflow-hidden">
-          <div className="px-6 py-4 border-b border-neutral-100 bg-neutral-50/50 flex items-center">
-            <Truck className="w-5 h-5 mr-2 text-neutral-500" />
-            <h2 className="text-lg font-semibold text-neutral-900">Collection History</h2>
-          </div>
-          
-          {collectionHistory.length > 0 ? (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="bg-neutral-50 border-b border-neutral-200">
-                  <tr>
-                    <th className="px-6 py-3 font-medium text-neutral-500">Date</th>
-                    <th className="px-6 py-3 font-medium text-neutral-500">Household</th>
-                    <th className="px-6 py-3 font-medium text-neutral-500">Collected Items</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-neutral-100">
-                  {collectionHistory.map((pickup) => (
-                    <tr key={pickup.id} className="hover:bg-neutral-50/50 transition-colors">
-                      <td className="px-6 py-4 text-neutral-700">
-                        {format(new Date(pickup.updatedAt), "MMM d, yyyy h:mm a")}
-                      </td>
-                      <td className="px-6 py-4 text-neutral-900 font-medium">
-                        {pickup.requester?.fullName || "Unknown"}
-                      </td>
-                      <td className="px-6 py-4 text-neutral-600">
-                        <div className="text-xs space-y-1">
-                          {pickup.items.map((item, idx) => (
-                            <div key={idx} className="flex justify-between max-w-[150px]">
-                              <span className="capitalize">{item.category?.toLowerCase()}</span>
-                              <span className="font-medium text-neutral-900">{item.exactWeightKg?.toFixed(2) || 0} kg</span>
-                            </div>
-                          ))}
-                        </div>
-                        <div className="text-xs font-bold text-neutral-900 mt-2 pt-1 border-t border-neutral-100 max-w-[150px] flex justify-between">
-                          <span>Total</span>
-                          <span>{pickup.items.reduce((acc, i) => acc + (i.exactWeightKg || 0), 0).toFixed(2)} kg</span>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            <div className="p-8 text-center text-neutral-500">
-              <p>You haven't completed any pickups yet.</p>
-            </div>
-          )}
-        </div></div>
+      </div>
 
       <Modal isOpen={isModalOpen} onClose={() => !isRequesting && setIsModalOpen(false)} title="Confirm Handover">
         <div className="py-2">
