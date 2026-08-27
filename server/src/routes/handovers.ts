@@ -126,6 +126,11 @@ handoversRouter.post(
   asyncHandler(async (req: Request, res: Response) => {
     const collectorId = req.user!.id;
 
+    const collector = await prisma.user.findUnique({
+      where: { id: collectorId },
+      select: { fullName: true },
+    });
+
     // Check for existing pending request
     const existing = await prisma.handoverRequest.findFirst({
       where: { collectorId, status: HandoverStatus.PENDING },
@@ -166,7 +171,7 @@ handoversRouter.post(
         userId: gov.id,
         type: "GENERIC",
         title: "New Handover Request",
-        message: `A new handover request of ${totalWeightKg.toFixed(2)}kg has been submitted by ${req.user!.fullName}.`,
+        message: `A new handover request of ${totalWeightKg.toFixed(2)}kg has been submitted by ${collector?.fullName || "a collector"}.`,
       });
     }
 
