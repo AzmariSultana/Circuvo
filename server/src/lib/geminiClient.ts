@@ -111,14 +111,15 @@ async function fetchWithModelFallback(
 ): Promise<Response> {
   const modelsToTry = [...new Set([
     env.GEMINI_MODEL,
-    "gemini-1.5-flash",
-    "gemini-1.5-pro",
-    "gemini-1.0-pro"
-  ])];
+    "gemini-3.7-flash",
+    "gemini-3.6-flash",
+    "gemini-3.5-flash",
+    "gemini-flash-latest",
+    "gemini-2.5-flash",
+  ])].filter(Boolean);
   
   let response: Response | undefined;
-  let lastErrorBody = "";
-  let lastStatus = 500;
+  const errors: any[] = [];
 
   for (const model of modelsToTry) {
     response = await fetch(
@@ -134,13 +135,14 @@ async function fetchWithModelFallback(
       return response;
     }
     
-    lastStatus = response.status;
-    lastErrorBody = await response.text();
-    logger.warn({ status: lastStatus, body: lastErrorBody, model }, `${loggerContext}: request failed, trying next model...`);
+    const status = response.status;
+    const body = await response.text();
+    errors.push({ model, status, body });
+    logger.warn({ status, body, model }, `${loggerContext}: request failed for ${model}, trying next...`);
   }
 
-  logger.error({ status: lastStatus, body: lastErrorBody }, `${loggerContext}: all models failed`);
-  throw new GeminiApiError(`${loggerContext}: all models failed`, { status: lastStatus, body: lastErrorBody });
+  logger.error({ errors }, `${loggerContext}: all models failed`);
+  throw new GeminiApiError(`${loggerContext}: all models failed`, { errors });
 }
 
 export async function analyzeWasteWithGemini(
