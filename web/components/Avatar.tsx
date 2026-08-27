@@ -26,6 +26,7 @@ const accentFillClasses: Record<RoleAccent, string> = {
   user: "bg-role-user-500",
   collector: "bg-role-collector-500",
   admin: "bg-role-admin-500",
+  government: "bg-[#166534]",
 };
 
 function getInitials(name: string): string {
