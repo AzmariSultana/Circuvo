@@ -367,35 +367,3 @@ wasteAnalysisRouter.get(
   }),
 );
 
-wasteAnalysisRouter.patch(
-  "/:id/correct",
-  requireAuth,
-  requireCsrf,
-  asyncHandler(async (req, res) => {
-    const { category } = req.body as { category?: string };
-    const validCategories = [
-      "PLASTIC", "PAPER", "METAL", "GLASS", "ELECTRONIC", "ORGANIC", "MIXED", "OTHER",
-    ];
-    if (!category || !validCategories.includes(category)) {
-      sendError(res, 400, "VALIDATION_ERROR", "A valid category is required.");
-      return;
-    }
-
-    const existing = await prisma.wasteAnalysisReport.findUnique({
-      where: { id: req.params.id },
-    });
-    if (!existing || existing.requesterId !== req.user!.id) {
-      sendError(res, 404, "NOT_FOUND", "Scan not found.");
-      return;
-    }
-
-    const updated = await prisma.wasteAnalysisReport.update({
-      where: { id: existing.id },
-      data: {
-        suggestedCategory: category as WasteCategory,
-      },
-    });
-
-    sendData(res, 200, { report: updated });
-  }),
-);

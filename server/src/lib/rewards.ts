@@ -1,7 +1,7 @@
 import { WasteCategory, PrismaClient, MembershipLevel } from "@prisma/client";
 import { prisma } from "./prisma";
 
-export const POINTS_PER_KG: Record<WasteCategory, number> = {
+const POINTS_PER_KG: Record<WasteCategory, number> = {
   PAPER: 6,
   ORGANIC: 4,
   PLASTIC: 8,
@@ -11,14 +11,14 @@ export const POINTS_PER_KG: Record<WasteCategory, number> = {
   OTHER: 2,
 };
 
-export const BONUS_POINTS = {
+const BONUS_POINTS = {
   FIRST_PICKUP_MONTH: 10,
   HEAVY_RECYCLING: 20,
   E_WASTE: 15,
   MONTHLY_MILESTONE: 30,
 };
 
-export function calculateBaseGreenPoints(
+function calculateBaseGreenPoints(
   items: { category: WasteCategory; exactWeightKg: number }[],
 ) {
   let totalBasePoints = 0;
@@ -38,7 +38,7 @@ export function calculateBaseGreenPoints(
   return { totalBasePoints, materialsBreakdown };
 }
 
-export function calculateBonusPoints(
+function calculateBonusPoints(
   items: { category: WasteCategory; exactWeightKg: number }[],
   isFirstPickupThisMonth: boolean,
   isFifthPickupThisMonth: boolean,
@@ -78,7 +78,7 @@ export function calculateMembershipLevel(totalPoints: number): MembershipLevel {
   return "BRONZE";
 }
 
-export function getMembershipBonusPercentage(level: MembershipLevel): number {
+function getMembershipBonusPercentage(level: MembershipLevel): number {
   switch (level) {
     case "PLATINUM":
       return 15;
@@ -106,7 +106,7 @@ export function getMembershipBadge(level: MembershipLevel): string {
   }
 }
 
-export async function getMonthlyPickupCount(userId: string, tx?: Omit<PrismaClient, "$connect" | "$disconnect" | "$on" | "$transaction" | "$use" | "$extends">) {
+async function getMonthlyPickupCount(userId: string, tx?: Omit<PrismaClient, "$connect" | "$disconnect" | "$on" | "$transaction" | "$use" | "$extends">) {
   const db = tx ?? prisma;
   const now = new Date();
   const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);

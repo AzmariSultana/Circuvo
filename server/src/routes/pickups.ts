@@ -15,7 +15,6 @@ import {
   isGeocodingConfigured,
   resolveAddressFromPlaceId,
 } from "../lib/geocoding";
-import { getLoadSizeKgRange } from "../lib/loadSize";
 import { emitToRoom } from "../realtime/emitToRoom";
 import { PICKUP_STATUS_EVENT } from "../realtime/pickupEvents";
 import { computeRecyclingReminder } from "../lib/recyclingPattern";
@@ -101,10 +100,6 @@ pickupsRouter.post(
         let min = 0, max = 0;
         if (item.exactWeightKg) {
           min = max = item.exactWeightKg;
-        } else if (item.loadSize) {
-          const range = getLoadSizeKgRange(item.loadSize as any);
-          min = range.minKg;
-          max = range.maxKg;
         } else if (item.quantityUnit === 'kg' && item.quantity) {
           min = max = item.quantity;
         } else if (item.quantityUnit === 'bags' && item.quantity) {
@@ -139,7 +134,7 @@ pickupsRouter.post(
       data: {
         requesterId: req.user!.id,
         items: {
-          create: items.map((item) => ({ category: item.category, loadSize: item.loadSize, quantity: item.quantity, quantityUnit: item.quantityUnit, exactWeightKg: item.exactWeightKg })),
+          create: items.map((item) => ({ category: item.category, quantity: item.quantity, quantityUnit: item.quantityUnit, exactWeightKg: item.exactWeightKg })),
         },
         pickupDate: new Date(pickupDate),
         placeId,

@@ -26,10 +26,7 @@ import { AuthApiError } from "@/lib/api/auth";
 import { fetchAddressSuggestions, fetchPlaceDetails, PlacesConfigError, fetchReverseGeocode, type PlaceDetails } from "@/lib/api/places";
 import { getMyProfile, type UserProfile } from "@/lib/api/users";
 import { cn } from "@/lib/utils";
-import {
-  createPickupRequest,
-  type LoadSize,
-} from "@/lib/api/pickups";
+import { createPickupRequest } from "@/lib/api/pickups";
 import { useTranslations } from "next-intl";
 
 // Flattened form: all steps are now displayed simultaneously.

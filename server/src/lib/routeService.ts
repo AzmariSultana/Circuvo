@@ -432,49 +432,6 @@ export async function attachPickupToActiveRouteIfAny(collectorId: string, pickup
   await broadcastQueuePositions(routePlan.id);
 }
 
-export type SkipStopResult =
-  | { ok: true }
-  | { ok: false; reason: "not_found" | "not_skippable" };
-
-/** Only valid on a QUEUED, not-yet-in-flight stop — the underlying pickup stays ASSIGNED. */
-export async function skipStop(
-  collectorId: string,
-  routePlanId: string,
-  pickupRequestId: string,
-): Promise<SkipStopResult> {
-  const routePlan = await prisma.routePlan.findUnique({ where: { id: routePlanId } });
-  if (!routePlan || routePlan.collectorId !== collectorId || routePlan.status !== RoutePlanStatus.ACTIVE) {
-    return { ok: false, reason: "not_found" };
-  }
-
-  const stop = await prisma.routeStop.findUnique({
-    where: { routePlanId_pickupRequestId: { routePlanId, pickupRequestId } },
-    include: { pickupRequest: { select: { status: true } } },
-  });
-  if (!stop) return { ok: false, reason: "not_found" };
-  if (stop.status !== RouteStopStatus.QUEUED || stop.pickupRequest.status === PickupStatus.EN_ROUTE) {
-    return { ok: false, reason: "not_skippable" };
-  }
-
-  await prisma.routeStop.update({
-    where: { id: stop.id },
-    data: { status: RouteStopStatus.SKIPPED, skippedAt: new Date() },
-  });
-
-  const remainingQueued = await prisma.routeStop.count({
-    where: { routePlanId, status: RouteStopStatus.QUEUED },
-  });
-  if (remainingQueued === 0) {
-    await prisma.routePlan.update({
-      where: { id: routePlanId },
-      data: { status: RoutePlanStatus.COMPLETED, completedAt: new Date() },
-    });
-  }
-
-  await broadcastQueuePositions(routePlanId);
-  return { ok: true };
-}
-
 export async function getActiveRoute(collectorId: string) {
   return prisma.routePlan.findFirst({
     where: { collectorId, status: RoutePlanStatus.ACTIVE },

@@ -8,7 +8,6 @@ import { prisma } from "../lib/prisma";
 import {
   getSuggestedRoute,
   startRoute,
-  skipStop,
   getActiveRoute,
 } from "../lib/routeService";
 import { toPickupSummary } from "./pickups";
@@ -182,29 +181,3 @@ routesRouter.post(
   }),
 );
 
-routesRouter.post(
-  "/:routePlanId/stops/:pickupRequestId/skip",
-  requireAuth,
-  requireRole("COLLECTOR"),
-  requireCsrf,
-  asyncHandler(async (req, res) => {
-    const { routePlanId, pickupRequestId } = req.params;
-
-    const result = await skipStop(req.user!.id, routePlanId, pickupRequestId);
-    if (!result.ok) {
-      if (result.reason === "not_found") {
-        sendError(res, 404, "NOT_FOUND", "Route stop not found.");
-        return;
-      }
-      sendError(
-        res,
-        409,
-        "STOP_NOT_SKIPPABLE",
-        "This stop can't be skipped — it may already be in progress, visited, or skipped.",
-      );
-      return;
-    }
-
-    sendData(res, 200, { success: true });
-  }),
-);

@@ -96,21 +96,6 @@ export function estimateWasteValue(
   });
 }
 
-/**
- * PATCH /api/v1/waste-analysis/:id/correct — user manually corrects a
- * scan's category.
- */
-export function correctWasteScan(
-  id: string,
-  category: WasteCategory,
-): Promise<{ report: WasteAnalysisReport }> {
-  return authFetch<{ report: WasteAnalysisReport }>(`/waste-analysis/${id}/correct`, {
-    method: "PATCH",
-    body: JSON.stringify({ category }),
-    headers: { "x-csrf-token": readCsrfToken() },
-  });
-}
-
 /** GET /api/v1/waste-analysis/:id — gets a specific scan report. */
 export function getWasteScanById(id: string): Promise<{ scan: WasteAnalysisReport }> {
   return authFetch<{ scan: WasteAnalysisReport }>(`/waste-analysis/${id}`, { 

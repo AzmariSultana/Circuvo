@@ -6,13 +6,13 @@
 // ---------------------------------------------------------------------------
 
 /** Need at least this many completed pickups before a pattern means anything. */
-export const MIN_COMPLETED_PICKUPS_FOR_PATTERN = 2;
+const MIN_COMPLETED_PICKUPS_FOR_PATTERN = 2;
 
 /**
  * Start nudging the user this many days *before* their usual interval is
  * up, so the reminder feels proactive rather than nagging after the fact.
  */
-export const DUE_BUFFER_DAYS = 2;
+const DUE_BUFFER_DAYS = 2;
 
 export interface RecyclingReminderStats {
   /** Whether we have enough history to say anything about a pattern at all. */

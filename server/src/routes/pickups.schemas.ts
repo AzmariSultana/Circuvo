@@ -1,10 +1,9 @@
 import { z } from "zod";
-import { PickupStatus, PickupStopReason, WasteCategory, LoadSize } from "@prisma/client";
+import { PickupStatus, PickupStopReason, WasteCategory } from "@prisma/client";
 
 const pickupRequestItemSchema = z
   .object({
     category: z.nativeEnum(WasteCategory, { required_error: "category is required" }),
-    loadSize: z.nativeEnum(LoadSize).optional(),
     quantity: z.number().positive().optional(),
     quantityUnit: z.string().optional(),
     exactWeightKg: z.number().positive().optional(),

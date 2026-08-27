@@ -3,7 +3,7 @@ export interface ServiceAreaGroup {
   areas: string[];
 }
 
-export const DHAKA_SERVICE_AREAS: ServiceAreaGroup[] = [
+const DHAKA_SERVICE_AREAS: ServiceAreaGroup[] = [
   {
     region: "Uttara & Airport Area",
     areas: ["Uttara", "Abdullahpur", "Uttarkhan", "Dakshinkhan", "Bawnia", "Khilkhet"]

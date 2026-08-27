@@ -234,7 +234,6 @@ model PickupRequestItem {
   id              String        @id @default(cuid())
   pickupRequestId String
   category        WasteCategory
-  loadSize        LoadSize?
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
   exactWeightKg   Float?
@@ -542,13 +541,6 @@ enum WasteCategory {
   METAL
   ELECTRONIC
   OTHER
-}
-
-enum LoadSize {
-  SMALL
-  MEDIUM
-  LARGE
-  EXTRA_LARGE
 }
 
 enum PickupStatus {

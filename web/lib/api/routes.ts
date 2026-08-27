@@ -46,10 +46,3 @@ export function startRoute(pickupRequestIds: string[]): Promise<{ routePlanId: s
     headers: { "x-csrf-token": readCsrfToken() },
   });
 }
-
-export function skipRouteStop(routePlanId: string, pickupRequestId: string): Promise<{ success: boolean }> {
-  return authFetch<{ success: boolean }>(
-    `/routes/${encodeURIComponent(routePlanId)}/stops/${encodeURIComponent(pickupRequestId)}/skip`,
-    { method: "POST", headers: { "x-csrf-token": readCsrfToken() } },
-  );
-}

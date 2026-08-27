@@ -19,32 +19,6 @@ export type PickupStatus = "PENDING"  | "ASSIGNED"
   | "COMPLETED"
   | "CANCELLED";
 
-export type LoadSize = "SMALL" | "MEDIUM" | "LARGE" | "EXTRA_LARGE";
-
-export interface KgRange {
-  minKg: number;
-  maxKg: number;
-}
-
-export const LOAD_SIZE_KG_RANGES: Record<LoadSize, KgRange> = {
-  SMALL: { minKg: 1, maxKg: 3 },
-  MEDIUM: { minKg: 3, maxKg: 8 },
-  LARGE: { minKg: 8, maxKg: 15 },
-  EXTRA_LARGE: { minKg: 15, maxKg: 25 },
-};
-
-export const LOAD_SIZE_LABELS: Record<LoadSize, string> = {
-  SMALL: "Small load",
-  MEDIUM: "Medium load",
-  LARGE: "Large load",
-  EXTRA_LARGE: "Extra large load",
-};
-
-export function formatKgRange(size: LoadSize): string {
-  const { minKg, maxKg } = LOAD_SIZE_KG_RANGES[size];
-  return `${minKg}-${maxKg} Kg`;
-}
-
 export interface CollectorLocation {
   lat: number;
   lng: number;
@@ -78,7 +52,6 @@ export function getPickupTracking(pickupRequestId: string): Promise<PickupTracki
 interface PickupRequestItem {
   id: string;
   category: WasteCategory;
-  loadSize?: LoadSize;
   quantity?: number;
   quantityUnit?: string;
   exactWeightKg: number | null;
@@ -221,7 +194,7 @@ export function ratePickup(pickupRequestId: string, score: number, comment?: str
 }
 
 export interface CreatePickupRequestInput {
-  items: { category: WasteCategory; loadSize?: LoadSize; quantity?: number; quantityUnit?: string }[];
+  items: { category: WasteCategory; quantity?: number; quantityUnit?: string }[];
   pickupDate: string;
   placeId: string;
   formattedAddress?: string;
