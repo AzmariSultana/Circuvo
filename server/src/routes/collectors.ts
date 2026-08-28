@@ -35,7 +35,6 @@ collectorsRouter.get("/", async (req, res) => {
           totalRatings: true,
           vehicleType: true,
           serviceArea: true,
-          serviceAreaFormattedAddress: true,
           serviceAreaLatitude: true,
           serviceAreaLongitude: true,
           serviceAreaRadiusKm: true,
@@ -66,7 +65,6 @@ collectorsRouter.get("/", async (req, res) => {
         totalRatings: profile.totalRatings,
         vehicleType: profile.vehicleType,
         serviceArea: profile.serviceArea,
-        serviceAreaFormattedAddress: profile.serviceAreaFormattedAddress,
         hasServiceLocation: profile.serviceAreaLatitude !== null && profile.serviceAreaLongitude !== null,
         distanceKm: distance,
         // Each collector's own configured coverage radius, falling back to
@@ -97,7 +95,6 @@ collectorsRouter.get("/", async (req, res) => {
     totalRatings: c.totalRatings,
     vehicleType: c.vehicleType,
     serviceArea: c.serviceArea,
-    serviceAreaFormattedAddress: c.serviceAreaFormattedAddress,
     distanceKm: c.distanceKm,
   }));
 

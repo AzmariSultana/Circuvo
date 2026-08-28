@@ -1091,10 +1091,6 @@
     "nidNumber": "NID Number",
     "nidNumberPlaceholder": "e.g., 1234567890",
     "serviceArea": "Service Area",
-    "presentAddress": "Present Address",
-    "presentAddressPlaceholder": "Your current residential address",
-    "permanentAddress": "Permanent Address",
-    "permanentAddressPlaceholder": "Your permanent residential address",
     "serviceAreaBaseLocation": "Base Location",
     "locating": "Locating...",
     "radius": "Radius:",
@@ -1626,9 +1622,11 @@
       "vehicle": "Vehicle",
       "driverLicense": "Driver License",
       "nidNumber": "NID Number",
-      "presentAddress": "Present Address",
-      "permanentAddress": "Permanent Address",
       "serviceArea": "Service Area",
+      "serviceAreaRadius": "Coverage Radius",
+      "rating": "Rating",
+      "ratingValue": "{value} ({count} reviews)",
+      "noRatingsYet": "No ratings yet",
       "complaints": "Complaints",
       "complaintsCount": "{count} complaint(s)"
     },
@@ -1735,7 +1733,7 @@
   "adminWasteAnalysis": {
     "loading": "Loading waste analysis...",
     "pageTitle": "Waste Analysis",
-    "pageSubtitle": "AI condition reports and manual reviews.",
+    "pageSubtitle": "AI condition reports and admin approvals.",
     "actionFailed": "Action Failed",
     "errors": {
       "loadFailed": "Failed to load reports.",
@@ -1747,20 +1745,49 @@
       "markedReviewed": "Report marked as reviewed.",
       "deletedReports": "Deleted {count} report(s)."
     },
+    "wasteReport": {
+      "title": "Waste & Sustainability Report",
+      "subtitle": "Verified pickup weights and recycling impact, platform-wide and by city corporation.",
+      "total": "All City Corporations",
+      "dncc": "Dhaka North City Corporation",
+      "dscc": "Dhaka South City Corporation",
+      "materialDistribution": "Material Distribution",
+      "noData": "No completed pickup data available.",
+      "totalRecyclables": "Total Recyclables",
+      "verifiedActivities": "Completed Pickups",
+      "greenPointsAwarded": "Green Points Awarded",
+      "pickupStatus": "Pickup Status",
+      "processing": "Processing",
+      "cancelled": "Cancelled"
+    },
     "confidentlyClassified": {
       "title": "Confidently Classified",
       "subtitle": "High confidence reports automatically accepted by AI.",
       "empty": "No confident reports available.",
       "byCategory": "By Category",
       "byCondition": "By Condition",
-      "byObjectType": "By Object Type",
-      "galleryCaption": "Showing {shown} of {total} items"
+      "byRecyclabilityLevel": "By Recyclability",
+      "galleryCaption": "Showing {shown} of {total} items",
+      "impact": {
+        "scrapValue": "Recovered Scrap Value",
+        "range": "estimated range",
+        "co2Benefit": "CO2 Benefit",
+        "landfillDiversion": "Landfill Diversion",
+        "avgConfidence": "Avg. AI Confidence"
+      },
+      "confidenceDistribution": {
+        "title": "Confidence Distribution",
+        "high": "High (≥85%)",
+        "medium": "Medium (65–84%)",
+        "low": "Low (<65%)",
+        "reports": "Reports"
+      }
     },
     "needsReview": {
-      "title": "Needs Manual Review",
-      "subtitle": "Reports flagged by AI for human verification.",
-      "emptyTitle": "No flagged reports",
-      "emptySubtitle": "All AI condition reports look good.",
+      "title": "Needs Admin Approval",
+      "subtitle": "Flagged by AI — hidden from collectors until you approve or dismiss.",
+      "emptyTitle": "No pending approvals",
+      "emptySubtitle": "All AI condition reports have been approved.",
       "noCategorySuggested": "No Category Suggested",
       "review": "Review",
       "update": "Update"

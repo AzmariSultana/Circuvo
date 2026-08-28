@@ -10,7 +10,6 @@ export interface CollectorDirectoryEntry {
   totalRatings: number;
   vehicleType: VehicleType;
   serviceArea: string;
-  serviceAreaFormattedAddress: string | null;
   distanceKm: number | null;
 }
 

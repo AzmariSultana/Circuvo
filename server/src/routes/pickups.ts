@@ -169,10 +169,16 @@ pickupsRouter.post(
           },
         },
       },
-      include: { items: true, weightRecord: true, offers: { where: { status: OfferStatus.ACCEPTED } }, preferredCollectors: { select: { id: true } }, wasteAnalysisReport: { select: { photoUrls: true, objectType: true, visualCondition: true, visibleDamage: true, aiSummary: true } } },
+      include: { items: true, weightRecord: true, offers: { where: { status: OfferStatus.ACCEPTED } }, preferredCollectors: { select: { id: true } }, wasteAnalysisReport: { select: { photoUrls: true, objectType: true, visualCondition: true, visibleDamage: true, aiSummary: true, needsAdminReview: true, reviewStatus: true } } },
     });
 
-    if (preferredCollectorIds) {
+    const isHeldForAdminReview =
+      !!pickup.wasteAnalysisReport?.needsAdminReview &&
+      pickup.wasteAnalysisReport.reviewStatus !== WasteAnalysisReviewStatus.REVIEWED;
+
+    if (isHeldForAdminReview) {
+      // AI flagged this one for admin approval — don't tip off collectors before it's cleared.
+    } else if (preferredCollectorIds) {
       // Targeted request — only the household's chosen collectors are told about it.
       for (const collectorId of preferredCollectorIds) {
         void createNotification({

@@ -6,7 +6,10 @@ import {
   createGovernmentAccount,
   resetGovernmentAccountPassword,
   deleteGovernmentAccount,
+  getDataSharingSettings,
+  updateDataSharingSettings,
   type GovernmentAccount,
+  type DataSharingSettings,
 } from "@/lib/api/admin";
 import { Card } from "@/components/Card";
 import { Button } from "@/components/Button";
@@ -18,7 +21,110 @@ import { InlineConfirm } from "@/components/InlineConfirm";
 import { Modal } from "@/components/Modal";
 import { useRequireRole } from "@/lib/auth/AuthContext";
 import { AuthApiError } from "@/lib/api/auth";
-import { Building2, Plus, Trash2, KeyRound } from "lucide-react";
+import { Building2, Plus, Trash2, KeyRound, ShieldCheck } from "lucide-react";
+
+type DataSharingField = Exclude<keyof DataSharingSettings, "updatedAt">;
+
+const DATA_SHARING_FIELDS: { key: DataSharingField; label: string; description: string }[] = [
+  {
+    key: "showCollectorPersonalDetails",
+    label: "Collector personal details",
+    description:
+      "Name, email, phone, NID, vehicle type/number, driving license, city corporation, and service area (area, address, radius).",
+  },
+  { key: "showCompletedPickups", label: "Completed pickups", description: "Total number of completed pickups." },
+  { key: "showCurrentStock", label: "Current stock on hand", description: "Weight currently held before handover, in kg." },
+  {
+    key: "handoversEnabled",
+    label: "Handover",
+    description:
+      "A full feature switch, not just a display toggle — while off, collectors can't submit a handover request and government can't accept or reject one. Also hides handover counts from the collector directory.",
+  },
+  { key: "showCollectorStatus", label: "Active/Inactive status", description: "Whether the collector account is banned." },
+  {
+    key: "showWasteAnalysisReport",
+    label: "Waste Analysis Report",
+    description:
+      "The government \"Waste analysis\" page as a whole — category breakdown and sustainability report (recyclables, completed/processing/cancelled pickups, green points), scoped to their own city corporation. Off hides the page's data entirely; supersedes the old per-collector \"total waste collected\" column.",
+  },
+];
+
+function DataSharingSettingsCard() {
+  const [settings, setSettings] = React.useState<DataSharingSettings | null>(null);
+  const [loadError, setLoadError] = React.useState<string | null>(null);
+  const [saveError, setSaveError] = React.useState<string | null>(null);
+  const [savingField, setSavingField] = React.useState<DataSharingField | null>(null);
+
+  React.useEffect(() => {
+    getDataSharingSettings()
+      .then(({ settings }) => setSettings(settings))
+      .catch(() => setLoadError("Couldn't load data sharing settings."));
+  }, []);
+
+  async function handleToggle(field: DataSharingField, checked: boolean) {
+    if (!settings) return;
+    const previous = settings;
+    setSaveError(null);
+    setSavingField(field);
+    setSettings({ ...settings, [field]: checked });
+    try {
+      const { settings: updated } = await updateDataSharingSettings({ [field]: checked });
+      setSettings(updated);
+    } catch (err) {
+      setSettings(previous);
+      setSaveError(err instanceof AuthApiError ? err.message : "Couldn't save that change. Try again.");
+    } finally {
+      setSavingField(null);
+    }
+  }
+
+  return (
+    <Card className="p-0 bg-white rounded-2xl shadow-sm border border-neutral-100 overflow-hidden mb-8">
+      <div className="p-6 md:p-8 border-b border-neutral-100 flex items-center gap-3 bg-neutral-50/50">
+        <div className="p-2 bg-primary-50 text-primary-600 rounded-lg">
+          <ShieldCheck className="h-5 w-5" />
+        </div>
+        <div>
+          <h3 className="text-lg font-bold text-neutral-900">Data Shared with Government Accounts</h3>
+          <p className="text-body-sm text-neutral-500 mt-0.5">
+            Control which collector fields appear on the government collector directory and handover history.
+            Applies to every government/city corporation account.
+          </p>
+        </div>
+      </div>
+
+      <div className="p-6 md:p-8">
+        {loadError && <ErrorBanner className="mb-4">{loadError}</ErrorBanner>}
+        {saveError && <ErrorBanner className="mb-4">{saveError}</ErrorBanner>}
+
+        {!settings ? (
+          <p className="text-body-sm text-neutral-500">Loading settings…</p>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {DATA_SHARING_FIELDS.map(({ key, label, description }) => (
+              <label
+                key={key}
+                className="flex items-start gap-3 p-3 rounded-xl border border-neutral-200 hover:bg-neutral-50 transition-colors cursor-pointer"
+              >
+                <input
+                  type="checkbox"
+                  className="mt-0.5 h-4 w-4 accent-primary-600 rounded shrink-0"
+                  checked={settings[key]}
+                  disabled={savingField === key}
+                  onChange={(e) => void handleToggle(key, e.target.checked)}
+                />
+                <span>
+                  <span className="block text-body-sm font-bold text-neutral-900">{label}</span>
+                  <span className="block text-caption text-neutral-500 mt-0.5">{description}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+        )}
+      </div>
+    </Card>
+  );
+}
 
 const CITY_CORPORATION_LABELS: Record<GovernmentAccount["cityCorporation"], string> = {
   DNCC: "Dhaka North City Corporation",
@@ -313,6 +419,8 @@ export default function AdminGovernmentAccountsPage() {
           <Plus className="w-4 h-4" /> Create Account
         </Button>
       </div>
+
+      <DataSharingSettingsCard />
 
       {loadError && <ErrorBanner className="mb-6">{loadError}</ErrorBanner>}
 

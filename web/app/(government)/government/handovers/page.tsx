@@ -13,7 +13,7 @@ interface CollectorProfile {
 
 interface Collector {
   id: string;
-  fullName: string;
+  fullName: string | null;
   collectorProfile: CollectorProfile | null;
 }
 
@@ -52,6 +52,7 @@ function StatusBadge({ status }: { status: HandoverRequest["status"] }) {
 
 export default function GovernmentHandoversPage() {
   const [handovers, setHandovers] = useState<HandoverRequest[]>([]);
+  const [handoversEnabled, setHandoversEnabled] = useState(true);
   const [isLoading, setIsLoading] = useState(true);
   const [acceptingId, setAcceptingId] = useState<string | null>(null);
   const [rejectingId, setRejectingId] = useState<string | null>(null);
@@ -70,6 +71,7 @@ export default function GovernmentHandoversPage() {
       const res = await authFetch<any>("/handovers");
       if (res) {
         setHandovers(res.handovers);
+        setHandoversEnabled(res.handoversEnabled ?? true);
       }
     } catch (error) {
       console.error(error);
@@ -144,6 +146,13 @@ export default function GovernmentHandoversPage() {
         subtitle="Review and process waste handovers submitted by collectors."
       />
 
+      {!handoversEnabled && (
+        <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl text-amber-800 text-sm font-medium">
+          Handovers are currently disabled by the admin. Collectors can't submit new requests, and any pending
+          request below can't be accepted or rejected until this is turned back on.
+        </div>
+      )}
+
       <Card className="p-0 bg-white border border-[#E2E8F0] shadow-sm overflow-hidden flex flex-col">
         {handovers.length > 0 ? (
           <div className="overflow-x-auto w-full">
@@ -162,7 +171,7 @@ export default function GovernmentHandoversPage() {
                 {handovers.map((h) => (
                   <tr key={h.id} className="border-b border-[#F1F5F9] last:border-0 hover:bg-[#F8FAFC] transition-colors">
                     <td className="px-4 py-3 text-[#0F172A] font-medium">
-                      {h.collector.fullName}
+                      {h.collector.fullName ?? "—"}
                       <p className="text-xs text-[#64748B] font-normal mt-1">ID: {h.collector.id.slice(-6)}</p>
                     </td>
                     <td className="px-4 py-3 text-[#475569]">
@@ -195,7 +204,7 @@ export default function GovernmentHandoversPage() {
                       )}
                     </td>
                     <td className="px-4 py-3 text-right">
-                      {h.status === "PENDING" && (
+                      {h.status === "PENDING" && handoversEnabled && (
                         <div className="flex justify-end space-x-1">
                           <button
                             onClick={() => setAcceptingId(h.id)}

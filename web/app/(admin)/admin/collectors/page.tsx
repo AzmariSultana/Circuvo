@@ -205,10 +205,19 @@ function CollectorCard({
           />
           <PropertyItem label={t("card.driverLicense")} value={item.licenseNumber} />
           <PropertyItem label={t("card.nidNumber")} value={item.nidNumber} />
-          <PropertyItem label={t("card.presentAddress")} value={item.presentAddress} />
-          <PropertyItem label={t("card.permanentAddress")} value={item.permanentAddress} />
           <PropertyItem label={t("card.serviceArea")} value={item.serviceArea} />
+          {item.serviceAreaRadiusKm != null && (
+            <PropertyItem label={t("card.serviceAreaRadius")} value={`${item.serviceAreaRadiusKm} km`} />
+          )}
           {item.user.cityCorporation && <PropertyItem label="City Corporation" value={item.user.cityCorporation} />}
+          <PropertyItem
+            label={t("card.rating")}
+            value={
+              item.totalRatings > 0
+                ? t("card.ratingValue", { value: item.averageRating?.toFixed(1) ?? "—", count: item.totalRatings })
+                : t("card.noRatingsYet")
+            }
+          />
           {item.complaintCount > 0 && (
             <PropertyItem
               label={t("card.complaints")}

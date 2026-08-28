@@ -2,8 +2,10 @@ import { Router, type Request, type Response } from "express";
 import { prisma } from "../lib/prisma";
 import { asyncHandler } from "../lib/asyncHandler";
 import { requireAuth, requireRole } from "../lib/rbac";
-import { sendData } from "../lib/apiResponse";
+import { sendData, sendError } from "../lib/apiResponse";
 import { PickupStatus, Role } from "@prisma/client";
+import { getDataSharingSettings } from "../lib/dataSharingSettings";
+import { getWasteReport } from "../lib/wasteReport";
 
 export const governmentRouter = Router();
 
@@ -183,30 +185,12 @@ governmentRouter.get(
 governmentRouter.get(
   "/categories",
   asyncHandler(async (req: Request, res: Response) => {
-    const cityCorporation = req.user?.cityCorporation;
-    const pickupFilter = cityCorporation ? { assignedCollector: { cityCorporation } } : {};
-
-    const items = await prisma.pickupRequestItem.findMany({
-      where: { pickupRequest: { status: PickupStatus.COMPLETED, ...pickupFilter } },
-      include: { pickupRequest: { select: { status: true } } }
-    });
-
-    const categoryStats: Record<string, { count: number, totalWeight: number }> = {};
-    
-    for (const item of items) {
-      if (!categoryStats[item.category]) {
-        categoryStats[item.category] = { count: 0, totalWeight: 0 };
-      }
-      categoryStats[item.category].count += 1;
-      categoryStats[item.category].totalWeight += item.exactWeightKg || 0;
+    const { showWasteAnalysisReport } = await getDataSharingSettings();
+    if (!showWasteAnalysisReport) {
+      sendError(res, 403, "WASTE_ANALYSIS_DISABLED", "The waste analysis report is currently disabled.");
+      return;
     }
-
-    const categories = Object.keys(categoryStats).map(cat => ({
-      category: cat,
-      count: categoryStats[cat].count,
-      totalWeight: categoryStats[cat].totalWeight
-    })).sort((a, b) => b.totalWeight - a.totalWeight);
-
+    const { categories } = await getWasteReport(req.user?.cityCorporation ?? undefined);
     sendData(res, 200, { categories });
   }),
 );
@@ -243,26 +227,13 @@ governmentRouter.get(
 governmentRouter.get(
   "/sustainability",
   asyncHandler(async (req: Request, res: Response) => {
-    const cityCorporation = req.user?.cityCorporation;
-    const pickupFilter = cityCorporation ? { assignedCollector: { cityCorporation } } : {};
-
-    const [totalWeight, totalActivities, greenPoints] = await Promise.all([
-      prisma.pickupRequestItem.aggregate({
-        _sum: { exactWeightKg: true },
-        where: { pickupRequest: { status: PickupStatus.COMPLETED, ...pickupFilter } }
-      }),
-      prisma.pickupRequest.count({ where: { status: PickupStatus.COMPLETED, ...pickupFilter } }),
-      prisma.greenPointsTransaction.aggregate({
-        _sum: { points: true },
-        where: { type: 'EARNED', pickupRequest: { ...pickupFilter } }
-      })
-    ]);
-
-    sendData(res, 200, {
-      totalRecyclableMaterialsRecoveredKg: totalWeight._sum.exactWeightKg || 0,
-      verifiedRecyclingActivities: totalActivities,
-      totalGreenPointsAwarded: greenPoints._sum.points || 0
-    });
+    const { showWasteAnalysisReport } = await getDataSharingSettings();
+    if (!showWasteAnalysisReport) {
+      sendError(res, 403, "WASTE_ANALYSIS_DISABLED", "The waste analysis report is currently disabled.");
+      return;
+    }
+    const { sustainability } = await getWasteReport(req.user?.cityCorporation ?? undefined);
+    sendData(res, 200, sustainability);
   }),
 );
 
@@ -365,6 +336,7 @@ governmentRouter.get(
   asyncHandler(async (req: Request, res: Response) => {
     const cityCorporation = req.user?.cityCorporation;
     const collectorFilter = cityCorporation ? { cityCorporation } : {};
+    const visibility = await getDataSharingSettings();
 
     const collectors = await prisma.user.findMany({
       where: {
@@ -376,7 +348,7 @@ governmentRouter.get(
         collectorProfile: true,
         pickupRequestsAssigned: {
           where: { status: PickupStatus.COMPLETED },
-          include: { items: true, weightRecord: true }
+          select: { id: true }
         },
         collectorStocks: true,
         handovers: true
@@ -385,18 +357,6 @@ governmentRouter.get(
     });
 
     const formattedCollectors = collectors.map(c => {
-      // Calculate total waste collected by this collector
-      let totalWasteCollected = 0;
-      c.pickupRequestsAssigned.forEach(p => {
-        if (p.weightRecord && p.weightRecord.exactWeightKg) {
-          totalWasteCollected += p.weightRecord.exactWeightKg;
-        } else {
-          p.items.forEach(item => {
-            totalWasteCollected += item.exactWeightKg || 0;
-          });
-        }
-      });
-
       // Calculate current stock
       const currentStock = c.collectorStocks.reduce((sum, stock) => sum + stock.weightKg, 0);
 
@@ -406,19 +366,34 @@ governmentRouter.get(
 
       return {
         id: c.id,
-        name: c.fullName,
-        email: c.email,
-        phone: c.phone || 'N/A',
-        assignedArea: c.collectorProfile?.serviceArea || 'Unassigned',
-        totalCompletedPickups: c.pickupRequestsAssigned.length,
-        totalWasteCollected,
-        currentStock,
-        pendingHandovers,
-        acceptedHandovers,
-        status: c.isBanned ? 'Inactive' : 'Active',
+        ...(visibility.showCollectorPersonalDetails && {
+          name: c.fullName,
+          email: c.email,
+          phone: c.phone || 'N/A',
+          nidNumber: c.collectorProfile?.nidNumber || 'N/A',
+          vehicleType: c.collectorProfile?.vehicleType,
+          vehicleNumber: c.collectorProfile?.vehicleNumber || 'N/A',
+          licenseNumber: c.collectorProfile?.licenseNumber || 'N/A',
+          cityCorporation: c.cityCorporation,
+          assignedArea: c.collectorProfile?.serviceArea || 'Unassigned',
+          serviceAreaRadiusKm: c.collectorProfile?.serviceAreaRadiusKm ?? null,
+        }),
+        ...(visibility.showCompletedPickups && { totalCompletedPickups: c.pickupRequestsAssigned.length }),
+        ...(visibility.showCurrentStock && { currentStock }),
+        ...(visibility.handoversEnabled && { pendingHandovers, acceptedHandovers }),
+        ...(visibility.showCollectorStatus && { status: c.isBanned ? 'Inactive' : 'Active' }),
       };
     });
 
-    sendData(res, 200, { collectors: formattedCollectors });
+    sendData(res, 200, {
+      collectors: formattedCollectors,
+      visibility: {
+        showCollectorPersonalDetails: visibility.showCollectorPersonalDetails,
+        showCompletedPickups: visibility.showCompletedPickups,
+        showCurrentStock: visibility.showCurrentStock,
+        handoversEnabled: visibility.handoversEnabled,
+        showCollectorStatus: visibility.showCollectorStatus,
+      },
+    });
   }),
 );

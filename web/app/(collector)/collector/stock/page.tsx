@@ -61,6 +61,7 @@ export default function CollectorStockPage() {
   const [summary, setSummary] = useState<StockSummary | null>(null);
   const [hasPending, setHasPending] = useState(false);
   const [handovers, setHandovers] = useState<HandoverRequest[]>([]);
+  const [handoversEnabled, setHandoversEnabled] = useState(true);
 
   const [isLoading, setIsLoading] = useState(true);
   const [isRequesting, setIsRequesting] = useState(false);
@@ -88,6 +89,7 @@ export default function CollectorStockPage() {
       }
       if (handoversRes) {
         setHandovers(handoversRes.handovers);
+        setHandoversEnabled(handoversRes.handoversEnabled ?? true);
       }
     } catch (error) {
       console.error(error);
@@ -249,12 +251,17 @@ export default function CollectorStockPage() {
               </p>
               <button
                 onClick={() => setIsModalOpen(true)}
-                disabled={isRequesting || stock.length === 0 || hasPending}
+                disabled={isRequesting || stock.length === 0 || hasPending || !handoversEnabled}
                 className="w-full bg-primary-600 hover:bg-primary-700 text-white font-medium py-2.5 px-4 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
               >
                 {isRequesting ? "Submitting..." : hasPending ? "Handover Pending" : "Request Handover"}
               </button>
-              {hasPending && (
+              {!handoversEnabled && (
+                <p className="text-xs text-center text-red-600 mt-3 font-medium">
+                  Handovers are currently disabled by the admin.
+                </p>
+              )}
+              {handoversEnabled && hasPending && (
                 <p className="text-xs text-center text-yellow-600 mt-3 font-medium">
                   You already have a pending handover request.
                 </p>

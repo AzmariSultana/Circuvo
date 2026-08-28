@@ -41,7 +41,6 @@ export const updateCollectorProfileSchema = z
     // Radius-based coverage (optional — collectors can set this after their
     // base profile is already saved).
     serviceAreaPlaceId: z.string().trim().min(1, "placeId cannot be empty").max(300).optional(),
-    serviceAreaFormattedAddress: z.string().optional(),
     serviceAreaLatitude: z.number().optional(),
     serviceAreaLongitude: z.number().optional(),
     serviceAreaRadiusKm: z

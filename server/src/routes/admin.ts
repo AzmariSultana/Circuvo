@@ -11,6 +11,8 @@ import { createNotification } from "../lib/notifications";
 import { toPublicCollectorProfile } from "./users";
 import { updateComplaintStatusSchema } from "./complaints.schemas";
 import { hashPassword } from "../lib/passwords";
+import { getDataSharingSettings, updateDataSharingSettings } from "../lib/dataSharingSettings";
+import { getWasteReport } from "../lib/wasteReport";
 
 export const adminRouter = Router();
 
@@ -352,7 +354,7 @@ adminRouter.post(
 
     if (action === "APPROVE") {
       const changes: any = request.requestedChanges;
-      const { cityCorporation, vehicleType, vehicleNumber, licenseNumber, nidNumber, presentAddress, permanentAddress, serviceArea, serviceAreaPlaceId, serviceAreaFormattedAddress, serviceAreaLatitude, serviceAreaLongitude, serviceAreaRadiusKm } = changes;
+      const { cityCorporation, vehicleType, vehicleNumber, licenseNumber, nidNumber, serviceArea, serviceAreaPlaceId, serviceAreaLatitude, serviceAreaLongitude, serviceAreaRadiusKm } = changes;
       
       await prisma.$transaction(async (tx) => {
         await tx.collectorProfileUpdateRequest.update({
@@ -371,11 +373,8 @@ adminRouter.post(
             ...(vehicleNumber !== undefined && { vehicleNumber }),
             ...(licenseNumber !== undefined && { licenseNumber }),
             ...(nidNumber !== undefined && { nidNumber }),
-            ...(presentAddress !== undefined && { presentAddress }),
-            ...(permanentAddress !== undefined && { permanentAddress }),
             ...(serviceArea !== undefined && { serviceArea }),
             ...(serviceAreaPlaceId !== undefined && { serviceAreaPlaceId }),
-            ...(serviceAreaFormattedAddress !== undefined && { serviceAreaFormattedAddress }),
             ...(serviceAreaLatitude !== undefined && { serviceAreaLatitude }),
             ...(serviceAreaLongitude !== undefined && { serviceAreaLongitude }),
             ...(serviceAreaRadiusKm !== undefined && { serviceAreaRadiusKm }),
@@ -540,6 +539,24 @@ const wasteAnalysisReportInclude = {
   reviewedByAdmin: { select: { id: true, fullName: true } },
 } as const;
 
+// Verified pickup weights and recycling impact, platform-wide and broken
+// down per city corporation — distinct from the AI classification reports
+// below, which come from the Vision AI review queue rather than completed
+// pickups.
+adminRouter.get(
+  "/waste-report",
+  requireAuth,
+  requireRole("ADMIN"),
+  asyncHandler(async (_req: Request, res: Response) => {
+    const [total, dncc, dscc] = await Promise.all([
+      getWasteReport(),
+      getWasteReport("DNCC"),
+      getWasteReport("DSCC"),
+    ]);
+    sendData(res, 200, { total, byCityCorporation: { DNCC: dncc, DSCC: dscc } });
+  }),
+);
+
 adminRouter.get(
   "/waste-analysis-reports",
   requireAuth,
@@ -558,55 +575,110 @@ adminRouter.get(
   }),
 );
 
-function bump(counts: Record<string, number>, key: string | null) {
-  if (!key) return;
-  counts[key] = (counts[key] ?? 0) + 1;
-}
-
 const TOP_CLASSIFIED_PER_CATEGORY = 20;
+
+// A report's own AI-assigned confidence is what keeps it out of the manual
+// review queue in the first place (see geminiClient.ts — needsReview flips
+// on below ~0.5, among other triggers). These bands are for spot-checking
+// the auto-accepted population itself: MEDIUM/LOW here are still "passed",
+// just borderline enough to be worth a second look.
+const CONFIDENCE_HIGH = 0.85;
+const CONFIDENCE_MEDIUM = 0.65;
 
 adminRouter.get(
   "/waste-analysis-summary",
   requireAuth,
   requireRole("ADMIN"),
   asyncHandler(async (_req: Request, res: Response) => {
-    // This is an aggregation endpoint (counts + a capped top-N gallery), not
-    // a browsable list — cursor pagination would silently produce wrong
-    // partial counts, so it isn't applicable here. SAFETY_CAP bounds the
-    // worst-case query size; a true fix would move the counting into a
-    // DB-side groupBy instead of aggregating in memory.
-    const SAFETY_CAP = 10_000;
-    const classified = await prisma.wasteAnalysisReport.findMany({
-      where: { needsAdminReview: false },
-      include: wasteAnalysisReportInclude,
-      orderBy: { confidence: "desc" },
-      take: SAFETY_CAP,
+    const classifiedWhere = { needsAdminReview: false } as const;
+
+    const [
+      byCategoryGroups,
+      byConditionGroups,
+      byRecyclabilityGroups,
+      totals,
+      highConfidenceCount,
+      mediumConfidenceCount,
+      lowConfidenceCount,
+      topClassifiedByCategory,
+    ] = await Promise.all([
+      prisma.wasteAnalysisReport.groupBy({
+        by: ["suggestedCategory"],
+        where: classifiedWhere,
+        _count: { _all: true },
+      }),
+      prisma.wasteAnalysisReport.groupBy({
+        by: ["visualCondition"],
+        where: classifiedWhere,
+        _count: { _all: true },
+      }),
+      prisma.wasteAnalysisReport.groupBy({
+        by: ["recyclabilityLevel"],
+        where: classifiedWhere,
+        _count: { _all: true },
+      }),
+      prisma.wasteAnalysisReport.aggregate({
+        where: classifiedWhere,
+        _count: { _all: true },
+        _avg: { confidence: true },
+        _sum: {
+          estimatedScrapValue: true,
+          estimatedValueMin: true,
+          estimatedValueMax: true,
+          estimatedCo2BenefitKg: true,
+          estimatedLandfillDiversionKg: true,
+        },
+      }),
+      prisma.wasteAnalysisReport.count({ where: { ...classifiedWhere, confidence: { gte: CONFIDENCE_HIGH } } }),
+      prisma.wasteAnalysisReport.count({
+        where: { ...classifiedWhere, confidence: { gte: CONFIDENCE_MEDIUM, lt: CONFIDENCE_HIGH } },
+      }),
+      prisma.wasteAnalysisReport.count({ where: { ...classifiedWhere, confidence: { lt: CONFIDENCE_MEDIUM } } }),
+      // Top N highest-confidence, photo-bearing examples per category — run
+      // per-category (rather than scanning every classified row into memory)
+      // so this stays cheap regardless of how many reports exist.
+      Promise.all(
+        Object.values(WasteCategory).map(async (category) => {
+          const items = await prisma.wasteAnalysisReport.findMany({
+            where: { ...classifiedWhere, suggestedCategory: category, photoUrls: { isEmpty: false } },
+            include: wasteAnalysisReportInclude,
+            orderBy: { confidence: "desc" },
+            take: TOP_CLASSIFIED_PER_CATEGORY,
+          });
+          return [category, items] as const;
+        }),
+      ),
+    ]);
+
+    const byCategory = Object.fromEntries(
+      byCategoryGroups.filter((g) => g.suggestedCategory).map((g) => [g.suggestedCategory as string, g._count._all]),
+    );
+    const byCondition = Object.fromEntries(
+      byConditionGroups.filter((g) => g.visualCondition).map((g) => [g.visualCondition as string, g._count._all]),
+    );
+    const byRecyclabilityLevel = Object.fromEntries(
+      byRecyclabilityGroups.filter((g) => g.recyclabilityLevel).map((g) => [g.recyclabilityLevel as string, g._count._all]),
+    );
+    const topClassified = Object.fromEntries(topClassifiedByCategory.filter(([, items]) => items.length > 0));
+
+    sendData(res, 200, {
+      summary: { byCategory, byCondition, byRecyclabilityLevel },
+      confidenceDistribution: {
+        high: highConfidenceCount,
+        medium: mediumConfidenceCount,
+        low: lowConfidenceCount,
+      },
+      impact: {
+        classifiedCount: totals._count._all,
+        averageConfidence: totals._avg.confidence ?? null,
+        totalEstimatedScrapValue: totals._sum.estimatedScrapValue ?? 0,
+        totalEstimatedValueMin: totals._sum.estimatedValueMin ?? 0,
+        totalEstimatedValueMax: totals._sum.estimatedValueMax ?? 0,
+        totalCo2BenefitKg: totals._sum.estimatedCo2BenefitKg ?? 0,
+        totalLandfillDiversionKg: totals._sum.estimatedLandfillDiversionKg ?? 0,
+      },
+      topClassified,
     });
-
-    const summary = { byCategory: {}, byCondition: {}, byObjectType: {} } as {
-      byCategory: Record<string, number>;
-      byCondition: Record<string, number>;
-      byObjectType: Record<string, number>;
-    };
-
-    // Top N highest-confidence examples per category — only ones with a
-    // photo, since the point is letting admins visually spot-check real
-    // results rather than trust a bare count.
-    const topClassified: Record<string, typeof classified> = {};
-
-    for (const item of classified) {
-      bump(summary.byCategory, item.suggestedCategory);
-      bump(summary.byCondition, item.visualCondition);
-      bump(summary.byObjectType, item.objectType);
-
-      if (!item.suggestedCategory || item.photoUrls.length === 0) continue;
-      const existing = topClassified[item.suggestedCategory] ?? [];
-      if (existing.length < TOP_CLASSIFIED_PER_CATEGORY) {
-        topClassified[item.suggestedCategory] = [...existing, item];
-      }
-    }
-
-    sendData(res, 200, { summary, topClassified });
   }),
 );
 
@@ -651,6 +723,7 @@ adminRouter.patch(
         reviewNotes: parsed.data.reviewNotes,
         reviewedAt: new Date(),
         reviewedByAdminId: req.user!.id,
+        needsAdminReview: false,
       },
       include: wasteAnalysisReportInclude,
     });
@@ -834,5 +907,46 @@ adminRouter.delete(
       }
       throw err;
     }
+  }),
+);
+
+// Controls which collector fields the GOVERNMENT role can see on the
+// government collector directory and handover history (a single policy
+// shared by every government account — see getDataSharingSettings /
+// government.ts / handovers.ts).
+const dataSharingSettingsSchema = z
+  .object({
+    showCollectorPersonalDetails: z.boolean().optional(),
+    showCompletedPickups: z.boolean().optional(),
+    showCurrentStock: z.boolean().optional(),
+    handoversEnabled: z.boolean().optional(),
+    showCollectorStatus: z.boolean().optional(),
+    showWasteAnalysisReport: z.boolean().optional(),
+  })
+  .strict();
+
+adminRouter.get(
+  "/data-sharing-settings",
+  requireAuth,
+  requireRole("ADMIN"),
+  asyncHandler(async (_req: Request, res: Response) => {
+    const settings = await getDataSharingSettings();
+    sendData(res, 200, { settings });
+  }),
+);
+
+adminRouter.patch(
+  "/data-sharing-settings",
+  requireAuth,
+  requireRole("ADMIN"),
+  requireCsrf,
+  asyncHandler(async (req: Request, res: Response) => {
+    const parsed = dataSharingSettingsSchema.safeParse(req.body);
+    if (!parsed.success) {
+      sendError(res, 400, "VALIDATION_ERROR", parsed.error.issues[0]?.message ?? "Invalid input");
+      return;
+    }
+    const settings = await updateDataSharingSettings(parsed.data);
+    sendData(res, 200, { settings });
   }),
 );

@@ -158,13 +158,10 @@ model CollectorProfile {
   serviceArea                   String             @default("")
   vehicleNumber                 String             @default("")
   serviceAreaPlaceId            String?
-  serviceAreaFormattedAddress   String?
   serviceAreaLatitude           Float?
   serviceAreaLongitude          Float?
   serviceAreaRadiusKm           Float?
   nidNumber                     String             @default("")
-  permanentAddress              String             @default("")
-  presentAddress                String             @default("")
   user                          User               @relation("CollectorProfileUser", fields: [userId], references: [id], onDelete: Cascade)
   verificationReviewedByAdmin   User?              @relation("CollectorVerificationReviewer", fields: [verificationReviewedByAdminId], references: [id])
 }
@@ -695,6 +692,34 @@ model GeocodeCache {
   longitude        Float
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
+}
+
+// Singleton row (fixed id) controlling which collector fields the
+// GOVERNMENT role can see on the government collector directory /
+// handover history, plus platform-wide feature switches. Admin-controlled
+// from /admin/government-accounts.
+model GovernmentDataSharingSettings {
+  // Name, email, phone, NID, vehicle type/number, license, city corporation,
+  // and service area (label, formatted address, radius) — bundled under one
+  // flag since they're all collector-identifying details, not operational
+  // stats.
+  showCollectorPersonalDetails Boolean  @default(true)
+  showCompletedPickups         Boolean  @default(true)
+  showCurrentStock             Boolean  @default(true)
+  // A real feature switch, not just a display toggle: while false, the
+  // collector→government handover process is fully disabled — collectors
+  // can't submit a handover request and government can't accept/reject one
+  // — in addition to hiding handover counts from the collector directory.
+  handoversEnabled              Boolean  @default(true)
+  showCollectorStatus          Boolean  @default(true)
+  // Gates the government "Waste analysis" page entirely (category
+  // breakdown + sustainability report, incl. completed/processing/cancelled
+  // pickup counts, and total waste collected) — see GET
+  // /government/categories and /sustainability. Supersedes the old
+  // per-collector "total waste collected" directory column.
+  showWasteAnalysisReport      Boolean  @default(true)
+  id                           String   @id @default("default")
+  updatedAt                    DateTime @updatedAt
 }
 
 model SystemFeedback {

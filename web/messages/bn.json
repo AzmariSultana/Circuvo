@@ -1091,10 +1091,6 @@
     "nidNumber": "এনআইডি নম্বর",
     "nidNumberPlaceholder": "উদাঃ ১২৩৪৫৬৭৮৯০",
     "serviceArea": "কাজের এলাকা",
-    "presentAddress": "বর্তমান ঠিকানা",
-    "presentAddressPlaceholder": "আপনার বর্তমান আবাসিক ঠিকানা",
-    "permanentAddress": "স্থায়ী ঠিকানা",
-    "permanentAddressPlaceholder": "আপনার স্থায়ী আবাসিক ঠিকানা",
     "serviceAreaBaseLocation": "বেস লোকেশন",
     "locating": "খুঁজছে...",
     "radius": "ব্যাসার্ধ:",
@@ -1625,9 +1621,11 @@
       "vehicle": "গাড়ি",
       "driverLicense": "ড্রাইভিং লাইসেন্স",
       "nidNumber": "এনআইডি নম্বর",
-      "presentAddress": "বর্তমান ঠিকানা",
-      "permanentAddress": "স্থায়ী ঠিকানা",
       "serviceArea": "পরিষেবা এলাকা",
+      "serviceAreaRadius": "কভারেজ ব্যাসার্ধ",
+      "rating": "রেটিং",
+      "ratingValue": "{value} ({count}টি রিভিউ)",
+      "noRatingsYet": "এখনও কোনো রেটিং নেই",
       "complaints": "অভিযোগ",
       "complaintsCount": "{count}টি অভিযোগ"
     },
@@ -1734,7 +1732,7 @@
   "adminWasteAnalysis": {
     "loading": "বর্জ্য বিশ্লেষণ লোড হচ্ছে...",
     "pageTitle": "বর্জ্য বিশ্লেষণ",
-    "pageSubtitle": "এআই অবস্থার রিপোর্ট এবং ম্যানুয়াল পর্যালোচনা।",
+    "pageSubtitle": "এআই অবস্থার রিপোর্ট এবং অ্যাডমিন অনুমোদন।",
     "actionFailed": "পদক্ষেপ ব্যর্থ হয়েছে",
     "errors": {
       "loadFailed": "রিপোর্ট লোড করতে ব্যর্থ হয়েছে।",
@@ -1746,20 +1744,49 @@
       "markedReviewed": "রিপোর্টটি পর্যালোচিত হিসেবে চিহ্নিত করা হয়েছে।",
       "deletedReports": "{count}টি রিপোর্ট মুছে ফেলা হয়েছে।"
     },
+    "wasteReport": {
+      "title": "বর্জ্য ও স্থায়িত্ব প্রতিবেদন",
+      "subtitle": "যাচাইকৃত পিকআপ ওজন এবং পুনর্ব্যবহার প্রভাব, প্ল্যাটফর্ম-ব্যাপী এবং সিটি কর্পোরেশন অনুযায়ী।",
+      "total": "সকল সিটি কর্পোরেশন",
+      "dncc": "ঢাকা উত্তর সিটি কর্পোরেশন",
+      "dscc": "ঢাকা দক্ষিণ সিটি কর্পোরেশন",
+      "materialDistribution": "উপকরণ বণ্টন",
+      "noData": "কোনো সম্পন্ন পিকআপ তথ্য উপলব্ধ নেই।",
+      "totalRecyclables": "মোট পুনর্ব্যবহারযোগ্য",
+      "verifiedActivities": "সম্পন্ন পিকআপ",
+      "greenPointsAwarded": "প্রদত্ত গ্রিন পয়েন্ট",
+      "pickupStatus": "পিকআপের অবস্থা",
+      "processing": "প্রক্রিয়াধীন",
+      "cancelled": "বাতিল"
+    },
     "confidentlyClassified": {
       "title": "আত্মবিশ্বাসের সাথে শ্রেণীবদ্ধ",
       "subtitle": "এআই দ্বারা স্বয়ংক্রিয়ভাবে গৃহীত উচ্চ আত্মবিশ্বাসের রিপোর্ট।",
       "empty": "কোনো আত্মবিশ্বাসী রিপোর্ট উপলব্ধ নেই।",
       "byCategory": "বিভাগ অনুযায়ী",
       "byCondition": "অবস্থা অনুযায়ী",
-      "byObjectType": "বস্তুর ধরন অনুযায়ী",
-      "galleryCaption": "{total}টির মধ্যে {shown}টি আইটেম দেখানো হচ্ছে"
+      "byRecyclabilityLevel": "পুনর্ব্যবহারযোগ্যতা অনুযায়ী",
+      "galleryCaption": "{total}টির মধ্যে {shown}টি আইটেম দেখানো হচ্ছে",
+      "impact": {
+        "scrapValue": "উদ্ধারকৃত স্ক্র্যাপ মূল্য",
+        "range": "আনুমানিক সীমা",
+        "co2Benefit": "সিও২ সুবিধা",
+        "landfillDiversion": "ল্যান্ডফিল থেকে সরানো",
+        "avgConfidence": "গড় এআই আত্মবিশ্বাস"
+      },
+      "confidenceDistribution": {
+        "title": "আত্মবিশ্বাসের বণ্টন",
+        "high": "উচ্চ (≥৮৫%)",
+        "medium": "মাঝারি (৬৫–৮৪%)",
+        "low": "নিম্ন (<৬৫%)",
+        "reports": "রিপোর্ট"
+      }
     },
     "needsReview": {
-      "title": "ম্যানুয়াল পর্যালোচনা প্রয়োজন",
-      "subtitle": "মানুষের যাচাইকরণের জন্য এআই দ্বারা ফ্ল্যাগ করা রিপোর্ট।",
-      "emptyTitle": "কোনো ফ্ল্যাগ করা রিপোর্ট নেই",
-      "emptySubtitle": "সমস্ত এআই অবস্থার রিপোর্ট ভালো দেখাচ্ছে।",
+      "title": "অ্যাডমিন অনুমোদন প্রয়োজন",
+      "subtitle": "এআই দ্বারা ফ্ল্যাগ করা — আপনি অনুমোদন বা বাতিল না করা পর্যন্ত সংগ্রাহকদের কাছে গোপন থাকবে।",
+      "emptyTitle": "অনুমোদনের অপেক্ষায় কিছু নেই",
+      "emptySubtitle": "সমস্ত এআই অবস্থার রিপোর্ট অনুমোদিত হয়েছে।",
       "noCategorySuggested": "কোনো বিভাগ প্রস্তাবিত নয়",
       "review": "পর্যালোচনা করুন",
       "update": "আপডেট করুন"

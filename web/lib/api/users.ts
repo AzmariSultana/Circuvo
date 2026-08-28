@@ -10,11 +10,8 @@ export interface CollectorProfileSummary {
   vehicleNumber: string;
   licenseNumber: string;
   nidNumber: string;
-  presentAddress: string;
-  permanentAddress: string;
   serviceArea: string;
   serviceAreaPlaceId: string | null;
-  serviceAreaFormattedAddress: string | null;
   serviceAreaLatitude: number | null;
   serviceAreaLongitude: number | null;
   serviceAreaRadiusKm: number | null;
@@ -104,7 +101,6 @@ export interface UpdateCollectorProfileInput {
   nidNumber: string;
   serviceArea: string;
   serviceAreaPlaceId?: string;
-  serviceAreaFormattedAddress?: string;
   serviceAreaLatitude?: number;
   serviceAreaLongitude?: number;
   serviceAreaRadiusKm?: number;

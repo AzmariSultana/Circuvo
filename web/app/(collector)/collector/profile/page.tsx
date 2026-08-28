@@ -109,7 +109,6 @@ function draftFromProfile(profile: CollectorProfileSummary | null, cityCorporati
 
 interface ServiceAreaLocation {
   placeId: string;
-  formattedAddress: string;
   lat: number;
   lng: number;
 }
@@ -121,7 +120,6 @@ const MAX_SERVICE_RADIUS_KM = 100;
 function serviceAreaLocationFromProfile(profile: CollectorProfileSummary | null): ServiceAreaLocation | null {
   if (
     !profile?.serviceAreaPlaceId ||
-    !profile.serviceAreaFormattedAddress ||
     profile.serviceAreaLatitude === null ||
     profile.serviceAreaLongitude === null
   ) {
@@ -129,7 +127,6 @@ function serviceAreaLocationFromProfile(profile: CollectorProfileSummary | null)
   }
   return {
     placeId: profile.serviceAreaPlaceId,
-    formattedAddress: profile.serviceAreaFormattedAddress,
     lat: profile.serviceAreaLatitude,
     lng: profile.serviceAreaLongitude,
   };
@@ -290,7 +287,6 @@ export default function CollectorProfileView() {
       if (details.latitude && details.longitude) {
         setServiceAreaLocation({
           placeId: details.placeId,
-          formattedAddress: details.formattedAddress,
           lat: details.latitude,
           lng: details.longitude,
         });
@@ -311,7 +307,6 @@ export default function CollectorProfileView() {
       const resolved = await fetchReverseGeocode(position.lat, position.lng);
       setServiceAreaLocation({
         placeId: resolved.placeId,
-        formattedAddress: resolved.formattedAddress,
         lat: resolved.latitude,
         lng: resolved.longitude,
       });
@@ -433,7 +428,6 @@ export default function CollectorProfileView() {
         ...(serviceAreaLocation
           ? {
               serviceAreaPlaceId: serviceAreaLocation.placeId,
-              serviceAreaFormattedAddress: serviceAreaLocation.formattedAddress,
               serviceAreaLatitude: serviceAreaLocation.lat,
               serviceAreaLongitude: serviceAreaLocation.lng,
               serviceAreaRadiusKm,

@@ -56,6 +56,8 @@ export interface SustainabilityMetrics {
   totalRecyclableMaterialsRecoveredKg: number;
   verifiedRecyclingActivities: number;
   totalGreenPointsAwarded: number;
+  cancelledPickups: number;
+  processingPickups: number;
 }
 
 export function getGovernmentSustainability(): Promise<SustainabilityMetrics> {
@@ -80,18 +82,42 @@ export function getGovernmentInsights(): Promise<{ insights: string[] }> {
 
 export interface GovernmentCollectorData {
   id: string;
-  name: string;
-  email: string;
-  phone: string;
-  assignedArea: string;
-  totalCompletedPickups: number;
-  totalWasteCollected: number;
-  currentStock: number;
-  pendingHandovers: number;
-  acceptedHandovers: number;
-  status: string;
+  // All of the below are present together, or omitted together — gated by
+  // visibility.showCollectorPersonalDetails.
+  name?: string;
+  email?: string;
+  phone?: string;
+  nidNumber?: string;
+  vehicleType?: string;
+  vehicleNumber?: string;
+  licenseNumber?: string;
+  cityCorporation?: string | null;
+  assignedArea?: string;
+  serviceAreaRadiusKm?: number | null;
+  totalCompletedPickups?: number;
+  currentStock?: number;
+  pendingHandovers?: number;
+  acceptedHandovers?: number;
+  status?: string;
 }
 
-export function getGovernmentCollectors(): Promise<{ collectors: GovernmentCollectorData[] }> {
-  return authFetch<{ collectors: GovernmentCollectorData[] }>("/government/collectors");
+// Which collector fields the admin has allowed government/city corporation
+// accounts to see — fields the admin has turned off are omitted from each
+// row above, and the matching flag here is false so the UI can skip
+// rendering that column entirely instead of showing an empty cell.
+export interface GovernmentDataVisibility {
+  showCollectorPersonalDetails: boolean;
+  showCompletedPickups: boolean;
+  showCurrentStock: boolean;
+  handoversEnabled: boolean;
+  showCollectorStatus: boolean;
+}
+
+export function getGovernmentCollectors(): Promise<{
+  collectors: GovernmentCollectorData[];
+  visibility: GovernmentDataVisibility;
+}> {
+  return authFetch<{ collectors: GovernmentCollectorData[]; visibility: GovernmentDataVisibility }>(
+    "/government/collectors",
+  );
 }

@@ -44,7 +44,7 @@ export default function GovernmentLayout({ children }: { children: React.ReactNo
       section: "Analytics Portal",
       items: [
         { label: "Dashboard", href: "/government", icon: LayoutDashboard, active: pathname === "/government" },
-        { label: "Waste Categories", href: "/government/categories", icon: PieChart },
+        { label: "Waste analysis", href: "/government/categories", icon: PieChart },
         { label: "Waste Handover", href: "/government/handovers", icon: Archive },
         { label: "Waste Hotspots", href: "/government/hotspots", icon: Map },
         { label: "Sustainability", href: "/government/sustainability", icon: Leaf },
