@@ -14,7 +14,7 @@ function hashRefreshToken(rawToken: string): string {
 }
 
 export async function issueTokenPair(user: Pick<User, "id" | "role" | "cityCorporation">): Promise<TokenPair> {
-  const accessToken = signAccessToken({ sub: user.id, role: user.role, cityCorporation: user.cityCorporation });
+  const accessToken = signAccessToken({ sub: user.id, role: user.role, cityCorporation: user.cityCorporation || undefined });
 
   const jti = randomUUID();
   const refreshToken = signRefreshToken({ sub: user.id, jti });

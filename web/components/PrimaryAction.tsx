@@ -2,7 +2,6 @@ import * as React from "react";
 import Link from "next/link";
 import { Truck, ArrowRight, Clock } from "lucide-react";
 import { Icon } from "@/components/Icon";
-import { Card } from "@/components/Card";
 import { StatusPill } from "@/components/StatusPill";
 import { PICKUP_STATUS_TONE, usePickupStatusLabel } from "@/lib/pickupStatus";
 import type { PickupRequestSummary } from "@/lib/api/pickups";
@@ -15,63 +14,54 @@ interface PrimaryActionProps {
 export function PrimaryAction({ activePickup }: PrimaryActionProps) {
   const t = useTranslations('dashboard.primaryAction');
   const PICKUP_STATUS_LABEL = usePickupStatusLabel();
+  
   if (activePickup) {
-    // We have an active pickup requiring attention or just in progress
     return (
-      <div className="rounded-2xl p-6 sm:p-8 bg-primary-600 border-none shadow-md relative overflow-hidden group">
-        <div className="absolute top-0 right-0 -mt-10 -mr-10 h-48 w-48 rounded-full bg-white/10 blur-3xl pointer-events-none" />
-        
-        <div className="relative z-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
-          <div>
-            <div className="flex items-center gap-3 mb-2">
-              <StatusPill tone={PICKUP_STATUS_TONE[activePickup.status]} className="bg-white/20 text-white border-none backdrop-blur-md">
-                {PICKUP_STATUS_LABEL[activePickup.status]}
-              </StatusPill>
-              <span className="text-primary-100 text-sm font-medium">
-                {new Date(activePickup.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
-              </span>
-            </div>
-            <h2 className="text-2xl font-bold text-white mb-1">
-              {t('activeTitle')}
-            </h2>
-            <p className="text-primary-100 text-sm max-w-md">
-              {t('activeSubtitle', { materials: activePickup.items.map(i => i.category).join(', '), id: activePickup.id.substring(0,8).toUpperCase() })}
-            </p>
-          </div>
-          
-          <Link 
-            href={`/dashboard/active-pickups`} 
-            className="flex items-center gap-2 px-6 py-3 bg-white text-primary-700 rounded-xl font-bold hover:bg-primary-50 transition-colors shrink-0 group-hover:scale-105"
-          >
-            {t('trackPickup')} <Icon icon={ArrowRight} size="sm" />
-          </Link>
-        </div>
-      </div>
-    );
-  }
-
-  // No active pickup, suggest scheduling one
-  return (
-    <div className="rounded-2xl p-6 sm:p-8 bg-neutral-900 border-none shadow-md relative overflow-hidden group">
-      <div className="absolute top-0 right-0 -mt-10 -mr-10 h-48 w-48 rounded-full bg-primary-500/20 blur-3xl pointer-events-none" />
-      
-      <div className="relative z-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+      <div className="bg-white rounded-md shadow-sm border border-[#E2E8F0] border-l-4 border-l-primary-600 p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-white mb-2">
-            {t('inactiveTitle')}
+          <div className="flex items-center gap-2 mb-1">
+            <span className="text-[10px] font-bold uppercase tracking-widest text-[#64748B]">
+              {new Date(activePickup.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+            </span>
+            <span className="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-primary-50 text-primary-700 border border-primary-100">
+              {PICKUP_STATUS_LABEL[activePickup.status]}
+            </span>
+          </div>
+          <h2 className="text-[14px] font-bold text-[#0F172A] leading-snug">
+            {t('activeTitle')}
           </h2>
-          <p className="text-neutral-400 text-sm max-w-md">
-            {t('inactiveSubtitle')}
+          <p className="text-[11px] text-[#475569] mt-0.5">
+            {t('activeSubtitle', { materials: activePickup.items.map(i => i.category).join(', '), id: activePickup.id.substring(0,8).toUpperCase() })}
           </p>
         </div>
         
         <Link 
-          href="/dashboard/pickups/new" 
-          className="flex items-center gap-2 px-6 py-3 bg-primary-600 text-white rounded-xl font-bold hover:bg-primary-500 transition-colors shrink-0 group-hover:scale-105 shadow-sm shadow-primary-900/50"
+          href={`/dashboard/active-pickups`} 
+          className="flex items-center justify-center gap-2 px-4 py-2 bg-[#0F172A] hover:bg-[#1E293B] text-white text-[11px] font-bold uppercase tracking-wide rounded transition-colors shrink-0"
         >
-          <Icon icon={Truck} size="sm" /> {t('scheduleNow')}
+          {t('trackPickup')} <ArrowRight className="w-3.5 h-3.5" />
         </Link>
       </div>
+    );
+  }
+
+  return (
+    <div className="bg-white rounded-md shadow-sm border border-[#E2E8F0] border-l-4 border-l-neutral-800 p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div>
+        <h2 className="text-[14px] font-bold text-[#0F172A] leading-snug">
+          {t('inactiveTitle')}
+        </h2>
+        <p className="text-[11px] text-[#475569] mt-0.5">
+          {t('inactiveSubtitle')}
+        </p>
+      </div>
+      
+      <Link 
+        href="/dashboard/pickups/new" 
+        className="flex items-center justify-center gap-2 px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white text-[11px] font-bold uppercase tracking-wide rounded transition-colors shrink-0"
+      >
+        <Truck className="w-3.5 h-3.5" /> {t('scheduleNow')}
+      </Link>
     </div>
   );
 }

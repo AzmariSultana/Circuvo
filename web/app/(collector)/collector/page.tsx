@@ -61,11 +61,13 @@ export default function CollectorDashboardPage() {
   const isRejected = profile?.collectorProfile?.verificationStatus === "REJECTED";
 
   return (
-    <PageContainer className="py-8 lg:py-10 max-w-6xl">
-      <PageHeader
-        title={t("title")}
-        subtitle={t("subtitle", { name: profile?.fullName?.split(" ")[0] || t("defaultName") })}
-      />
+    <PageContainer className="flex flex-col gap-4 animate-slide-up bg-[#F8FAFC] -m-4 md:-m-6 p-4 md:p-5 min-h-[calc(100vh-4rem)] font-sans max-w-none">
+      <div className="flex justify-between items-end bg-white p-4 rounded-md border border-[#E2E8F0] shadow-sm">
+        <div>
+          <h1 className="text-lg font-bold text-[#0F172A]">{t("title")}</h1>
+          <p className="text-[11px] font-medium text-[#64748B] mt-1">{t("subtitle", { name: profile?.fullName?.split(" ")[0] || t("defaultName") })}</p>
+        </div>
+      </div>
 
       {!isApproved ? (
         hasMissingInfo ? (
@@ -137,7 +139,7 @@ export default function CollectorDashboardPage() {
           </Card>
         )
       ) : (
-        <div className="flex flex-col gap-8 w-full max-w-6xl">
+        <div className="flex flex-col gap-4 w-full">
           {/* Welcome Hero Removed (Moved to top of page) */}
 
           {/* Top Row: Key Metrics */}

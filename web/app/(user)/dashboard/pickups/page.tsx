@@ -149,11 +149,17 @@ export default function MyPickupsView() {
 
 
   return (
-    <PageContainer className="py-8 lg:py-10 max-w-6xl">
-      <PageHeader 
-        title={t('history.title')} 
-        subtitle={t('history.subtitle')} 
-      />
+    <PageContainer className="flex flex-col gap-4 animate-slide-up bg-[#F8FAFC] -m-4 md:-m-6 p-4 md:p-5 min-h-[calc(100vh-4rem)] font-sans max-w-none">
+      <div className="flex justify-between items-end bg-white p-4 rounded-md border border-[#E2E8F0] shadow-sm mb-2">
+        <div>
+          <h1 className="text-lg font-bold text-[#0F172A] tracking-tight">
+            {t('history.title')}
+          </h1>
+          <p className="text-[11px] font-medium text-[#64748B] mt-1">
+            {t('history.subtitle')}
+          </p>
+        </div>
+      </div>
 
       {loadState === "loading" && (
         <Card className="text-center p-12">
@@ -179,57 +185,57 @@ export default function MyPickupsView() {
       )}
 
       {loadState === "ready" && pickups.length > 0 && (
-        <div>
+        <div className="flex flex-col gap-4 w-full">
           {/* Stats Cards */}
-          <div className="grid grid-cols-3 gap-4 mb-8">
-            <Card className="p-4 bg-white border border-neutral-100 shadow-sm text-center">
-              <p className="text-xs font-bold text-neutral-500 uppercase tracking-widest">{t('history.stats.total')}</p>
-              <p className="text-3xl font-black text-neutral-900 mt-2">{totalRequests}</p>
-            </Card>
-            <Card className="p-4 bg-white border border-neutral-100 shadow-sm text-center">
-              <p className="text-xs font-bold text-neutral-500 uppercase tracking-widest">{t('history.stats.completed')}</p>
-              <p className="text-3xl font-black text-neutral-900 mt-2">{completedCount}</p>
-            </Card>
-            <Card className="p-4 bg-white border border-neutral-100 shadow-sm text-center">
-              <p className="text-xs font-bold text-neutral-500 uppercase tracking-widest">{t('history.stats.cancelled')}</p>
-              <p className="text-3xl font-black text-neutral-900 mt-2">{cancelledCount}</p>
-            </Card>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="bg-white shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)] border border-[#E2E8F0] border-t-2 border-t-neutral-800 rounded-md p-4 flex flex-col justify-center h-[85px] hover:bg-[#F8FAFC] transition-colors">
+              <p className="text-[10px] font-bold text-[#64748B] uppercase tracking-widest mb-1">{t('history.stats.total')}</p>
+              <p className="text-xl font-bold text-[#0F172A] leading-none">{totalRequests}</p>
+            </div>
+            <div className="bg-white shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)] border border-[#E2E8F0] border-t-2 border-t-emerald-500 rounded-md p-4 flex flex-col justify-center h-[85px] hover:bg-[#F8FAFC] transition-colors">
+              <p className="text-[10px] font-bold text-[#64748B] uppercase tracking-widest mb-1">{t('history.stats.completed')}</p>
+              <p className="text-xl font-bold text-[#0F172A] leading-none">{completedCount}</p>
+            </div>
+            <div className="bg-white shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)] border border-[#E2E8F0] border-t-2 border-t-red-500 rounded-md p-4 flex flex-col justify-center h-[85px] hover:bg-[#F8FAFC] transition-colors">
+              <p className="text-[10px] font-bold text-[#64748B] uppercase tracking-widest mb-1">{t('history.stats.cancelled')}</p>
+              <p className="text-xl font-bold text-[#0F172A] leading-none">{cancelledCount}</p>
+            </div>
           </div>
 
           {/* Filters & Search */}
-          <div className="flex flex-col sm:flex-row sm:items-center gap-4 mb-8 w-full">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-4 bg-white p-3 rounded-md shadow-sm border border-[#E2E8F0] w-full">
             <select 
               value={statusFilter} 
               onChange={e => setStatusFilter(e.target.value)}
-              className="bg-white border border-neutral-200 text-sm font-medium rounded-xl px-4 py-2.5 outline-none focus:ring-2 focus:ring-emerald-500 w-full sm:w-[200px] shrink-0"
+              className="bg-[#F8FAFC] border border-[#E2E8F0] text-[12px] text-[#1E293B] font-bold uppercase tracking-wide rounded px-3 py-2 outline-none focus:border-primary-500 w-full sm:w-[200px] shrink-0"
             >
               <option value="ALL">{t('history.filters.allStatuses')}</option>
               <option value="COMPLETED">{t('history.filters.completed')}</option>
               <option value="CANCELLED">{t('history.filters.cancelled')}</option>
             </select>
             <div className="relative w-full sm:w-[360px] shrink-0">
-              <Icon icon={Search} size="sm" className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />
+              <Icon icon={Search} size="sm" className="absolute left-3 top-1/2 -translate-y-1/2 text-[#64748B]" />
               <input 
                 type="text" 
                 placeholder={t('history.filters.searchPlaceholder')}
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
-                className="bg-white border border-neutral-200 text-sm font-medium rounded-xl pl-10 pr-4 py-2.5 outline-none focus:ring-2 focus:ring-emerald-500 w-full"
+                className="bg-[#F8FAFC] border border-[#E2E8F0] text-[12px] text-[#1E293B] font-medium rounded pl-10 pr-3 py-2 outline-none focus:border-primary-500 w-full placeholder:text-[#94A3B8]"
               />
             </div>
           </div>
 
           {/* List */}
           {filteredPickups.length === 0 ? (
-            <Card className="flex flex-col items-center justify-center p-12 text-center bg-neutral-50 border border-dashed border-neutral-300 shadow-none min-h-[200px]">
-              <Icon icon={Search} size="lg" className="text-neutral-400 mb-4" />
-              <h3 className="text-lg font-bold text-neutral-900 mb-1">{t('history.noMatches.title')}</h3>
-              <p className="text-sm text-neutral-500">
+            <div className="flex flex-col items-center justify-center p-12 text-center bg-[#F8FAFC] rounded-md border border-dashed border-[#E2E8F0] min-h-[200px]">
+              <Search className="w-8 h-8 text-[#94A3B8] mb-4" />
+              <h3 className="text-[14px] font-bold text-[#0F172A] mb-1">{t('history.noMatches.title')}</h3>
+              <p className="text-[11px] text-[#64748B]">
                 {t('history.noMatches.description')}
               </p>
-            </Card>
+            </div>
           ) : (
-            <div className="flex flex-col gap-6">
+            <div className="flex flex-col gap-4">
               {filteredPickups.map((pickup) => (
                 <PickupCard 
                   key={pickup.id}

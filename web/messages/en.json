@@ -445,9 +445,7 @@
     "distanceAway": "{distance} km away",
     "locationNotSet": "Location not set",
     "requestButton": "Request",
-    "selectCollectorLabel": "Select collector",
-    "collectorsSelectedCount": "{count} of {max} selected",
-    "requestSelectedButton": "Request pickup ({count})"
+    "selectCollectorLabel": "Select collector"
   },
   "pickupNewPage": {
     "photosTitle": "Photos",
@@ -943,14 +941,14 @@
     "loading": "Loading..."
   },
   "collectorShell": {
-    "loading": "Loading...",
     "error": {
       "title": "Something went wrong",
       "description": "We've encountered an unexpected error in the collector portal. Please try refreshing.",
       "banner": "If the issue persists, please contact support or try logging out and back in.",
       "tryAgain": "Try again",
       "backToHomepage": "Back to homepage"
-    }
+    },
+    "loading": "Loading..."
   },
   "notFound": {
     "title": "Page not found",

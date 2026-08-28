@@ -135,52 +135,56 @@ export function PickupCard({
   }
   
   return (
-    <Card className="relative flex flex-col border border-neutral-100 shadow-sm transition-shadow hover:shadow-md overflow-hidden rounded-2xl p-0 bg-white">
-      <div className="p-5 sm:p-6 flex flex-col gap-5">
+    <div className="bg-white rounded-md shadow-sm border border-[#E2E8F0] overflow-hidden flex flex-col transition-shadow hover:shadow-md">
+      <div className="p-4 flex flex-col gap-4">
         {/* Header */}
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-neutral-100 pb-4">
-          <div className="flex items-center gap-4 min-w-0">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl shrink-0 bg-emerald-50 text-emerald-600">
-              <Icon icon={Truck} size="md" />
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E2E8F0] pb-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="flex h-10 w-10 items-center justify-center rounded-md shrink-0 bg-primary-50 text-primary-600 border border-primary-100">
+              <Icon icon={Truck} size="sm" className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <h3 className="text-lg font-bold text-neutral-900 leading-tight truncate">
+              <div className="flex items-center gap-2 mb-0.5">
+                <h3 className="text-[14px] font-bold text-[#0F172A] leading-tight truncate">
                   {t('card.types.smart')}
                 </h3>
-                <span className="text-xs font-medium text-neutral-400 uppercase tracking-wide">{t('card.details.idLabel')}</span>
-                <span className="text-sm font-data font-semibold text-neutral-600 bg-neutral-100 px-2.5 py-1 rounded-full">#{pickup.id.slice(-6).toUpperCase()}</span>
+                <span className="text-[10px] font-bold text-[#64748B] uppercase tracking-widest ml-1">{t('card.details.idLabel')}</span>
+                <span className="text-[10px] font-bold text-[#475569] bg-[#F1F5F9] border border-[#E2E8F0] px-1.5 py-0.5 rounded uppercase tracking-wider">#{pickup.id.slice(-6).toUpperCase()}</span>
               </div>
-              <p className="text-sm font-medium text-neutral-500 mt-0.5">
+              <p className="text-[11px] font-medium text-[#64748B]">
                 {new Date(pickup.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
               </p>
             </div>
           </div>
           <div className="flex items-center gap-3">
-            <StatusPill tone={PICKUP_STATUS_TONE[pickup.status]} className="text-sm px-4 py-1.5 shadow-sm">
+            <span className={cn("text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded border", 
+              pickup.status === 'COMPLETED' ? 'bg-neutral-100 text-neutral-600 border-neutral-200' : 
+              pickup.status === 'PENDING' ? 'bg-amber-50 text-amber-700 border-amber-100' :
+              pickup.status === 'CANCELLED' ? 'bg-red-50 text-red-700 border-red-100' :
+              'bg-primary-50 text-primary-700 border-primary-100')}>
               {PICKUP_STATUS_LABEL[pickup.status]}
-            </StatusPill>
+            </span>
             <button 
               onClick={() => onToggleView(isExpanded ? null : (pickup.status === "PENDING" ? "offers" : "track"))}
-              className="h-8 w-8 flex items-center justify-center rounded-full hover:bg-neutral-100 text-neutral-500 transition-colors"
+              className="h-7 w-7 flex items-center justify-center rounded hover:bg-[#F8FAFC] text-[#64748B] transition-colors border border-transparent hover:border-[#E2E8F0]"
             >
-              <Icon icon={isExpanded ? ChevronUp : ChevronDown} size="sm" />
+              <Icon icon={isExpanded ? ChevronUp : ChevronDown} size="sm" className="w-4 h-4" />
             </button>
           </div>
         </div>
 
         {/* Expanded Details */}
         {isExpanded && (
-          <div className="flex flex-col gap-6 animate-fade-in-up">
+          <div className="flex flex-col gap-4 animate-fade-in-up">
             {renderProgressTimeline(pickup, t)}
             
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {/* Items */}
-              <div className="flex flex-col gap-3 bg-neutral-50/50 border border-neutral-100 rounded-xl p-4">
+              <div className="flex flex-col gap-3 bg-[#F8FAFC] border border-[#E2E8F0] rounded-md p-3">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-caption text-neutral-500 uppercase tracking-wider">{t('card.details.materialsWeight')}</p>
+                  <p className="text-[10px] font-bold text-[#64748B] uppercase tracking-widest">{t('card.details.materialsWeight')}</p>
                   {formatEstimatedWeightRange(pickup.estimatedMinKg, pickup.estimatedMaxKg, pickup.items) && (
-                    <p className="text-caption text-neutral-500">
+                    <p className="text-[10px] font-bold text-[#64748B]">
                       {formatEstimatedWeightRange(pickup.estimatedMinKg, pickup.estimatedMaxKg, pickup.items)}
                     </p>
                   )}
@@ -189,9 +193,9 @@ export function PickupCard({
                   {pickup.items.map((item) => {
                     const weighedLabel = item.exactWeightKg ? `${item.exactWeightKg} kg` : (item.quantity && item.quantityUnit ? `${item.quantity} ${item.quantityUnit}` : t('card.details.pendingWeighIn'));
                     return (
-                      <div key={item.id} className="flex flex-col gap-1 items-start bg-white border border-neutral-100 p-2 rounded-lg shadow-sm">
+                      <div key={item.id} className="flex flex-col gap-1 items-start bg-white border border-[#E2E8F0] p-2 rounded shadow-sm">
                         <WasteCategoryChip category={item.category} />
-                        <span className="text-caption text-neutral-500 font-medium px-1 truncate w-full" title={weighedLabel}>
+                        <span className="text-[10px] font-bold text-[#64748B] px-1 truncate w-full" title={weighedLabel}>
                           {weighedLabel}
                         </span>
                       </div>
@@ -200,8 +204,8 @@ export function PickupCard({
                 </div>
                 
                 {pickup.wasteDescription && (
-                  <div className="mt-2 text-body-sm text-neutral-600">
-                    <p className="font-semibold text-neutral-900 mb-1">{t('card.details.descriptionNotes')}</p>
+                  <div className="mt-2 text-[12px] text-[#475569]">
+                    <p className="font-bold text-[#0F172A] mb-1">{t('card.details.descriptionNotes')}</p>
                     <p>{pickup.wasteDescription}</p>
                   </div>
                 )}
@@ -209,7 +213,7 @@ export function PickupCard({
                 {pickup.photoUrls && pickup.photoUrls.length > 0 && (
                   <div className="flex gap-2 mt-2 overflow-x-auto pb-2 scrollbar-hide">
                     {pickup.photoUrls.map((url, i) => (
-                      <div key={i} className="w-20 h-20 flex-shrink-0 rounded-lg overflow-hidden border border-neutral-200">
+                      <div key={i} className="w-16 h-16 flex-shrink-0 rounded overflow-hidden border border-[#E2E8F0]">
                         <img src={url.startsWith('http') ? url : `${publicEnv.NEXT_PUBLIC_API_URL.replace("/api/v1", "")}${url}`} alt="Waste item" className="w-full h-full object-cover" />
                       </div>
                     ))}
@@ -217,23 +221,23 @@ export function PickupCard({
                 )}
 
                 {pickup.aiConditionReport && (
-                  <div className="mt-2 bg-primary-50/50 border border-primary-100 rounded-2xl p-5 shadow-sm">
+                  <div className="mt-2 bg-primary-50/50 border border-primary-100 rounded-md p-4 shadow-sm">
                     <div className="flex items-center gap-2 mb-3">
-                      <Icon icon={Sparkles} size="sm" className="text-primary-600" />
-                      <h3 className="text-xs font-semibold text-primary-700 uppercase tracking-wider">{t('card.aiReport.title')}</h3>
+                      <Icon icon={Sparkles} size="sm" className="text-primary-600 w-3.5 h-3.5" />
+                      <h3 className="text-[10px] font-bold text-primary-700 uppercase tracking-widest">{t('card.aiReport.title')}</h3>
                     </div>
-                    <div className="grid grid-cols-2 gap-4 mb-4">
-                      <div className="bg-white p-3 rounded-xl border border-primary-50 shadow-sm">
-                        <p className="text-[10px] text-neutral-500 uppercase font-semibold mb-1">{t('card.aiReport.visualCondition')}</p>
-                        <p className="text-sm font-medium text-neutral-900">{pickup.aiConditionReport.visualCondition || t('card.aiReport.unknown')}</p>
+                    <div className="grid grid-cols-2 gap-3 mb-3">
+                      <div className="bg-white p-2.5 rounded border border-primary-50 shadow-sm">
+                        <p className="text-[9px] text-[#64748B] uppercase font-bold tracking-wider mb-1">{t('card.aiReport.visualCondition')}</p>
+                        <p className="text-[11px] font-bold text-[#0F172A]">{pickup.aiConditionReport.visualCondition || t('card.aiReport.unknown')}</p>
                       </div>
-                      <div className="bg-white p-3 rounded-xl border border-primary-50 shadow-sm">
-                        <p className="text-[10px] text-neutral-500 uppercase font-semibold mb-1">{t('card.aiReport.visibleDamage')}</p>
-                        <p className="text-sm font-medium text-red-600 line-clamp-2">{pickup.aiConditionReport.visibleDamage || t('card.aiReport.noneVisible')}</p>
+                      <div className="bg-white p-2.5 rounded border border-primary-50 shadow-sm">
+                        <p className="text-[9px] text-[#64748B] uppercase font-bold tracking-wider mb-1">{t('card.aiReport.visibleDamage')}</p>
+                        <p className="text-[11px] font-bold text-red-600 line-clamp-2">{pickup.aiConditionReport.visibleDamage || t('card.aiReport.noneVisible')}</p>
                       </div>
                     </div>
                     {pickup.aiConditionReport.aiSummary && (
-                      <p className="text-xs text-neutral-600 leading-relaxed italic border-l-2 border-primary-300 pl-3">
+                      <p className="text-[10px] text-[#475569] leading-relaxed italic border-l-2 border-primary-300 pl-2">
                         &quot;{pickup.aiConditionReport.aiSummary}&quot;
                       </p>
                     )}
@@ -243,25 +247,25 @@ export function PickupCard({
 
               {/* Details */}
               <div className="flex flex-col gap-3">
-                <div className="flex-1 flex items-center gap-4 bg-neutral-50/50 border border-neutral-100 rounded-xl p-4">
-                  <Icon icon={Calendar} size="sm" className="text-emerald-600 shrink-0" />
+                <div className="flex-1 flex items-center gap-4 bg-[#F8FAFC] border border-[#E2E8F0] rounded-md p-3">
+                  <Icon icon={Calendar} size="sm" className="text-primary-600 shrink-0 w-4 h-4" />
                   <div>
-                    <p className="text-caption text-neutral-500 mb-0.5">{t('card.details.timeWindow')}</p>
-                    <p className="text-body-sm font-semibold text-neutral-900">{formatPickupWindow(pickup.pickupDate)}</p>
+                    <p className="text-[10px] font-bold text-[#64748B] uppercase tracking-widest mb-0.5">{t('card.details.timeWindow')}</p>
+                    <p className="text-[12px] font-bold text-[#0F172A]">{formatPickupWindow(pickup.pickupDate)}</p>
                   </div>
                 </div>
-                <div className="flex-1 flex items-center gap-4 bg-neutral-50/50 border border-neutral-100 rounded-xl p-4">
-                  <Icon icon={MapPin} size="sm" className="text-emerald-600 shrink-0" />
+                <div className="flex-1 flex items-center gap-4 bg-[#F8FAFC] border border-[#E2E8F0] rounded-md p-3">
+                  <Icon icon={MapPin} size="sm" className="text-primary-600 shrink-0 w-4 h-4" />
                   <div className="min-w-0">
-                    <p className="text-caption text-neutral-500 mb-0.5">{t('card.details.address')}</p>
-                    <p className="text-body-sm font-semibold text-neutral-900 truncate" title={pickup.pickupFormattedAddress}>{pickup.pickupFormattedAddress}</p>
+                    <p className="text-[10px] font-bold text-[#64748B] uppercase tracking-widest mb-0.5">{t('card.details.address')}</p>
+                    <p className="text-[12px] font-bold text-[#0F172A] truncate" title={pickup.pickupFormattedAddress}>{pickup.pickupFormattedAddress}</p>
                   </div>
                 </div>
               </div>
             </div>
 
             {/* Actions */}
-            <div className="flex flex-wrap items-center justify-end gap-3 pt-4 border-t border-neutral-100">
+            <div className="flex flex-wrap items-center justify-end gap-3 pt-3 mt-1 border-t border-[#E2E8F0]">
               {pickup.status === "COMPLETED" && !pickup.hasRating && (
                 <Button
                   onClick={() => onRate(pickup.id)}
@@ -351,6 +355,6 @@ export function PickupCard({
           />
         )}
       </div>
-    </Card>
+    </div>
   );
 }

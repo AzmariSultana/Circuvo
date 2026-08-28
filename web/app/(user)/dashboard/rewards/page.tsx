@@ -264,20 +264,25 @@ export default function RewardsView() {
   };
 
   return (
-    <PageContainer className="py-8 lg:py-10 max-w-6xl">
-      <PageHeader 
-        title={t("title")} 
-        subtitle={t("subtitle")} 
-      />
+    <PageContainer className="flex flex-col gap-4 animate-slide-up bg-[#F8FAFC] -m-4 md:-m-6 p-4 md:p-5 min-h-[calc(100vh-4rem)] font-sans max-w-none">
+      <div className="flex justify-between items-end bg-white p-4 rounded-md border border-[#E2E8F0] shadow-sm mb-2">
+        <div>
+          <h1 className="text-lg font-bold text-[#0F172A] tracking-tight">
+            {t("title")}
+          </h1>
+          <p className="text-[11px] font-medium text-[#64748B] mt-1">
+            {t("subtitle")}
+          </p>
+        </div>
+      </div>
 
-      <div className="mb-6">
+      <div className="mb-2">
         <MembershipNotification 
           level={membershipLevel} 
           goldEligible={membershipLevel === "GOLD" && isEligibleForDiscount}
           goldNextDate={membershipLevel === "GOLD" && !isEligibleForDiscount ? nextDiscountEligibleDate : null}
           platinumEligible={membershipLevel === "PLATINUM" && isEligibleForGift}
           platinumNextDate={membershipLevel === "PLATINUM" && !isEligibleForGift ? nextGiftEligibleDate : null}
-          
         />
       </div>
 
@@ -293,28 +298,28 @@ export default function RewardsView() {
         <div className="flex flex-col gap-8">
           
           {/* Membership Card */}
-          <Card className="overflow-hidden animate-slide-up">
-            <div className="p-6 md:p-8 bg-gradient-to-br from-neutral-50 to-neutral-100 border-b border-neutral-200">
+          <div className="bg-white rounded-md shadow-sm border border-[#E2E8F0] overflow-hidden">
+            <div className="p-4 md:p-5 bg-gradient-to-br from-[#F8FAFC] to-[#F1F5F9] border-b border-[#E2E8F0]">
               <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
                 <div>
-                  <h2 className="text-h3 text-neutral-900 mb-1">{t("membershipStatus")}</h2>
+                  <h2 className="text-lg font-bold text-[#0F172A] mb-1">{t("membershipStatus")}</h2>
                   <div className="flex items-center gap-3">
-                    {membershipLevel === "BRONZE" && <div className="flex items-center justify-center w-10 h-10 rounded-full bg-orange-100 text-orange-600"><Award className="w-5 h-5" /></div>}
-                    {membershipLevel === "SILVER" && <div className="flex items-center justify-center w-10 h-10 rounded-full bg-slate-200 text-slate-700"><Award className="w-5 h-5" /></div>}
-                    {membershipLevel === "GOLD" && <div className="flex items-center justify-center w-10 h-10 rounded-full bg-yellow-200 text-yellow-700"><Award className="w-5 h-5" /></div>}
-                    {membershipLevel === "PLATINUM" && <div className="flex items-center justify-center w-10 h-10 rounded-full bg-purple-200 text-purple-700"><Diamond className="w-5 h-5" /></div>}
-                    <span className="text-lg font-semibold text-neutral-900">{t("member", { level: membershipLevel.charAt(0) + membershipLevel.slice(1).toLowerCase() })}</span>
+                    {membershipLevel === "BRONZE" && <div className="flex items-center justify-center w-8 h-8 rounded-md bg-orange-100 text-orange-600 border border-orange-200"><Award className="w-4 h-4" /></div>}
+                    {membershipLevel === "SILVER" && <div className="flex items-center justify-center w-8 h-8 rounded-md bg-slate-200 text-slate-700 border border-slate-300"><Award className="w-4 h-4" /></div>}
+                    {membershipLevel === "GOLD" && <div className="flex items-center justify-center w-8 h-8 rounded-md bg-yellow-200 text-yellow-700 border border-yellow-300"><Award className="w-4 h-4" /></div>}
+                    {membershipLevel === "PLATINUM" && <div className="flex items-center justify-center w-8 h-8 rounded-md bg-purple-200 text-purple-700 border border-purple-300"><Diamond className="w-4 h-4" /></div>}
+                    <span className="text-[14px] font-bold text-[#0F172A]">{t("member", { level: membershipLevel.charAt(0) + membershipLevel.slice(1).toLowerCase() })}</span>
                   </div>
-                  <p className="mt-4 text-body-sm text-neutral-500">{t("totalLifetimePoints")}</p>
-                  <p className="text-3xl font-data font-bold text-neutral-900">{totalPoints.toLocaleString()}</p>
+                  <p className="mt-4 text-[10px] font-bold text-[#64748B] uppercase tracking-widest">{t("totalLifetimePoints")}</p>
+                  <p className="text-2xl font-data font-bold text-[#0F172A]">{totalPoints.toLocaleString()}</p>
                 </div>
 
-                <div className="w-full md:w-1/2 bg-white p-5 rounded-2xl shadow-sm border border-neutral-100">
-                  <h3 className="text-sm font-semibold text-neutral-900 mb-3 uppercase tracking-wider">{t("benefits")}</h3>
+                <div className="w-full md:w-1/2 bg-white p-4 rounded-md shadow-sm border border-[#E2E8F0]">
+                  <h3 className="text-[10px] font-bold text-[#0F172A] mb-3 uppercase tracking-wider">{t("benefits")}</h3>
                   <ul className="flex flex-col gap-2">
                     {benefits.map((b, i) => (
-                      <li key={i} className="flex items-center gap-2 text-sm text-neutral-700">
-                        <CheckCircle2 className="w-4 h-4 text-success-500" />
+                      <li key={i} className="flex items-center gap-2 text-[12px] font-medium text-[#475569]">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-success-500" />
                         {b}
                       </li>
                     ))}
@@ -322,19 +327,19 @@ export default function RewardsView() {
                 </div>
               </div>
               
-              <div>
+              <div className="mt-4">
                 {membershipLevel !== "PLATINUM" ? (
                   <>
-                    <div className="flex justify-between items-end mb-2">
-                      <p className="text-sm font-medium text-neutral-700">{t("progressToNext", { level: nextLevelName })}</p>
+                    <div className="flex justify-between items-end mb-1.5">
+                      <p className="text-[11px] font-bold text-[#475569]">{t("progressToNext", { level: nextLevelName })}</p>
                     </div>
-                    <div className="w-full bg-neutral-200 rounded-full h-3 overflow-hidden">
-                      <div className="bg-primary-500 h-3 rounded-full transition-all duration-1000" style={{ width: `${progressPercentage}%` }} />
+                    <div className="w-full bg-[#E2E8F0] rounded-full h-2 overflow-hidden">
+                      <div className="bg-primary-500 h-2 rounded-full transition-all duration-1000" style={{ width: `${progressPercentage}%` }} />
                     </div>
                   </>
                 ) : (
-                  <div className="flex items-center justify-center gap-2 text-center p-4 bg-primary-50 text-primary-900 rounded-xl font-medium border border-primary-100">
-                    {t("maxMembershipAchieved")} <Sparkles className="w-5 h-5 text-primary-600" />
+                  <div className="flex items-center justify-center gap-2 text-center p-3 bg-primary-50 text-primary-900 rounded-md font-bold text-[12px] border border-primary-100">
+                    {t("maxMembershipAchieved")} <Sparkles className="w-4 h-4 text-primary-600" />
                   </div>
                 )}
               </div>
@@ -342,29 +347,29 @@ export default function RewardsView() {
             
             {/* Gold Discount Section */}
             {(membershipLevel === "GOLD" || membershipLevel === "PLATINUM") && (
-              <div className="p-6 md:p-8 bg-white border-t border-neutral-100">
+              <div className="p-4 md:p-5 bg-white border-t border-[#E2E8F0]">
                 <div className="flex flex-col md:flex-row justify-between items-center gap-6">
                   <div>
-                    <h3 className="text-lg font-semibold text-neutral-900 flex items-center gap-2">
-                      <div className="flex items-center justify-center w-8 h-8 rounded-full bg-yellow-100 text-yellow-700"><Tag className="w-4 h-4" /></div> {t("ecoShopDiscountTitle")}
+                    <h3 className="text-[14px] font-bold text-[#0F172A] flex items-center gap-2">
+                      <div className="flex items-center justify-center w-7 h-7 rounded bg-yellow-100 text-yellow-700 border border-yellow-200"><Tag className="w-3.5 h-3.5" /></div> {t("ecoShopDiscountTitle")}
                     </h3>
-                    <p className="text-neutral-500 text-sm mt-1 max-w-md">
+                    <p className="text-[#64748B] text-[11px] font-medium mt-1.5 max-w-md">
                       {t("ecoShopDiscountDesc", { level: membershipLevel === "PLATINUM" ? "Platinum" : "Gold" })}
                     </p>
                     
                     {lastDiscountClaimDate && (
-                      <div className="mt-4 p-4 rounded-xl border border-neutral-100 bg-neutral-50 inline-block">
-                        <p className="text-sm font-semibold text-neutral-900 mb-2">{t("couponStatus")}</p>
-                        <p className="text-sm text-neutral-700 flex items-center gap-2">
-                          <CheckCircle2 className="w-4 h-4 text-success-500" /> {t("coupon5Off")}
+                      <div className="mt-3 p-3 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] inline-block">
+                        <p className="text-[10px] font-bold text-[#0F172A] uppercase tracking-wider mb-2">{t("couponStatus")}</p>
+                        <p className="text-[11px] font-bold text-[#475569] flex items-center gap-2">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-success-500" /> {t("coupon5Off")}
                         </p>
-                        <div className="mt-2 text-xs text-neutral-500 grid grid-cols-2 gap-x-4 gap-y-1">
-                          <span>{t("claimedOn")}</span>
-                          <span className="font-medium text-neutral-700">{new Date(lastDiscountClaimDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</span>
+                        <div className="mt-2 text-[10px] font-bold text-[#64748B] grid grid-cols-2 gap-x-4 gap-y-1">
+                          <span className="uppercase tracking-widest">{t("claimedOn")}</span>
+                          <span className="text-[#0F172A]">{new Date(lastDiscountClaimDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
                           {nextDiscountEligibleDate && (
                             <>
-                              <span>{t("nextEligibleClaim")}</span>
-                              <span className="font-medium text-neutral-700">{new Date(nextDiscountEligibleDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</span>
+                              <span className="uppercase tracking-widest">{t("nextEligibleClaim")}</span>
+                              <span className="text-[#0F172A]">{new Date(nextDiscountEligibleDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
                             </>
                           )}
                         </div>
@@ -376,12 +381,13 @@ export default function RewardsView() {
                       onClick={handleClaimDiscount} 
                       disabled={!isEligibleForDiscount || isClaimingDiscount}
                       className="whitespace-nowrap"
+                      size="sm"
                     >
                       {isClaimingDiscount ? t("claiming") : (isEligibleForDiscount ? t("claimDiscount") : t("claimed"))}
                     </Button>
                     {!isEligibleForDiscount && nextDiscountEligibleDate && (
-                      <p className="text-xs text-neutral-500 text-center mt-2">
-                        {t("availableAgainOn", { date: new Date(nextDiscountEligibleDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) })}
+                      <p className="text-[10px] font-bold text-[#64748B] text-center mt-2">
+                        {t("availableAgainOn", { date: new Date(nextDiscountEligibleDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) })}
                       </p>
                     )}
                   </div>
@@ -391,29 +397,29 @@ export default function RewardsView() {
 
             {/* Platinum Gift Section (HOUSEHOLD ONLY) */}
             {membershipLevel === "PLATINUM" && (
-              <div className="p-6 md:p-8 bg-white border-t border-neutral-100">
+              <div className="p-4 md:p-5 bg-white border-t border-[#E2E8F0]">
                 <div className="flex flex-col md:flex-row justify-between items-center gap-6">
                   <div>
-                    <h3 className="text-lg font-semibold text-neutral-900 flex items-center gap-2">
-                      <div className="flex items-center justify-center w-8 h-8 rounded-full bg-pink-100 text-pink-700"><Gift className="w-4 h-4" /></div> {t("exclusiveEcoGiftTitle")}
+                    <h3 className="text-[14px] font-bold text-[#0F172A] flex items-center gap-2">
+                      <div className="flex items-center justify-center w-7 h-7 rounded bg-pink-100 text-pink-700 border border-pink-200"><Gift className="w-3.5 h-3.5" /></div> {t("exclusiveEcoGiftTitle")}
                     </h3>
-                    <p className="text-neutral-500 text-sm mt-1 max-w-md">
+                    <p className="text-[#64748B] text-[11px] font-medium mt-1.5 max-w-md">
                       {t("exclusiveEcoGiftDesc")}
                     </p>
                     
                     {selectedGift && (
-                      <div className="mt-4 p-4 rounded-xl border border-neutral-100 bg-neutral-50 inline-block">
-                        <p className="text-sm font-semibold text-neutral-900 mb-2">{t("giftStatus")}</p>
-                        <p className="text-sm text-neutral-700 flex items-center gap-2">
-                          <CheckCircle2 className="w-4 h-4 text-success-500" /> {GIFT_NAMES[selectedGift] || selectedGift}
+                      <div className="mt-3 p-3 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] inline-block">
+                        <p className="text-[10px] font-bold text-[#0F172A] uppercase tracking-wider mb-2">{t("giftStatus")}</p>
+                        <p className="text-[11px] font-bold text-[#475569] flex items-center gap-2">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-success-500" /> {GIFT_NAMES[selectedGift] || selectedGift}
                         </p>
-                        <div className="mt-2 text-xs text-neutral-500 grid grid-cols-2 gap-x-4 gap-y-1">
-                          <span>Claimed on:</span>
-                          <span className="font-medium text-neutral-700">{new Date(giftClaimDate!).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</span>
+                        <div className="mt-2 text-[10px] font-bold text-[#64748B] grid grid-cols-2 gap-x-4 gap-y-1">
+                          <span className="uppercase tracking-widest">Claimed on:</span>
+                          <span className="text-[#0F172A]">{new Date(giftClaimDate!).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
                           {nextGiftEligibleDate && (
                             <>
-                              <span>Next eligible claim:</span>
-                              <span className="font-medium text-neutral-700">{new Date(nextGiftEligibleDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</span>
+                              <span className="uppercase tracking-widest">Next eligible claim:</span>
+                              <span className="text-[#0F172A]">{new Date(nextGiftEligibleDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
                             </>
                           )}
                         </div>
@@ -425,55 +431,55 @@ export default function RewardsView() {
                       onClick={() => setIsGiftModalOpen(true)} 
                       disabled={!isEligibleForGift}
                       className="whitespace-nowrap"
+                      size="sm"
                     >
                       {isEligibleForGift ? t("claimGift") : t("claimed")}
                     </Button>
                     {!isEligibleForGift && nextGiftEligibleDate && (
-                      <p className="text-xs text-neutral-500 text-center mt-2">
-                        {t("availableAgainOn", { date: new Date(nextGiftEligibleDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) })}
+                      <p className="text-[10px] font-bold text-[#64748B] text-center mt-2">
+                        {t("availableAgainOn", { date: new Date(nextGiftEligibleDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) })}
                       </p>
                     )}
                   </div>
                 </div>
               </div>
             )}
-          </Card>
+          </div>
 
-
-          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary-600 to-primary-900 p-8 shadow-xl text-center animate-slide-up">
-            <div className="absolute -top-24 -left-24 h-64 w-64 rounded-full bg-white/10 blur-3xl" aria-hidden="true" />
-            <div className="absolute -bottom-24 -right-24 h-64 w-64 rounded-full bg-white/10 blur-3xl" aria-hidden="true" />
+          <div className="relative overflow-hidden rounded-md bg-gradient-to-br from-primary-600 to-primary-800 p-6 shadow-sm border border-primary-500 text-center">
+            <div className="absolute -top-16 -left-16 h-32 w-32 rounded-full bg-white/10 blur-2xl" aria-hidden="true" />
+            <div className="absolute -bottom-16 -right-16 h-32 w-32 rounded-full bg-white/10 blur-2xl" aria-hidden="true" />
             
-            <div className="relative z-10 flex flex-col items-center gap-4">
-              <div className="inline-flex h-20 w-20 items-center justify-center rounded-full bg-white/20 backdrop-blur-md shadow-inner">
-                <Icon icon={Gift} size="xl" className="text-white" aria-hidden />
+            <div className="relative z-10 flex flex-col items-center gap-3">
+              <div className="inline-flex h-12 w-12 items-center justify-center rounded-md bg-white/20 backdrop-blur-md shadow-inner border border-white/10">
+                <Icon icon={Gift} size="sm" className="text-white w-5 h-5" aria-hidden />
               </div>
               <div>
-                <p className="text-body-sm text-primary-100 uppercase tracking-widest font-semibold mb-2">{t("availableBalance")}</p>
-                <div className="flex items-baseline justify-center gap-2">
-                  <p className="font-data text-display text-white">{balance.toLocaleString()}</p>
-                  <p className="font-data text-data-lg text-primary-200">{t("pts")}</p>
+                <p className="text-[10px] font-bold text-primary-100 uppercase tracking-widest mb-1">{t("availableBalance")}</p>
+                <div className="flex items-baseline justify-center gap-1.5">
+                  <p className="font-data text-3xl font-bold text-white leading-none">{balance.toLocaleString()}</p>
+                  <p className="font-data text-[12px] font-bold text-primary-200">{t("pts")}</p>
                 </div>
               </div>
             </div>
           </div>
 
-          <div className="flex flex-col gap-6">
+          <div className="flex flex-col gap-4">
             <div>
-              <h2 className="text-h3 text-neutral-900">{t("historyTitle")}</h2>
-              <p className="mt-1 text-body-sm text-neutral-500">{t("historySubtitle")}</p>
+              <h2 className="text-lg font-bold text-[#0F172A]">{t("historyTitle")}</h2>
+              <p className="text-[11px] font-medium text-[#64748B] mt-1">{t("historySubtitle")}</p>
             </div>
 
             {unifiedTransactions.length === 0 ? (
-              <Card className="flex flex-col items-center gap-3 py-10 text-center">
-                <Icon icon={History} size="lg" className="text-neutral-400" aria-hidden />
+              <div className="flex flex-col items-center justify-center gap-3 py-10 text-center bg-white border border-[#E2E8F0] rounded-md shadow-sm">
+                <Icon icon={History} size="lg" className="text-[#94A3B8]" aria-hidden />
                 <div>
-                  <p className="text-h4 text-neutral-900">{t("noHistoryYet")}</p>
-                  <p className="mt-1 text-body-sm text-neutral-500">
+                  <p className="text-[14px] font-bold text-[#0F172A]">{t("noHistoryYet")}</p>
+                  <p className="mt-1 text-[11px] font-medium text-[#64748B]">
                     {t("noHistoryDesc")}
                   </p>
                 </div>
-              </Card>
+              </div>
             ) : (
               <>
                 <div className="flex flex-wrap gap-2">
@@ -483,10 +489,10 @@ export default function RewardsView() {
                       key={tab}
                       onClick={() => setFilterTab(tab)}
                       className={cn(
-                        "px-4 py-1.5 rounded-full text-sm font-medium transition-colors",
+                        "px-3 py-1.5 rounded text-[10px] font-bold transition-colors uppercase tracking-wider",
                         filterTab === tab
                           ? "bg-primary-600 text-white"
-                          : "bg-white text-neutral-600 hover:bg-neutral-100 border border-neutral-200"
+                          : "bg-white text-[#64748B] hover:bg-[#F8FAFC] border border-[#E2E8F0]"
                       )}
                     >
                       {t(`filters.${tab.toLowerCase()}`)}
@@ -494,77 +500,77 @@ export default function RewardsView() {
                   ))}
                 </div>
 
-                <div className="flex flex-col gap-8">
+                <div className="flex flex-col gap-6">
                   {groupedTransactions.map(group => (
-                    <div key={group.label} className="flex flex-col gap-3">
-                      <h3 className="text-sm font-semibold text-neutral-500 uppercase tracking-wider">{group.label}</h3>
-                      <div className="flex flex-col gap-3">
+                    <div key={group.label} className="flex flex-col gap-2.5">
+                      <h3 className="text-[10px] font-bold text-[#64748B] uppercase tracking-widest">{group.label}</h3>
+                      <div className="flex flex-col gap-2">
                         {group.items.map(tx => {
                           const config = getCategoryConfig(tx.category);
                           const isExpanded = expandedIds.has(tx.id);
                           const isPickup = tx.category === "PICKUP" && tx.rewardReason;
 
                           return (
-                            <Card 
+                            <div 
                               key={tx.id} 
                               className={cn(
-                                "flex flex-col p-4 md:p-5 rounded-2xl transition-all border-neutral-100 bg-white/60 backdrop-blur-sm",
-                                isPickup && "cursor-pointer hover:shadow-md"
+                                "flex flex-col p-3 md:p-4 rounded-md transition-all border border-[#E2E8F0] bg-white",
+                                isPickup && "cursor-pointer hover:shadow-sm"
                               )}
                               onClick={() => isPickup && toggleExpand(tx.id)}
                             >
                               <div className="flex flex-wrap items-start justify-between gap-4">
-                                <div className="flex items-center gap-4">
-                                  <div className={cn("flex items-center justify-center h-10 w-10 shrink-0 rounded-full", config.bg, config.color)}>
-                                    <Icon icon={config.icon} size="sm" />
+                                <div className="flex items-center gap-3">
+                                  <div className={cn("flex items-center justify-center h-8 w-8 shrink-0 rounded-md", config.bg, config.color)}>
+                                    <Icon icon={config.icon} size="sm" className="w-4 h-4" />
                                   </div>
                                   <div>
-                                    <p className="text-body font-medium text-neutral-900">{((t.raw("txDescriptions") || {}) as Record<string, string>)[tx.title] || tx.title}</p>
-                                    <div className="flex flex-wrap items-center gap-2 mt-0.5">
-                                      <p className="text-caption text-neutral-500">{tx.subtitle}</p>
+                                    <p className="text-[12px] font-bold text-[#0F172A]">{((t.raw("txDescriptions") || {}) as Record<string, string>)[tx.title] || tx.title}</p>
+                                    <div className="flex flex-wrap items-center gap-2">
+                                      <p className="text-[10px] font-medium text-[#64748B]">{tx.subtitle}</p>
                                     </div>
                                   </div>
                                 </div>
                                 <div className="flex items-center gap-3">
                                   <span
                                     className={cn(
-                                      "font-data text-data-lg whitespace-nowrap",
-                                      tx.points > 0 ? "text-success-700" : "text-neutral-900"
+                                      "font-data text-[14px] font-bold whitespace-nowrap",
+                                      tx.points > 0 ? "text-success-600" : "text-[#0F172A]"
                                     )}
                                   >
                                     {tx.points > 0 ? "+" : ""}{tx.points.toLocaleString()} pts
                                   </span>
                                   {isPickup && (
-                                    <div className="text-neutral-400">
-                                      {isExpanded ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
+                                    <div className="text-[#64748B]">
+                                      {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                                     </div>
                                   )}
                                 </div>
                               </div>
 
                               {isPickup && isExpanded && tx.rewardReason && (
-                                <div className="mt-4 md:pl-14 flex flex-col gap-3 border-t border-neutral-100 pt-4" onClick={(e) => e.stopPropagation()}>
+                                <div className="mt-3 md:pl-11 flex flex-col gap-2.5 border-t border-[#E2E8F0] pt-3" onClick={(e) => e.stopPropagation()}>
                                   {tx.rewardReason.materials.length > 0 && (
                                     <div>
-                                      <p className="text-caption font-semibold text-neutral-500 uppercase tracking-wider mb-2">{t("materials")}</p>
-                                      <div className="flex flex-col gap-1.5">
+                                      <p className="text-[10px] font-bold text-[#64748B] uppercase tracking-widest mb-1.5">{t("materials")}</p>
+                                      <div className="flex flex-col gap-1">
                                         {tx.rewardReason.materials.map((mat, i) => (
-                                          <div key={i} className="flex justify-between items-center text-body-sm text-neutral-700 bg-neutral-50 px-3 py-2 rounded-lg">
-                                            <span>{(tCats(`${mat.category}.label` as any) || mat.category).replace(`${mat.category}.label`, mat.category)} <span className="text-neutral-400 ml-1">({mat.weight} kg)</span></span>
-                                            <span className="font-medium text-neutral-900">+{mat.points} pts</span>
+                                          <div key={i} className="flex justify-between items-center text-[11px] font-bold text-[#475569] bg-[#F8FAFC] border border-[#E2E8F0] px-2.5 py-1.5 rounded">
+                                            <span>{(tCats(`${mat.category}.label` as any) || mat.category).replace(`${mat.category}.label`, mat.category)} <span className="text-[#94A3B8] ml-1">({mat.weight} kg)</span></span>
+                                            <span className="text-[#0F172A]">+{mat.points} pts</span>
                                           </div>
                                         ))}
                                       </div>
                                     </div>
                                   )}
                                   {tx.rewardReason.bonuses.length > 0 && (
-                                    <div className="mt-2">
-                                      <p className="text-caption font-semibold text-neutral-500 uppercase tracking-wider mb-2">{t("bonuses")}</p>
-                                      <div className="flex flex-col gap-1.5">
+                                    <div className="mt-1">
+                                      <p className="text-[10px] font-bold text-[#64748B] uppercase tracking-widest mb-1.5">{t("bonuses")}</p>
+                                      <div className="flex flex-col gap-1">
                                         {tx.rewardReason.bonuses.map((bonus, i) => (
-                                          <div key={i} className="flex justify-between items-center text-body-sm text-neutral-700 bg-success-50/50 px-3 py-2 rounded-lg">
+                                          <div key={i} className="flex justify-between items-center text-[11px] font-bold text-success-700 bg-success-50/50 border border-success-100 px-2.5 py-1.5 rounded">
                                             <span>{((t.raw("txBonuses") || {}) as Record<string, string>)[bonus.name] || bonus.name}</span>
-                                            <span className="font-medium text-success-700">+{bonus.points} pts</span>
+                                            <span>+{bonus.points} pts</span>
                                           </div>
                                         ))}
                                       </div>
@@ -572,7 +578,7 @@ export default function RewardsView() {
                                   )}
                                 </div>
                               )}
-                            </Card>
+                            </div>
                           );
                         })}
                       </div>

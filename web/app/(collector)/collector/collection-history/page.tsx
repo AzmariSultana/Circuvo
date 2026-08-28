@@ -217,12 +217,18 @@ export default function CollectionHistoryPage() {
   const isApproved = profile?.collectorProfile?.verificationStatus === "APPROVED";
 
   return (
-    <PageContainer className="py-8 lg:py-10 max-w-6xl">
-      <PageHeader
-        title={t("title")}
-        subtitle={t("subtitle")}
-      />
-      <div className="flex flex-col gap-6">
+    <PageContainer className="flex flex-col gap-4 animate-slide-up bg-[#F8FAFC] -m-4 md:-m-6 p-4 md:p-5 min-h-[calc(100vh-4rem)] font-sans max-w-none">
+      <div className="flex justify-between items-end bg-white p-4 rounded-md border border-[#E2E8F0] shadow-sm mb-2">
+        <div>
+          <h1 className="text-lg font-bold text-[#0F172A] tracking-tight">
+            {t("title")}
+          </h1>
+          <p className="text-[11px] font-medium text-[#64748B] mt-1">
+            {t("subtitle")}
+          </p>
+        </div>
+      </div>
+      <div className="flex flex-col gap-4">
         {/* Force hot reload */}
         {errorMsg && <ErrorBanner>{errorMsg}</ErrorBanner>}
 
@@ -239,48 +245,48 @@ export default function CollectionHistoryPage() {
         ) : (
           <>
             {isLoading ? (
-              <p className="text-neutral-500">{t("loading")}</p>
+              <p className="text-[#64748B] text-[12px]">{t("loading")}</p>
             ) : requests.length === 0 ? (
-              <div className="rounded-2xl border border-neutral-200 bg-neutral-0 p-8 text-center">
-                <CheckCircle2 className="w-12 h-12 text-emerald-300 mx-auto mb-4" />
-                <h3 className="text-h4 text-neutral-900">{t("empty.title")}</h3>
-                <p className="mt-2 text-body text-neutral-500 mb-6">
+              <div className="rounded-md border border-dashed border-[#E2E8F0] bg-[#F8FAFC] p-8 text-center min-h-[200px] flex flex-col justify-center items-center">
+                <CheckCircle2 className="w-8 h-8 text-emerald-300 mx-auto mb-3" />
+                <h3 className="text-[14px] font-bold text-[#0F172A] mb-1">{t("empty.title")}</h3>
+                <p className="text-[11px] font-medium text-[#64748B]">
                   {t("empty.description")}
                 </p>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {requests.map((req) => {
                   const totalEarned = req.bidAmountsPerKg ? 
                     req.items.reduce((sum, item) => sum + (item.exactWeightKg || 0) * (req.bidAmountsPerKg![item.category] || 0), 0)
                     : null;
 
                   return (
-                    <div key={req.id} className="rounded-xl border border-neutral-200 bg-neutral-0 p-6 flex flex-col gap-4 shadow-sm hover:shadow-md transition-shadow">
+                    <div key={req.id} className="bg-white border border-[#E2E8F0] rounded-md p-4 flex flex-col gap-3 shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)] hover:shadow-md transition-shadow">
                       <div className="flex justify-between items-start">
-                        <div className="flex items-center gap-3">
-                          <span className="px-2 py-1 rounded text-xs font-semibold bg-emerald-100 text-emerald-700">
+                        <div className="flex items-center gap-2">
+                          <span className="px-2 py-0.5 rounded border border-emerald-100 text-[10px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-700">
                             {PICKUP_STATUS_LABEL.COMPLETED}
                           </span>
-                          <span className="text-xs font-medium text-neutral-400 uppercase tracking-wide">
+                          <span className="text-[10px] font-bold text-[#94A3B8] uppercase tracking-wider">
                             {t('card.idLabel')}
                           </span>
-                          <span className="text-sm font-data font-semibold text-neutral-600 bg-neutral-100 px-2.5 py-1 rounded-full">
+                          <span className="text-[11px] font-bold text-[#475569] bg-[#F1F5F9] px-2 py-0.5 rounded">
                             #{req.id.slice(-6).toUpperCase()}
                           </span>
                         </div>
                       </div>
 
                       <div>
-                        <h3 className="text-h5 text-neutral-900 line-clamp-1">{req.pickupFormattedAddress}</h3>
-                        <p className="text-caption text-neutral-400 mt-1">
+                        <h3 className="text-[14px] font-bold text-[#0F172A] line-clamp-1">{req.pickupFormattedAddress}</h3>
+                        <p className="text-[11px] font-medium text-[#64748B] mt-0.5">
                           {t("card.completedDate", { date: format(new Date(req.updatedAt), "MMM d, yyyy") })}
                         </p>
                       </div>
 
-                      <div className="flex flex-col gap-2 text-body-sm text-neutral-600">
+                      <div className="flex flex-col gap-2 text-[12px] text-[#475569]">
                         <div className="flex items-center gap-2">
-                          <Package size={16} className="text-neutral-400 flex-shrink-0" />
+                          <Package size={14} className="text-[#94A3B8] flex-shrink-0" />
                           <div className="flex flex-wrap gap-1">
                             {req.items.map((item, i) => (
                               <WasteCategoryChip key={i} category={item.category} className="scale-75 origin-left -my-1" />
@@ -289,23 +295,23 @@ export default function CollectionHistoryPage() {
                         </div>
                       </div>
 
-                      <div className="mt-auto pt-4 border-t border-neutral-100 grid grid-cols-2 gap-4">
+                      <div className="mt-auto pt-3 border-t border-[#E2E8F0] grid grid-cols-2 gap-4">
                         <div>
-                          <p className="text-caption text-neutral-500">{t("card.materials")}</p>
-                          <p className="text-body font-bold text-neutral-900">
+                          <p className="text-[10px] font-bold uppercase tracking-widest text-[#64748B] mb-0.5">{t("card.materials")}</p>
+                          <p className="text-[14px] font-bold text-[#0F172A]">
                             {req.items.length} {req.items.length === 1 ? t("card.item") : t("card.items")}
                           </p>
                         </div>
                         <div>
-                          <p className="text-caption text-neutral-500">{t("card.earned")}</p>
-                          <p className="text-body font-bold text-primary-600 truncate">
+                          <p className="text-[10px] font-bold uppercase tracking-widest text-[#64748B] mb-0.5">{t("card.earned")}</p>
+                          <p className="text-[14px] font-bold text-primary-600 truncate">
                             {totalEarned ? `৳${totalEarned.toLocaleString()}` : t("card.na")}
                           </p>
                         </div>
                       </div>
 
                       <div className="pt-2">
-                        <Button variant="secondary" className="w-full" onClick={() => setSelectedRequest(req)}>
+                        <Button variant="secondary" size="sm" className="w-full text-[12px] h-8" onClick={() => setSelectedRequest(req)}>
                           {t("card.viewDetails")}
                         </Button>
                       </div>

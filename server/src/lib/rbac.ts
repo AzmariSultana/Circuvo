@@ -11,7 +11,7 @@ declare global {
       user?: {
         id: string;
         role: Role;
-        cityCorporation: CityCorporation | null;
+        cityCorporation?: CityCorporation;
       };
     }
   }
@@ -26,7 +26,7 @@ export function requireAuth(req: Request, res: Response, next: NextFunction): vo
 
   try {
     const payload = verifyAccessToken(token);
-    req.user = { id: payload.sub, role: payload.role, cityCorporation: payload.cityCorporation ?? null };
+    req.user = { id: payload.sub, role: payload.role, cityCorporation: payload.cityCorporation };
     next();
   } catch {
     sendError(res, 401, "UNAUTHENTICATED", "Your session has expired. Please sign in again.");

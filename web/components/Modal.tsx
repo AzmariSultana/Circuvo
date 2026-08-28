@@ -4,6 +4,8 @@ import * as React from "react";
 import { X } from "lucide-react";
 import { Button } from "./Button";
 
+import { createPortal } from "react-dom";
+
 interface ModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -20,9 +22,14 @@ export function Modal({ isOpen, onClose, title, children, maxWidthClassName = "m
   const titleId = React.useId();
   const dialogRef = React.useRef<HTMLDivElement>(null);
   const triggerElementRef = React.useRef<Element | null>(null);
+  const [mounted, setMounted] = React.useState(false);
 
   React.useEffect(() => {
-    if (!isOpen) return;
+    setMounted(true);
+  }, []);
+
+  React.useEffect(() => {
+    if (!isOpen || !mounted) return;
 
     triggerElementRef.current = document.activeElement;
 
@@ -62,28 +69,31 @@ export function Modal({ isOpen, onClose, title, children, maxWidthClassName = "m
         triggerElementRef.current.focus();
       }
     };
-  }, [isOpen, onClose]);
+  }, [isOpen, onClose, mounted]);
 
-  if (!isOpen) return null;
+  if (!isOpen || !mounted) return null;
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+  return createPortal(
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 sm:p-6 bg-black/50 backdrop-blur-sm">
       <div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className={`bg-white rounded-2xl w-full ${maxWidthClassName} shadow-xl overflow-hidden flex flex-col max-h-[90vh] focus:outline-none`}
+        className={`bg-white rounded-2xl w-full ${maxWidthClassName} shadow-xl flex flex-col overflow-hidden max-h-[90vh] focus:outline-none`}
       >
-        <div className="flex items-center justify-between p-4 border-b border-neutral-100">
+        <div className="flex-none flex items-center justify-between p-4 border-b border-neutral-100">
           <h2 id={titleId} className="text-h4 text-neutral-900">{title}</h2>
           <Button variant="ghost" size="sm" onClick={onClose} aria-label="Close modal">
             <X className="w-5 h-5 text-neutral-500" />
           </Button>
         </div>
-        <div className="p-4 overflow-y-auto">{children}</div>
+        <div className="flex-1 min-h-0 overflow-y-auto p-4">
+          {children}
+        </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

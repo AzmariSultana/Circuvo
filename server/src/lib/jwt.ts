@@ -5,7 +5,7 @@ import { env } from "./env";
 export interface AccessTokenPayload {
   sub: string;
   role: Role;
-  cityCorporation: CityCorporation | null;
+  cityCorporation?: CityCorporation;
 }
 
 export interface RefreshTokenPayload {

@@ -445,9 +445,7 @@
     "distanceAway": "{distance} কিমি দূরে",
     "locationNotSet": "অবস্থান সেট করা হয়নি",
     "requestButton": "অনুরোধ করুন",
-    "selectCollectorLabel": "সংগ্রাহক নির্বাচন করুন",
-    "collectorsSelectedCount": "{max} জনের মধ্যে {count} জন নির্বাচিত",
-    "requestSelectedButton": "পিকআপ অনুরোধ করুন ({count})"
+    "selectCollectorLabel": "সংগ্রাহক নির্বাচন করুন"
   },
   "pickupNewPage": {
     "photosTitle": "ছবি",
