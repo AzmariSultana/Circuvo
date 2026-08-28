@@ -1,10 +1,11 @@
 import jwt from "jsonwebtoken";
-import type { Role } from "@prisma/client";
+import type { Role, CityCorporation } from "@prisma/client";
 import { env } from "./env";
 
 export interface AccessTokenPayload {
   sub: string;
   role: Role;
+  cityCorporation?: CityCorporation;
 }
 
 export interface RefreshTokenPayload {

@@ -1,5 +1,5 @@
 import type { NextFunction, Request, Response } from "express";
-import type { Role } from "@prisma/client";
+import type { Role, CityCorporation } from "@prisma/client";
 import { verifyAccessToken } from "./jwt";
 import { sendError } from "./apiResponse";
 import { ACCESS_TOKEN_COOKIE } from "./cookies";
@@ -11,6 +11,7 @@ declare global {
       user?: {
         id: string;
         role: Role;
+        cityCorporation?: CityCorporation;
       };
     }
   }
@@ -25,7 +26,7 @@ export function requireAuth(req: Request, res: Response, next: NextFunction): vo
 
   try {
     const payload = verifyAccessToken(token);
-    req.user = { id: payload.sub, role: payload.role };
+    req.user = { id: payload.sub, role: payload.role, cityCorporation: payload.cityCorporation };
     next();
   } catch {
     sendError(res, 401, "UNAUTHENTICATED", "Your session has expired. Please sign in again.");
