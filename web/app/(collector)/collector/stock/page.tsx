@@ -37,20 +37,20 @@ interface HandoverRequest {
 function StatusBadge({ status }: { status: HandoverRequest["status"] }) {
   if (status === "ACCEPTED") {
     return (
-      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-100">
         Accepted
       </span>
     );
   }
   if (status === "REJECTED") {
     return (
-      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">
+      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-red-50 text-red-700 border border-red-100">
         Rejected
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
+    <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-amber-50 text-amber-700 border border-amber-100">
       Pending
     </span>
   );
@@ -150,112 +150,112 @@ export default function CollectorStockPage() {
   }
 
   return (
-    <PageContainer>
-      <PageHeader
-        title="Stock & Handover"
-        subtitle="Manage your collected waste and request handovers to the government."
-      />
+    <PageContainer className="flex flex-col gap-4 animate-slide-up bg-[#F8FAFC] -m-4 md:-m-6 p-4 md:p-5 min-h-[calc(100vh-4rem)] font-sans max-w-none">
+      <div className="flex justify-between items-end bg-white p-4 rounded-md border border-[#E2E8F0] shadow-sm">
+        <div>
+          <h1 className="text-lg font-bold text-[#0F172A]">Stock & Handover</h1>
+          <p className="text-[11px] font-medium text-[#64748B] mt-1">Manage your collected waste and request handovers to the government.</p>
+        </div>
+      </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-        <div className="bg-white rounded-xl shadow-sm border border-neutral-200 p-6 flex items-start">
-          <div className="p-3 bg-brand-50 text-brand-600 rounded-lg mr-4">
-            <Archive className="w-6 h-6" />
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 w-full">
+        {/* Total Current Stock */}
+        <div className="bg-white shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)] border border-[#E2E8F0] border-t-2 border-t-emerald-500 rounded-md p-4 flex flex-col justify-center h-[85px]">
+          <div className="flex justify-between items-start mb-1">
+            <p className="text-[10px] font-bold text-[#64748B] uppercase tracking-widest">Total Current Stock</p>
+            <Archive className="w-3.5 h-3.5 text-emerald-500" />
           </div>
-          <div>
-            <p className="text-sm text-neutral-500 font-medium mb-1">Total Current Stock</p>
-            <p className="text-2xl font-bold text-neutral-900">
-              {summary?.totalCurrentStock.toFixed(2)} kg
-            </p>
+          <div className="flex items-end gap-1.5 mb-1.5">
+            <h3 className="text-xl font-bold text-[#0F172A] leading-none">{summary?.totalCurrentStock.toFixed(2)}</h3>
+            <span className="text-[11px] font-bold text-[#64748B] mb-0.5">kg</span>
           </div>
         </div>
 
-        <div className="bg-white rounded-xl shadow-sm border border-neutral-200 p-6 flex items-start">
-          <div className="p-3 bg-blue-50 text-blue-600 rounded-lg mr-4">
-            <Clock className="w-6 h-6" />
+        {/* Today's Collection */}
+        <div className="bg-white shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)] border border-[#E2E8F0] border-t-2 border-t-sky-500 rounded-md p-4 flex flex-col justify-center h-[85px]">
+          <div className="flex justify-between items-start mb-1">
+            <p className="text-[10px] font-bold text-[#64748B] uppercase tracking-widest">Today's Collection</p>
+            <Clock className="w-3.5 h-3.5 text-sky-500" />
           </div>
-          <div>
-            <p className="text-sm text-neutral-500 font-medium mb-1">Today's Collection</p>
-            <p className="text-2xl font-bold text-neutral-900">
-              {summary?.todayCollection.toFixed(2)} kg
-            </p>
-          </div>
-        </div>
-
-        <div className="bg-white rounded-xl shadow-sm border border-neutral-200 p-6 flex items-start">
-          <div className="p-3 bg-purple-50 text-purple-600 rounded-lg mr-4">
-            <CalendarDays className="w-6 h-6" />
-          </div>
-          <div>
-            <p className="text-sm text-neutral-500 font-medium mb-1">This Week's Collection</p>
-            <p className="text-2xl font-bold text-neutral-900">
-              {summary?.thisWeekCollection.toFixed(2)} kg
-            </p>
+          <div className="flex items-end gap-1.5 mb-1.5">
+            <h3 className="text-xl font-bold text-[#0F172A] leading-none">{summary?.todayCollection.toFixed(2)}</h3>
+            <span className="text-[11px] font-bold text-[#64748B] mb-0.5">kg</span>
           </div>
         </div>
 
-        <div className="bg-white rounded-xl shadow-sm border border-neutral-200 p-6 flex items-start">
-          <div className="p-3 bg-yellow-50 text-yellow-600 rounded-lg mr-4">
-            <Package className="w-6 h-6" />
+        {/* This Week's Collection */}
+        <div className="bg-white shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)] border border-[#E2E8F0] border-t-2 border-t-teal-500 rounded-md p-4 flex flex-col justify-center h-[85px]">
+          <div className="flex justify-between items-start mb-1">
+            <p className="text-[10px] font-bold text-[#64748B] uppercase tracking-widest">This Week's Collection</p>
+            <CalendarDays className="w-3.5 h-3.5 text-teal-500" />
           </div>
-          <div>
-            <p className="text-sm text-neutral-500 font-medium mb-1">Pending Handover</p>
-            <p className="text-2xl font-bold text-neutral-900">
-              {summary?.pendingHandoverWeight.toFixed(2)} kg
-            </p>
+          <div className="flex items-end gap-1.5 mb-1.5">
+            <h3 className="text-xl font-bold text-[#0F172A] leading-none">{summary?.thisWeekCollection.toFixed(2)}</h3>
+            <span className="text-[11px] font-bold text-[#64748B] mb-0.5">kg</span>
+          </div>
+        </div>
+
+        {/* Pending Handover */}
+        <div className="bg-white shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)] border border-[#E2E8F0] border-t-2 border-t-amber-500 rounded-md p-4 flex flex-col justify-center h-[85px]">
+          <div className="flex justify-between items-start mb-1">
+            <p className="text-[10px] font-bold text-[#64748B] uppercase tracking-widest">Pending Handover</p>
+            <Package className="w-3.5 h-3.5 text-amber-500" />
+          </div>
+          <div className="flex items-end gap-1.5 mb-1.5">
+            <h3 className="text-xl font-bold text-[#0F172A] leading-none">{summary?.pendingHandoverWeight.toFixed(2)}</h3>
+            <span className="text-[11px] font-bold text-[#64748B] mb-0.5">kg</span>
           </div>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
-        <div className="lg:col-span-2">
-          <div className="bg-white rounded-xl shadow-sm border border-neutral-200 overflow-hidden">
-            <div className="px-6 py-4 border-b border-neutral-100 bg-neutral-50/50">
-              <h2 className="text-lg font-semibold text-neutral-900">Current Stock by Material</h2>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 w-full">
+        <div className="lg:col-span-2 flex flex-col">
+          <div className="bg-white rounded-md shadow-sm border border-[#E2E8F0] overflow-hidden flex-1">
+            <div className="px-4 py-3 border-b border-[#E2E8F0] bg-[#F1F5F9]">
+              <h2 className="text-[12px] font-bold text-[#1E293B] uppercase tracking-wide">Current Stock by Material</h2>
             </div>
             
             {stock.length > 0 ? (
-              <div className="divide-y divide-neutral-100">
+              <div className="divide-y divide-[#E2E8F0]">
                 {stock.map((item) => (
-                  <div key={item.id} className="flex justify-between items-center px-6 py-4">
-                    <span className="font-medium text-neutral-700 capitalize">
+                  <div key={item.id} className="flex justify-between items-center px-4 py-3">
+                    <span className="text-[12px] font-bold text-[#475569] capitalize tracking-wide">
                       {item.material.toLowerCase()}
                     </span>
-                    <span className="text-neutral-900 font-semibold">{item.weightKg.toFixed(2)} kg</span>
+                    <span className="text-[12px] font-bold text-[#0F172A]">{item.weightKg.toFixed(2)} kg</span>
                   </div>
                 ))}
-                <div className="flex justify-between items-center px-6 py-4 bg-neutral-50 font-bold">
-                  <span>Total</span>
-                  <span>{summary?.totalCurrentStock.toFixed(2)} kg</span>
+                <div className="flex justify-between items-center px-4 py-3 bg-[#F8FAFC]">
+                  <span className="text-[12px] font-bold text-[#0F172A] uppercase tracking-wide">Total</span>
+                  <span className="text-[12px] font-bold text-[#0F172A]">{summary?.totalCurrentStock.toFixed(2)} kg</span>
                 </div>
               </div>
             ) : (
-              <div className="p-8 text-center text-neutral-500">
-                <Archive className="w-12 h-12 mx-auto mb-3 text-neutral-300" />
-                <p>Your stock is currently empty.</p>
-                <p className="text-sm mt-1">Complete pickups to build up your stock.</p>
+              <div className="p-6 text-center">
+                <p className="text-[11px] text-[#64748B] italic">Your stock is currently empty. Complete pickups to build up your stock.</p>
               </div>
             )}
           </div>
         </div>
 
-        <div>
-          <div className="bg-white rounded-xl shadow-sm border border-neutral-200 overflow-hidden">
-            <div className="px-6 py-4 border-b border-neutral-100 bg-neutral-50/50">
-              <h2 className="text-lg font-semibold text-neutral-900">Actions</h2>
+        <div className="flex flex-col">
+          <div className="bg-white rounded-md shadow-sm border border-[#E2E8F0] overflow-hidden flex-1 flex flex-col">
+            <div className="px-4 py-3 border-b border-[#E2E8F0] bg-[#F1F5F9]">
+              <h2 className="text-[12px] font-bold text-[#1E293B] uppercase tracking-wide">Actions</h2>
             </div>
-            <div className="p-6">
-              <p className="text-sm text-neutral-600 mb-6">
+            <div className="p-4 flex-1 flex flex-col justify-center items-center">
+              <p className="text-[11px] text-[#475569] mb-4 text-center leading-relaxed">
                 Ready to hand over your collected waste to the government facility? Submit a request here.
               </p>
               <button
                 onClick={() => setIsModalOpen(true)}
                 disabled={isRequesting || stock.length === 0 || hasPending}
-                className="w-full bg-primary-600 hover:bg-primary-700 text-white font-medium py-2.5 px-4 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+                className="w-full bg-[#0F172A] hover:bg-[#1E293B] text-white text-[11px] font-bold uppercase tracking-wide py-2.5 px-4 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
               >
                 {isRequesting ? "Submitting..." : hasPending ? "Handover Pending" : "Request Handover"}
               </button>
               {hasPending && (
-                <p className="text-xs text-center text-yellow-600 mt-3 font-medium">
+                <p className="text-[10px] text-amber-600 mt-2 font-bold uppercase tracking-wider text-center">
                   You already have a pending handover request.
                 </p>
               )}
@@ -264,39 +264,39 @@ export default function CollectorStockPage() {
         </div>
       </div>
 
-      <div className="mb-8">
-        <div className="bg-white rounded-xl shadow-sm border border-neutral-200 overflow-hidden">
-          <div className="px-6 py-4 border-b border-neutral-100 bg-neutral-50/50 flex items-center">
-            <History className="w-5 h-5 mr-2 text-neutral-500" />
-            <h2 className="text-lg font-semibold text-neutral-900">Handover History</h2>
+      <div className="w-full">
+        <div className="bg-white rounded-md shadow-sm border border-[#E2E8F0] overflow-hidden">
+          <div className="px-4 py-3 border-b border-[#E2E8F0] bg-[#F1F5F9] flex items-center">
+            <History className="w-3.5 h-3.5 mr-1.5 text-[#64748B]" />
+            <h2 className="text-[12px] font-bold text-[#1E293B] uppercase tracking-wide">Handover History</h2>
           </div>
           
           {handovers.length > 0 ? (
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="bg-neutral-50 border-b border-neutral-200">
+              <table className="w-full text-left">
+                <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0]">
                   <tr>
-                    <th className="px-6 py-3 font-medium text-neutral-500">Date</th>
-                    <th className="px-6 py-3 font-medium text-neutral-500">Status</th>
-                    <th className="px-6 py-3 font-medium text-neutral-500">Details</th>
+                    <th className="px-4 py-2 font-bold text-[#64748B] text-[10px] uppercase tracking-widest">Date</th>
+                    <th className="px-4 py-2 font-bold text-[#64748B] text-[10px] uppercase tracking-widest">Status</th>
+                    <th className="px-4 py-2 font-bold text-[#64748B] text-[10px] uppercase tracking-widest">Details</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-neutral-100">
+                <tbody className="divide-y divide-[#E2E8F0]">
                   {handovers.map((h) => (
-                    <tr key={h.id} className="hover:bg-neutral-50/50 transition-colors">
-                      <td className="px-6 py-4 text-neutral-700">
-                        {format(new Date(h.createdAt), "MMM d, yyyy h:mm a")}
+                    <tr key={h.id} className="hover:bg-[#F8FAFC] transition-colors">
+                      <td className="px-4 py-3 text-[11px] text-[#475569] font-medium">
+                        {format(new Date(h.createdAt), "MMM d, yyyy")} <span className="text-[#94A3B8]">{format(new Date(h.createdAt), "h:mm a")}</span>
                       </td>
-                      <td className="px-6 py-4">
+                      <td className="px-4 py-3">
                         <StatusBadge status={h.status} />
                       </td>
-                      <td className="px-6 py-4 text-neutral-600">
-                        <div className="font-medium text-neutral-900 mb-1">{h.totalWeightKg.toFixed(2)} kg</div>
+                      <td className="px-4 py-3">
+                        <div className="text-[11px] font-bold text-[#0F172A] mb-0.5">{h.totalWeightKg.toFixed(2)} kg</div>
                         {h.status === "REJECTED" && h.rejectionReason && (
-                          <p className="text-red-600 text-xs mt-1">Reason: {h.rejectionReason}</p>
+                          <p className="text-[10px] font-bold text-red-600 mt-1">Reason: {h.rejectionReason}</p>
                         )}
                         {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-                        <div className="text-xs text-neutral-500 max-w-xs truncate" title={h.materials.map((m: any) => `${m.material}: ${m.weightKg}kg`).join(", ")}>
+                        <div className="text-[10px] text-[#64748B] max-w-xs truncate" title={h.materials.map((m: any) => `${m.material}: ${m.weightKg}kg`).join(", ")}>
                           {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
                           {h.materials.map((m: any) => `${m.material} (${m.weightKg}kg)`).join(", ")}
                         </div>
@@ -307,12 +307,11 @@ export default function CollectorStockPage() {
               </table>
             </div>
           ) : (
-            <div className="p-8 text-center text-neutral-500">
-              <p>You haven't requested any handovers yet.</p>
+            <div className="p-6 text-center text-[#64748B]">
+              <p className="text-[11px] italic">You haven't requested any handovers yet.</p>
             </div>
           )}
         </div>
-
       </div>
 
       <Modal isOpen={isModalOpen} onClose={() => !isRequesting && setIsModalOpen(false)} title="Confirm Handover">

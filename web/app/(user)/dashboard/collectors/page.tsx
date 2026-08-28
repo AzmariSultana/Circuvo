@@ -15,6 +15,7 @@ import { LocationPickerPill, type ResolvedLocation, type SavedAddress } from "@/
 import Image from "next/image";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { cn } from "@/lib/utils";
 
 const RATING_OPTION_KEYS = [
   { value: "", labelKey: "ratingAny" },
@@ -42,6 +43,24 @@ export default function CollectorsDirectoryView() {
 
   const [collectors, setCollectors] = React.useState<CollectorDirectoryEntry[]>([]);
   const [isLoading, setIsLoading] = React.useState(false);
+
+  const MAX_SELECTED_COLLECTORS = 5;
+  const [selectedIds, setSelectedIds] = React.useState<string[]>([]);
+  const selectedCollectors = collectors.filter((c) => selectedIds.includes(c.id));
+
+  function toggleSelected(collectorId: string) {
+    setSelectedIds((prev) => {
+      if (prev.includes(collectorId)) return prev.filter((id) => id !== collectorId);
+      if (prev.length >= MAX_SELECTED_COLLECTORS) return prev;
+      return [...prev, collectorId];
+    });
+  }
+
+  function buildRequestHref(ids: string[], names: string[]) {
+    const idsParam = ids.join(",");
+    const namesParam = names.map((n) => encodeURIComponent(n)).join(",");
+    return `/dashboard/analyze?preferredCollectorIds=${idsParam}&collectorNames=${namesParam}`;
+  }
 
   React.useEffect(() => {
     let active = true;
@@ -109,16 +128,23 @@ export default function CollectorsDirectoryView() {
   ];
 
   return (
-    <PageContainer className="py-8 max-w-6xl">
-      <PageHeader
-        title={t("title")}
-        subtitle={t("subtitle")}
-      />
+    <PageContainer className="flex flex-col gap-4 animate-slide-up bg-[#F8FAFC] -m-4 md:-m-6 p-4 md:p-5 min-h-[calc(100vh-4rem)] font-sans max-w-none">
+      <div className="flex justify-between items-end bg-white p-4 rounded-md border border-[#E2E8F0] shadow-sm mb-2">
+        <div>
+          <h1 className="text-lg font-bold text-[#0F172A] tracking-tight">
+            {t("title")}
+          </h1>
+          <p className="text-[11px] font-medium text-[#64748B] mt-1">
+            {t("subtitle")}
+          </p>
+        </div>
+      </div>
 
-      {/* Filters */}
-      <div className="bg-white p-2 rounded-xl border border-neutral-200 shadow-sm mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <LocationPickerPill savedAddress={savedAddress} value={location} onChange={setLocation} className="w-full sm:w-[280px] shrink-0" />
-        <div className="flex flex-wrap gap-2">
+      <div className="flex flex-col gap-4 pb-8">
+        {/* Filters */}
+        <div className="bg-white p-3 rounded-md border border-[#E2E8F0] shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <LocationPickerPill savedAddress={savedAddress} value={location} onChange={setLocation} className="w-full sm:w-[280px] shrink-0" />
+          <div className="flex flex-wrap gap-2">
           <FilterPillSelect
             label={t("vehicleFilterLabel")}
             value={vehicleType}
@@ -136,41 +162,57 @@ export default function CollectorsDirectoryView() {
         </div>
       </div>
 
-      {/* Results */}
-      {isLoadingProfile ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {[1, 2, 3].map((i) => (
-            <div key={i} className="h-64 bg-neutral-100 animate-pulse rounded-2xl" />
-          ))}
-        </div>
-      ) : !location ? (
-        <div className="text-center py-20 bg-neutral-50 rounded-2xl border border-neutral-100 shadow-sm">
-          <div className="flex justify-center mb-4 text-green-600">
-            <Icon icon={BadgeCheck} size="xl" />
+        {/* Results */}
+        {isLoadingProfile ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="h-64 bg-slate-200 animate-pulse rounded-md" />
+            ))}
           </div>
-          <h3 className="text-h4 text-neutral-900 font-medium mb-2">{t("emptyLocationTitle")}</h3>
-          <p className="text-neutral-500 max-w-sm mx-auto">{t("emptyLocationDescription")}</p>
-        </div>
-      ) : isLoading ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {[1, 2, 3].map((i) => (
-            <div key={i} className="h-64 bg-neutral-100 animate-pulse rounded-2xl" />
-          ))}
-        </div>
-      ) : collectors.length === 0 ? (
-        <div className="text-center py-20 bg-neutral-50 rounded-2xl border border-neutral-100">
-          <div className="flex justify-center mb-4 text-neutral-400">
-            <Icon icon={User} size="xl" />
+        ) : !location ? (
+          <div className="text-center py-20 bg-[#F8FAFC] rounded-md border border-dashed border-[#E2E8F0] shadow-sm">
+            <div className="flex justify-center mb-4 text-emerald-600">
+              <Icon icon={BadgeCheck} size="xl" />
+            </div>
+            <h3 className="text-[14px] font-bold text-[#0F172A] mb-1">{t("emptyLocationTitle")}</h3>
+            <p className="text-[11px] font-medium text-[#64748B] max-w-sm mx-auto">{t("emptyLocationDescription")}</p>
           </div>
-          <h3 className="text-h4 text-neutral-900 font-medium mb-2">{t("noResultsTitle")}</h3>
-          <p className="text-neutral-500">{t("noResultsDescription")}</p>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        ) : isLoading ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="h-64 bg-slate-200 animate-pulse rounded-md" />
+            ))}
+          </div>
+        ) : collectors.length === 0 ? (
+          <div className="text-center py-20 bg-[#F8FAFC] rounded-md border border-dashed border-[#E2E8F0]">
+            <div className="flex justify-center mb-4 text-[#94A3B8]">
+              <Icon icon={User} size="xl" />
+            </div>
+            <h3 className="text-[14px] font-bold text-[#0F172A] mb-1">{t("noResultsTitle")}</h3>
+            <p className="text-[11px] font-medium text-[#64748B]">{t("noResultsDescription")}</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {collectors.map((collector) => (
-            <Card key={collector.id} className="flex flex-col p-6 shadow-sm hover:border-green-300 transition-colors bg-white">
-              <div className="flex items-start gap-4 mb-4">
-                <div className="relative h-16 w-16 overflow-hidden rounded-full border border-neutral-200 shrink-0">
+            <div key={collector.id} className="flex flex-col bg-white border border-[#E2E8F0] rounded-md p-4 shadow-sm hover:shadow-md transition-all">
+              <div className="flex items-start gap-3 mb-4">
+                <label
+                  className={cn(
+                    "flex items-center justify-center h-4 w-4 shrink-0 cursor-pointer mt-1",
+                    !selectedIds.includes(collector.id) && selectedIds.length >= MAX_SELECTED_COLLECTORS && "opacity-50 cursor-not-allowed",
+                  )}
+                  title={t("selectCollectorLabel")}
+                >
+                  <input
+                    type="checkbox"
+                    checked={selectedIds.includes(collector.id)}
+                    disabled={!selectedIds.includes(collector.id) && selectedIds.length >= MAX_SELECTED_COLLECTORS}
+                    onChange={() => toggleSelected(collector.id)}
+                    className="rounded text-primary-600 focus:ring-primary-500 w-3.5 h-3.5 border-[#CBD5E1]"
+                    aria-label={t("selectCollectorLabel")}
+                  />
+                </label>
+                <div className="relative h-12 w-12 overflow-hidden rounded-full border border-[#E2E8F0] shrink-0 bg-[#F8FAFC]">
                   {collector.avatarUrl ? (
                     <Image
                       src={resolveAvatarUrl(collector.avatarUrl) as string}
@@ -180,57 +222,71 @@ export default function CollectorsDirectoryView() {
                       unoptimized
                     />
                   ) : (
-                    <div className="flex h-full w-full items-center justify-center bg-neutral-100 text-neutral-400">
-                      <Icon icon={User} size="lg" />
+                     <div className="flex h-full w-full items-center justify-center text-[#94A3B8]">
+                      <Icon icon={User} size="sm" />
                     </div>
                   )}
                 </div>
                 <div>
-                  <div className="flex items-center gap-1.5 mb-1">
-                    <h3 className="font-bold text-neutral-900 leading-tight line-clamp-1">{collector.fullName}</h3>
-                    <Icon icon={BadgeCheck} className="text-green-500 shrink-0" size="sm" />
+                  <div className="flex items-center gap-1.5 mb-0.5">
+                    <h3 className="font-bold text-[12px] text-[#0F172A] leading-tight line-clamp-1">{collector.fullName}</h3>
+                    <Icon icon={BadgeCheck} className="text-primary-500 shrink-0" size="sm" />
                   </div>
-                  <div className="flex items-center gap-2 text-caption text-neutral-600">
-                    <span className="flex items-center gap-1">
-                      <Icon icon={Star} size="sm" className="text-yellow-500" />
-                      <span className="font-medium text-neutral-900">{collector.averageRating?.toFixed(1) || t("newCollector")}</span>
-                      {collector.totalRatings > 0 && <span>({collector.totalRatings})</span>}
+                  <div className="flex items-center gap-2 text-[11px] text-[#64748B]">
+                    <span className="flex items-center gap-1 font-bold">
+                      <Icon icon={Star} size="sm" className="text-amber-500 w-3 h-3" />
+                      <span className="text-[#0F172A]">{collector.averageRating?.toFixed(1) || t("newCollector")}</span>
+                      {collector.totalRatings > 0 && <span className="font-medium">({collector.totalRatings})</span>}
                     </span>
                   </div>
                 </div>
               </div>
 
-              <div className="flex flex-col gap-2 mb-6">
-                <div className="flex items-center gap-2 text-body-sm text-neutral-700 bg-neutral-50 p-2 rounded-lg">
-                  <Icon icon={Truck} size="sm" className="text-neutral-400" />
+              <div className="flex flex-col gap-2 mb-4">
+                <div className="flex items-center gap-2 text-[11px] font-bold text-[#0F172A] bg-[#F8FAFC] border border-[#E2E8F0] p-2 rounded">
+                  <Icon icon={Truck} size="sm" className="text-[#64748B] w-3.5 h-3.5" />
                   {VEHICLE_TYPE_LABELS[collector.vehicleType]}
                 </div>
                 {collector.phone && (
                   <a
                     href={`tel:${collector.phone}`}
-                    className="flex items-center gap-2 text-body-sm text-neutral-700 bg-neutral-50 p-2 rounded-lg hover:bg-neutral-100 transition-colors"
+                    className="flex items-center gap-2 text-[11px] font-bold text-[#0F172A] bg-[#F8FAFC] border border-[#E2E8F0] p-2 rounded hover:bg-[#F1F5F9] transition-colors"
                   >
-                    <Icon icon={Phone} size="sm" className="text-neutral-400" />
+                    <Icon icon={Phone} size="sm" className="text-[#64748B] w-3.5 h-3.5" />
                     {collector.phone}
                   </a>
                 )}
               </div>
 
-              <div className="mt-auto pt-4 border-t border-neutral-100 flex items-center justify-between gap-2">
-                <span className="flex items-center gap-1 text-caption font-medium text-green-700 bg-green-50 px-2 py-1 rounded-md line-clamp-1">
-                  <Icon icon={MapPin} size="sm" className="shrink-0" />
+              <div className="mt-auto pt-3 border-t border-[#E2E8F0] flex items-center justify-between gap-2">
+                <span className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-100 line-clamp-1">
+                  <Icon icon={MapPin} size="sm" className="shrink-0 w-3 h-3" />
                   {collector.distanceKm !== null ? t("distanceAway", { distance: collector.distanceKm.toFixed(1) }) : t("locationNotSet")}
                 </span>
-                <Link href={`/dashboard/analyze?preferredCollectorId=${collector.id}&collectorName=${encodeURIComponent(collector.fullName)}`}>
-                  <Button variant="secondary" size="sm" className="text-green-800">
+                <Link href={buildRequestHref([collector.id], [collector.fullName])}>
+                  <Button variant="secondary" size="sm" className="text-[11px] h-7 px-3">
                     {t("requestButton")}
                   </Button>
                 </Link>
               </div>
-            </Card>
+            </div>
           ))}
         </div>
       )}
+
+      {selectedIds.length > 0 && (
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-20 flex items-center gap-4 bg-white shadow-lg border border-[#E2E8F0] rounded-full px-4 py-2">
+          <span className="text-[12px] font-bold text-[#0F172A]">
+            {t("collectorsSelectedCount", { count: selectedIds.length, max: MAX_SELECTED_COLLECTORS })}
+          </span>
+          <Link href={buildRequestHref(selectedIds, selectedCollectors.map((c) => c.fullName))}>
+            <Button size="sm" className="rounded-full text-[12px] h-8 px-4">
+              {t("requestSelectedButton", { count: selectedIds.length })}
+            </Button>
+          </Link>
+        </div>
+      )}
+      </div>
     </PageContainer>
   );
 }

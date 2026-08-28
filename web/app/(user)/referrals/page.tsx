@@ -92,87 +92,93 @@ export default function ReferralsPage() {
   ];
 
   return (
-    <PageContainer className="py-8 lg:py-10 max-w-6xl">
-      <PageHeader 
-        title={t("title")} 
-        subtitle={t("subtitle")} 
-      />
-      <div className="flex flex-col gap-8 pb-12">
+    <PageContainer className="flex flex-col gap-4 animate-slide-up bg-[#F8FAFC] -m-4 md:-m-6 p-4 md:p-5 min-h-[calc(100vh-4rem)] font-sans max-w-none">
+      <div className="flex justify-between items-end bg-white p-4 rounded-md border border-[#E2E8F0] shadow-sm mb-2">
+        <div>
+          <h1 className="text-lg font-bold text-[#0F172A] tracking-tight">
+            {t("title")}
+          </h1>
+          <p className="text-[11px] font-medium text-[#64748B] mt-1">
+            {t("subtitle")}
+          </p>
+        </div>
+      </div>
+      <div className="flex flex-col gap-6 pb-8">
 
         {/* My Referral Code */}
         <section>
-          <Card className="flex flex-col md:flex-row items-center justify-between gap-6 p-8 bg-gradient-to-br from-green-50 to-emerald-50 border-emerald-100">
+          <div className="flex flex-col md:flex-row items-center justify-between gap-4 p-4 rounded-md bg-gradient-to-br from-primary-50 to-emerald-50 border border-primary-100 shadow-sm">
             <div>
-              <h2 className="text-lg font-semibold text-emerald-900">{t("yourReferralCode")}</h2>
-              <p className="text-sm text-emerald-700 mt-1">{t("yourReferralCodeSubtitle")}</p>
-              <div className="mt-4 flex items-center gap-4 bg-white px-6 py-3 rounded-xl border border-emerald-200 shadow-sm">
-                <span className="text-2xl font-mono font-bold tracking-widest text-emerald-600">
+              <h2 className="text-[14px] font-bold text-[#0F172A]">{t("yourReferralCode")}</h2>
+              <p className="text-[11px] font-medium text-[#64748B] mt-1">{t("yourReferralCodeSubtitle")}</p>
+              <div className="mt-3 flex items-center gap-4 bg-white px-4 py-2 rounded-md border border-primary-200 shadow-sm w-fit">
+                <span className="text-xl font-mono font-bold tracking-widest text-primary-600">
                   {data.referralCode}
                 </span>
               </div>
             </div>
-            <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
-              <Button onClick={handleCopyCode} variant="secondary" className="w-full sm:w-auto min-w-[120px]">
+            <div className="flex flex-col sm:flex-row gap-2 w-full md:w-auto">
+              <Button onClick={handleCopyCode} variant="secondary" size="sm" className="w-full sm:w-auto min-w-[120px]">
                 {t("copyCodeBtn")}
               </Button>
-              <Button onClick={handleShareLink} className="w-full sm:w-auto min-w-[120px]">
+              <Button onClick={handleShareLink} size="sm" className="w-full sm:w-auto min-w-[120px]">
                 {t("shareLinkBtn")}
               </Button>
             </div>
-          </Card>
+          </div>
         </section>
 
         {/* Statistics */}
-        <section className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <Card className="p-6 text-center shadow-sm hover:shadow-md transition-shadow">
-            <h3 className="text-sm font-medium text-neutral-500 uppercase tracking-wider">{t("stats.friendsInvited")}</h3>
-            <p className="mt-2 text-4xl font-bold text-neutral-900">{data.friendsInvited}</p>
-          </Card>
-          <Card className="p-6 text-center shadow-sm hover:shadow-md transition-shadow">
-            <h3 className="text-sm font-medium text-neutral-500 uppercase tracking-wider">{t("stats.successfulReferrals")}</h3>
-            <p className="mt-2 text-4xl font-bold text-emerald-600">{data.successfulReferrals}</p>
-          </Card>
-          <Card className="p-6 text-center shadow-sm hover:shadow-md transition-shadow relative overflow-hidden">
-            <div className="absolute inset-0 bg-gradient-to-tr from-green-400 to-emerald-500 opacity-10 pointer-events-none" />
-            <h3 className="text-sm font-medium text-neutral-500 uppercase tracking-wider">{t("stats.greenPointsEarned")}</h3>
-            <p className="mt-2 text-4xl font-bold text-green-600">{data.referralPointsEarned}</p>
-          </Card>
+        <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="bg-white rounded-md shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)] border border-[#E2E8F0] border-t-2 border-t-neutral-800 p-4 text-center hover:bg-[#F8FAFC] transition-colors flex flex-col justify-center h-[85px]">
+            <h3 className="text-[10px] font-bold text-[#64748B] uppercase tracking-widest mb-1">{t("stats.friendsInvited")}</h3>
+            <p className="text-xl font-bold text-[#0F172A] leading-none">{data.friendsInvited}</p>
+          </div>
+          <div className="bg-white rounded-md shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)] border border-[#E2E8F0] border-t-2 border-t-emerald-500 p-4 text-center hover:bg-[#F8FAFC] transition-colors flex flex-col justify-center h-[85px]">
+            <h3 className="text-[10px] font-bold text-[#64748B] uppercase tracking-widest mb-1">{t("stats.successfulReferrals")}</h3>
+            <p className="text-xl font-bold text-[#0F172A] leading-none">{data.successfulReferrals}</p>
+          </div>
+          <div className="bg-white rounded-md shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)] border border-[#E2E8F0] border-t-2 border-t-primary-500 p-4 text-center hover:bg-[#F8FAFC] transition-colors flex flex-col justify-center h-[85px] relative overflow-hidden">
+            <div className="absolute inset-0 bg-gradient-to-tr from-primary-400 to-emerald-500 opacity-5 pointer-events-none" />
+            <h3 className="text-[10px] font-bold text-[#64748B] uppercase tracking-widest mb-1 relative z-10">{t("stats.greenPointsEarned")}</h3>
+            <p className="text-xl font-bold text-[#0F172A] leading-none relative z-10">{data.referralPointsEarned}</p>
+          </div>
         </section>
 
         {/* Milestone Rewards */}
         <section>
-          <h2 className="text-xl font-semibold text-neutral-900 mb-4">{t("milestoneRewards")}</h2>
+          <h2 className="text-[14px] font-bold text-[#0F172A] mb-3">{t("milestoneRewards")}</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {milestones.map((m) => {
               const achieved = data.successfulReferrals >= m.count;
               const claimed = data.milestonesClaimed.includes(m.count);
               
               return (
-                <Card 
+                <div 
                   key={m.count} 
-                  className={`p-5 flex flex-col items-center text-center transition-all ${
-                    achieved ? "border-emerald-500 bg-emerald-50/30" : "opacity-70 grayscale hover:grayscale-0"
+                  className={`p-4 flex flex-col items-center text-center transition-all rounded-md shadow-sm border ${
+                    achieved ? "border-primary-500 bg-primary-50/50" : "border-[#E2E8F0] bg-white opacity-70 grayscale hover:grayscale-0"
                   }`}
                 >
-                  <div className={`w-12 h-12 rounded-full flex items-center justify-center mb-3 text-lg font-bold ${
-                    achieved ? "bg-emerald-100 text-emerald-700" : "bg-neutral-100 text-neutral-500"
+                  <div className={`w-8 h-8 rounded-full flex items-center justify-center mb-2 text-[12px] font-bold ${
+                    achieved ? "bg-primary-100 text-primary-700" : "bg-[#F1F5F9] text-[#64748B]"
                   }`}>
                     {m.count}
                   </div>
-                  <h4 className="font-medium text-sm text-neutral-900 mb-1">{m.reward}</h4>
-                  <p className="text-xs text-neutral-500 mt-auto">
+                  <h4 className="font-bold text-[12px] text-[#0F172A] mb-1">{m.reward}</h4>
+                  <p className="text-[10px] text-[#64748B] mt-auto font-medium">
                     {claimed ? (
-                      <span className="text-emerald-600 font-semibold flex items-center gap-1 justify-center">
-                        <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" /></svg>
+                      <span className="text-primary-600 font-bold flex items-center gap-1 justify-center uppercase tracking-wider">
+                        <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" /></svg>
                         {t("milestoneClaimed")}
                       </span>
                     ) : achieved ? (
-                      <span className="text-emerald-600 font-medium">{t("milestoneAchieved")}</span>
+                      <span className="text-primary-600 font-bold uppercase tracking-wider">{t("milestoneAchieved")}</span>
                     ) : (
                       t("milestoneMoreToGo", { count: m.count - data.successfulReferrals })
                     )}
                   </p>
-                </Card>
+                </div>
               );
             })}
           </div>
@@ -180,53 +186,53 @@ export default function ReferralsPage() {
 
         {/* Referral History */}
         <section>
-          <h2 className="text-xl font-semibold text-neutral-900 mb-4">{t("history.title")}</h2>
-          <Card className="overflow-hidden">
+          <h2 className="text-[14px] font-bold text-[#0F172A] mb-3">{t("history.title")}</h2>
+          <div className="overflow-hidden bg-white rounded-md border border-[#E2E8F0] shadow-sm">
             {data.history.length === 0 ? (
-              <div className="p-8 text-center text-neutral-500">
+              <div className="p-8 text-center text-[#64748B] text-[12px] font-medium">
                 {t("history.empty")}
               </div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="min-w-full divide-y divide-neutral-200">
-                  <thead className="bg-neutral-50">
+                <table className="min-w-full divide-y divide-[#E2E8F0]">
+                  <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0]">
                     <tr>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider">{t("history.columns.friendName")}</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider">{t("history.columns.registrationDate")}</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider">{t("history.columns.firstPickupStatus")}</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider">{t("history.columns.rewardStatus")}</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider">{t("history.columns.greenPoints")}</th>
+                      <th className="px-4 py-2.5 text-left text-[10px] font-bold text-[#64748B] uppercase tracking-widest">{t("history.columns.friendName")}</th>
+                      <th className="px-4 py-2.5 text-left text-[10px] font-bold text-[#64748B] uppercase tracking-widest">{t("history.columns.registrationDate")}</th>
+                      <th className="px-4 py-2.5 text-left text-[10px] font-bold text-[#64748B] uppercase tracking-widest">{t("history.columns.firstPickupStatus")}</th>
+                      <th className="px-4 py-2.5 text-left text-[10px] font-bold text-[#64748B] uppercase tracking-widest">{t("history.columns.rewardStatus")}</th>
+                      <th className="px-4 py-2.5 text-left text-[10px] font-bold text-[#64748B] uppercase tracking-widest">{t("history.columns.greenPoints")}</th>
                     </tr>
                   </thead>
-                  <tbody className="bg-white divide-y divide-neutral-200">
+                  <tbody className="bg-white divide-y divide-[#E2E8F0]">
                     {data.history.map((item) => (
-                      <tr key={item.id} className="hover:bg-neutral-50/50">
-                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-neutral-900">
+                      <tr key={item.id} className="hover:bg-[#F8FAFC] transition-colors">
+                        <td className="px-4 py-3 whitespace-nowrap text-[12px] font-bold text-[#0F172A]">
                           {item.friendName}
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-neutral-500">
+                        <td className="px-4 py-3 whitespace-nowrap text-[12px] font-medium text-[#64748B]">
                           {new Date(item.registrationDate).toLocaleDateString()}
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm">
-                          <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                            item.firstPickupStatus === "Completed" ? "bg-green-100 text-green-800" :
-                            item.firstPickupStatus === "In Progress" ? "bg-blue-100 text-blue-800" :
-                            "bg-neutral-100 text-neutral-800"
+                        <td className="px-4 py-3 whitespace-nowrap text-[12px]">
+                          <span className={`inline-flex items-center px-2 py-0.5 rounded border text-[10px] font-bold uppercase tracking-wider ${
+                            item.firstPickupStatus === "Completed" ? "bg-emerald-50 text-emerald-700 border-emerald-100" :
+                            item.firstPickupStatus === "In Progress" ? "bg-blue-50 text-blue-700 border-blue-100" :
+                            "bg-neutral-50 text-neutral-700 border-neutral-200"
                           }`}>
                             {item.firstPickupStatus}
                           </span>
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm">
-                          <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                            item.rewardStatus === "Rewarded" ? "bg-emerald-100 text-emerald-800" :
-                            item.rewardStatus === "Pending Approval" ? "bg-amber-100 text-amber-800" :
-                            "bg-neutral-100 text-neutral-800"
+                        <td className="px-4 py-3 whitespace-nowrap text-[12px]">
+                          <span className={`inline-flex items-center px-2 py-0.5 rounded border text-[10px] font-bold uppercase tracking-wider ${
+                            item.rewardStatus === "Rewarded" ? "bg-emerald-50 text-emerald-700 border-emerald-100" :
+                            item.rewardStatus === "Pending Approval" ? "bg-amber-50 text-amber-700 border-amber-100" :
+                            "bg-neutral-50 text-neutral-700 border-neutral-200"
                           }`}>
                             {item.rewardStatus}
                           </span>
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-neutral-500 font-medium">
-                          <span className={item.greenPointsEarned !== "0" ? "text-green-600" : ""}>
+                        <td className="px-4 py-3 whitespace-nowrap text-[12px] font-bold text-[#64748B]">
+                          <span className={item.greenPointsEarned !== "0" ? "text-success-600" : ""}>
                             {item.greenPointsEarned}
                           </span>
                         </td>
@@ -236,7 +242,7 @@ export default function ReferralsPage() {
                 </table>
               </div>
             )}
-          </Card>
+          </div>
         </section>
       </div>
 

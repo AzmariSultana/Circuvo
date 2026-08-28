@@ -98,7 +98,7 @@ export default function UserDashboardPage() {
   // Timeline (mixed recent and active)
   const timelinePickups = [...pickups]
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-    .slice(0, 5);
+    .slice(0, 3);
 
   if (isLoading) {
     return (
@@ -114,158 +114,150 @@ export default function UserDashboardPage() {
   }
 
   return (
-    <PageContainer className="py-8 lg:py-10 max-w-6xl">
+    <PageContainer className="flex flex-col gap-4 animate-slide-up bg-[#F8FAFC] -m-4 md:-m-6 p-4 md:p-5 min-h-[calc(100vh-4rem)] font-sans max-w-none">
       {/* 1. Header (Compact) */}
-      <div className="mb-8 flex items-center justify-between">
+      <div className="flex justify-between items-end bg-white p-4 rounded-md border border-[#E2E8F0] shadow-sm mb-2">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-neutral-900 tracking-tight">
+          <h1 className="text-lg font-bold text-[#0F172A] tracking-tight">
             {greeting}, {firstName}
           </h1>
-          <p className="text-sm text-neutral-500 mt-1">
+          <p className="text-[11px] font-medium text-[#64748B] mt-1">
             {t('greeting.subtitle')}
           </p>
         </div>
       </div>
 
       {/* 2. Primary Action */}
-      <div className="mb-10">
-        <PrimaryAction activePickup={nextActivePickup} />
-      </div>
+      <PrimaryAction activePickup={nextActivePickup} />
 
       {/* Grid Layout: Main vs Sidebar */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 lg:gap-10">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-6 mt-2 w-full">
         
         {/* Main Column */}
-        <div className="lg:col-span-2 space-y-10">
+        <div className="lg:col-span-2 flex flex-col gap-4">
           
           {/* 3. Impact */}
-          <section>
-            <ImpactSnapshot 
-              totalRecycledKg={totalRecycled}
-              co2OffsetKg={co2OffsetBase}
-              treesPlanted={treesSavedBase}
-            />
-          </section>
+          <ImpactSnapshot 
+            totalRecycledKg={totalRecycled}
+            co2OffsetKg={co2OffsetBase}
+            treesPlanted={treesSavedBase}
+          />
 
           {/* 4. Quick Actions */}
-          <section>
-            <h2 className="text-lg font-bold text-neutral-900 mb-4">{t('quickActions.title')}</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <DashboardFeatureTile
-                icon={Truck}
-                label={t('quickActions.schedulePickup.label')}
-                description={t('quickActions.schedulePickup.description')}
-                href="/dashboard/analyze"
-                className="p-5 border-neutral-200/60 bg-white hover:border-primary-200"
-                iconContainerClassName="bg-primary-100 text-primary-600"
-              />
-              <DashboardFeatureTile
-                icon={Camera}
-                label={t('quickActions.scanWaste.label')}
-                description={t('quickActions.scanWaste.description')}
-                href="/waste-analysis"
-                className="p-5 border-neutral-200/60 bg-white hover:border-purple-200"
-                iconContainerClassName="bg-purple-100 text-purple-600"
-              />
-              <DashboardFeatureTile
-                icon={BadgeCheck}
-                label={t('quickActions.findCollector.label')}
-                description={t('quickActions.findCollector.description')}
-                href="/dashboard/collectors"
-                className="p-5 border-neutral-200/60 bg-white hover:border-indigo-200"
-                iconContainerClassName="bg-indigo-100 text-indigo-600"
-              />
+          <div className="bg-white rounded-md shadow-sm border border-[#E2E8F0] overflow-hidden">
+            <div className="px-4 py-3 border-b border-[#E2E8F0] bg-[#F1F5F9]">
+              <h2 className="text-[12px] font-bold text-[#1E293B] uppercase tracking-wide">{t('quickActions.title')}</h2>
             </div>
-          </section>
-          
+            <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#E2E8F0]">
+              <Link href="/dashboard/analyze" className="p-4 flex flex-col items-start gap-3 hover:bg-[#F8FAFC] transition-colors group">
+                <div className="flex h-10 w-10 items-center justify-center rounded-md bg-primary-50 text-primary-600 transition-transform duration-300 group-hover:scale-110 border border-primary-100">
+                  <Truck className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-[12px] font-bold text-[#0F172A]">{t('quickActions.schedulePickup.label')}</h3>
+                  <p className="text-[10px] text-[#64748B] mt-0.5">{t('quickActions.schedulePickup.description')}</p>
+                </div>
+              </Link>
+              
+              <Link href="/waste-analysis" className="p-4 flex flex-col items-start gap-3 hover:bg-[#F8FAFC] transition-colors group">
+                <div className="flex h-10 w-10 items-center justify-center rounded-md bg-purple-50 text-purple-600 transition-transform duration-300 group-hover:scale-110 border border-purple-100">
+                  <Camera className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-[12px] font-bold text-[#0F172A]">{t('quickActions.scanWaste.label')}</h3>
+                  <p className="text-[10px] text-[#64748B] mt-0.5">{t('quickActions.scanWaste.description')}</p>
+                </div>
+              </Link>
+
+              <Link href="/dashboard/collectors" className="p-4 flex flex-col items-start gap-3 hover:bg-[#F8FAFC] transition-colors group">
+                <div className="flex h-10 w-10 items-center justify-center rounded-md bg-indigo-50 text-indigo-600 transition-transform duration-300 group-hover:scale-110 border border-indigo-100">
+                  <BadgeCheck className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-[12px] font-bold text-[#0F172A]">{t('quickActions.findCollector.label')}</h3>
+                  <p className="text-[10px] text-[#64748B] mt-0.5">{t('quickActions.findCollector.description')}</p>
+                </div>
+              </Link>
+            </div>
+          </div>
         </div>
 
         {/* Sidebar Column */}
-        <div className="space-y-8">
+        <div className="flex flex-col gap-4">
           
           {/* 5. Rewards & Earnings (Compact) */}
-          <section>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="rounded-2xl p-5 border border-neutral-200/60 bg-gradient-to-br from-primary-50/50 to-white hover:border-primary-200 shadow-sm transition-colors group">
-                <Link href="/dashboard/rewards" className="flex flex-col h-full justify-between gap-4">
-                  <div className="flex items-center gap-2">
-                    <Icon icon={Gift} size="sm" className="text-primary-600" />
-                    <span className="text-xs font-bold text-neutral-500 uppercase tracking-widest">{t('sidebar.points')}</span>
-                  </div>
-                  <div className="flex items-end justify-between mt-auto">
-                    <div className="text-2xl font-black text-neutral-900 leading-none">{rewardsBalance}</div>
-                    <div className="h-6 w-6 rounded-full bg-primary-100 flex items-center justify-center text-primary-600 group-hover:bg-primary-600 group-hover:text-white transition-colors">
-                      <Icon icon={ChevronRight} size="sm" />
-                    </div>
-                  </div>
-                </Link>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="bg-white shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)] border border-[#E2E8F0] border-t-2 border-t-primary-500 rounded-md p-4 flex flex-col justify-center h-[85px] hover:bg-[#F8FAFC] transition-colors group cursor-pointer" onClick={() => window.location.href = '/dashboard/rewards'}>
+              <div className="flex justify-between items-start mb-1">
+                <p className="text-[10px] font-bold text-[#64748B] uppercase tracking-widest">{t('sidebar.points')}</p>
+                <Gift className="w-3.5 h-3.5 text-primary-500 group-hover:scale-110 transition-transform" />
               </div>
-
-              <div className="rounded-2xl p-5 border border-neutral-200/60 bg-gradient-to-br from-emerald-50/50 to-white hover:border-emerald-200 shadow-sm transition-colors group">
-                <Link href="/dashboard/payments" className="flex flex-col h-full justify-between gap-4">
-                  <div className="flex items-center gap-2">
-                    <Icon icon={Banknote} size="sm" className="text-emerald-600" />
-                    <span className="text-xs font-bold text-neutral-500 uppercase tracking-widest">{t('sidebar.earned')}</span>
-                  </div>
-                  <div className="flex items-end justify-between mt-auto">
-                    <div className="text-2xl font-black text-neutral-900 leading-none">৳{totalEarnings.toFixed(0)}</div>
-                    <div className="h-6 w-6 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-600 group-hover:bg-emerald-600 group-hover:text-white transition-colors">
-                      <Icon icon={ChevronRight} size="sm" />
-                    </div>
-                  </div>
-                </Link>
+              <div className="flex items-end gap-1.5 mb-1.5">
+                <h3 className="text-xl font-bold text-[#0F172A] leading-none">{rewardsBalance}</h3>
               </div>
             </div>
-          </section>
+
+            <div className="bg-white shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)] border border-[#E2E8F0] border-t-2 border-t-emerald-500 rounded-md p-4 flex flex-col justify-center h-[85px] hover:bg-[#F8FAFC] transition-colors group cursor-pointer" onClick={() => window.location.href = '/dashboard/payments'}>
+              <div className="flex justify-between items-start mb-1">
+                <p className="text-[10px] font-bold text-[#64748B] uppercase tracking-widest">{t('sidebar.earned')}</p>
+                <Banknote className="w-3.5 h-3.5 text-emerald-500 group-hover:scale-110 transition-transform" />
+              </div>
+              <div className="flex items-end gap-1.5 mb-1.5">
+                <h3 className="text-xl font-bold text-[#0F172A] leading-none">৳{totalEarnings.toFixed(0)}</h3>
+              </div>
+            </div>
+          </div>
 
           {/* 6. Current Activity Timeline */}
-          <section>
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-bold text-neutral-900">{t('sidebar.activityTitle')}</h2>
-              <Link href="/dashboard/pickups" className="text-sm font-semibold text-primary-600 hover:text-primary-700">
-                {t('sidebar.viewAll')} &rarr;
+          <div className="bg-white rounded-md shadow-sm border border-[#E2E8F0] overflow-hidden">
+            <div className="px-4 py-3 border-b border-[#E2E8F0] bg-[#F1F5F9] flex items-center justify-between">
+              <h2 className="text-[12px] font-bold text-[#1E293B] uppercase tracking-wide">{t('sidebar.activityTitle')}</h2>
+              <Link href="/dashboard/pickups" className="text-[10px] font-bold uppercase tracking-widest text-primary-600 hover:text-primary-700">
+                {t('sidebar.viewAll')}
               </Link>
             </div>
             
-            {timelinePickups.length > 0 ? (
-              <div className="space-y-4">
-                {timelinePickups.map((rp) => {
-                  const isCompleted = rp.status === "COMPLETED";
-                  const isPending = rp.status === "PENDING";
-                  return (
-                    <div key={rp.id} className="flex gap-4">
-                      <div className="flex flex-col items-center">
-                        <div className={`flex h-8 w-8 items-center justify-center rounded-full shrink-0 ${isCompleted ? 'bg-neutral-100 text-neutral-500' : 'bg-primary-100 text-primary-600'}`}>
-                          <Icon icon={isCompleted ? CheckCircle2 : Clock} size="sm" />
+            <div className="p-4">
+              {timelinePickups.length > 0 ? (
+                <div className="space-y-4">
+                  {timelinePickups.map((rp) => {
+                    const isCompleted = rp.status === "COMPLETED";
+                    const isPending = rp.status === "PENDING";
+                    return (
+                      <div key={rp.id} className="flex gap-4">
+                        <div className="flex flex-col items-center">
+                          <div className={`flex h-6 w-6 items-center justify-center rounded-full shrink-0 ${isCompleted ? 'bg-neutral-100 text-neutral-500' : 'bg-primary-50 text-primary-600 border border-primary-100'}`}>
+                            <Icon icon={isCompleted ? CheckCircle2 : Clock} size="sm" className="w-3.5 h-3.5" />
+                          </div>
+                          <div className="w-px h-full bg-[#E2E8F0] my-1" />
                         </div>
-                        <div className="w-px h-full bg-neutral-200 my-1" />
+                        <div className="pb-4 pt-0.5">
+                          <div className="text-[11px] font-bold text-[#0F172A] mb-1 flex items-center gap-2">
+                            {t('sidebar.smartPickup')}
+                            {!isCompleted && (
+                              <span className={`text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border ${isPending ? 'bg-amber-50 text-amber-700 border-amber-100' : 'bg-primary-50 text-primary-700 border-primary-100'}`}>
+                                {PICKUP_STATUS_LABEL[rp.status]}
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-[10px] font-bold text-[#64748B]">
+                            {rp.items.map(i => i.category).join(', ')} &bull; {new Date(rp.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                          </div>
+                        </div>
                       </div>
-                      <div className="pb-4">
-                        <div className="font-semibold text-neutral-900 mb-0.5 flex items-center gap-2">
-                          {t('sidebar.smartPickup')}
-                          {!isCompleted && (
-                            <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${isPending ? 'bg-amber-100 text-amber-700' : 'bg-primary-100 text-primary-700'}`}>
-                              {PICKUP_STATUS_LABEL[rp.status]}
-                            </span>
-                          )}
-                        </div>
-                        <div className="text-sm text-neutral-500">
-                          {rp.items.map(i => i.category).join(', ')} &bull; {new Date(rp.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="rounded-2xl p-6 text-center border border-dashed border-neutral-300 bg-transparent">
-                <p className="text-sm text-neutral-500 mb-3">{t('sidebar.emptyActivity')}</p>
-                <Link href="/dashboard/analyze" className="text-sm font-semibold text-primary-600 hover:underline">
-                  {t('sidebar.scheduleEmpty')}
-                </Link>
-              </div>
-            )}
-          </section>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="rounded-md p-6 text-center border border-dashed border-[#E2E8F0] bg-[#F8FAFC]">
+                  <p className="text-[11px] text-[#64748B] mb-3">{t('sidebar.emptyActivity')}</p>
+                  <Link href="/dashboard/analyze" className="text-[11px] font-bold text-primary-600 hover:underline uppercase tracking-wide">
+                    {t('sidebar.scheduleEmpty')}
+                  </Link>
+                </div>
+              )}
+            </div>
+          </div>
 
         </div>
       </div>

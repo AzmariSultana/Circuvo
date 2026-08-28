@@ -49,46 +49,44 @@ export function CollectorCircularContribution() {
 
   return (
     <>
-      <Card className="glass-panel p-8 border-0 shadow-sm rounded-2xl w-full animate-fade-in relative overflow-hidden" style={{ animationDelay: "100ms" }}>
-        <div className="absolute top-0 right-0 p-8 opacity-5 pointer-events-none">
-          <Recycle className="h-48 w-48 text-emerald-900" />
+      <Card className="p-4 bg-white border border-emerald-200 shadow-sm rounded-md w-full relative overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="absolute top-0 right-0 p-4 opacity-5 pointer-events-none">
+          <Recycle className="h-32 w-32 text-emerald-900" />
         </div>
         
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="flex items-start md:items-center gap-6">
-            <div className="p-5 bg-emerald-50 text-emerald-600 rounded-2xl shrink-0 hidden sm:flex">
-              <Recycle className="h-10 w-10" />
-            </div>
-            <div>
-              <h3 className="text-h3 font-heading text-neutral-900 mb-2">Circular Contribution</h3>
-              <p className="text-body text-neutral-600">Your pickups have helped recover:</p>
-              
-              <div className="my-4">
-                {isLoading ? (
-                  <div className="h-10 w-32 bg-neutral-100 rounded animate-pulse" />
-                ) : (
-                  <p className="text-3xl font-bold text-emerald-600">
-                    {totalWeight.toFixed(0)} <span className="text-xl font-semibold">kg recyclable materials</span>
-                  </p>
-                )}
-              </div>
-              
-              <p className="text-sm text-neutral-500 max-w-lg leading-relaxed">
-                Keeping valuable resources in circulation and reducing landfill waste. Thank you for your impact on a sustainable future.
-              </p>
+        <div className="relative z-10 flex items-center gap-4">
+          <div className="p-3 bg-emerald-50 text-emerald-600 rounded-md shrink-0 hidden sm:flex border border-emerald-100">
+            <Recycle className="h-6 w-6" />
+          </div>
+          <div>
+            <h3 className="text-[12px] font-bold text-neutral-900 uppercase tracking-wide">Circular Contribution</h3>
+            <p className="text-[10px] text-neutral-500 max-w-lg mt-0.5">
+              Keeping valuable resources in circulation and reducing landfill waste.
+            </p>
+            
+            <div className="mt-2 flex items-baseline gap-1.5">
+              {isLoading ? (
+                <div className="h-6 w-24 bg-neutral-100 rounded animate-pulse" />
+              ) : (
+                <>
+                  <p className="text-xl font-bold text-emerald-600 leading-none">{totalWeight.toFixed(0)}</p>
+                  <p className="text-[11px] font-bold text-emerald-600/80 uppercase tracking-wider">kg recovered</p>
+                </>
+              )}
             </div>
           </div>
-          
-          <div className="shrink-0 pt-2 md:pt-0">
-            <Button 
-              variant="secondary" 
-              className="border-emerald-200 text-emerald-700 hover:bg-emerald-50 w-full md:w-auto"
-              onClick={() => setIsModalOpen(true)}
-            >
-              View Impact
-              <ArrowRight className="ml-2 h-4 w-4" />
-            </Button>
-          </div>
+        </div>
+        
+        <div className="shrink-0 relative z-10">
+          <Button 
+            variant="secondary" 
+            size="sm"
+            className="border-emerald-200 text-emerald-700 hover:bg-emerald-50 w-full md:w-auto text-[11px] font-bold uppercase tracking-wider h-8"
+            onClick={() => setIsModalOpen(true)}
+          >
+            View Impact
+            <ArrowRight className="ml-1.5 h-3 w-3" />
+          </Button>
         </div>
       </Card>
 

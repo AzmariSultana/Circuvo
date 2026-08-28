@@ -44,53 +44,57 @@ export function CollectorTopMetrics({ averageRating, totalRatings }: { averageRa
       value: totalPickups.toString(),
       subtitle: "Verified collections",
       icon: CheckCircle,
-      color: "text-emerald-600",
-      bgColor: "bg-emerald-50",
+      color: "text-[#059669]", // emerald text
+      bgColor: "bg-[#ECFDF5]", // emerald bg
+      borderColor: "border-[#059669]", // emerald border
     },
     {
       title: "Materials Recovered",
       value: `${totalWeight.toFixed(0)} kg`,
       subtitle: "Lifetime total",
       icon: Recycle,
-      color: "text-teal-600",
-      bgColor: "bg-teal-50",
+      color: "text-[#0D9488]", // teal text
+      bgColor: "bg-[#F0FDFA]", // teal bg
+      borderColor: "border-[#0D9488]", // teal border
     },
     {
       title: "Household Rating",
       value: averageRating ? `${averageRating.toFixed(1)}/5` : "0.0/5",
       subtitle: `Based on ${totalRatings} reviews`,
       icon: Star,
-      color: "text-amber-500",
-      bgColor: "bg-amber-50",
+      color: "text-[#D97706]", // amber text
+      bgColor: "bg-[#FFFBEB]", // amber bg
+      borderColor: "border-[#D97706]", // amber border
     },
     {
       title: "Communities Served",
       value: communities.toString(),
       subtitle: "Active areas",
       icon: Users,
-      color: "text-sky-600",
-      bgColor: "bg-sky-50",
+      color: "text-[#0284C7]", // sky text
+      bgColor: "bg-[#F0F9FF]", // sky bg
+      borderColor: "border-[#0284C7]", // sky border
     },
   ];
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 w-full">
+    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 w-full">
       {metrics.map((metric, i) => {
         const IconComponent = metric.icon;
         return (
-          <Card key={i} className="p-6 bg-white border-0 ring-1 ring-neutral-200/60 shadow-sm rounded-2xl flex flex-col gap-4 transition-all duration-300 hover:shadow-md hover:ring-neutral-200 hover:-translate-y-1">
-            <div className="flex items-center gap-4">
-              <div className={`p-3 rounded-xl ${metric.bgColor}`}>
-                <IconComponent className={`h-6 w-6 ${metric.color}`} />
+          <Card key={i} className={`p-4 bg-white shadow-sm flex flex-col h-full rounded-md border-t-4 ${metric.borderColor} hover:shadow-md transition-shadow relative`}>
+            <div className="flex justify-between items-start mb-2">
+              <p className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider">{metric.title}</p>
+              <div className={`p-1.5 rounded-md ${metric.bgColor}`}>
+                <IconComponent size={14} className={metric.color} />
               </div>
-              <p className="text-xs font-bold text-neutral-500 uppercase tracking-widest">{metric.title}</p>
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                {metric.icon === Star && <Star className="h-5 w-5 text-amber-500 fill-amber-500" />}
-                <p className="text-3xl font-bold text-neutral-900 tracking-tight">{metric.value}</p>
-              </div>
-              <p className="text-sm font-medium text-neutral-400 mt-1">{metric.subtitle}</p>
+            <div className="flex items-end gap-1.5 mb-1.5">
+              {metric.icon === Star && <Star size={18} className="text-amber-500 fill-amber-500 mb-0.5" />}
+              <h3 className="text-xl font-bold text-[#0F172A] leading-none">{metric.value}</h3>
+            </div>
+            <div className="mt-auto border-t border-[#F1F5F9] pt-2 flex justify-between items-end">
+              <p className="text-[10px] text-[#94A3B8] leading-tight">{metric.subtitle}</p>
             </div>
           </Card>
         );
