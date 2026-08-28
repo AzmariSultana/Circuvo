@@ -20,6 +20,7 @@ export interface AuthUser {
   hasPassword: boolean;
   avatarUrl: string | null;
   cityCorporation?: "DNCC" | "DSCC" | null;
+  mustChangePassword?: boolean;
   membershipLevel: MembershipLevel;
   membershipBadge: string;
   totalGreenPoints: number;

@@ -48,10 +48,19 @@ export const createPickupRequestSchema = z
     latitude: z.number().optional(),
     longitude: z.number().optional(),
     serviceArea: z.string().optional(),
-    preferredCollectorId: z.string().cuid().optional(),
-    isExclusiveToPreferred: z.boolean().default(false),
+    preferredCollectorIds: z
+      .array(z.string().cuid())
+      .min(1, "Select at least one collector")
+      .max(5, "You can request up to 5 specific collectors")
+      .refine((ids) => new Set(ids).size === ids.length, {
+        message: "Duplicate collector selections are not allowed",
+      })
+      .optional(),
     wasteAnalysisId: z.string().cuid().optional(),
-    photoUrls: z.array(z.string()).optional(),
+    photoUrls: z
+      .array(z.string())
+      .min(1, "At least one photo is required")
+      .max(4, "A maximum of 4 photos is allowed"),
     wasteDescription: z.string().optional(),
   })
   .strict()

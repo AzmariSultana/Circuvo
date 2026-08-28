@@ -61,6 +61,7 @@ export default function CollectorStockPage() {
   const [summary, setSummary] = useState<StockSummary | null>(null);
   const [hasPending, setHasPending] = useState(false);
   const [handovers, setHandovers] = useState<HandoverRequest[]>([]);
+  const [handoversEnabled, setHandoversEnabled] = useState(true);
 
   const [isLoading, setIsLoading] = useState(true);
   const [isRequesting, setIsRequesting] = useState(false);
@@ -88,6 +89,7 @@ export default function CollectorStockPage() {
       }
       if (handoversRes) {
         setHandovers(handoversRes.handovers);
+        setHandoversEnabled(handoversRes.handoversEnabled ?? true);
       }
     } catch (error) {
       console.error(error);

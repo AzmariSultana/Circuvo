@@ -227,6 +227,13 @@
         "yourCollector": "আপনার সংগ্রাহক",
         "standardVehicle": "স্ট্যান্ডার্ড যানবাহন"
       },
+      "aiReport": {
+        "title": "এআই অবস্থার রিপোর্ট",
+        "visualCondition": "চাক্ষুষ অবস্থা",
+        "unknown": "অজানা",
+        "visibleDamage": "দৃশ্যমান ক্ষতি",
+        "noneVisible": "কোনোটিই দৃশ্যমান নয়"
+      },
       "statusMessage": {
         "completed": "পিকআপ সফলভাবে সম্পন্ন হয়েছে।",
         "cancelled": "এই পিকআপ বাতিল করা হয়েছে।"
@@ -441,6 +448,19 @@
     "selectCollectorLabel": "সংগ্রাহক নির্বাচন করুন"
   },
   "pickupNewPage": {
+    "photosTitle": "ছবি",
+    "photosSub": "আপনি যা পাঠাচ্ছেন তার ১ থেকে ৪টি পরিষ্কার ছবি আপলোড করুন।",
+    "photosRequired": "অন্তত একটি ছবি আবশ্যক।",
+    "descriptionLabel": "বিবরণ (ঐচ্ছিক)",
+    "descriptionPlaceholder": "অতিরিক্ত কোনো বিবরণ যোগ করুন...",
+    "aiPreview": {
+      "title": "এআই বিশ্লেষণ",
+      "wasteItemAlt": "বর্জ্য আইটেমের ছবি",
+      "visualCondition": "ভিজ্যুয়াল অবস্থা",
+      "unknown": "অজানা",
+      "visibleDamage": "দৃশ্যমান ক্ষতি",
+      "noneVisible": "কোনো ক্ষতি নেই"
+    },
     "profileLoadErrorAuth": "অনুগ্রহ করে আবার লগ ইন করুন।",
     "profileLoadErrorGeneric": "আপনার প্রোফাইল লোড করা যায়নি।",
     "addressSearchUnavailable": "ঠিকানা অনুসন্ধান উপলব্ধ নেই।",
@@ -462,7 +482,7 @@
     "loadingAnalysis": "বিশ্লেষণ লোড হচ্ছে...",
     "whatAreYouSelling": "আপনি কী বিক্রি করছেন?",
     "whatAreYouSellingSub": "এই পিকআপের জন্য প্রযোজ্য প্রতিটি বিভাগ নির্বাচন করুন।",
-    "quantitiesAndTime": "পরিমাণ ও সময়",
+    "quantitiesAndTime": "পরিমাণ ও তারিখ",
     "quantitiesAndTimeSub": "প্রতিটি বিভাগের কতটুকু আছে তা লিখুন এবং একটি পিকআপ উইন্ডো নির্বাচন করুন।",
     "estimatedWeight": "আনুমানিক ওজন",
     "totalWeight": "মোট: {weight} কেজি",
@@ -488,21 +508,20 @@
     "detectingLocation": "অবস্থান শনাক্ত করা হচ্ছে...",
     "addressLabel": "ঠিকানা",
     "addressPlaceholder": "আপনার ঠিকানা টাইপ করা শুরু করুন...",
-    "requestSpecificCollector": "ঐচ্ছিক: নির্দিষ্ট সংগ্রাহককে অনুরোধ করুন",
-    "requestSpecificCollectorSub": "আপনার কাছাকাছি একজন শীর্ষ-রেটেড সংগ্রাহক বেছে নিন এবং এই অনুরোধটি সরাসরি তাদের কাছে পাঠান।",
-    "preferredCollectorLabel": "পছন্দের সংগ্রাহক",
-    "broadcastEveryoneDefault": "সবার কাছে সম্প্রচার করুন (ডিফল্ট)",
-    "sendOnlyToSelected": "এই অনুরোধটি শুধুমাত্র নির্বাচিত সংগ্রাহককে পাঠান।",
-    "requestingFrom": "{name} থেকে অনুরোধ করা হচ্ছে",
-    "requestingFromSub": "এটি শুধুমাত্র এই সংগ্রাহককে পাঠান, অথবা কাছাকাছি থাকা সমস্ত যাচাইকৃত সংগ্রাহকের জন্য উন্মুক্ত করুন।",
-    "onlyCollector": "শুধুমাত্র {name}",
-    "broadcastEveryone": "সবার কাছে সম্প্রচার করুন",
+    "requestSpecificCollector": "ঐচ্ছিক: নির্দিষ্ট সংগ্রাহকদের অনুরোধ করুন",
     "requestSummary": "অনুরোধের সারাংশ",
     "postingRequest": "অনুরোধ পোস্ট করা হচ্ছে...",
     "postPickupRequest": "পিকআপ অনুরোধ পোস্ট করুন",
     "categoriesEstimatedWeight": "বিভাগ এবং আনুমানিক ওজন",
     "notSelectedYet": "এখনও নির্বাচিত হয়নি",
-    "window": "উইন্ডো"
+    "window": "উইন্ডো",
+    "requestSpecificCollectorSub": "সর্বোচ্চ ৫ জন সংগ্রাহক বেছে নিন — অনুরোধটি শুধু তাদের কাছেই যাবে। তাদের কেউ যদি নিতে না পারেন, তাহলে আমরা স্বয়ংক্রিয়ভাবে এটি কাছাকাছি থাকা সমস্ত যাচাইকৃত সংগ্রাহকের জন্য উন্মুক্ত করে দেব।",
+    "collectorsSelectedCount": "{max} জনের মধ্যে {count} জন নির্বাচিত",
+    "smartPickupPhotosSub": "আপনার Smart Pickup স্ক্যানের সময় ধারণ ও বিশ্লেষণ করা হয়েছে।",
+    "searchCollectorsPlaceholder": "নাম দিয়ে সংগ্রাহক খুঁজুন...",
+    "noCollectorsFound": "কোনো সংগ্রাহক পাওয়া যায়নি",
+    "maxCollectorsReached": "সর্বোচ্চ ৫ জন নির্বাচিত হয়েছে — আরেকজনকে যোগ করতে একজনকে সরান।",
+    "removeCollectorLabel": "{name} সরান"
   },
   "wasteCategories": {
     "PLASTIC": {
@@ -825,8 +844,9 @@
     }
   },
   "wasteAnalysisPage": {
-    "title": "সার্কুভো ভিশন এআই",
+    "title": "ভিশন এআই",
     "subtitle": "আপনার বর্জ্যের ছবি আপলোড করুন এবং তাৎক্ষণিক এআই অ্যানালাইসিস পান, যার মধ্যে রিসাইক্লিং টিপস এবং স্ক্র্যাপ বা সেকেন্ড-হ্যান্ড ভ্যালু অন্তর্ভুক্ত।",
+    "badge": "এআই-চালিত স্ক্যানিং",
     "errors": {
       "unsupportedFileType": "দয়া করে JPEG, PNG, বা WEBP ছবি আপলোড করুন।",
       "fileTooLarge": "প্রতিটি ছবির আকার ৫ মেগাবাইটের কম হতে হবে।",
@@ -845,6 +865,7 @@
       "uploadPhotos": "ছবি আপলোড করুন",
       "uploadInstructions": "বিভিন্ন দিক থেকে আইটেমটির ৪টি পরিষ্কার ছবি যুক্ত করুন।",
       "browseFiles": "ফাইল ব্রাউজ করুন",
+      "takePhoto": "ছবি তুলুন",
       "uploadViaPhone": "ফোনের মাধ্যমে আপলোড করুন",
       "selectedPhotos": "নির্বাচিত ছবি",
       "addMore": "আরও যোগ করুন",
@@ -877,12 +898,11 @@
       "visibleDamage": "দৃশ্যমান ক্ষতি",
       "noneVisible": "কিছুই দৃশ্যমান নয়",
       "valuationOptions": "মূল্যায়ন বিকল্প",
-      "option1Scrap": "বিকল্প ১: তাৎক্ষণিক স্ক্র্যাপ",
+      "instantScrap": "তাৎক্ষণিক স্ক্র্যাপ",
       "notAvailable": "প্রযোজ্য নয়",
       "guaranteedInstantCash": "উপাদানের কাঁচা ওজনের উপর ভিত্তি করে নিশ্চিত নগদ।",
       "rawMaterialUnit": "/ কাঁচামাল",
-      "option2Resale": "বিকল্প ২: রিসেল / রিফার্বিশ",
-      "recommended": "প্রস্তাবিত",
+      "aiEstimated": "এআই অনুমান",
       "unableToEstimate": "অনুমান করা সম্ভব নয়",
       "basedOnSecondHand": "সেকেন্ড-হ্যান্ড বাজার মূল্যের উপর ভিত্তি করে।",
       "environmentalImpact": "পরিবেশগত প্রভাব",
@@ -892,7 +912,15 @@
       "co2Footnote": "*শনাক্তকৃত উপাদান, আনুমানিক পরিমাণ এবং সার্কুভোর পরিবেশগত প্রভাবের উপর ভিত্তি করে অনুমান।",
       "recyclable": "রিসাইকেলযোগ্য",
       "notRecyclable": "রিসাইকেলযোগ্য নয়",
-      "preparationTip": "প্রস্তুতির টিপস"
+      "preparationTip": "প্রস্তুতির টিপস",
+      "recyclabilityLevels": {
+        "highlyRecyclable": "সহজে রিসাইকেলযোগ্য",
+        "recyclable": "রিসাইকেলযোগ্য",
+        "partiallyRecyclable": "আংশিক রিসাইকেলযোগ্য",
+        "difficultToRecycle": "রিসাইকেল করা কঠিন",
+        "notCurrentlyRecyclable": "বর্তমানে রিসাইকেলযোগ্য নয়",
+        "unknown": "অজানা"
+      }
     },
     "recentScans": {
       "title": "সাম্প্রতিক স্ক্যান",
@@ -901,13 +929,26 @@
       "upToValue": "সর্বোচ্চ ৳{val}",
       "yesRecyclable": "রিসাইকেলযোগ্য",
       "noRecyclable": "না"
+    },
+    "scanningTips": {
+      "title": "এআই আপনার ছবি স্ক্যান করার সময়",
+      "item1": "ভালোভাবে আলোকিত ছবি নির্ভুলতা বাড়ায়",
+      "item2": "একাধিক অ্যাঙ্গেল ক্ষতি শনাক্ত করতে সাহায্য করে",
+      "item3": "সাধারণ ব্যাকগ্রাউন্ড বিভ্রান্তি কমায়"
     }
   },
   "userLoadingPage": {
     "loading": "লোড হচ্ছে..."
   },
   "collectorShell": {
-    "loading": "লোড হচ্ছে..."
+    "loading": "লোড হচ্ছে...",
+    "error": {
+      "title": "কিছু ভুল হয়েছে",
+      "description": "কালেক্টর পোর্টালে একটি অপ্রত্যাশিত সমস্যা হয়েছে। দয়া করে পৃষ্ঠাটি রিফ্রেশ করার চেষ্টা করুন।",
+      "banner": "সমস্যা চলতে থাকলে, সাপোর্টে যোগাযোগ করুন অথবা লগ আউট করে আবার লগ ইন করার চেষ্টা করুন।",
+      "tryAgain": "আবার চেষ্টা করুন",
+      "backToHomepage": "হোমপেজে ফিরে যান"
+    }
   },
   "notFound": {
     "title": "পৃষ্ঠাটি পাওয়া যায়নি",
@@ -1040,7 +1081,7 @@
     "vehicleAndId": "গাড়ি ও আইডি",
     "vehicleType": "গাড়ির ধরন",
     "vehicleNumber": "গাড়ির রেজি. নম্বর",
-    "vehicleNumberPlaceholder": "উদাঃ ঢাকা মেট্রো-থ-১১-২২৩৩",
+    "vehicleNumberPlaceholder": "উদাঃ ঢাকা মেট্রো থ ১১ ২২৩৩",
     "vehicleNumberHelper": "সঠিক বাংলাদেশী বিন্যাসের সাথে মিল থাকতে হবে",
     "licenseNumber": "ড্রাইভিং লাইসেন্স",
     "licenseNumberPlaceholder": "উদাঃ DK 1234567890123",
@@ -1048,10 +1089,6 @@
     "nidNumber": "এনআইডি নম্বর",
     "nidNumberPlaceholder": "উদাঃ ১২৩৪৫৬৭৮৯০",
     "serviceArea": "কাজের এলাকা",
-    "presentAddress": "বর্তমান ঠিকানা",
-    "presentAddressPlaceholder": "আপনার বর্তমান আবাসিক ঠিকানা",
-    "permanentAddress": "স্থায়ী ঠিকানা",
-    "permanentAddressPlaceholder": "আপনার স্থায়ী আবাসিক ঠিকানা",
     "serviceAreaBaseLocation": "বেস লোকেশন",
     "locating": "খুঁজছে...",
     "radius": "ব্যাসার্ধ:",
@@ -1380,7 +1417,8 @@
     "wasteItemAlt": "বর্জ্য ছবি",
     "dismiss": "বাতিল করুন",
     "viewDetails": "বিস্তারিত দেখুন",
-    "fullPreviewAlt": "ফুল স্ক্রিন প্রিভিউ"
+    "fullPreviewAlt": "ফুল স্ক্রিন প্রিভিউ",
+    "requestedDirectly": "আপনাকে সরাসরি অনুরোধ করা হয়েছে"
   },
   "availableJobsBoard": {
     "loading": "উপলব্ধ কাজ লোড হচ্ছে...",
@@ -1390,6 +1428,7 @@
     "alreadySubmitted": "অফার জমা দেওয়া হয়েছে",
     "bidErrors": {
       "COLLECTOR_NOT_VERIFIED": "অফার জমা দেওয়ার জন্য আপনাকে যাচাইকৃত হতে হবে।",
+      "CITY_CORPORATION_REQUIRED": "অফার জমা দেওয়ার আগে আপনার প্রোফাইলে সিটি কর্পোরেশন এলাকা নির্বাচন করুন।",
       "PICKUP_NOT_OPEN": "এই পিকআপটির জন্য আর অফার নেওয়া হচ্ছে না।",
       "OFFER_ALREADY_EXISTS": "আপনি ইতিমধ্যেই এই পিকআপে একটি অফার জমা দিয়েছেন।",
       "NOT_FOUND": "এই পিকআপ অনুরোধটি পাওয়া যায়নি।",
@@ -1479,6 +1518,7 @@
     "nav": {
       "overview": "সংক্ষিপ্ত বিবরণ",
       "collectors": "কালেক্টর",
+      "governmentAccounts": "সরকারি অ্যাকাউন্ট",
       "marketPrices": "বাজার মূল্য",
       "verifications": "যাচাইকরণ",
       "complaints": "অভিযোগ",
@@ -1579,9 +1619,11 @@
       "vehicle": "গাড়ি",
       "driverLicense": "ড্রাইভিং লাইসেন্স",
       "nidNumber": "এনআইডি নম্বর",
-      "presentAddress": "বর্তমান ঠিকানা",
-      "permanentAddress": "স্থায়ী ঠিকানা",
       "serviceArea": "পরিষেবা এলাকা",
+      "serviceAreaRadius": "কভারেজ ব্যাসার্ধ",
+      "rating": "রেটিং",
+      "ratingValue": "{value} ({count}টি রিভিউ)",
+      "noRatingsYet": "এখনও কোনো রেটিং নেই",
       "complaints": "অভিযোগ",
       "complaintsCount": "{count}টি অভিযোগ"
     },
@@ -1688,7 +1730,7 @@
   "adminWasteAnalysis": {
     "loading": "বর্জ্য বিশ্লেষণ লোড হচ্ছে...",
     "pageTitle": "বর্জ্য বিশ্লেষণ",
-    "pageSubtitle": "এআই অবস্থার রিপোর্ট এবং ম্যানুয়াল পর্যালোচনা।",
+    "pageSubtitle": "এআই অবস্থার রিপোর্ট এবং অ্যাডমিন অনুমোদন।",
     "actionFailed": "পদক্ষেপ ব্যর্থ হয়েছে",
     "errors": {
       "loadFailed": "রিপোর্ট লোড করতে ব্যর্থ হয়েছে।",
@@ -1700,20 +1742,49 @@
       "markedReviewed": "রিপোর্টটি পর্যালোচিত হিসেবে চিহ্নিত করা হয়েছে।",
       "deletedReports": "{count}টি রিপোর্ট মুছে ফেলা হয়েছে।"
     },
+    "wasteReport": {
+      "title": "বর্জ্য ও স্থায়িত্ব প্রতিবেদন",
+      "subtitle": "যাচাইকৃত পিকআপ ওজন এবং পুনর্ব্যবহার প্রভাব, প্ল্যাটফর্ম-ব্যাপী এবং সিটি কর্পোরেশন অনুযায়ী।",
+      "total": "সকল সিটি কর্পোরেশন",
+      "dncc": "ঢাকা উত্তর সিটি কর্পোরেশন",
+      "dscc": "ঢাকা দক্ষিণ সিটি কর্পোরেশন",
+      "materialDistribution": "উপকরণ বণ্টন",
+      "noData": "কোনো সম্পন্ন পিকআপ তথ্য উপলব্ধ নেই।",
+      "totalRecyclables": "মোট পুনর্ব্যবহারযোগ্য",
+      "verifiedActivities": "সম্পন্ন পিকআপ",
+      "greenPointsAwarded": "প্রদত্ত গ্রিন পয়েন্ট",
+      "pickupStatus": "পিকআপের অবস্থা",
+      "processing": "প্রক্রিয়াধীন",
+      "cancelled": "বাতিল"
+    },
     "confidentlyClassified": {
       "title": "আত্মবিশ্বাসের সাথে শ্রেণীবদ্ধ",
       "subtitle": "এআই দ্বারা স্বয়ংক্রিয়ভাবে গৃহীত উচ্চ আত্মবিশ্বাসের রিপোর্ট।",
       "empty": "কোনো আত্মবিশ্বাসী রিপোর্ট উপলব্ধ নেই।",
       "byCategory": "বিভাগ অনুযায়ী",
       "byCondition": "অবস্থা অনুযায়ী",
-      "byObjectType": "বস্তুর ধরন অনুযায়ী",
-      "galleryCaption": "{total}টির মধ্যে {shown}টি আইটেম দেখানো হচ্ছে"
+      "byRecyclabilityLevel": "পুনর্ব্যবহারযোগ্যতা অনুযায়ী",
+      "galleryCaption": "{total}টির মধ্যে {shown}টি আইটেম দেখানো হচ্ছে",
+      "impact": {
+        "scrapValue": "উদ্ধারকৃত স্ক্র্যাপ মূল্য",
+        "range": "আনুমানিক সীমা",
+        "co2Benefit": "সিও২ সুবিধা",
+        "landfillDiversion": "ল্যান্ডফিল থেকে সরানো",
+        "avgConfidence": "গড় এআই আত্মবিশ্বাস"
+      },
+      "confidenceDistribution": {
+        "title": "আত্মবিশ্বাসের বণ্টন",
+        "high": "উচ্চ (≥৮৫%)",
+        "medium": "মাঝারি (৬৫–৮৪%)",
+        "low": "নিম্ন (<৬৫%)",
+        "reports": "রিপোর্ট"
+      }
     },
     "needsReview": {
-      "title": "ম্যানুয়াল পর্যালোচনা প্রয়োজন",
-      "subtitle": "মানুষের যাচাইকরণের জন্য এআই দ্বারা ফ্ল্যাগ করা রিপোর্ট।",
-      "emptyTitle": "কোনো ফ্ল্যাগ করা রিপোর্ট নেই",
-      "emptySubtitle": "সমস্ত এআই অবস্থার রিপোর্ট ভালো দেখাচ্ছে।",
+      "title": "অ্যাডমিন অনুমোদন প্রয়োজন",
+      "subtitle": "এআই দ্বারা ফ্ল্যাগ করা — আপনি অনুমোদন বা বাতিল না করা পর্যন্ত সংগ্রাহকদের কাছে গোপন থাকবে।",
+      "emptyTitle": "অনুমোদনের অপেক্ষায় কিছু নেই",
+      "emptySubtitle": "সমস্ত এআই অবস্থার রিপোর্ট অনুমোদিত হয়েছে।",
       "noCategorySuggested": "কোনো বিভাগ প্রস্তাবিত নয়",
       "review": "পর্যালোচনা করুন",
       "update": "আপডেট করুন"
@@ -1960,6 +2031,16 @@
     }
   },
   "activeJobTracker": {
+    "aiReport": {
+      "title": "এআই অবস্থার রিপোর্ট",
+      "visualCondition": "চাক্ষুষ অবস্থা",
+      "unknown": "অজানা",
+      "visibleDamage": "দৃশ্যমান ক্ষতি",
+      "noneVisible": "কোনোটিই দৃশ্যমান নয়",
+      "wasteItemAlt": "বর্জ্য আইটেমের ছবি",
+      "fullPreviewAlt": "বর্জ্য আইটেমের সম্পূর্ণ আকারের ছবি",
+      "descriptionNotes": "বিবরণ / নোট"
+    },
     "loadingActiveJob": "আপনার সক্রিয় কাজ লোড হচ্ছে...",
     "loadErrors": {
       "FORBIDDEN": "এই কাজটি দেখার অনুমতি আপনার নেই।",

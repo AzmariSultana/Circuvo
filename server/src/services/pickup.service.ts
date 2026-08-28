@@ -31,7 +31,8 @@ export function toPickupSummary(pickup: any, currentCollectorId?: string) {
     latitude: pickup.latitude,
     longitude: pickup.longitude,
     serviceArea: pickup.serviceArea,
-    preferredCollectorId: pickup.preferredCollectorId,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    preferredCollectorIds: pickup.preferredCollectors?.map((c: any) => c.id) ?? [],
     isExclusiveToPreferred: pickup.isExclusiveToPreferred,
     bidAmountsPerKg: acceptedOffer?.bidAmountsPerKg ?? null,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any

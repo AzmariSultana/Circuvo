@@ -227,6 +227,13 @@
         "yourCollector": "Your Collector",
         "standardVehicle": "Standard vehicle"
       },
+      "aiReport": {
+        "title": "AI Condition Report",
+        "visualCondition": "Visual Condition",
+        "unknown": "Unknown",
+        "visibleDamage": "Visible Damage",
+        "noneVisible": "None Visible"
+      },
       "statusMessage": {
         "completed": "Pickup successfully completed.",
         "cancelled": "This pickup was cancelled."
@@ -441,6 +448,19 @@
     "selectCollectorLabel": "Select collector"
   },
   "pickupNewPage": {
+    "photosTitle": "Photos",
+    "photosSub": "Upload 1 to 4 clear photos of what you're sending.",
+    "photosRequired": "At least one photo is required.",
+    "descriptionLabel": "Description (Optional)",
+    "descriptionPlaceholder": "Add any extra details...",
+    "aiPreview": {
+      "title": "AI Analysis",
+      "wasteItemAlt": "Waste item photo",
+      "visualCondition": "Visual Condition",
+      "unknown": "Unknown",
+      "visibleDamage": "Visible Damage",
+      "noneVisible": "None Visible"
+    },
     "profileLoadErrorAuth": "Please log in again.",
     "profileLoadErrorGeneric": "Couldn't load your profile.",
     "addressSearchUnavailable": "Address search unavailable.",
@@ -462,7 +482,7 @@
     "loadingAnalysis": "Loading analysis...",
     "whatAreYouSelling": "What are you selling?",
     "whatAreYouSellingSub": "Select every category that applies to this pickup.",
-    "quantitiesAndTime": "Quantities & time",
+    "quantitiesAndTime": "Quantities & Date",
     "quantitiesAndTimeSub": "Enter how much you have of each category, and pick a pickup window.",
     "estimatedWeight": "Estimated Weight",
     "totalWeight": "Total: {weight} kg",
@@ -488,21 +508,20 @@
     "detectingLocation": "Detecting location…",
     "addressLabel": "Address",
     "addressPlaceholder": "Start typing your address…",
-    "requestSpecificCollector": "Optional: Request a Specific Collector",
-    "requestSpecificCollectorSub": "Choose a highly-rated collector near you to send this request directly to them.",
-    "preferredCollectorLabel": "Preferred Collector",
-    "broadcastEveryoneDefault": "Broadcast to everyone (Default)",
-    "sendOnlyToSelected": "Send this request ONLY to the selected collector.",
-    "requestingFrom": "Requesting from {name}",
-    "requestingFromSub": "Send it only to this collector, or open it up to every nearby verified collector.",
-    "onlyCollector": "Only {name}",
-    "broadcastEveryone": "Broadcast to everyone",
+    "requestSpecificCollector": "Optional: Request Specific Collectors",
     "requestSummary": "Request summary",
     "postingRequest": "Posting request…",
     "postPickupRequest": "Post pickup request",
     "categoriesEstimatedWeight": "Categories & estimated weight",
     "notSelectedYet": "Not selected yet",
-    "window": "Window"
+    "window": "Window",
+    "requestSpecificCollectorSub": "Pick up to 5 collectors and we'll send this request only to them. If none of them are able to take it, we'll automatically open it up to every verified collector nearby.",
+    "collectorsSelectedCount": "{count} of {max} selected",
+    "smartPickupPhotosSub": "Captured and analyzed during your Smart Pickup scan.",
+    "searchCollectorsPlaceholder": "Search collectors by name...",
+    "noCollectorsFound": "No collectors found",
+    "maxCollectorsReached": "Maximum of 5 reached — remove one to add another.",
+    "removeCollectorLabel": "Remove {name}"
   },
   "wasteCategories": {
     "PLASTIC": {
@@ -825,8 +844,9 @@
     }
   },
   "wasteAnalysisPage": {
-    "title": "Circuvo Vision AI",
+    "title": "Vision AI",
     "subtitle": "Upload photos of your waste items to get a deep, instant AI analysis, including recyclability tips and estimated scrap or second-hand value.",
+    "badge": "AI-Powered Scanning",
     "errors": {
       "unsupportedFileType": "Please upload JPEG, PNG, or WEBP images.",
       "fileTooLarge": "Each image must be smaller than 5MB.",
@@ -845,6 +865,7 @@
       "uploadPhotos": "Upload Photos",
       "uploadInstructions": "Add up to 4 clear photos of the item from different angles.",
       "browseFiles": "Browse Files",
+      "takePhoto": "Take Photo",
       "uploadViaPhone": "Upload via Phone",
       "selectedPhotos": "Selected Photos",
       "addMore": "Add More",
@@ -877,12 +898,11 @@
       "visibleDamage": "Visible Damage",
       "noneVisible": "None visible",
       "valuationOptions": "Valuation Options",
-      "option1Scrap": "Option 1: Instant Scrap",
+      "instantScrap": "Instant Scrap",
       "notAvailable": "N/A",
       "guaranteedInstantCash": "Guaranteed instant cash based on the raw weight of the materials.",
       "rawMaterialUnit": "/ raw material",
-      "option2Resale": "Option 2: Resale / Refurbish",
-      "recommended": "Recommended",
+      "aiEstimated": "AI Estimated",
       "unableToEstimate": "Unable to estimate",
       "basedOnSecondHand": "Based on second-hand market value.",
       "environmentalImpact": "Environmental Impact",
@@ -892,7 +912,15 @@
       "co2Footnote": "*Estimate based on the identified material, estimated quantity, and Circuvo's environmental impact factors.",
       "recyclable": "Recyclable",
       "notRecyclable": "Not Recyclable",
-      "preparationTip": "Preparation Tip"
+      "preparationTip": "Preparation Tip",
+      "recyclabilityLevels": {
+        "highlyRecyclable": "Highly Recyclable",
+        "recyclable": "Recyclable",
+        "partiallyRecyclable": "Partially Recyclable",
+        "difficultToRecycle": "Difficult to Recycle",
+        "notCurrentlyRecyclable": "Not Currently Recyclable",
+        "unknown": "Unknown"
+      }
     },
     "recentScans": {
       "title": "Recent Scans",
@@ -901,6 +929,12 @@
       "upToValue": "Up to ৳{val}",
       "yesRecyclable": "Recyclable",
       "noRecyclable": "No"
+    },
+    "scanningTips": {
+      "title": "While AI scans your photos",
+      "item1": "Well-lit photos improve accuracy",
+      "item2": "Multiple angles help detect damage",
+      "item3": "A plain background reduces confusion"
     }
   },
   "userLoadingPage": {
@@ -1047,7 +1081,7 @@
     "vehicleAndId": "Vehicle & ID",
     "vehicleType": "Vehicle Type",
     "vehicleNumber": "Vehicle Reg. Number",
-    "vehicleNumberPlaceholder": "e.g., Dhaka Metro-Tha-11-2233",
+    "vehicleNumberPlaceholder": "e.g., Dhaka Metro Tha 11 2233",
     "vehicleNumberHelper": "Must match standard BD format",
     "licenseNumber": "Driving License",
     "licenseNumberPlaceholder": "e.g., DK 1234567890123",
@@ -1055,10 +1089,6 @@
     "nidNumber": "NID Number",
     "nidNumberPlaceholder": "e.g., 1234567890",
     "serviceArea": "Service Area",
-    "presentAddress": "Present Address",
-    "presentAddressPlaceholder": "Your current residential address",
-    "permanentAddress": "Permanent Address",
-    "permanentAddressPlaceholder": "Your permanent residential address",
     "serviceAreaBaseLocation": "Base Location",
     "locating": "Locating...",
     "radius": "Radius:",
@@ -1388,7 +1418,8 @@
     "wasteItemAlt": "Waste item photo",
     "dismiss": "Dismiss",
     "viewDetails": "View Details",
-    "fullPreviewAlt": "Full screen preview"
+    "fullPreviewAlt": "Full screen preview",
+    "requestedDirectly": "Requested you directly"
   },
   "availableJobsBoard": {
     "loading": "Loading available jobs...",
@@ -1398,6 +1429,7 @@
     "alreadySubmitted": "Offer Submitted",
     "bidErrors": {
       "COLLECTOR_NOT_VERIFIED": "You must be verified to submit an offer.",
+      "CITY_CORPORATION_REQUIRED": "Select your city corporation area in your profile before you can submit an offer.",
       "PICKUP_NOT_OPEN": "This pickup is no longer open for offers.",
       "OFFER_ALREADY_EXISTS": "You have already submitted an offer on this pickup.",
       "NOT_FOUND": "This pickup request could not be found.",
@@ -1487,6 +1519,7 @@
     "nav": {
       "overview": "Overview",
       "collectors": "Collectors",
+      "governmentAccounts": "Government Accounts",
       "marketPrices": "Market Prices",
       "verifications": "Verifications",
       "complaints": "Complaints",
@@ -1587,9 +1620,11 @@
       "vehicle": "Vehicle",
       "driverLicense": "Driver License",
       "nidNumber": "NID Number",
-      "presentAddress": "Present Address",
-      "permanentAddress": "Permanent Address",
       "serviceArea": "Service Area",
+      "serviceAreaRadius": "Coverage Radius",
+      "rating": "Rating",
+      "ratingValue": "{value} ({count} reviews)",
+      "noRatingsYet": "No ratings yet",
       "complaints": "Complaints",
       "complaintsCount": "{count} complaint(s)"
     },
@@ -1696,7 +1731,7 @@
   "adminWasteAnalysis": {
     "loading": "Loading waste analysis...",
     "pageTitle": "Waste Analysis",
-    "pageSubtitle": "AI condition reports and manual reviews.",
+    "pageSubtitle": "AI condition reports and admin approvals.",
     "actionFailed": "Action Failed",
     "errors": {
       "loadFailed": "Failed to load reports.",
@@ -1708,20 +1743,49 @@
       "markedReviewed": "Report marked as reviewed.",
       "deletedReports": "Deleted {count} report(s)."
     },
+    "wasteReport": {
+      "title": "Waste & Sustainability Report",
+      "subtitle": "Verified pickup weights and recycling impact, platform-wide and by city corporation.",
+      "total": "All City Corporations",
+      "dncc": "Dhaka North City Corporation",
+      "dscc": "Dhaka South City Corporation",
+      "materialDistribution": "Material Distribution",
+      "noData": "No completed pickup data available.",
+      "totalRecyclables": "Total Recyclables",
+      "verifiedActivities": "Completed Pickups",
+      "greenPointsAwarded": "Green Points Awarded",
+      "pickupStatus": "Pickup Status",
+      "processing": "Processing",
+      "cancelled": "Cancelled"
+    },
     "confidentlyClassified": {
       "title": "Confidently Classified",
       "subtitle": "High confidence reports automatically accepted by AI.",
       "empty": "No confident reports available.",
       "byCategory": "By Category",
       "byCondition": "By Condition",
-      "byObjectType": "By Object Type",
-      "galleryCaption": "Showing {shown} of {total} items"
+      "byRecyclabilityLevel": "By Recyclability",
+      "galleryCaption": "Showing {shown} of {total} items",
+      "impact": {
+        "scrapValue": "Recovered Scrap Value",
+        "range": "estimated range",
+        "co2Benefit": "CO2 Benefit",
+        "landfillDiversion": "Landfill Diversion",
+        "avgConfidence": "Avg. AI Confidence"
+      },
+      "confidenceDistribution": {
+        "title": "Confidence Distribution",
+        "high": "High (≥85%)",
+        "medium": "Medium (65–84%)",
+        "low": "Low (<65%)",
+        "reports": "Reports"
+      }
     },
     "needsReview": {
-      "title": "Needs Manual Review",
-      "subtitle": "Reports flagged by AI for human verification.",
-      "emptyTitle": "No flagged reports",
-      "emptySubtitle": "All AI condition reports look good.",
+      "title": "Needs Admin Approval",
+      "subtitle": "Flagged by AI — hidden from collectors until you approve or dismiss.",
+      "emptyTitle": "No pending approvals",
+      "emptySubtitle": "All AI condition reports have been approved.",
       "noCategorySuggested": "No Category Suggested",
       "review": "Review",
       "update": "Update"
@@ -1968,6 +2032,16 @@
     }
   },
   "activeJobTracker": {
+    "aiReport": {
+      "title": "AI Condition Report",
+      "visualCondition": "Visual Condition",
+      "unknown": "Unknown",
+      "visibleDamage": "Visible Damage",
+      "noneVisible": "None Visible",
+      "wasteItemAlt": "Waste item photo",
+      "fullPreviewAlt": "Full-size waste item photo",
+      "descriptionNotes": "Description / Notes"
+    },
     "loadingActiveJob": "Loading your active job...",
     "loadErrors": {
       "FORBIDDEN": "You're not authorized to view this job.",

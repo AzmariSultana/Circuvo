@@ -15,6 +15,12 @@ export const generalRateLimiter = rateLimit({
   limit: 300,
   standardHeaders: true,
   legacyHeaders: false,
+  // Same reasoning as authRateLimiter: this is keyed by IP, and every open
+  // tab/role/incognito window during local dev shares one IP. A dev-server
+  // restart makes all of them reconnect and re-fetch at once, which alone
+  // can burn through 300/15min and 429-lock every tab until the window
+  // resets — not something we want to rate-limit against in development.
+  skip: () => env.NODE_ENV === "test" || env.NODE_ENV === "development",
 });
 
 export const authRateLimiter = rateLimit({

@@ -113,7 +113,7 @@ router.post("/initiate", requireAuth, async (req: Request, res: Response) => {
         fullName: true,
         email: true,
         phone: true,
-        collectorProfile: { select: { presentAddress: true } },
+        collectorProfile: { select: { serviceArea: true } },
       },
     });
 
@@ -132,7 +132,7 @@ router.post("/initiate", requireAuth, async (req: Request, res: Response) => {
       product_profile: "non-physical-goods",
       cus_name: payerUser?.fullName || "Customer",
       cus_email: payerUser?.email || "customer@example.com",
-      cus_add1: payerUser?.collectorProfile?.presentAddress || "Dhaka",
+      cus_add1: payerUser?.collectorProfile?.serviceArea || "Dhaka",
       cus_city: "Dhaka",
       cus_postcode: "1000",
       cus_country: "Bangladesh",

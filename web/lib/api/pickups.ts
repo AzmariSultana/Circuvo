@@ -69,7 +69,7 @@ export interface PickupRequestSummary {
   latitude: number | null;
   longitude: number | null;
   serviceArea: string | null;
-  preferredCollectorId: string | null;
+  preferredCollectorIds: string[];
   isExclusiveToPreferred: boolean;
   photoUrls: string[];
   aiConditionReport?: {
@@ -201,10 +201,9 @@ export interface CreatePickupRequestInput {
   latitude?: number;
   longitude?: number;
   serviceArea?: string;
-  preferredCollectorId?: string;
-  isExclusiveToPreferred?: boolean;
+  preferredCollectorIds?: string[];
   wasteAnalysisId?: string;
-  photoUrls?: string[];
+  photoUrls: string[];
   wasteDescription?: string;
 }
 

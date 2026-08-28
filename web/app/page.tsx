@@ -43,9 +43,18 @@ export default async function Home() {
           dest = "/collector";
         } else if (payload.role === "ADMIN") {
           dest = "/admin";
-        } else {
+        } else if (payload.role === "GOVERNMENT") {
+          dest = "/government";
+        } else if (payload.role === "USER") {
           dest = "/dashboard";
         }
+        // Any other/unrecognized role: fall through and just show the
+        // landing page rather than guessing a destination. Guessing wrong
+        // here is what caused a real bug — GOVERNMENT used to fall through
+        // to "/dashboard", which /dashboard's role guard immediately bounces
+        // back to "/" (its default forbiddenRedirectTo), creating a genuine
+        // redirect loop between this page and /dashboard for any account
+        // whose role isn't explicitly handled above.
       }
     } catch {
       // Ignore parse errors, just show the landing page

@@ -19,7 +19,7 @@ import {
 } from "@/lib/api/pickups";
 import { useTranslations } from "next-intl";
 
-const bidErrorCodes = ["COLLECTOR_NOT_VERIFIED", "PICKUP_NOT_OPEN", "OFFER_ALREADY_EXISTS", "NOT_FOUND", "VALIDATION_ERROR"] as const;
+const bidErrorCodes = ["COLLECTOR_NOT_VERIFIED", "CITY_CORPORATION_REQUIRED", "PICKUP_NOT_OPEN", "OFFER_ALREADY_EXISTS", "NOT_FOUND", "VALIDATION_ERROR"] as const;
 
 function resolveBidErrorMessage(err: unknown, t: ReturnType<typeof useTranslations>): string {
   if (err instanceof AuthApiError) {
@@ -198,6 +198,7 @@ export function AvailableJobsBoard() {
                     wasteDescription: job.wasteDescription,
                     requester: job.requester,
                   }}
+                  isRequestedDirectly={job.isExclusiveToPreferred}
                   estimatedWeightRangeLabel={formatEstimatedWeightRange(job.estimatedMinKg, job.estimatedMaxKg, job.items) ?? t("notSpecified")}
                   onSelect={(id) => setExpandedJobId(isExpanded ? null : id)}
                   onIgnore={handleIgnoreJob}

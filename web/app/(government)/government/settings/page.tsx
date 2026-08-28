@@ -91,19 +91,6 @@ export default function GovernmentSettings() {
                   </div>
                 </div>
               </div>
-
-              <div className="p-4 md:p-5 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white hover:bg-[#F8FAFC] transition-colors">
-                <div>
-                  <p className="text-[15px] md:text-[16px] font-medium text-[#0F172A]">Account Password</p>
-                  <p className="text-[13px] md:text-[14px] text-[#475569] mt-0.5">Manage your secure access credentials.</p>
-                </div>
-                <a 
-                  href="/forgot-password" 
-                  className="px-6 py-2.5 bg-[#166534] text-white text-[14px] font-semibold rounded-lg hover:bg-[#14532D] transition-colors shadow-sm whitespace-nowrap"
-                >
-                  Reset Password
-                </a>
-              </div>
             </div>
           </Card>
 

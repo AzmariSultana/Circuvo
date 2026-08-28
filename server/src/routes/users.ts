@@ -31,11 +31,8 @@ export function toPublicCollectorProfile(profile: CollectorProfile) {
     vehicleNumber: profile.vehicleNumber,
     licenseNumber: profile.licenseNumber,
     nidNumber: profile.nidNumber,
-    presentAddress: profile.presentAddress,
-    permanentAddress: profile.permanentAddress,
     serviceArea: profile.serviceArea,
     serviceAreaPlaceId: profile.serviceAreaPlaceId,
-    serviceAreaFormattedAddress: profile.serviceAreaFormattedAddress,
     serviceAreaLatitude: profile.serviceAreaLatitude,
     serviceAreaLongitude: profile.serviceAreaLongitude,
     serviceAreaRadiusKm: profile.serviceAreaRadiusKm,
@@ -163,8 +160,6 @@ usersRouter.patch(
       sendError(res, 400, "VALIDATION_ERROR", parsed.error.issues[0]?.message ?? "Invalid input");
       return;
     }
-    const { cityCorporation, vehicleType, vehicleNumber, licenseNumber, nidNumber, presentAddress, permanentAddress, serviceArea, serviceAreaPlaceId, serviceAreaFormattedAddress, serviceAreaLatitude, serviceAreaLongitude, serviceAreaRadiusKm } = parsed.data;
-
     // Check if the collector already has a profile (to ensure they exist)
     const existingProfile = await prisma.collectorProfile.findUnique({
       where: { userId: req.user!.id }
@@ -524,6 +519,20 @@ usersRouter.patch(
       return;
     }
 
+    // Government accounts get exactly one password change — the mandatory
+    // one right after an admin creates the account. After that, the only
+    // way to get a new password is for an admin to delete and recreate the
+    // account (see POST/DELETE /admin/government-accounts).
+    if (existingUser.role === "GOVERNMENT" && !existingUser.mustChangePassword) {
+      sendError(
+        res,
+        403,
+        "PASSWORD_CHANGE_LOCKED",
+        "Government accounts can't change their password after initial setup. Contact your administrator.",
+      );
+      return;
+    }
+
     if (existingUser.passwordHash) {
       if (!parsed.data.currentPassword) {
         sendError(res, 400, "CURRENT_PASSWORD_REQUIRED", "Enter your current password to continue.");
@@ -547,7 +556,10 @@ usersRouter.patch(
     await prisma.$transaction([
       prisma.user.update({
         where: { id: existingUser.id },
-        data: { passwordHash },
+        data: {
+          passwordHash,
+          ...(existingUser.role === "GOVERNMENT" ? { mustChangePassword: false } : {}),
+        },
       }),
       prisma.refreshToken.updateMany({
         where: {

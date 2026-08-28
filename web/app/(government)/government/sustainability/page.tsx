@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { getGovernmentOverview, getGovernmentSustainability, type GovernmentOverview, type SustainabilityMetrics } from "@/lib/api/government";
 import { Card } from "@/components/Card";
 import { PageHeader } from "@/components/PageHeader";
-import { Leaf, Recycle, Globe2, Building, Award } from "lucide-react";
+import { Leaf, Recycle, Globe2, Building, Award, Clock, XCircle } from "lucide-react";
 
 export default function GovernmentSustainability() {
   const [overview, setOverview] = useState<GovernmentOverview | null>(null);
@@ -17,6 +17,7 @@ export default function GovernmentSustainability() {
         setOverview(overviewData);
         setMetrics(metricsData);
       })
+      .catch(() => {})
       .finally(() => setIsLoading(false));
   }, []);
 
@@ -47,7 +48,7 @@ export default function GovernmentSustainability() {
 
       {/* KPI Grid */}
       <section>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3">
           <Card className="p-4 bg-white shadow-sm flex flex-col h-full rounded-md border-t-4 border-[#166534] hover:shadow-md transition-shadow relative">
             <div className="flex justify-between items-start mb-2">
               <p className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider">Total Recyclables</p>
@@ -69,7 +70,7 @@ export default function GovernmentSustainability() {
 
           <Card className="p-4 bg-white shadow-sm flex flex-col h-full rounded-md border-t-4 border-[#10B981] hover:shadow-md transition-shadow relative">
             <div className="flex justify-between items-start mb-2">
-              <p className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider">Verified Activities</p>
+              <p className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider">Completed Pickups</p>
               <div className="p-1.5 rounded-md bg-[#ECFDF5]">
                 <Leaf size={14} className="text-[#10B981]" />
               </div>
@@ -78,10 +79,40 @@ export default function GovernmentSustainability() {
               <h3 className="text-xl font-bold text-[#0F172A] leading-none">{metrics.verifiedRecyclingActivities.toLocaleString()}</h3>
             </div>
             <p className="text-[10px] text-[#64748B] leading-tight mt-auto border-t border-[#F1F5F9] pt-2">
-              Verified recycling activities completed
+              Pickup requests collected and confirmed complete
             </p>
           </Card>
-          
+
+          <Card className="p-4 bg-white shadow-sm flex flex-col h-full rounded-md border-t-4 border-[#D97706] hover:shadow-md transition-shadow relative">
+            <div className="flex justify-between items-start mb-2">
+              <p className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider">Processing</p>
+              <div className="p-1.5 rounded-md bg-[#FFFBEB]">
+                <Clock size={14} className="text-[#D97706]" />
+              </div>
+            </div>
+            <div className="flex items-end gap-1.5 mb-1.5">
+              <h3 className="text-xl font-bold text-[#0F172A] leading-none">{metrics.processingPickups.toLocaleString()}</h3>
+            </div>
+            <p className="text-[10px] text-[#64748B] leading-tight mt-auto border-t border-[#F1F5F9] pt-2">
+              Pickup requests still pending, assigned, or in transit
+            </p>
+          </Card>
+
+          <Card className="p-4 bg-white shadow-sm flex flex-col h-full rounded-md border-t-4 border-[#DC2626] hover:shadow-md transition-shadow relative">
+            <div className="flex justify-between items-start mb-2">
+              <p className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider">Cancelled</p>
+              <div className="p-1.5 rounded-md bg-[#FEF2F2]">
+                <XCircle size={14} className="text-[#DC2626]" />
+              </div>
+            </div>
+            <div className="flex items-end gap-1.5 mb-1.5">
+              <h3 className="text-xl font-bold text-[#0F172A] leading-none">{metrics.cancelledPickups.toLocaleString()}</h3>
+            </div>
+            <p className="text-[10px] text-[#64748B] leading-tight mt-auto border-t border-[#F1F5F9] pt-2">
+              Pickup requests that were cancelled
+            </p>
+          </Card>
+
           <Card className="p-4 bg-white shadow-sm flex flex-col h-full rounded-md border-t-4 border-[#2563EB] hover:shadow-md transition-shadow relative">
             <div className="flex justify-between items-start mb-2">
               <p className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider">Household Participation</p>

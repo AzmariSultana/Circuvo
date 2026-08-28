@@ -56,8 +56,6 @@ export default function CollectorDashboardPage() {
     !profile.collectorProfile.vehicleNumber.trim() ||
     !profile.collectorProfile.licenseNumber.trim() ||
     !profile.collectorProfile.nidNumber?.trim() ||
-    !profile.collectorProfile.presentAddress?.trim() ||
-    !profile.collectorProfile.permanentAddress?.trim() ||
     !profile.collectorProfile.serviceArea.trim();
 
   const isRejected = profile?.collectorProfile?.verificationStatus === "REJECTED";

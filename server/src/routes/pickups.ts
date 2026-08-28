@@ -18,8 +18,8 @@ import {
 import { emitToRoom } from "../realtime/emitToRoom";
 import { PICKUP_STATUS_EVENT } from "../realtime/pickupEvents";
 import { computeRecyclingReminder } from "../lib/recyclingPattern";
-import { isWithinRadiusKm, distanceKm, MAX_COLLECTOR_MATCH_DISTANCE_KM } from "../lib/geoDistance";
-import { analyzeWasteSubmission } from "../lib/wasteAnalysis";
+import { distanceKm, MAX_COLLECTOR_MATCH_DISTANCE_KM } from "../lib/geoDistance";
+import { notifyNearbyCollectors } from "../lib/pickupNotifications";
 import { createPickupRequestSchema, ratePickupSchema, reschedulePickupSchema, stopPickupSchema } from "./pickups.schemas";
 import { startOfTodayInDhaka } from "../lib/dhakaTime";
 import { removePickupFromActiveRoute } from "../lib/routeService";
@@ -46,9 +46,22 @@ pickupsRouter.post(
       sendError(res, 400, "VALIDATION_ERROR", parsed.error.issues[0]?.message ?? "Invalid input");
       return;
     }
-    const { items, pickupDate, placeId, formattedAddress, latitude, longitude, serviceArea, preferredCollectorId, isExclusiveToPreferred, wasteAnalysisId, photoUrls, wasteDescription } = parsed.data;
+    const { items, pickupDate, placeId, formattedAddress, latitude, longitude, serviceArea, preferredCollectorIds, wasteAnalysisId, photoUrls, wasteDescription } = parsed.data;
 
-
+    if (preferredCollectorIds) {
+      const approvedCount = await prisma.collectorProfile.count({
+        where: { userId: { in: preferredCollectorIds }, verificationStatus: VerificationStatus.APPROVED },
+      });
+      if (approvedCount !== preferredCollectorIds.length) {
+        sendError(
+          res,
+          400,
+          "VALIDATION_ERROR",
+          "One or more selected collectors are no longer available.",
+        );
+        return;
+      }
+    }
 
     let resolvedAddress: { formattedAddress: string; latitude: number | null; longitude: number | null };
 
@@ -142,8 +155,10 @@ pickupsRouter.post(
         latitude: resolvedAddress.latitude,
         longitude: resolvedAddress.longitude,
         serviceArea,
-        preferredCollectorId,
-        isExclusiveToPreferred,
+        preferredCollectors: preferredCollectorIds
+          ? { connect: preferredCollectorIds.map((id) => ({ id })) }
+          : undefined,
+        isExclusiveToPreferred: !!preferredCollectorIds?.length,
         wasteAnalysisId,
         photoUrls: photoUrls || [],
         wasteDescription,
@@ -154,52 +169,33 @@ pickupsRouter.post(
           },
         },
       },
-      include: { items: true, weightRecord: true, offers: { where: { status: OfferStatus.ACCEPTED } }, wasteAnalysisReport: { select: { photoUrls: true, objectType: true, visualCondition: true, visibleDamage: true, aiSummary: true } } },
+      include: { items: true, weightRecord: true, offers: { where: { status: OfferStatus.ACCEPTED } }, preferredCollectors: { select: { id: true } }, wasteAnalysisReport: { select: { photoUrls: true, objectType: true, visualCondition: true, visibleDamage: true, aiSummary: true, needsAdminReview: true, reviewStatus: true } } },
     });
 
-    // Pickups made through the Smart Pickup scanner already carry a
-    // wasteAnalysisId. For any other path (e.g. "Enter details manually"),
-    // classify in the background so every photographed pickup still gets
-    // consistent AI categorization — without making the requester wait.
-    if (!wasteAnalysisId && photoUrls && photoUrls.length > 0) {
-      void analyzeWasteSubmission({
-        pickupRequestId: pickup.id,
-        requesterId: req.user!.id,
-        photoUrls,
-        description: wasteDescription ?? null,
-      });
-    }
+    const isHeldForAdminReview =
+      !!pickup.wasteAnalysisReport?.needsAdminReview &&
+      pickup.wasteAnalysisReport.reviewStatus !== WasteAnalysisReviewStatus.REVIEWED;
 
-    // Notify verified collectors whose service radius covers this pickup.
-    if (resolvedAddress.latitude !== null && resolvedAddress.longitude !== null) {
-      const pickupLocation = { lat: resolvedAddress.latitude, lng: resolvedAddress.longitude };
-
-      const candidateCollectors = await prisma.collectorProfile.findMany({
-        where: {
-          verificationStatus: VerificationStatus.APPROVED,
-          serviceAreaLatitude: { not: null },
-          serviceAreaLongitude: { not: null },
-          serviceAreaRadiusKm: { not: null },
-        },
-        select: { userId: true, serviceAreaLatitude: true, serviceAreaLongitude: true, serviceAreaRadiusKm: true },
-      });
-
-      for (const collector of candidateCollectors) {
-        const isInRange = isWithinRadiusKm(
-          pickupLocation,
-          { lat: collector.serviceAreaLatitude as number, lng: collector.serviceAreaLongitude as number },
-          Math.min(collector.serviceAreaRadiusKm as number, MAX_COLLECTOR_MATCH_DISTANCE_KM),
-        );
-        if (!isInRange) continue;
-
+    if (isHeldForAdminReview) {
+      // AI flagged this one for admin approval — don't tip off collectors before it's cleared.
+    } else if (preferredCollectorIds) {
+      // Targeted request — only the household's chosen collectors are told about it.
+      for (const collectorId of preferredCollectorIds) {
         void createNotification({
-          userId: collector.userId,
+          userId: collectorId,
           type: "GENERIC",
-          title: "New Pickup Request Near You",
-          message: `A household requested a pickup at ${resolvedAddress.formattedAddress}, within your service area.`,
+          title: "You've Been Requested Directly",
+          message: `A household has requested you directly for a pickup at ${resolvedAddress.formattedAddress}.`,
           relatedPickupRequestId: pickup.id,
         });
       }
+    } else if (resolvedAddress.latitude !== null && resolvedAddress.longitude !== null) {
+      // Open request — broadcast to every verified collector within range.
+      void notifyNearbyCollectors(
+        pickup.id,
+        { lat: resolvedAddress.latitude, lng: resolvedAddress.longitude },
+        resolvedAddress.formattedAddress,
+      );
     }
 
     sendData(res, 201, { pickup: toPickupDetail(pickup, pickup.weightRecord) });
@@ -286,7 +282,7 @@ pickupsRouter.get(
           {
             OR: [
               { isExclusiveToPreferred: false },
-              { preferredCollectorId: req.user!.id }
+              { preferredCollectors: { some: { id: req.user!.id } } }
             ]
           },
           {
@@ -298,7 +294,7 @@ pickupsRouter.get(
           }
         ]
       },
-      include: { items: true, offers: { where: { OR: [{ status: OfferStatus.ACCEPTED }, { collectorId: req.user!.id }] } }, weightRecord: true, requester: { select: { fullName: true, phone: true, avatarUrl: true } }, wasteAnalysisReport: { select: { photoUrls: true, objectType: true, visualCondition: true, visibleDamage: true, aiSummary: true } } },
+      include: { items: true, offers: { where: { OR: [{ status: OfferStatus.ACCEPTED }, { collectorId: req.user!.id }] } }, weightRecord: true, requester: { select: { fullName: true, phone: true, avatarUrl: true } }, preferredCollectors: { select: { id: true } }, wasteAnalysisReport: { select: { photoUrls: true, objectType: true, visualCondition: true, visibleDamage: true, aiSummary: true } } },
     });
 
     logger.debug(`[GET /open] Found ${pickups.length} PENDING pickups for collector ${req.user!.id}`);
@@ -933,6 +929,56 @@ pickupsRouter.post(
         },
       },
     });
+
+    // If this was a targeted request, check whether every preferred collector
+    // has now declined it — if so, fall back to broadcasting it to everyone
+    // nearby instead of leaving it stranded.
+    const pickup = await prisma.pickupRequest.findUnique({
+      where: { id: pickupId },
+      select: {
+        status: true,
+        isExclusiveToPreferred: true,
+        requesterId: true,
+        latitude: true,
+        longitude: true,
+        pickupFormattedAddress: true,
+        preferredCollectors: { select: { id: true } },
+        ignoredByCollectors: { select: { id: true } },
+      },
+    });
+
+    if (
+      pickup &&
+      pickup.status === PickupStatus.PENDING &&
+      pickup.isExclusiveToPreferred &&
+      pickup.preferredCollectors.length > 0
+    ) {
+      const ignoredIds = new Set(pickup.ignoredByCollectors.map((u) => u.id));
+      const allDeclined = pickup.preferredCollectors.every((c) => ignoredIds.has(c.id));
+
+      if (allDeclined) {
+        await prisma.pickupRequest.update({
+          where: { id: pickupId },
+          data: { isExclusiveToPreferred: false },
+        });
+
+        if (pickup.latitude !== null && pickup.longitude !== null) {
+          void notifyNearbyCollectors(
+            pickupId,
+            { lat: pickup.latitude, lng: pickup.longitude },
+            pickup.pickupFormattedAddress,
+          );
+        }
+
+        void createNotification({
+          userId: pickup.requesterId,
+          type: "GENERIC",
+          title: "Request Sent to Nearby Collectors",
+          message: "Your selected collectors weren't available, so we've sent your pickup request to everyone nearby.",
+          relatedPickupRequestId: pickupId,
+        });
+      }
+    }
 
     sendData(res, 200, { success: true });
   }),

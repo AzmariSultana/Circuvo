@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Ban, Clock, Compass, MapPin, Navigation, Scale, Package, ChevronRight, ChevronDown, ChevronUp, CheckCircle2, Phone } from "lucide-react";
+import { Ban, Clock, Compass, MapPin, Navigation, Scale, Package, ChevronRight, ChevronDown, ChevronUp, CheckCircle2, Phone, Sparkles, X } from "lucide-react";
 import { Button } from "@/components/Button";
 import { CollectorEmptyState } from "@/components/CollectorEmptyState";
 import { ErrorBanner } from "@/components/ErrorBanner";
@@ -27,6 +27,7 @@ import {
   type PickupStopReason,
 } from "@/lib/api/pickups";
 import { getActiveRoute } from "@/lib/api/routes";
+import { publicEnv } from "@/lib/env";
 import { resolveAvatarUrl } from "@/lib/api/users";
 import { PICKUP_STATUS_TONE, usePickupStatusLabel, usePickupStopReasonLabel } from "@/lib/pickupStatus";
 import {
@@ -351,6 +352,7 @@ function ActiveJobCard({
   const STOP_REASON_LABEL = usePickupStopReasonLabel();
   const [status, setStatus] = React.useState<PickupStatus>(job.status);
   const [isExpanded, setIsExpanded] = React.useState(false);
+  const [selectedImageUrl, setSelectedImageUrl] = React.useState<string | null>(null);
   const statusRef = React.useRef<PickupStatus>(job.status);
   React.useEffect(() => {
     statusRef.current = status;
@@ -580,6 +582,76 @@ function ActiveJobCard({
 
   const nextStatus = nextStatusInSequence(status);
 
+  const resolvePhotoUrl = (url: string) =>
+    url.startsWith("http") ? url : `${publicEnv.NEXT_PUBLIC_API_URL.replace("/api/v1", "")}${url}`;
+
+  const photosAndAiReport = (job.photoUrls.length > 0 || job.aiConditionReport || job.wasteDescription) && (
+    <div className="flex flex-col gap-3">
+      {job.photoUrls.length > 0 && (
+        <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
+          {job.photoUrls.map((url, i) => (
+            <div
+              key={i}
+              onClick={() => setSelectedImageUrl(resolvePhotoUrl(url))}
+              className="w-20 h-20 flex-shrink-0 rounded-lg overflow-hidden border border-neutral-200 cursor-pointer hover:opacity-80 transition-opacity"
+            >
+              <img src={resolvePhotoUrl(url)} alt={t("aiReport.wasteItemAlt")} className="w-full h-full object-cover" />
+            </div>
+          ))}
+        </div>
+      )}
+      {job.aiConditionReport && (
+        <div className="bg-primary-50/50 border border-primary-100 rounded-2xl p-5 shadow-sm">
+          <div className="flex items-center gap-2 mb-3">
+            <Icon icon={Sparkles} size="sm" className="text-primary-600" />
+            <h3 className="text-xs font-semibold text-primary-700 uppercase tracking-wider">{t("aiReport.title")}</h3>
+          </div>
+          <div className="grid grid-cols-2 gap-4 mb-4">
+            <div className="bg-white p-3 rounded-xl border border-primary-50 shadow-sm">
+              <p className="text-[10px] text-neutral-500 uppercase font-semibold mb-1">{t("aiReport.visualCondition")}</p>
+              <p className="text-sm font-medium text-neutral-900">{job.aiConditionReport.visualCondition || t("aiReport.unknown")}</p>
+            </div>
+            <div className="bg-white p-3 rounded-xl border border-primary-50 shadow-sm">
+              <p className="text-[10px] text-neutral-500 uppercase font-semibold mb-1">{t("aiReport.visibleDamage")}</p>
+              <p className="text-sm font-medium text-red-600 line-clamp-2">{job.aiConditionReport.visibleDamage || t("aiReport.noneVisible")}</p>
+            </div>
+          </div>
+          {job.aiConditionReport.aiSummary && (
+            <p className="text-xs text-neutral-600 leading-relaxed italic border-l-2 border-primary-300 pl-3">
+              &quot;{job.aiConditionReport.aiSummary}&quot;
+            </p>
+          )}
+        </div>
+      )}
+      {!job.aiConditionReport && job.wasteDescription && (
+        <div className="bg-neutral-50 p-3 rounded-xl border border-neutral-100">
+          <p className="text-xs font-semibold text-neutral-900 mb-1">{t("aiReport.descriptionNotes")}</p>
+          <p className="text-sm text-neutral-700">{job.wasteDescription}</p>
+        </div>
+      )}
+    </div>
+  );
+
+  const photoLightbox = selectedImageUrl && (
+    <div
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 backdrop-blur-sm p-4"
+      onClick={() => setSelectedImageUrl(null)}
+    >
+      <button
+        className="absolute top-6 right-6 p-2 bg-white/10 hover:bg-white/20 rounded-full transition-colors text-white"
+        onClick={() => setSelectedImageUrl(null)}
+      >
+        <X size={24} />
+      </button>
+      <img
+        src={selectedImageUrl}
+        alt={t("aiReport.fullPreviewAlt")}
+        className="max-w-full max-h-full object-contain rounded-lg shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      />
+    </div>
+  );
+
   if (!isHero) {
     // Compact View for Queue
     return (
@@ -655,6 +727,8 @@ function ActiveJobCard({
                 </div>
               )}
 
+              {photosAndAiReport}
+
               <ChatWidget
                 targetUserId={job.requesterId}
                 targetUserName={job.requester?.fullName ?? t("requesterFallback")}
@@ -678,6 +752,7 @@ function ActiveJobCard({
           )}
         </div>
         {stopModal}
+        {photoLightbox}
       </>
     );
   }
@@ -749,6 +824,8 @@ function ActiveJobCard({
           </div>
         </div>
       </div>
+
+      {photosAndAiReport && <div className="px-5 md:px-6 pt-4">{photosAndAiReport}</div>}
 
       {statusError && <div className="px-6 py-2"><ErrorBanner>{statusError}</ErrorBanner></div>}
       {geoError && <div className="px-6 py-2"><ErrorBanner>{geoError}</ErrorBanner></div>}
@@ -902,6 +979,7 @@ function ActiveJobCard({
       </div>
     </div>
     {stopModal}
+    {photoLightbox}
     </>
   );
 }

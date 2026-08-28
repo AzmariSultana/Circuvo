@@ -14,6 +14,7 @@ export default function GovernmentHotspots() {
   useEffect(() => {
     getGovernmentHotspots()
       .then(data => setHotspots(data.hotspots))
+      .catch(() => {})
       .finally(() => setIsLoading(false));
   }, []);
 

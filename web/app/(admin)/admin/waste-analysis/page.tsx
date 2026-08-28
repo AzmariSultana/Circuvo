@@ -6,9 +6,14 @@ import {
   getWasteAnalysisSummary,
   updateWasteAnalysisReview,
   deleteWasteAnalysisReports,
+  getAdminWasteReport,
   type WasteAnalysisReport,
   type WasteAnalysisSummary,
   type WasteAnalysisTopClassified,
+  type WasteAnalysisConfidenceDistribution,
+  type WasteAnalysisImpact,
+  type AdminWasteReport,
+  type WasteReportSection,
 } from "@/lib/api/admin";
 import { publicEnv } from "@/lib/env";
 import { Input } from "@/components/Input";
@@ -18,15 +23,126 @@ import { Card } from "@/components/Card";
 import { Button } from "@/components/Button";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { StatusPill } from "@/components/StatusPill";
-import { Sparkles, ScanSearch, X } from "lucide-react";
+import { Sparkles, ScanSearch, X, Recycle, Leaf, Award, Coins, Gauge, ShieldCheck, Clock, XCircle } from "lucide-react";
 import { Modal } from "@/components/Modal";
 import { useRequireRole } from "@/lib/auth/AuthContext";
 import { useTranslations } from "next-intl";
+import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip as RechartsTooltip, Legend, BarChart, Bar, XAxis, YAxis, CartesianGrid } from "recharts";
 
 const UPLOAD_BASE_URL = publicEnv.NEXT_PUBLIC_API_URL.replace("/api/v1", "");
 
-const EMPTY_SUMMARY: WasteAnalysisSummary = { byCategory: {}, byCondition: {}, byObjectType: {} };
+const EMPTY_SUMMARY: WasteAnalysisSummary = { byCategory: {}, byCondition: {}, byRecyclabilityLevel: {} };
 const EMPTY_TOP_CLASSIFIED: WasteAnalysisTopClassified = {};
+const EMPTY_CONFIDENCE_DISTRIBUTION: WasteAnalysisConfidenceDistribution = { high: 0, medium: 0, low: 0 };
+const EMPTY_IMPACT: WasteAnalysisImpact = {
+  classifiedCount: 0,
+  averageConfidence: null,
+  totalEstimatedScrapValue: 0,
+  totalEstimatedValueMin: 0,
+  totalEstimatedValueMax: 0,
+  totalCo2BenefitKg: 0,
+  totalLandfillDiversionKg: 0,
+};
+
+const PIE_COLORS = ["#166534", "#059669", "#2563EB", "#0F172A", "#34D399", "#475569", "#60A5FA"];
+
+type WasteReportScope = "total" | "DNCC" | "DSCC";
+
+function WasteReportView({ section, t }: { section: WasteReportSection; t: ReturnType<typeof useTranslations> }) {
+  const { categories, sustainability } = section;
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
+      <Card className="p-4 lg:col-span-3 bg-white border border-neutral-100 shadow-sm rounded-2xl">
+        <h4 className="text-body font-semibold text-neutral-900 mb-3">{t("wasteReport.materialDistribution")}</h4>
+        <div className="h-[320px] w-full">
+          {categories.length > 0 ? (
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie
+                  data={categories}
+                  cx="50%"
+                  cy="50%"
+                  labelLine={false}
+                  outerRadius={110}
+                  innerRadius={60}
+                  dataKey="totalWeight"
+                  nameKey="category"
+                  paddingAngle={2}
+                  label={({ cx, cy, midAngle, innerRadius, outerRadius, percent }: any) => {
+                    const RADIAN = Math.PI / 180;
+                    if (midAngle === undefined || percent === undefined || percent < 0.05) return null;
+                    const radius = innerRadius + (outerRadius - innerRadius) * 0.5;
+                    const x = cx + radius * Math.cos(-midAngle * RADIAN);
+                    const y = cy + radius * Math.sin(-midAngle * RADIAN);
+                    return (
+                      <text x={x} y={y} fill="white" textAnchor="middle" dominantBaseline="central" className="text-xs font-bold">
+                        {`${(percent * 100).toFixed(0)}%`}
+                      </text>
+                    );
+                  }}
+                >
+                  {categories.map((entry, index) => (
+                    <Cell key={entry.category} fill={PIE_COLORS[index % PIE_COLORS.length]} />
+                  ))}
+                </Pie>
+                <RechartsTooltip
+                  contentStyle={{ borderRadius: "8px", border: "none", boxShadow: "0 4px 6px -1px rgb(0 0 0 / 0.1)" }}
+                  formatter={(value: any) => [`${Number(value).toFixed(1)} kg`, "Weight"]}
+                />
+                <Legend verticalAlign="bottom" height={36} />
+              </PieChart>
+            </ResponsiveContainer>
+          ) : (
+            <div className="h-full flex items-center justify-center text-body-sm text-neutral-400">
+              {t("wasteReport.noData")}
+            </div>
+          )}
+        </div>
+      </Card>
+
+      <div className="lg:col-span-2 flex flex-col gap-4">
+        <Card className="p-4 bg-white border border-neutral-100 shadow-sm rounded-2xl flex items-center gap-3">
+          <div className="p-2 bg-primary-50 text-primary-600 rounded-lg shrink-0">
+            <Recycle className="h-5 w-5" />
+          </div>
+          <div>
+            <p className="text-caption text-neutral-500 uppercase tracking-wider">{t("wasteReport.totalRecyclables")}</p>
+            <p className="text-h4 font-bold text-neutral-900">{sustainability.totalRecyclableMaterialsRecoveredKg.toLocaleString()} kg</p>
+          </div>
+        </Card>
+        <Card className="p-4 bg-white border border-neutral-100 shadow-sm rounded-2xl flex items-center gap-3">
+          <div className="p-2 bg-primary-50 text-primary-600 rounded-lg shrink-0">
+            <Award className="h-5 w-5" />
+          </div>
+          <div>
+            <p className="text-caption text-neutral-500 uppercase tracking-wider">{t("wasteReport.greenPointsAwarded")}</p>
+            <p className="text-h4 font-bold text-neutral-900">{sustainability.totalGreenPointsAwarded.toLocaleString()}</p>
+          </div>
+        </Card>
+        <Card className="p-4 bg-white border border-neutral-100 shadow-sm rounded-2xl">
+          <p className="text-caption text-neutral-500 uppercase tracking-wider mb-3">{t("wasteReport.pickupStatus")}</p>
+          <div className="grid grid-cols-3 gap-2">
+            <div className="flex flex-col items-center text-center gap-1">
+              <Clock className="h-4 w-4 text-warning-600" />
+              <p className="text-body font-bold text-neutral-900">{sustainability.processingPickups.toLocaleString()}</p>
+              <p className="text-[10px] text-neutral-500 leading-tight">{t("wasteReport.processing")}</p>
+            </div>
+            <div className="flex flex-col items-center text-center gap-1">
+              <XCircle className="h-4 w-4 text-error-600" />
+              <p className="text-body font-bold text-neutral-900">{sustainability.cancelledPickups.toLocaleString()}</p>
+              <p className="text-[10px] text-neutral-500 leading-tight">{t("wasteReport.cancelled")}</p>
+            </div>
+            <div className="flex flex-col items-center text-center gap-1">
+              <Leaf className="h-4 w-4 text-success-600" />
+              <p className="text-body font-bold text-neutral-900">{sustainability.verifiedRecyclingActivities.toLocaleString()}</p>
+              <p className="text-[10px] text-neutral-500 leading-tight">{t("wasteReport.verifiedActivities")}</p>
+            </div>
+          </div>
+        </Card>
+      </div>
+    </div>
+  );
+}
 
 function formatLabel(value: string): string {
   return value.toLowerCase().replace(/_/g, " ");
@@ -41,6 +157,9 @@ export default function AdminWasteAnalysisPage() {
   const [reports, setReports] = React.useState<WasteAnalysisReport[]>([]);
   const [summary, setSummary] = React.useState<WasteAnalysisSummary>(EMPTY_SUMMARY);
   const [topClassified, setTopClassified] = React.useState<WasteAnalysisTopClassified>(EMPTY_TOP_CLASSIFIED);
+  const [confidenceDistribution, setConfidenceDistribution] =
+    React.useState<WasteAnalysisConfidenceDistribution>(EMPTY_CONFIDENCE_DISTRIBUTION);
+  const [impact, setImpact] = React.useState<WasteAnalysisImpact>(EMPTY_IMPACT);
   const [isLoading, setIsLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [successMsg, setSuccessMsg] = React.useState<string | null>(null);
@@ -53,6 +172,15 @@ export default function AdminWasteAnalysisPage() {
   const [selectedIds, setSelectedIds] = React.useState<string[]>([]);
   const [isConfirmingBulkDelete, setIsConfirmingBulkDelete] = React.useState(false);
 
+  const [wasteReport, setWasteReport] = React.useState<AdminWasteReport | null>(null);
+  const [wasteReportScope, setWasteReportScope] = React.useState<WasteReportScope>("total");
+
+  React.useEffect(() => {
+    getAdminWasteReport()
+      .then(setWasteReport)
+      .catch(() => {});
+  }, []);
+
   const toggleSelection = (id: string) => {
     setSelectedIds((prev) => {
       const next = prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id];
@@ -64,13 +192,15 @@ export default function AdminWasteAnalysisPage() {
   const fetchReports = React.useCallback(async (background = false) => {
     if (!background) setIsLoading(true);
     try {
-      const [{ items: data }, { summary: summaryData, topClassified: topClassifiedData }] = await Promise.all([
+      const [{ items: data }, summaryResponse] = await Promise.all([
         getWasteAnalysisReports(),
         getWasteAnalysisSummary(),
       ]);
       setReports(data);
-      setSummary(summaryData);
-      setTopClassified(topClassifiedData);
+      setSummary(summaryResponse.summary);
+      setTopClassified(summaryResponse.topClassified);
+      setConfidenceDistribution(summaryResponse.confidenceDistribution);
+      setImpact(summaryResponse.impact);
       setError(null);
     } catch (err: any) {
       setError(err.message || t("errors.loadFailed"));
@@ -142,7 +272,7 @@ export default function AdminWasteAnalysisPage() {
 
   const categoryEntries = Object.entries(summary.byCategory).sort((a, b) => b[1] - a[1]);
   const conditionEntries = Object.entries(summary.byCondition).sort((a, b) => b[1] - a[1]);
-  const objectTypeEntries = Object.entries(summary.byObjectType).sort((a, b) => b[1] - a[1]);
+  const recyclabilityEntries = Object.entries(summary.byRecyclabilityLevel).sort((a, b) => b[1] - a[1]);
   const totalClassified = categoryEntries.reduce((sum, [, count]) => sum + count, 0);
   const galleryCategories = Object.entries(topClassified).sort(
     (a, b) => (summary.byCategory[b[0]] ?? 0) - (summary.byCategory[a[0]] ?? 0),
@@ -184,6 +314,39 @@ export default function AdminWasteAnalysisPage() {
       {error && <ErrorBanner title={t("actionFailed")} className="mb-8">{error}</ErrorBanner>}
 
       <div className="mb-10">
+        <div className="flex flex-wrap items-center justify-end gap-4 mb-4">
+          <div className="flex bg-neutral-100 rounded-lg p-1">
+            {(["total", "DNCC", "DSCC"] as WasteReportScope[]).map((scope) => (
+              <button
+                key={scope}
+                type="button"
+                onClick={() => setWasteReportScope(scope)}
+                className={`px-3 py-1.5 text-body-sm font-medium rounded-md transition-colors ${
+                  wasteReportScope === scope ? "bg-white text-primary-700 shadow-sm" : "text-neutral-500 hover:text-neutral-900"
+                }`}
+              >
+                {scope === "total" ? t("wasteReport.total") : scope === "DNCC" ? t("wasteReport.dncc") : t("wasteReport.dscc")}
+              </button>
+            ))}
+          </div>
+        </div>
+        {wasteReport ? (
+          <WasteReportView
+            section={
+              wasteReportScope === "total"
+                ? wasteReport.total
+                : wasteReport.byCityCorporation[wasteReportScope]
+            }
+            t={t}
+          />
+        ) : (
+          <Card className="p-6 bg-neutral-50 border border-dashed border-neutral-300 shadow-none rounded-2xl text-center">
+            <p className="text-body-sm text-neutral-500">{t("loading")}</p>
+          </Card>
+        )}
+      </div>
+
+      <div className="mb-10">
         <h2 className="text-h4 text-neutral-900 mb-1">{t("confidentlyClassified.title")}</h2>
         <p className="text-body-sm text-neutral-500 mb-4">
           {t("confidentlyClassified.subtitle")}
@@ -194,6 +357,87 @@ export default function AdminWasteAnalysisPage() {
           </Card>
         ) : (
           <>
+            {/* Recovered value & environmental impact */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+              <Card className="p-4 bg-white border border-neutral-100 shadow-sm rounded-2xl flex items-center gap-3">
+                <div className="p-2 bg-primary-50 text-primary-600 rounded-lg shrink-0">
+                  <Coins className="h-5 w-5" />
+                </div>
+                <div>
+                  <p className="text-caption text-neutral-500 uppercase tracking-wider">{t("confidentlyClassified.impact.scrapValue")}</p>
+                  <p className="text-h4 font-bold text-neutral-900">৳{impact.totalEstimatedScrapValue.toLocaleString()}</p>
+                  {(impact.totalEstimatedValueMin > 0 || impact.totalEstimatedValueMax > 0) && (
+                    <p className="text-caption text-neutral-400">
+                      ৳{impact.totalEstimatedValueMin.toLocaleString()}–৳{impact.totalEstimatedValueMax.toLocaleString()} {t("confidentlyClassified.impact.range")}
+                    </p>
+                  )}
+                </div>
+              </Card>
+              <Card className="p-4 bg-white border border-neutral-100 shadow-sm rounded-2xl flex items-center gap-3">
+                <div className="p-2 bg-primary-50 text-primary-600 rounded-lg shrink-0">
+                  <Leaf className="h-5 w-5" />
+                </div>
+                <div>
+                  <p className="text-caption text-neutral-500 uppercase tracking-wider">{t("confidentlyClassified.impact.co2Benefit")}</p>
+                  <p className="text-h4 font-bold text-neutral-900">{impact.totalCo2BenefitKg.toLocaleString()} kg</p>
+                </div>
+              </Card>
+              <Card className="p-4 bg-white border border-neutral-100 shadow-sm rounded-2xl flex items-center gap-3">
+                <div className="p-2 bg-primary-50 text-primary-600 rounded-lg shrink-0">
+                  <Recycle className="h-5 w-5" />
+                </div>
+                <div>
+                  <p className="text-caption text-neutral-500 uppercase tracking-wider">{t("confidentlyClassified.impact.landfillDiversion")}</p>
+                  <p className="text-h4 font-bold text-neutral-900">{impact.totalLandfillDiversionKg.toLocaleString()} kg</p>
+                </div>
+              </Card>
+              <Card className="p-4 bg-white border border-neutral-100 shadow-sm rounded-2xl flex items-center gap-3">
+                <div className="p-2 bg-primary-50 text-primary-600 rounded-lg shrink-0">
+                  <Gauge className="h-5 w-5" />
+                </div>
+                <div>
+                  <p className="text-caption text-neutral-500 uppercase tracking-wider">{t("confidentlyClassified.impact.avgConfidence")}</p>
+                  <p className="text-h4 font-bold text-neutral-900">
+                    {impact.averageConfidence !== null ? `${Math.round(impact.averageConfidence * 100)}%` : "—"}
+                  </p>
+                </div>
+              </Card>
+            </div>
+
+            {/* Confidence distribution */}
+            <Card className="p-4 bg-white border border-neutral-100 shadow-sm rounded-2xl mb-8">
+              <div className="flex items-center gap-2 mb-3">
+                <ShieldCheck className="h-4 w-4 text-neutral-500" />
+                <h3 className="text-xs font-semibold text-neutral-500 uppercase">{t("confidentlyClassified.confidenceDistribution.title")}</h3>
+              </div>
+              <div className="h-[140px] w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart
+                    layout="vertical"
+                    data={[
+                      { band: t("confidentlyClassified.confidenceDistribution.high"), count: confidenceDistribution.high, fill: "#166534" },
+                      { band: t("confidentlyClassified.confidenceDistribution.medium"), count: confidenceDistribution.medium, fill: "#D97706" },
+                      { band: t("confidentlyClassified.confidenceDistribution.low"), count: confidenceDistribution.low, fill: "#DC2626" },
+                    ]}
+                    margin={{ left: 8, right: 24 }}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#F1F5F9" />
+                    <XAxis type="number" allowDecimals={false} tick={{ fontSize: 12 }} />
+                    <YAxis type="category" dataKey="band" width={90} tick={{ fontSize: 12 }} />
+                    <RechartsTooltip
+                      contentStyle={{ borderRadius: "8px", border: "none", boxShadow: "0 4px 6px -1px rgb(0 0 0 / 0.1)" }}
+                      formatter={(value: any) => [value, t("confidentlyClassified.confidenceDistribution.reports")]}
+                    />
+                    <Bar dataKey="count" radius={[0, 4, 4, 0]}>
+                      {[confidenceDistribution.high, confidenceDistribution.medium, confidenceDistribution.low].map((_, index) => (
+                        <Cell key={index} fill={["#166534", "#D97706", "#DC2626"][index]} />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </Card>
+
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
               <div>
                 <h3 className="text-xs font-semibold text-neutral-500 uppercase mb-2">{t("confidentlyClassified.byCategory")}</h3>
@@ -218,11 +462,11 @@ export default function AdminWasteAnalysisPage() {
                 </div>
               </div>
               <div>
-                <h3 className="text-xs font-semibold text-neutral-500 uppercase mb-2">{t("confidentlyClassified.byObjectType")}</h3>
+                <h3 className="text-xs font-semibold text-neutral-500 uppercase mb-2">{t("confidentlyClassified.byRecyclabilityLevel")}</h3>
                 <div className="flex flex-col gap-2">
-                  {objectTypeEntries.map(([objType, count]) => (
-                    <div key={objType} className="flex items-center justify-between bg-neutral-50 border border-neutral-100 rounded-lg px-3 py-2">
-                      <span className="text-body-sm font-medium text-neutral-700 capitalize">{formatLabel(objType)}</span>
+                  {recyclabilityEntries.map(([level, count]) => (
+                    <div key={level} className="flex items-center justify-between bg-neutral-50 border border-neutral-100 rounded-lg px-3 py-2">
+                      <span className="text-body-sm font-medium text-neutral-700 capitalize">{formatLabel(level)}</span>
                       <span className="text-body-sm font-semibold text-primary-600">{count}</span>
                     </div>
                   ))}

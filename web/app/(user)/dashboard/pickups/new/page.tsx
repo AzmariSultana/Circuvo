@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowRight, Truck, Package, Clock, MapPin, Home, Navigation, Search, Camera } from "lucide-react";
+import { ArrowRight, Truck, Package, Clock, MapPin, Home, Navigation, Search, Camera, Sparkles, X } from "lucide-react";
 import { AddressAutocomplete, type AddressSuggestion } from "@/components/AddressAutocomplete";
 import { Icon } from "@/components/Icon";
 import { Button } from "@/components/Button";
@@ -14,7 +14,6 @@ import { ErrorBanner } from "@/components/ErrorBanner";
 import { Input } from "@/components/Input";
 import { PageContainer } from "@/components/PageContainer";
 import { PageHeader } from "@/components/PageHeader";
-import { PillRadioGroup } from "@/components/PillRadioGroup";
 import { Select } from "@/components/Select";
 import { StepProgress } from "@/components/StepProgress";
 import { getVerifiedCollectors, type CollectorDirectoryEntry } from "@/lib/api/collectors";
@@ -27,6 +26,7 @@ import { fetchAddressSuggestions, fetchPlaceDetails, PlacesConfigError, fetchRev
 import { getMyProfile, type UserProfile } from "@/lib/api/users";
 import { cn } from "@/lib/utils";
 import { createPickupRequest } from "@/lib/api/pickups";
+import { publicEnv } from "@/lib/env";
 import { useTranslations } from "next-intl";
 
 // Flattened form: all steps are now displayed simultaneously.
@@ -82,14 +82,29 @@ export default function NewPickupRequestView() {
   const t = useTranslations("pickupNewPage");
   const router = useRouter();
   const searchParams = useSearchParams();
-  const preferredCollectorId = searchParams.get("preferredCollectorId");
-  const preferredCollectorName = searchParams.get("collectorName");
+  const preferredCollectorIdsParam = searchParams.get("preferredCollectorIds");
+  const preferredCollectorNamesParam = searchParams.get("collectorNames");
+  const deepLinkedCollectorIds = React.useMemo(
+    () => (preferredCollectorIdsParam ? preferredCollectorIdsParam.split(",").filter(Boolean) : []),
+    [preferredCollectorIdsParam],
+  );
+  const deepLinkedCollectorNames = React.useMemo(() => {
+    const names = preferredCollectorNamesParam
+      ? preferredCollectorNamesParam.split(",").map((n) => decodeURIComponent(n))
+      : [];
+    const map: Record<string, string> = {};
+    deepLinkedCollectorIds.forEach((id, i) => {
+      if (names[i]) map[id] = names[i];
+    });
+    return map;
+  }, [preferredCollectorNamesParam, deepLinkedCollectorIds]);
   const analysisId = searchParams.get("analysisId");
+
+  const MAX_PREFERRED_COLLECTORS = 5;
 
   const [validationMessage, setValidationMessage] = React.useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [submitError, setSubmitError] = React.useState<string | null>(null);
-  const [isExclusiveToPreferred, setIsExclusiveToPreferred] = React.useState(true);
 
   const [analysisReport, setAnalysisReport] = React.useState<WasteAnalysisReport | null>(null);
   const [isLoadingAnalysis, setIsLoadingAnalysis] = React.useState(!!analysisId);
@@ -103,7 +118,21 @@ export default function NewPickupRequestView() {
 
 
   const [localCollectors, setLocalCollectors] = React.useState<CollectorDirectoryEntry[]>([]);
-  const [selectedCollectorId, setSelectedCollectorId] = React.useState<string>(preferredCollectorId || "");
+  const [selectedCollectorIds, setSelectedCollectorIds] = React.useState<string[]>(deepLinkedCollectorIds);
+  const [collectorSearchQuery, setCollectorSearchQuery] = React.useState("");
+  const [isCollectorSearchFocused, setIsCollectorSearchFocused] = React.useState(false);
+
+  function selectCollector(collectorId: string) {
+    setSelectedCollectorIds((prev) => {
+      if (prev.includes(collectorId) || prev.length >= MAX_PREFERRED_COLLECTORS) return prev;
+      return [...prev, collectorId];
+    });
+    setCollectorSearchQuery("");
+  }
+
+  function removeCollector(collectorId: string) {
+    setSelectedCollectorIds((prev) => prev.filter((id) => id !== collectorId));
+  }
 
   const [profile, setProfile] = React.useState<UserProfile | null>(null);
   const [profileError, setProfileError] = React.useState<string | null>(null);
@@ -157,9 +186,6 @@ export default function NewPickupRequestView() {
             setCategoryQuantities({
               [scan.suggestedCategory]: { value: "1", unit: "kg" }
             });
-          }
-          if (scan.description) {
-            setWasteDescription(scan.description);
           }
           if (scan.photoUrls && scan.photoUrls.length > 0) {
             setPhotoUrls(scan.photoUrls);
@@ -344,6 +370,37 @@ export default function NewPickupRequestView() {
     return total;
   }, [categories, categoryQuantities]);
 
+  // Full searchable pool: nearby collectors plus any deep-linked picks the
+  // household arrived with (even if those fall outside the nearby fetch).
+  const collectorSearchPool = React.useMemo(() => {
+    const options = localCollectors.map((col) => ({
+      id: col.id,
+      fullName: col.fullName,
+      averageRating: col.averageRating,
+    }));
+    const knownIds = new Set(options.map((o) => o.id));
+    for (const id of deepLinkedCollectorIds) {
+      if (!knownIds.has(id)) {
+        options.push({ id, fullName: deepLinkedCollectorNames[id] ?? "Collector", averageRating: null });
+      }
+    }
+    return options;
+  }, [localCollectors, deepLinkedCollectorIds, deepLinkedCollectorNames]);
+
+  const selectedCollectorDetails = selectedCollectorIds
+    .map((id) => collectorSearchPool.find((c) => c.id === id))
+    .filter((c): c is (typeof collectorSearchPool)[number] => !!c);
+
+  // With no query, list every unselected nearby collector (scrollable) so
+  // the household can browse just like the old single-select dropdown;
+  // typing narrows it down by name.
+  const collectorSearchResults = React.useMemo(() => {
+    const query = collectorSearchQuery.trim().toLowerCase();
+    return collectorSearchPool.filter(
+      (c) => !selectedCollectorIds.includes(c.id) && (!query || c.fullName.toLowerCase().includes(query)),
+    );
+  }, [collectorSearchPool, collectorSearchQuery, selectedCollectorIds]);
+
   const allCategoriesHaveQuantity = categories.every(cat => parseFloat(categoryQuantities[cat]?.value || "0") > 0);
 
   const canSubmit =
@@ -352,7 +409,9 @@ export default function NewPickupRequestView() {
     allCategoriesHaveQuantity &&
     date !== "" &&
     !isSlotInPast &&
-    resolvedPlaceId !== null;
+    resolvedPlaceId !== null &&
+    photoUrls.length > 0 &&
+    photoUrls.length <= 4;
 
   function handleCategoriesChange(nextCategories: WasteCategory[]) {
     setCategories(nextCategories);
@@ -371,6 +430,7 @@ export default function NewPickupRequestView() {
 
   async function handleSubmitPickupRequest() {
     if (!date || !resolvedPlaceId || categories.length === 0 || !allCategoriesHaveQuantity) return;
+    if (photoUrls.length === 0 || photoUrls.length > 4) return;
 
     if (computedTotalWeight >= 50) {
       setSubmitError(t("bulkWeightError"));
@@ -396,12 +456,9 @@ export default function NewPickupRequestView() {
         formattedAddress: resolvedLocation?.formattedAddress,
         latitude: resolvedLocation?.latitude,
         longitude: resolvedLocation?.longitude,
-        ...(selectedCollectorId ? {
-          preferredCollectorId: selectedCollectorId,
-          isExclusiveToPreferred
-        } : {}),
+        ...(selectedCollectorIds.length > 0 ? { preferredCollectorIds: selectedCollectorIds } : {}),
         wasteAnalysisId: analysisId ?? undefined,
-        photoUrls: photoUrls.length > 0 ? photoUrls : undefined,
+        photoUrls,
         wasteDescription: wasteDescription.trim() ? wasteDescription.trim() : undefined,
       };
 
@@ -431,9 +488,9 @@ export default function NewPickupRequestView() {
       )}
 
       {!isLoadingAnalysis && (
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[2fr_1fr] animate-slide-up">
+      <div className="flex flex-col gap-6 animate-slide-up">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[3fr_2fr]">
         <div className="flex flex-col gap-6">
-          
           {/* Section 1: Categories */}
           <Card className="p-6 md:p-8 bg-white rounded-2xl shadow-sm border border-neutral-100 transition-all">
             <div className="flex items-center gap-5 mb-8">
@@ -453,71 +510,151 @@ export default function NewPickupRequestView() {
             />
           </Card>
 
+          {analysisId ? (
+            <Card className="p-6 md:p-8 bg-white rounded-2xl shadow-sm border border-neutral-100 transition-all">
+              <div className="flex items-center gap-5 mb-8">
+                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-50 text-primary-600 shadow-inner">
+                  <Icon icon={Camera} size="lg" />
+                </div>
+                <div>
+                  <h2 className="font-heading text-h3 text-neutral-900">{t("photosTitle")}</h2>
+                  <p className="mt-1 text-body-sm text-neutral-500">{t("smartPickupPhotosSub")}</p>
+                </div>
+              </div>
+              {photoUrls.length > 0 && (
+                <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide">
+                  {photoUrls.map((url, i) => (
+                    <div key={i} className="w-24 h-24 flex-shrink-0 rounded-xl overflow-hidden border border-neutral-200">
+                      <img
+                        src={url.startsWith("http") ? url : `${publicEnv.NEXT_PUBLIC_API_URL.replace("/api/v1", "")}${url}`}
+                        alt={t("aiPreview.wasteItemAlt")}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
+              {analysisReport && (analysisReport.visualCondition || analysisReport.visibleDamage || analysisReport.aiSummary) && (
+                <div className="mt-6 bg-primary-50/50 border border-primary-100 rounded-2xl p-5 shadow-sm">
+                  <div className="flex items-center gap-2 mb-3">
+                    <Icon icon={Sparkles} size="sm" className="text-primary-600" />
+                    <h3 className="text-xs font-semibold text-primary-700 uppercase tracking-wider">{t("aiPreview.title")}</h3>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4 mb-4">
+                    <div className="bg-white p-3 rounded-xl border border-primary-50 shadow-sm">
+                      <p className="text-[10px] text-neutral-500 uppercase font-semibold mb-1">{t("aiPreview.visualCondition")}</p>
+                      <p className="text-sm font-medium text-neutral-900">{analysisReport.visualCondition || t("aiPreview.unknown")}</p>
+                    </div>
+                    <div className="bg-white p-3 rounded-xl border border-primary-50 shadow-sm">
+                      <p className="text-[10px] text-neutral-500 uppercase font-semibold mb-1">{t("aiPreview.visibleDamage")}</p>
+                      <p className="text-sm font-medium text-red-600 line-clamp-2">{analysisReport.visibleDamage || t("aiPreview.noneVisible")}</p>
+                    </div>
+                  </div>
+                  {analysisReport.aiSummary && (
+                    <p className="text-xs text-neutral-600 leading-relaxed italic border-l-2 border-primary-300 pl-3">
+                      &quot;{analysisReport.aiSummary}&quot;
+                    </p>
+                  )}
+                </div>
+              )}
+            </Card>
+          ) : (
+            <Card className="p-6 md:p-8 bg-white rounded-2xl shadow-sm border border-neutral-100 transition-all">
+              <div className="flex items-center gap-5 mb-8">
+                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-50 text-primary-600 shadow-inner">
+                  <Icon icon={Camera} size="lg" />
+                </div>
+                <div>
+                  <h2 className="font-heading text-h3 text-neutral-900">{t("photosTitle")}</h2>
+                  <p className="mt-1 text-body-sm text-neutral-500">{t("photosSub")}</p>
+                </div>
+              </div>
+              <WastePhotoUpload value={photoUrls} onChange={setPhotoUrls} disabled={isSubmitting} />
+              {photoUrls.length === 0 && (
+                <p className="mt-2 text-body-sm text-red-600">{t("photosRequired")}</p>
+              )}
+              <div className="mt-8">
+                <label className="text-sm font-semibold tracking-wide text-neutral-700 mb-2.5 block uppercase">{t("descriptionLabel")}</label>
+                <textarea
+                  className="w-full rounded-2xl border border-neutral-200 bg-neutral-50/50 px-5 py-4 text-body text-neutral-900 placeholder:text-neutral-400 focus:border-primary-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-500/20 transition-all resize-none shadow-sm"
+                  rows={3}
+                  placeholder={t("descriptionPlaceholder")}
+                  value={wasteDescription}
+                  onChange={(e) => setWasteDescription(e.target.value)}
+                  disabled={isSubmitting}
+                  maxLength={1000}
+                />
+              </div>
+            </Card>
+          )}
+
+        </div>
+
+        <div className="flex flex-col gap-6">
           {/* Section 2: Quantity & Time */}
           <Card className="p-6 md:p-8 bg-white rounded-2xl shadow-sm border border-neutral-100 transition-all">
-            <div className="flex items-center gap-5 mb-8">
-              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-50 text-primary-600 shadow-inner">
-                <Icon icon={Clock} size="lg" />
+              <div className="flex items-center gap-4 mb-8">
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary-50 text-primary-600 shadow-inner">
+                  <Icon icon={Clock} size="md" />
+                </div>
+                <div>
+                  <h2 className="font-heading text-h3 text-neutral-900">{t("quantitiesAndTime")}</h2>
+                  <p className="mt-1 text-body-sm text-neutral-500">{t("quantitiesAndTimeSub")}</p>
+                </div>
               </div>
-              <div>
-                <h2 className="font-heading text-h3 text-neutral-900">{t("quantitiesAndTime")}</h2>
-                <p className="mt-1 text-body-sm text-neutral-500">{t("quantitiesAndTimeSub")}</p>
-              </div>
-            </div>
-            <div className="mt-8 flex flex-col gap-6">
-              <div className="flex flex-col gap-3">
-                <div className="flex justify-between items-end mb-2">
-                  <p className="text-body font-semibold text-neutral-900">{t("estimatedWeight")}</p>
-                  {computedTotalWeight > 0 && (
-                    <span className="text-body-sm font-semibold text-primary-600 bg-primary-50 px-3 py-1 rounded-full">
-                      {t("totalWeight", { weight: computedTotalWeight })}
-                    </span>
+              <div className="flex flex-col gap-4">
+                <div className="flex flex-col gap-2">
+                  <div className="flex justify-between items-end">
+                    <p className="text-body-sm font-semibold text-neutral-900">{t("estimatedWeight")}</p>
+                    {computedTotalWeight > 0 && (
+                      <span className="text-label font-semibold text-primary-600 bg-primary-50 px-2 py-0.5 rounded-full">
+                        {t("totalWeight", { weight: computedTotalWeight })}
+                      </span>
+                    )}
+                  </div>
+
+                  {categories.length === 0 ? (
+                    <div className="rounded-xl border border-dashed border-neutral-200 bg-neutral-50 p-4 text-center">
+                      <p className="text-body-sm text-neutral-500">{t("selectMaterialsMsg")}</p>
+                    </div>
+                  ) : (
+                    <div className="flex flex-col gap-2 rounded-xl border border-neutral-100 bg-neutral-50/50 p-3">
+                      {categories.map((cat) => (
+                        <div key={cat} className="flex items-center justify-between gap-4">
+                          <label className="text-body-sm font-medium text-neutral-700 capitalize">
+                            {cat.toLowerCase().replace(/_/g, " ")}
+                          </label>
+                          <div className="flex items-center gap-2">
+                            <Input
+                              type="number"
+                              min="0.1"
+                              step="0.1"
+                              placeholder="e.g. 5"
+                              value={categoryQuantities[cat]?.value || ""}
+                              onChange={(e) => setCategoryQuantities(prev => ({ ...prev, [cat]: { ...prev[cat], value: e.target.value, unit: prev[cat]?.unit || "kg" } }))}
+                              className="bg-white w-24"
+                            />
+                            <Select
+                              value={categoryQuantities[cat]?.unit || "kg"}
+                              onChange={(e) => setCategoryQuantities(prev => ({ ...prev, [cat]: { ...prev[cat], unit: e.target.value } }))}
+                              className="w-28 bg-white"
+                              options={[
+                                { value: "kg", label: t("units.kg") },
+                                { value: "pieces", label: t("units.pieces") },
+                                { value: "bags", label: t("units.bags") },
+                                { value: "boxes", label: t("units.boxes") }
+                              ]}
+                            />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
                   )}
                 </div>
 
-                {categories.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-neutral-200 bg-neutral-50 p-6 text-center">
-                    <p className="text-body-sm text-neutral-500">{t("selectMaterialsMsg")}</p>
-                  </div>
-                ) : (
-                  <div className="flex flex-col gap-3 rounded-xl border border-neutral-100 bg-neutral-50/50 p-4">
-                    {categories.map((cat) => (
-                      <div key={cat} className="flex items-center justify-between gap-4">
-                        <label className="text-body-sm font-medium text-neutral-700 capitalize">
-                          {cat.toLowerCase().replace(/_/g, " ")}
-                        </label>
-                        <div className="flex items-center gap-2">
-                          <Input
-                            type="number"
-                            min="0.1"
-                            step="0.1"
-                            placeholder="e.g. 5"
-                            value={categoryQuantities[cat]?.value || ""}
-                            onChange={(e) => setCategoryQuantities(prev => ({ ...prev, [cat]: { ...prev[cat], value: e.target.value, unit: prev[cat]?.unit || "kg" } }))}
-                            className="bg-white w-24"
-                          />
-                          <Select
-                            value={categoryQuantities[cat]?.unit || "kg"}
-                            onChange={(e) => setCategoryQuantities(prev => ({ ...prev, [cat]: { ...prev[cat], unit: e.target.value } }))}
-                            className="w-28 bg-white"
-                            options={[
-                              { value: "kg", label: t("units.kg") },
-                              { value: "pieces", label: t("units.pieces") },
-                              { value: "bags", label: t("units.bags") },
-                              { value: "boxes", label: t("units.boxes") }
-                            ]}
-                          />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
+                <div className="h-px w-full bg-neutral-100" />
 
-              <div className="h-px w-full bg-neutral-100" />
-
-              <div className="flex flex-col gap-3">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-neutral-50/50 border border-neutral-100 rounded-xl p-5">
+                <div className="grid grid-cols-1 gap-4 bg-neutral-50/50 border border-neutral-100 rounded-xl p-4">
                   <DatePicker
                     label={t("pickupDate")}
                     min={earliestAvailableDateIso()}
@@ -526,16 +663,11 @@ export default function NewPickupRequestView() {
                   />
                 </div>
               </div>
-            </div>
-          </Card>
+            </Card>
 
-
-        </div>
-
-        <div className="flex flex-col gap-6 sticky top-24 h-fit">
           {/* Section 3: Address */}
           <Card className="p-6 md:p-8 bg-white rounded-2xl shadow-sm border border-neutral-100 transition-all">
-            <div className="flex items-center gap-4 mb-6">
+            <div className="flex items-center gap-4 mb-8">
               <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary-50 text-primary-600 shadow-inner">
                 <Icon icon={MapPin} size="md" />
               </div>
@@ -544,7 +676,7 @@ export default function NewPickupRequestView() {
               </div>
             </div>
 
-            <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-4">
               {/* Option: Saved Address */}
               <button
                 type="button"
@@ -633,34 +765,31 @@ export default function NewPickupRequestView() {
               </button>
             </div>
 
-            <div className="mt-6 pt-6 border-t border-neutral-100">
-              {addressMode === "saved" ? (
-                !profile ? (
-                  <p className="text-body-sm text-neutral-500">{t("loadingSavedAddress")}</p>
-                ) : profile.placeId ? (
-                  <p className="text-body-sm text-neutral-900">{profile.formattedAddress}</p>
-                ) : (
-                  <p className="text-body-sm text-neutral-500">
-                    {t("noSavedAddress")}
-                  </p>
-                )
-              ) : addressMode === "current" ? (
-                <div className="flex flex-col gap-3">
-                  {currentLocationError && <ErrorBanner>{currentLocationError}</ErrorBanner>}
-                  {!currentLocationPlace ? (
-                    <div className="flex flex-col items-start gap-2">
-                      <p className="text-body-sm text-neutral-500">{t("useGpsMsg")}</p>
-                      {isLoadingCurrentLocation && (
-                        <p className="text-body-sm text-neutral-500">{t("detectingLocation")}</p>
-                      )}
-                    </div>
-                  ) : (
-                    <div className="flex flex-col items-start gap-2">
-                      <p className="text-body-sm text-neutral-900">{currentLocationPlace.formattedAddress}</p>
-                    </div>
-                  )}
-                </div>
-              ) : (
+            {addressMode === "saved" && !profile && (
+              <div className="mt-4 pt-4 border-t border-neutral-100">
+                <p className="text-body-sm text-neutral-500">{t("loadingSavedAddress")}</p>
+              </div>
+            )}
+            {addressMode === "saved" && profile && !profile.placeId && (
+              <div className="mt-4 pt-4 border-t border-neutral-100">
+                <p className="text-body-sm text-neutral-500">{t("noSavedAddress")}</p>
+              </div>
+            )}
+            {addressMode === "current" && (
+              <div className="mt-4 pt-4 border-t border-neutral-100">
+                {currentLocationError && <ErrorBanner>{currentLocationError}</ErrorBanner>}
+                {!currentLocationPlace && (
+                  <div className="flex flex-col items-start gap-2">
+                    <p className="text-body-sm text-neutral-500">{t("useGpsMsg")}</p>
+                    {isLoadingCurrentLocation && (
+                      <p className="text-body-sm text-neutral-500">{t("detectingLocation")}</p>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+            {addressMode === "custom" && (
+              <div className="mt-4 pt-4 border-t border-neutral-100">
                 <AddressAutocomplete
                   label={t("addressLabel")}
                   placeholder={t("addressPlaceholder")}
@@ -671,108 +800,127 @@ export default function NewPickupRequestView() {
                   isLoading={isLoadingAddressSuggestions}
                   error={addressSuggestionsError}
                 />
-              )}
-            </div>
-            
-            <div className="mt-6 pt-6 border-t border-neutral-100 flex flex-col gap-4">
-              {preferredCollectorId ? (
-                <div className="p-4 bg-primary-50 rounded-xl border border-primary-100">
-                  <h3 className="font-semibold text-primary-900 mb-1">
-                    {t("requestingFrom", { name: preferredCollectorName ?? "this collector" })}
-                  </h3>
-                  <p className="text-body-sm text-primary-800 mb-4">
-                    {t("requestingFromSub")}
-                  </p>
-                  <PillRadioGroup
-                    aria-label="Request scope"
-                    options={[
-                      { id: "exclusive", label: t("onlyCollector", { name: preferredCollectorName ?? "this collector" }) },
-                      { id: "broadcast", label: t("broadcastEveryone") },
-                    ]}
-                    value={isExclusiveToPreferred ? "exclusive" : "broadcast"}
-                    onChange={(id) => setIsExclusiveToPreferred(id === "exclusive")}
-                  />
-                </div>
-              ) : (
-                resolvedLocation && localCollectors.length > 0 && (
-                  <div className="p-4 bg-primary-50 rounded-xl border border-primary-100">
-                    <h3 className="font-semibold text-primary-900 mb-2">{t("requestSpecificCollector")}</h3>
-                    <p className="text-body-sm text-primary-800 mb-4">
-                      {t("requestSpecificCollectorSub")}
-                    </p>
-                    <Select
-                      label={t("preferredCollectorLabel")}
-                      value={selectedCollectorId}
-                      onChange={(e) => setSelectedCollectorId(e.target.value)}
-                      options={[
-                        { value: "", label: t("broadcastEveryoneDefault") },
-                        ...localCollectors.map(col => ({
-                          value: col.id,
-                          label: `${col.fullName} - ⭐ ${col.averageRating ? col.averageRating.toFixed(1) : "New"}`
-                        }))
-                      ]}
-                    />
-                    {selectedCollectorId && (
-                      <label className="flex items-center gap-2 mt-4 text-body-sm text-neutral-800 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={isExclusiveToPreferred}
-                          onChange={(e) => setIsExclusiveToPreferred(e.target.checked)}
-                          className="rounded text-primary-600 focus:ring-primary-500 w-4 h-4"
-                        />
-                        {t("sendOnlyToSelected")}
-                      </label>
-                    )}
-                  </div>
-                )
-              )}
-            </div>
+              </div>
+            )}
 
             {validationMessage && <ErrorBanner className="mt-4">{validationMessage}</ErrorBanner>}
           </Card>
 
-          <SummaryPanel
-            title={t("requestSummary")}
-            className="p-6 md:p-8 bg-white rounded-2xl shadow-sm border border-neutral-100 transition-all"
-            footer={
-            <div className="flex flex-col gap-3">
-              {submitError && <ErrorBanner>{submitError}</ErrorBanner>}
-              <Button fullWidth disabled={!canSubmit} onClick={() => void handleSubmitPickupRequest()} className="rounded-full h-12 shadow-md hover:shadow-lg transition-all text-body font-bold">
-                {isSubmitting ? t("postingRequest") : t("postPickupRequest")}
-              </Button>
-            </div>
-          }
-        >
-          <div>
-            <p className="text-body-sm text-neutral-500">{t("categoriesEstimatedWeight")}</p>
-            <div className="mt-2 flex flex-col gap-2">
-              {categories.length > 0 ? (
-                <div className="flex flex-col gap-2">
-                  <div className="flex flex-wrap gap-2">
-                    {categories.map((category) => (
-                      <span key={category} className="px-3 py-1 bg-neutral-100 rounded-full text-body-sm font-medium text-neutral-700">
-                        {category}
+          {(deepLinkedCollectorIds.length > 0 || (resolvedLocation && localCollectors.length > 0)) && (
+            <Card className="p-6 md:p-8 bg-white rounded-2xl shadow-sm border border-neutral-100 transition-all">
+              <div className="p-4 bg-primary-50 rounded-xl border border-primary-100">
+                <h3 className="font-semibold text-primary-900 mb-1">{t("requestSpecificCollector")}</h3>
+                <p className="text-body-sm text-primary-800 mb-4">{t("requestSpecificCollectorSub")}</p>
+
+                {selectedCollectorDetails.length > 0 && (
+                  <div className="flex flex-wrap gap-2 mb-3">
+                    {selectedCollectorDetails.map((col) => (
+                      <span
+                        key={col.id}
+                        className="inline-flex items-center gap-2 rounded-full bg-white border border-primary-200 pl-3 pr-2 py-1.5 text-body-sm text-neutral-800"
+                      >
+                        {col.fullName}
+                        {col.averageRating !== null && ` - ⭐ ${col.averageRating.toFixed(1)}`}
+                        <button
+                          type="button"
+                          onClick={() => removeCollector(col.id)}
+                          aria-label={t("removeCollectorLabel", { name: col.fullName })}
+                          className="flex h-4 w-4 items-center justify-center rounded-full text-primary-600 hover:bg-primary-50"
+                        >
+                          <Icon icon={X} size="sm" />
+                        </button>
                       </span>
                     ))}
                   </div>
-                  {estimatedTotalWeight !== "" && (
-                    <p className="text-body-sm font-semibold text-neutral-900 mt-2">
-                      {t("totalWeightSummary", { weight: estimatedTotalWeight })}
-                    </p>
-                  )}
-                </div>
-              ) : (
-                <span className="text-body-sm text-neutral-500">{t("notSelectedYet")}</span>
-              )}
-            </div>
-          </div>
-          <SummaryRow
-            label={t("window")}
-            value={date ? formatWindowSummary(date) : t("notSelectedYet")}
-          />
-          <SummaryRow label={t("addressLabel")} value={resolvedAddressLabel ?? t("notSelectedYet")} />
-        </SummaryPanel>
+                )}
+
+                {selectedCollectorIds.length < MAX_PREFERRED_COLLECTORS ? (
+                  <div className="relative">
+                    <Input
+                      value={collectorSearchQuery}
+                      onChange={(e) => setCollectorSearchQuery(e.target.value)}
+                      onFocus={() => setIsCollectorSearchFocused(true)}
+                      onBlur={() => window.setTimeout(() => setIsCollectorSearchFocused(false), 120)}
+                      placeholder={t("searchCollectorsPlaceholder")}
+                    />
+                    {isCollectorSearchFocused && (
+                      <div className="absolute left-0 right-0 top-full z-20 mt-1 overflow-hidden rounded-lg border border-neutral-200 bg-neutral-0 shadow-md">
+                        {collectorSearchResults.length > 0 ? (
+                          <ul className="max-h-64 overflow-y-auto py-1">
+                            {collectorSearchResults.map((col) => (
+                              <li
+                                key={col.id}
+                                onMouseDown={(e) => {
+                                  e.preventDefault();
+                                  selectCollector(col.id);
+                                }}
+                                className="cursor-pointer px-3 py-2 text-body-sm text-neutral-900 hover:bg-neutral-50"
+                              >
+                                {col.fullName}
+                                {col.averageRating !== null && ` - ⭐ ${col.averageRating.toFixed(1)}`}
+                              </li>
+                            ))}
+                          </ul>
+                        ) : (
+                          <p className="px-3 py-2 text-body-sm text-neutral-500">{t("noCollectorsFound")}</p>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <p className="text-body-sm text-primary-800">{t("maxCollectorsReached")}</p>
+                )}
+
+                <p className="mt-3 text-caption text-primary-800">
+                  {t("collectorsSelectedCount", { count: selectedCollectorIds.length, max: MAX_PREFERRED_COLLECTORS })}
+                </p>
+              </div>
+            </Card>
+          )}
+        </div>
       </div>
+
+      <SummaryPanel
+        title={t("requestSummary")}
+        className="p-6 md:p-8 bg-white rounded-2xl shadow-sm border border-neutral-100 transition-all"
+        footer={
+        <div className="flex flex-col gap-3">
+          {submitError && <ErrorBanner>{submitError}</ErrorBanner>}
+          <Button fullWidth disabled={!canSubmit} onClick={() => void handleSubmitPickupRequest()} className="rounded-full h-12 shadow-md hover:shadow-lg transition-all text-body font-bold">
+            {isSubmitting ? t("postingRequest") : t("postPickupRequest")}
+          </Button>
+        </div>
+      }
+      >
+        <div>
+          <p className="text-body-sm text-neutral-500">{t("categoriesEstimatedWeight")}</p>
+          <div className="mt-2 flex flex-col gap-2">
+            {categories.length > 0 ? (
+              <div className="flex flex-col gap-2">
+                <div className="flex flex-wrap gap-2">
+                  {categories.map((category) => (
+                    <span key={category} className="px-3 py-1 bg-neutral-100 rounded-full text-body-sm font-medium text-neutral-700">
+                      {category}
+                    </span>
+                  ))}
+                </div>
+                {estimatedTotalWeight !== "" && (
+                  <p className="text-body-sm font-semibold text-neutral-900 mt-2">
+                    {t("totalWeightSummary", { weight: estimatedTotalWeight })}
+                  </p>
+                )}
+              </div>
+            ) : (
+              <span className="text-body-sm text-neutral-500">{t("notSelectedYet")}</span>
+            )}
+          </div>
+        </div>
+        <SummaryRow
+          label={t("window")}
+          value={date ? formatWindowSummary(date) : t("notSelectedYet")}
+        />
+        <SummaryRow label={t("addressLabel")} value={resolvedAddressLabel ?? t("notSelectedYet")} />
+      </SummaryPanel>
       </div>
       )}
       </form>

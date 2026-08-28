@@ -6,6 +6,7 @@ import { requireCsrf } from "../lib/csrf";
 import { sendData, sendError } from "../lib/apiResponse";
 import { createNotification } from "../lib/notifications";
 import { HandoverStatus } from "@prisma/client";
+import { getDataSharingSettings } from "../lib/dataSharingSettings";
 
 export const handoversRouter = Router();
 
@@ -142,7 +143,21 @@ handoversRouter.get(
       }
     });
 
-    sendData(res, 200, { handovers });
+    const visibility = await getDataSharingSettings();
+
+    // Apply the same admin-controlled field visibility used on the
+    // government collectors directory, so this list can't be used to see
+    // collector details the admin has turned off there.
+    if (role === "GOVERNMENT") {
+      for (const h of handovers as any[]) {
+        if (!visibility.showCollectorPersonalDetails) h.collector.fullName = null;
+        if (!visibility.showCollectorPersonalDetails && h.collector.collectorProfile) {
+          h.collector.collectorProfile.serviceArea = null;
+        }
+      }
+    }
+
+    sendData(res, 200, { handovers, handoversEnabled: visibility.handoversEnabled });
   }),
 );
 
@@ -154,6 +169,12 @@ handoversRouter.post(
   requireCsrf,
   asyncHandler(async (req: Request, res: Response) => {
     const collectorId = req.user!.id;
+
+    const { handoversEnabled } = await getDataSharingSettings();
+    if (!handoversEnabled) {
+      sendError(res, 403, "HANDOVERS_DISABLED", "Handover requests are currently disabled.");
+      return;
+    }
 
     const collector = await prisma.user.findUnique({
       where: { id: collectorId },
@@ -215,6 +236,12 @@ handoversRouter.post(
   asyncHandler(async (req: Request, res: Response) => {
     const { id } = req.params;
 
+    const { handoversEnabled } = await getDataSharingSettings();
+    if (!handoversEnabled) {
+      sendError(res, 403, "HANDOVERS_DISABLED", "Handovers are currently disabled.");
+      return;
+    }
+
     const handover = await prisma.handoverRequest.findUnique({
       where: { id },
     });
@@ -254,6 +281,12 @@ handoversRouter.post(
   asyncHandler(async (req: Request, res: Response) => {
     const { id } = req.params;
     const { reason } = req.body;
+
+    const { handoversEnabled } = await getDataSharingSettings();
+    if (!handoversEnabled) {
+      sendError(res, 403, "HANDOVERS_DISABLED", "Handovers are currently disabled.");
+      return;
+    }
 
     if (!reason || typeof reason !== "string" || reason.trim() === "") {
       sendError(res, 400, "BAD_REQUEST", "Rejection reason is required.");

@@ -2,6 +2,7 @@ import { authFetch, readCsrfToken } from "./auth";
 import type { AuthUser } from "./auth";
 import type { VerificationStatus } from "./users";
 import type { PaginatedResult } from "@/hooks/useCursorPagination";
+import type { WasteCategoryCount, SustainabilityMetrics } from "./government";
 
 function buildPaginationQuery(params?: { cursor?: string; limit?: number }): string {
   const qs = new URLSearchParams();
@@ -16,9 +17,11 @@ export interface PublicCollectorProfile {
   vehicleNumber: string;
   licenseNumber: string;
   nidNumber: string;
-  presentAddress: string;
-  permanentAddress: string;
   serviceArea: string;
+  serviceAreaPlaceId: string | null;
+  serviceAreaLatitude: number | null;
+  serviceAreaLongitude: number | null;
+  serviceAreaRadiusKm: number | null;
   verificationStatus: VerificationStatus;
   verificationRejectionReason: string | null;
   averageRating: number | null;
@@ -202,16 +205,41 @@ export function getWasteAnalysisReports(params?: {
 export interface WasteAnalysisSummaryBucket {
   byCategory: Record<string, number>;
   byCondition: Record<string, number>;
-  byObjectType: Record<string, number>;
+  byRecyclabilityLevel: Record<string, number>;
 }
 
 export type WasteAnalysisSummary = WasteAnalysisSummaryBucket;
 
+/** Counts within the auto-accepted population — MEDIUM/LOW are still auto-accepted, just borderline enough to spot-check. */
+export interface WasteAnalysisConfidenceDistribution {
+  high: number;
+  medium: number;
+  low: number;
+}
+
+/** Aggregate recovered value/impact across every auto-accepted report. */
+export interface WasteAnalysisImpact {
+  classifiedCount: number;
+  averageConfidence: number | null;
+  totalEstimatedScrapValue: number;
+  totalEstimatedValueMin: number;
+  totalEstimatedValueMax: number;
+  totalCo2BenefitKg: number;
+  totalLandfillDiversionKg: number;
+}
+
 /** Up to 20 highest-confidence classified examples per category — only ones with a photo. */
 export type WasteAnalysisTopClassified = Record<string, WasteAnalysisReport[]>;
 
-export function getWasteAnalysisSummary(): Promise<{ summary: WasteAnalysisSummary; topClassified: WasteAnalysisTopClassified }> {
-  return authFetch<{ summary: WasteAnalysisSummary; topClassified: WasteAnalysisTopClassified }>("/admin/waste-analysis-summary");
+export interface WasteAnalysisSummaryResponse {
+  summary: WasteAnalysisSummary;
+  confidenceDistribution: WasteAnalysisConfidenceDistribution;
+  impact: WasteAnalysisImpact;
+  topClassified: WasteAnalysisTopClassified;
+}
+
+export function getWasteAnalysisSummary(): Promise<WasteAnalysisSummaryResponse> {
+  return authFetch<WasteAnalysisSummaryResponse>("/admin/waste-analysis-summary");
 }
 
 /** Dismissing deletes the report outright (see server/src/routes/admin.ts) — `report` is only present when reviewed. */
@@ -231,6 +259,89 @@ export function deleteWasteAnalysisReports(ids: string[]): Promise<{ deletedCoun
   return authFetch<{ deletedCount: number }>("/admin/waste-analysis-reports", {
     method: "DELETE",
     body: JSON.stringify({ ids }),
+    headers: { "x-csrf-token": readCsrfToken() },
+  });
+}
+
+// Verified pickup weights and recycling impact — distinct from the AI
+// classification reports above, which come from the Vision AI review queue.
+export interface WasteReportSection {
+  categories: WasteCategoryCount[];
+  sustainability: SustainabilityMetrics;
+}
+
+export interface AdminWasteReport {
+  total: WasteReportSection;
+  byCityCorporation: { DNCC: WasteReportSection; DSCC: WasteReportSection };
+}
+
+export function getAdminWasteReport(): Promise<AdminWasteReport> {
+  return authFetch<AdminWasteReport>("/admin/waste-report");
+}
+
+export interface GovernmentAccount {
+  id: string;
+  fullName: string;
+  email: string;
+  cityCorporation: "DNCC" | "DSCC";
+  mustChangePassword: boolean;
+  createdAt: string;
+}
+
+export function getGovernmentAccounts(): Promise<{ accounts: GovernmentAccount[] }> {
+  return authFetch<{ accounts: GovernmentAccount[] }>("/admin/government-accounts");
+}
+
+export function createGovernmentAccount(input: {
+  email: string;
+  password: string;
+  cityCorporation: "DNCC" | "DSCC";
+}): Promise<{ account: GovernmentAccount }> {
+  return authFetch<{ account: GovernmentAccount }>("/admin/government-accounts", {
+    method: "POST",
+    body: JSON.stringify(input),
+    headers: { "x-csrf-token": readCsrfToken() },
+  });
+}
+
+export function deleteGovernmentAccount(id: string): Promise<{ success: boolean }> {
+  return authFetch<{ success: boolean }>(`/admin/government-accounts/${id}`, {
+    method: "DELETE",
+    headers: { "x-csrf-token": readCsrfToken() },
+  });
+}
+
+export function resetGovernmentAccountPassword(id: string, password: string): Promise<{ success: boolean }> {
+  return authFetch<{ success: boolean }>(`/admin/government-accounts/${id}/reset-password`, {
+    method: "POST",
+    body: JSON.stringify({ password }),
+    headers: { "x-csrf-token": readCsrfToken() },
+  });
+}
+
+// A single policy shared by every government/city corporation account,
+// controlling which collector fields they can see on the government
+// collector directory and handover history.
+export interface DataSharingSettings {
+  showCollectorPersonalDetails: boolean;
+  showCompletedPickups: boolean;
+  showCurrentStock: boolean;
+  handoversEnabled: boolean;
+  showCollectorStatus: boolean;
+  showWasteAnalysisReport: boolean;
+  updatedAt: string;
+}
+
+export function getDataSharingSettings(): Promise<{ settings: DataSharingSettings }> {
+  return authFetch<{ settings: DataSharingSettings }>("/admin/data-sharing-settings");
+}
+
+export function updateDataSharingSettings(
+  input: Partial<Omit<DataSharingSettings, "updatedAt">>,
+): Promise<{ settings: DataSharingSettings }> {
+  return authFetch<{ settings: DataSharingSettings }>("/admin/data-sharing-settings", {
+    method: "PATCH",
+    body: JSON.stringify(input),
     headers: { "x-csrf-token": readCsrfToken() },
   });
 }

@@ -59,7 +59,12 @@ export interface WasteAnalysisReport {
  * POST /api/v1/waste-analysis — uploads photos for classification.
  * `multipart/form-data` with files under the `photos` field name.
  */
-export function scanWastePhotos(files: File[], photoUrls?: string[], description?: string): Promise<{ report: WasteAnalysisReport }> {
+export function scanWastePhotos(
+  files: File[],
+  photoUrls?: string[],
+  description?: string,
+  language?: string,
+): Promise<{ report: WasteAnalysisReport }> {
   const formData = new FormData();
   if (files) {
     for (const file of files) {
@@ -73,6 +78,9 @@ export function scanWastePhotos(files: File[], photoUrls?: string[], description
   }
   if (description) {
     formData.append("description", description);
+  }
+  if (language) {
+    formData.append("language", language);
   }
   return authFetch<{ report: WasteAnalysisReport }>("/waste-analysis", {
     method: "POST",
@@ -88,10 +96,11 @@ export function scanWastePhotos(files: File[], photoUrls?: string[], description
 export function estimateWasteValue(
   id: string,
   userAnswers: Record<string, string>,
+  language?: string,
 ): Promise<{ report: WasteAnalysisReport }> {
   return authFetch<{ report: WasteAnalysisReport }>(`/waste-analysis/${id}/estimate`, {
     method: "POST",
-    body: JSON.stringify({ userAnswers }),
+    body: JSON.stringify({ userAnswers, language }),
     headers: { "x-csrf-token": readCsrfToken() },
   });
 }

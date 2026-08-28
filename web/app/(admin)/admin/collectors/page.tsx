@@ -44,6 +44,8 @@ function CollectorCard({
   onApprove,
   onReject,
   onBanToggle,
+  onApproveUpdate,
+  onRejectUpdate,
 }: {
   item: CollectorWithUser;
   onApprove: (id: string) => Promise<void>;
@@ -203,10 +205,19 @@ function CollectorCard({
           />
           <PropertyItem label={t("card.driverLicense")} value={item.licenseNumber} />
           <PropertyItem label={t("card.nidNumber")} value={item.nidNumber} />
-          <PropertyItem label={t("card.presentAddress")} value={item.presentAddress} />
-          <PropertyItem label={t("card.permanentAddress")} value={item.permanentAddress} />
           <PropertyItem label={t("card.serviceArea")} value={item.serviceArea} />
+          {item.serviceAreaRadiusKm != null && (
+            <PropertyItem label={t("card.serviceAreaRadius")} value={`${item.serviceAreaRadiusKm} km`} />
+          )}
           {item.user.cityCorporation && <PropertyItem label="City Corporation" value={item.user.cityCorporation} />}
+          <PropertyItem
+            label={t("card.rating")}
+            value={
+              item.totalRatings > 0
+                ? t("card.ratingValue", { value: item.averageRating?.toFixed(1) ?? "—", count: item.totalRatings })
+                : t("card.noRatingsYet")
+            }
+          />
           {item.complaintCount > 0 && (
             <PropertyItem
               label={t("card.complaints")}
@@ -219,7 +230,9 @@ function CollectorCard({
           <div className="mt-6 border-t pt-6">
             <h4 className="text-body font-bold text-neutral-900 mb-4">Pending Profile Update</h4>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 mb-4">
-              {Object.entries(item.pendingProfileUpdate.requestedChanges).map(([key, val]) => {
+              {Object.entries(item.pendingProfileUpdate.requestedChanges)
+                .filter(([key]) => !["serviceAreaPlaceId", "serviceAreaLatitude", "serviceAreaLongitude"].includes(key))
+                .map(([key, val]) => {
                 let displayVal = String(val);
                 if (key === "vehicleType" && typeof val === "string") {
                   displayVal = VEHICLE_TYPE_LABELS[val as keyof typeof VEHICLE_TYPE_LABELS] || val;
