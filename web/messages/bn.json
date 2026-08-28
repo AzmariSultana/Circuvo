@@ -437,7 +437,8 @@
     "newCollector": "নতুন",
     "distanceAway": "{distance} কিমি দূরে",
     "locationNotSet": "অবস্থান সেট করা হয়নি",
-    "requestButton": "অনুরোধ করুন"
+    "requestButton": "অনুরোধ করুন",
+    "selectCollectorLabel": "সংগ্রাহক নির্বাচন করুন"
   },
   "pickupNewPage": {
     "profileLoadErrorAuth": "অনুগ্রহ করে আবার লগ ইন করুন।",

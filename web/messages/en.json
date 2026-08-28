@@ -437,7 +437,8 @@
     "newCollector": "New",
     "distanceAway": "{distance} km away",
     "locationNotSet": "Location not set",
-    "requestButton": "Request"
+    "requestButton": "Request",
+    "selectCollectorLabel": "Select collector"
   },
   "pickupNewPage": {
     "profileLoadErrorAuth": "Please log in again.",
