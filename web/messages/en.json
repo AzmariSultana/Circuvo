@@ -980,6 +980,8 @@
     },
     "passwordsMismatch": "The new passwords do not match.",
     "genericError": "Couldn't update your password. Please try again.",
+    "updatePasswordTitle": "Update Password",
+    "setPasswordTitle": "Set Password",
     "updatePasswordDescription": "Update your password to keep your account secure. If you forgot your password, sign out and use the 'Forgot Password' link on the login page.",
     "setPasswordDescription": "Set a password to log in without relying on third-party providers.",
     "successMessage": "Password updated successfully.",

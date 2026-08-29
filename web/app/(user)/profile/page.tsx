@@ -16,7 +16,6 @@ import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { Icon } from "@/components/Icon";
 import { FieldDisplayRow } from "@/components/FieldDisplayRow";
 import { PageContainer } from "@/components/PageContainer";
-import { PageHeader } from "@/components/PageHeader";
 import { useRequireRole } from "@/lib/auth/AuthContext";
 import { AuthApiError } from "@/lib/api/auth";
 import { fetchAddressSuggestions, fetchPlaceDetails, PlacesConfigError } from "@/lib/api/places";
@@ -368,36 +367,35 @@ export default function ProfileView() {
   }
 
   return (
-    <PageContainer className="py-8 lg:py-10 max-w-4xl mx-auto">
-      
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <PageHeader 
-          title={t("title")} 
-          subtitle={t("subtitle")} 
-          className="mb-0"
-        />
-        <div className="flex items-center p-1 bg-white border border-neutral-200 rounded-full shadow-sm self-start sm:self-auto">
-          <LanguageSwitcher className="text-neutral-700 hover:text-neutral-900 hover:bg-neutral-50 transition-colors" />
+    <PageContainer>
+    <div className="flex flex-col gap-4 animate-slide-up bg-[#F8FAFC] -mx-4 md:-mx-6 lg:-mx-8 p-4 md:p-5 min-h-[calc(100vh-4rem)] font-sans">
+
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 rounded-md border border-[#E2E8F0] shadow-sm mb-2">
+        <div>
+          <h1 className="text-lg font-bold text-[#0F172A] tracking-tight">{t("title")}</h1>
+          <p className="text-[11px] font-medium text-[#64748B] mt-1">{t("subtitle")}</p>
+        </div>
+        <div className="flex items-center p-1 bg-[#F8FAFC] border border-[#E2E8F0] rounded-md self-start sm:self-auto">
+          <LanguageSwitcher className="text-neutral-700 hover:text-neutral-900 hover:bg-white transition-colors" />
         </div>
       </div>
 
-
       {extrasError && (
-        <ErrorBanner className="mb-8">{extrasError}</ErrorBanner>
+        <ErrorBanner>{extrasError}</ErrorBanner>
       )}
-      
-      <div className="flex flex-col gap-8 mt-8">
-        
+
+      <div className="flex flex-col gap-4">
+
         {/* PERSONAL INFO CARD */}
-        <Card className="p-0 bg-white rounded-2xl shadow-sm border border-neutral-100 transition-all hover:shadow-md overflow-hidden">
-          <div className="p-6 md:p-8 border-b border-neutral-100 flex items-center gap-3 bg-neutral-50/50">
-            <div className="p-2 bg-primary-50 text-primary-600 rounded-lg">
-              <User className="h-5 w-5" />
+        <Card className="p-0 bg-white rounded-md shadow-sm border border-[#E2E8F0] transition-all overflow-hidden">
+          <div className="px-4 py-3 border-b border-[#E2E8F0] bg-[#F1F5F9] flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-md bg-primary-50 text-primary-600 border border-primary-100 shrink-0">
+              <User className="h-4 w-4" />
             </div>
-            <h3 className="text-lg font-bold text-neutral-900">{t("personalInformation")}</h3>
+            <h3 className="text-[12px] font-bold text-[#1E293B] uppercase tracking-wide">{t("personalInformation")}</h3>
           </div>
-          
-          <div className="p-6 md:p-8 grid grid-cols-1 md:grid-cols-12 gap-8">
+
+          <div className="p-4 md:p-5 grid grid-cols-1 md:grid-cols-12 gap-6">
             <div className="md:col-span-4 flex flex-col items-center text-center">
               <AvatarUpload
                 name={user.fullName}
@@ -410,7 +408,7 @@ export default function ProfileView() {
                 className="items-center text-center"
               />
               <div className="mt-4 w-full flex flex-col items-center justify-center gap-2">
-                <span className="text-caption text-primary-700 bg-primary-50 px-4 py-2 rounded-full font-medium flex items-center gap-2">
+                <span className="text-[10px] font-bold text-primary-700 bg-primary-50 border border-primary-100 px-2 py-1 rounded uppercase tracking-wider flex items-center gap-1.5">
                   <Icon icon={User} size="sm" /> {t("userAccount")}
                 </span>
               </div>
@@ -480,21 +478,21 @@ export default function ProfileView() {
         </Card>
 
         {/* PREFS & SECURITY GRID */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
-          
-          <div className="flex flex-col gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+
+          <div className="flex flex-col gap-4">
             {/* NOTIFICATION PREFS CARD */}
-            <Card className="p-0 bg-white rounded-2xl shadow-sm border border-neutral-100 transition-all hover:shadow-md overflow-hidden">
-              <div className="p-5 md:p-6 border-b border-neutral-100 flex items-center gap-3 bg-neutral-50/50">
-                <div className="p-2 bg-primary-50 text-primary-600 rounded-lg">
-                  <Bell className="h-5 w-5" />
+            <Card className="p-0 bg-white rounded-md shadow-sm border border-[#E2E8F0] transition-all overflow-hidden">
+              <div className="px-4 py-3 border-b border-[#E2E8F0] bg-[#F1F5F9] flex items-center gap-3">
+                <div className="flex h-9 w-9 items-center justify-center rounded-md bg-primary-50 text-primary-600 border border-primary-100 shrink-0">
+                  <Bell className="h-4 w-4" />
                 </div>
-                <h3 className="text-lg font-bold text-neutral-900">{t("notifications.title")}</h3>
+                <h3 className="text-[12px] font-bold text-[#1E293B] uppercase tracking-wide">{t("notifications.title")}</h3>
               </div>
-              
-              <div className="p-5 md:p-6">
+
+              <div className="p-4 md:p-5">
                 <div className="flex flex-col gap-2">
-                  <label className="flex items-center gap-3 text-body-sm text-neutral-900 cursor-pointer p-2 rounded-xl hover:bg-neutral-50 transition-colors border border-transparent hover:border-neutral-200">
+                  <label className="flex items-center gap-3 text-[12px] font-medium text-[#0F172A] cursor-pointer p-2 rounded-md hover:bg-[#F8FAFC] transition-colors border border-transparent hover:border-[#E2E8F0]">
                     <input
                       type="checkbox"
                       className="mt-0.5 h-4 w-4 accent-primary-600 rounded shrink-0"
@@ -504,7 +502,7 @@ export default function ProfileView() {
                     />
                     {t("notifications.emailPickupUpdates")}
                   </label>
-                  <label className="flex items-center gap-3 text-body-sm text-neutral-900 cursor-pointer p-2 rounded-xl hover:bg-neutral-50 transition-colors border border-transparent hover:border-neutral-200">
+                  <label className="flex items-center gap-3 text-[12px] font-medium text-[#0F172A] cursor-pointer p-2 rounded-md hover:bg-[#F8FAFC] transition-colors border border-transparent hover:border-[#E2E8F0]">
                     <input
                       type="checkbox"
                       className="mt-0.5 h-4 w-4 accent-primary-600 rounded shrink-0"
@@ -516,20 +514,21 @@ export default function ProfileView() {
                   </label>
                 </div>
                 {!extras && (
-                  <p className="text-caption text-neutral-500 mt-4">{t("notifications.loadingPreferences")}</p>
+                  <p className="text-[11px] text-[#64748B] mt-4">{t("notifications.loadingPreferences")}</p>
                 )}
                 {notificationError && <ErrorBanner className="mt-4">{notificationError}</ErrorBanner>}
               </div>
             </Card>
-            <DeleteAccountSection hasPassword={user.hasPassword} hideDetails={true} />
+            <DeleteAccountSection hasPassword={user.hasPassword} hideDetails={true} variant="user" />
           </div>
 
-          <div className="flex flex-col gap-6">
-            <ChangePasswordSection hasPassword={user.hasPassword} />
+          <div className="flex flex-col gap-4">
+            <ChangePasswordSection hasPassword={user.hasPassword} variant="user" />
           </div>
         </div>
 
       </div>
+    </div>
     </PageContainer>
   );
 }
