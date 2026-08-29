@@ -297,6 +297,10 @@ export default function WasteRecognitionView() {
 
   const selectedResults = results.filter((r) => selectedIds.has(r.id));
   const isResultStep = step === "result" && selectedResults.length > 0;
+  // The right-hand sidebar column has nothing to show during "select" (no scanning
+  // tips, no report card yet) — so widen the main card to fill the row instead of
+  // leaving that column empty on desktop.
+  const isFullWidthStep = isResultStep || step === "select";
 
   const pricedResults = selectedResults.filter(
     (r) => r.estimatedValueMin !== null && r.estimatedValueMax !== null,
@@ -327,7 +331,7 @@ export default function WasteRecognitionView() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-        <div className={isResultStep ? "lg:col-span-12" : "lg:col-span-7"}>
+        <div className={isFullWidthStep ? "lg:col-span-12" : "lg:col-span-7"}>
           <Card className={`p-4 md:p-5 bg-white rounded-md shadow-sm border border-neutral-200 flex flex-col transition-all relative ${isResultStep ? "" : "min-h-[500px]"}`}>
 
               {(step === "upload" || step === "scanning") && (
@@ -477,7 +481,7 @@ export default function WasteRecognitionView() {
                     <p className="text-sm text-neutral-500 mt-1">{t("select.subtitle", { count: results.length })}</p>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 flex-1 content-start">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 flex-1 content-start">
                     {results.map((item) => {
                       const isSelected = selectedIds.has(item.id);
                       return (
@@ -643,7 +647,7 @@ export default function WasteRecognitionView() {
             </Card>
           </div>
 
-          <div className={`${isResultStep ? "lg:col-span-12" : "lg:col-span-5"} flex flex-col gap-4`}>
+          <div className={`${isFullWidthStep ? "lg:col-span-12" : "lg:col-span-5"} flex flex-col gap-4`}>
             {step === "result" && pricedResults.length > 1 && (
               <Card className="bg-primary-600 text-white rounded-md shadow-sm p-4 md:p-5">
                 <p className="text-xs font-semibold uppercase tracking-wider opacity-90 mb-1">{t("result.totalEstimatedValue")}</p>

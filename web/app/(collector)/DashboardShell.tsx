@@ -31,9 +31,9 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
       section: t("core"),
       items: [
         { label: t("dashboard"), href: "/collector", icon: LayoutDashboard, active: pathname === "/collector" },
-        { label: t("stock"), href: "/collector/stock", icon: Package, active: pathname === "/collector/stock" },
         { label: t("myRoute"), href: "/collector/route", icon: Route },
         { label: t("findJobs"), href: "/collector/jobs", icon: Search },
+        { label: t("stock"), href: "/collector/stock", icon: Package, active: pathname === "/collector/stock" },
       ],
     },
     {

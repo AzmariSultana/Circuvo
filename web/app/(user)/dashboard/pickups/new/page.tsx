@@ -113,6 +113,7 @@ export default function NewPickupRequestView() {
 
   const [analysisReports, setAnalysisReports] = React.useState<WasteAnalysisReport[]>([]);
   const [isLoadingAnalysis, setIsLoadingAnalysis] = React.useState(analysisIds.length > 0);
+  const [analysisLoadError, setAnalysisLoadError] = React.useState<string | null>(null);
 
   const [categories, setCategories] = React.useState<WasteCategory[]>([]);
   const [estimatedTotalWeight, setEstimatedTotalWeight] = React.useState<number | "">("");
@@ -182,9 +183,20 @@ export default function NewPickupRequestView() {
   React.useEffect(() => {
     let cancelled = false;
     if (analysisIds.length > 0) {
-      Promise.all(analysisIds.map((id) => getWasteScanById(id).then((r) => r.scan)))
-        .then((scans) => {
+      Promise.allSettled(analysisIds.map((id) => getWasteScanById(id).then((r) => r.scan)))
+        .then((settled) => {
           if (cancelled) return;
+          const scans = settled
+            .filter((r): r is PromiseFulfilledResult<WasteAnalysisReport> => r.status === "fulfilled")
+            .map((r) => r.value);
+          const failedCount = settled.length - scans.length;
+          if (failedCount > 0) {
+            settled
+              .filter((r): r is PromiseRejectedResult => r.status === "rejected")
+              .forEach((r) => console.error("Failed to load waste analysis report", r.reason));
+            setAnalysisLoadError(t("analysisLoadError", { count: failedCount }));
+          }
+          if (scans.length === 0) return;
           setAnalysisReports(scans);
 
           // Group the detected items by category (a pickup request's quantity UI is
@@ -214,10 +226,6 @@ export default function NewPickupRequestView() {
           if (mergedPhotoUrls.length > 0) {
             setPhotoUrls(mergedPhotoUrls);
           }
-        })
-        .catch((err) => {
-          console.error("Failed to load waste analysis report(s)", err);
-          // Non-fatal, just log and continue
         })
         .finally(() => {
           if (!cancelled) {
@@ -510,6 +518,7 @@ export default function NewPickupRequestView() {
       </div>
 
       {profileError && <ErrorBanner>{profileError}</ErrorBanner>}
+      {analysisLoadError && <ErrorBanner>{analysisLoadError}</ErrorBanner>}
 
       <form onSubmit={(e) => { e.preventDefault(); void handleSubmitPickupRequest(); }} className="flex flex-col gap-4">
 
