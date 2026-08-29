@@ -13,13 +13,13 @@ export function CollectorTopMetrics({ averageRating, totalRatings }: { averageRa
 
   React.useEffect(() => {
     let cancelled = false;
-    
+
     getMyStats().then(res => {
       if (!cancelled) {
         const weight = res.categoryStats.reduce((sum, cat) => sum + cat.weight, 0);
         setTotalWeight(weight);
       }
-    }).catch(() => {});
+    }).catch(() => { });
 
     listCollectorHistory({ limit: 100 }).then(res => {
       if (!cancelled) {
@@ -27,13 +27,13 @@ export function CollectorTopMetrics({ averageRating, totalRatings }: { averageRa
         const uniqueAreas = new Set<string>();
         res.items.forEach(item => {
           if (item.pickupFormattedAddress) {
-             const parts = item.pickupFormattedAddress.split(',');
-             if (parts.length > 2) uniqueAreas.add(parts[parts.length - 2].trim());
+            const parts = item.pickupFormattedAddress.split(',');
+            if (parts.length > 2) uniqueAreas.add(parts[parts.length - 2].trim());
           }
         });
         if (uniqueAreas.size > 0) setCommunities(uniqueAreas.size);
       }
-    }).catch(() => {});
+    }).catch(() => { });
 
     return () => { cancelled = true; };
   }, []);

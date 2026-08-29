@@ -31,7 +31,7 @@ export function CollectorRecentFeedback() {
           setAllRatings(withComments);
         }
       })
-      .catch(() => {})
+      .catch(() => { })
       .finally(() => {
         if (!cancelled) setIsLoading(false);
       });
@@ -63,7 +63,7 @@ export function CollectorRecentFeedback() {
             <Icon icon={MessageSquare} className="h-4 w-4 text-primary-500" />
             Recent Household Feedback
           </h3>
-          <button 
+          <button
             onClick={() => setIsModalOpen(true)}
             className="text-[11px] font-bold text-primary-600 hover:text-primary-700 flex items-center gap-1 transition-colors"
           >
@@ -80,9 +80,9 @@ export function CollectorRecentFeedback() {
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center gap-1">
                     {[...Array(5)].map((_, i) => (
-                      <Star 
-                        key={i} 
-                        className={`h-3 w-3 ${i < rating.score ? "fill-amber-400 text-amber-400" : "fill-neutral-200 text-neutral-200"}`} 
+                      <Star
+                        key={i}
+                        className={`h-3 w-3 ${i < rating.score ? "fill-amber-400 text-amber-400" : "fill-neutral-200 text-neutral-200"}`}
                       />
                     ))}
                   </div>
@@ -107,16 +107,16 @@ export function CollectorRecentFeedback() {
             return (
               <div key={rating.id} className="bg-neutral-50/50 rounded-xl p-6 border border-neutral-100/80 shadow-[0_2px_10px_-4px_rgba(0,0,0,0.02)]">
                 <p className="text-body text-neutral-800 italic leading-relaxed">&quot;{rating.comment}&quot;</p>
-                
+
                 <div className="flex items-center gap-1 mt-5 mb-3">
                   {[...Array(5)].map((_, i) => (
-                    <Star 
-                      key={i} 
-                      className={`h-4 w-4 ${i < rating.score ? "fill-amber-400 text-amber-400" : "fill-neutral-200 text-neutral-200"}`} 
+                    <Star
+                      key={i}
+                      className={`h-4 w-4 ${i < rating.score ? "fill-amber-400 text-amber-400" : "fill-neutral-200 text-neutral-200"}`}
                     />
                   ))}
                 </div>
-                
+
                 <p className="text-sm font-medium text-neutral-700">— {reviewerName}</p>
                 <p className="text-sm text-neutral-400 mt-0.5">{format(new Date(rating.createdAt), "MMM d, yyyy")}</p>
               </div>

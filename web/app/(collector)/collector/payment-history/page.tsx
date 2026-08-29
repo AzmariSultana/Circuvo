@@ -37,11 +37,13 @@ export default function CollectorPaymentHistoryPage() {
   if (!user) return null;
 
   return (
-    <PageContainer className="py-8 lg:py-10 max-w-6xl">
-      <PageHeader
-        title={t("title")}
-        subtitle={t("subtitle")}
-      />
+    <PageContainer className="flex flex-col gap-4 animate-slide-up py-4 md:py-5 lg:py-6 min-h-[calc(100vh-4rem)] font-sans">
+      <div className="flex justify-between items-end bg-white p-4 rounded-md border border-[#E2E8F0] shadow-sm mb-2">
+        <div>
+          <h1 className="text-lg font-bold text-[#0F172A] tracking-tight">{t("title")}</h1>
+          <p className="text-[11px] font-medium text-[#64748B] mt-1">{t("subtitle")}</p>
+        </div>
+      </div>
       <div className="flex flex-col gap-6">
 
         {errorMsg && <ErrorBanner>{errorMsg}</ErrorBanner>}

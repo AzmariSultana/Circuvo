@@ -127,13 +127,12 @@ export function ComplaintsView({ limitedOptions = false }: ComplaintsViewProps) 
   );
 
   return (
-    <PageContainer className="py-8">
-      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-8">
-        <PageHeader
-          title={t("title")}
-          subtitle={t("subtitle")}
-          className="mb-0"
-        />
+    <PageContainer className="flex flex-col gap-4 animate-slide-up py-4 md:py-5 lg:py-6 min-h-[calc(100vh-4rem)] font-sans">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4 bg-white p-4 rounded-md border border-[#E2E8F0] shadow-sm mb-2">
+        <div>
+          <h1 className="text-lg font-bold text-[#0F172A] tracking-tight">{t("title")}</h1>
+          <p className="text-[11px] font-medium text-[#64748B] mt-1">{t("subtitle")}</p>
+        </div>
         <Button variant="primary" onClick={() => setIsModalOpen(true)} className="shrink-0">
           {t("fileComplaint")}
         </Button>
@@ -148,18 +147,22 @@ export function ComplaintsView({ limitedOptions = false }: ComplaintsViewProps) 
       {error && <ErrorBanner title={t("failedToLoad")} className="mb-6">{error}</ErrorBanner>}
 
       {complaints.length === 0 ? (
-        <Card className="py-16 text-center flex flex-col items-center justify-center bg-neutral-50 border border-dashed border-neutral-300 shadow-none rounded-2xl">
-          <AlertCircle className="w-12 h-12 text-neutral-400 mb-4" />
-          <p className="text-body font-medium text-neutral-900">{t("empty.title")}</p>
-          <p className="text-body-sm text-neutral-500 mt-1">
-            {t("empty.description")}
-          </p>
+        <Card className="max-w-3xl mx-auto w-full bg-white border border-neutral-200 shadow-lg rounded-2xl p-8 lg:p-10">
+          <div className="flex flex-col items-center text-center py-4">
+            <div className="h-16 w-16 rounded-full bg-neutral-100 flex items-center justify-center mb-4">
+              <AlertCircle className="h-10 w-10 text-neutral-400" />
+            </div>
+            <h2 className="text-h2 text-neutral-900 mb-2">{t("empty.title")}</h2>
+            <p className="text-body text-neutral-600 mb-8 max-w-md mx-auto">
+              {t("empty.description")}
+            </p>
+          </div>
         </Card>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-6 items-start">
           <div className="min-w-0">
-            <h2 className="text-h4 text-neutral-900 mb-1">{t("filedByYouTitle")}</h2>
-            <p className="text-body-sm text-neutral-500 mb-4">{t("filedByYouSubtitle")}</p>
+            <h2 className="text-[12px] font-bold text-[#1E293B] uppercase tracking-wide mb-1">{t("filedByYouTitle")}</h2>
+            <p className="text-[10px] text-[#64748B] mb-4">{t("filedByYouSubtitle")}</p>
             {filedByMe.length === 0 ? (
               <p className="text-body-sm text-neutral-500 bg-neutral-50 border border-dashed border-neutral-200 rounded-xl p-4">
                 {t("noneFiledByYou")}
@@ -169,9 +172,9 @@ export function ComplaintsView({ limitedOptions = false }: ComplaintsViewProps) 
             )}
           </div>
 
-          <div className="min-w-0 lg:border-l lg:border-neutral-100 lg:pl-6">
-            <h2 className="text-h4 text-neutral-900 mb-1">{t("againstYouTitle")}</h2>
-            <p className="text-body-sm text-neutral-500 mb-4">{t("againstYouSubtitle")}</p>
+          <div className="min-w-0 lg:border-l lg:border-[#E2E8F0] lg:pl-6">
+            <h2 className="text-[12px] font-bold text-[#1E293B] uppercase tracking-wide mb-1">{t("againstYouTitle")}</h2>
+            <p className="text-[10px] text-[#64748B] mb-4">{t("againstYouSubtitle")}</p>
             {againstMe.length === 0 ? (
               <p className="text-body-sm text-neutral-500 bg-neutral-50 border border-dashed border-neutral-200 rounded-xl p-4">
                 {t("noneAgainstYou")}

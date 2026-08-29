@@ -3,14 +3,14 @@
 import * as React from "react";
 import { format } from "date-fns";
 import { PaymentRecord } from "@/lib/api/payments";
-import { 
-  Receipt, 
-  CheckCircle2, 
-  XCircle, 
-  Search, 
-  CreditCard, 
-  Banknote, 
-  Clock, 
+import {
+  Receipt,
+  CheckCircle2,
+  XCircle,
+  Search,
+  CreditCard,
+  Banknote,
+  Clock,
   Wallet,
   FileText,
   User,
@@ -85,9 +85,9 @@ export function PaymentHistoryTable({ payments, type }: PaymentHistoryTableProps
     return payments.filter(p => {
       const matchesStatus = statusFilter === "ALL" || p.status === statusFilter;
       const matchesMethod = methodFilter === "ALL" || p.paymentMethod === methodFilter;
-      
+
       const searchLower = searchQuery.toLowerCase();
-      const matchesSearch = 
+      const matchesSearch =
         !searchQuery ||
         p.id.toLowerCase().includes(searchLower) ||
         (p.transactionId && p.transactionId.toLowerCase().includes(searchLower)) ||
@@ -217,7 +217,7 @@ export function PaymentHistoryTable({ payments, type }: PaymentHistoryTableProps
             const isCompleted = payment.status === "COMPLETED";
             const isPending = payment.status === "PENDING";
             const isOnline = payment.paymentMethod === "SSLCOMMERZ";
-            
+
             return (
               <div key={payment.id} className="bg-white border border-[#E2E8F0] rounded-md p-4 flex flex-col gap-4 shadow-sm hover:shadow-md transition-all">
                 <div className="flex justify-between items-start">
@@ -229,20 +229,18 @@ export function PaymentHistoryTable({ payments, type }: PaymentHistoryTableProps
                       ৳{payment.amount.toLocaleString()}
                     </p>
                   </div>
-                  
+
                   <div className="flex flex-col gap-2 items-end">
-                    <span className={`px-2 py-0.5 rounded border text-[10px] font-bold uppercase tracking-wider ${
-                      isCompleted ? "bg-emerald-50 text-emerald-700 border-emerald-100" :
-                      isPending ? "bg-orange-50 text-orange-700 border-orange-100" :
-                      "bg-red-50 text-red-700 border-red-100"
-                    }`}>
+                    <span className={`px-2 py-0.5 rounded border text-[10px] font-bold uppercase tracking-wider ${isCompleted ? "bg-emerald-50 text-emerald-700 border-emerald-100" :
+                        isPending ? "bg-orange-50 text-orange-700 border-orange-100" :
+                          "bg-red-50 text-red-700 border-red-100"
+                      }`}>
                       {payment.status}
                     </span>
-                    <span className={`px-2 py-0.5 rounded border text-[10px] font-bold uppercase tracking-wider flex items-center gap-1 ${
-                      isOnline ? "bg-blue-50 text-blue-700 border-blue-100" : 
-                      payment.paymentMethod === "NOT_SELECTED" ? "bg-neutral-50 text-neutral-500 border-neutral-200" : 
-                      "bg-neutral-50 text-neutral-600 border-neutral-200"
-                    }`}>
+                    <span className={`px-2 py-0.5 rounded border text-[10px] font-bold uppercase tracking-wider flex items-center gap-1 ${isOnline ? "bg-blue-50 text-blue-700 border-blue-100" :
+                        payment.paymentMethod === "NOT_SELECTED" ? "bg-neutral-50 text-neutral-500 border-neutral-200" :
+                          "bg-neutral-50 text-neutral-600 border-neutral-200"
+                      }`}>
                       {isOnline ? <CreditCard size={10} /> : payment.paymentMethod === "NOT_SELECTED" ? <Clock size={10} /> : <Banknote size={10} />}
                       {payment.paymentMethod === "SSLCOMMERZ" ? t("card.methodOnline") : payment.paymentMethod === "NOT_SELECTED" ? t("card.methodNotSelected") : t("card.methodCash")}
                     </span>

@@ -17,7 +17,7 @@ export function CollectorCircularContribution() {
 
   React.useEffect(() => {
     let cancelled = false;
-    
+
     let pending = 2;
     const checkDone = () => {
       pending--;
@@ -32,16 +32,16 @@ export function CollectorCircularContribution() {
           setCategoryStats(res.categoryStats);
         }
       })
-      .catch(() => {})
+      .catch(() => { })
       .finally(checkDone);
-      
+
     listCollectorHistory({ limit: 100 })
       .then(res => {
         if (!cancelled) {
           setTotalPickups(res.items.length);
         }
       })
-      .catch(() => {})
+      .catch(() => { })
       .finally(checkDone);
 
     return () => { cancelled = true; };
@@ -53,7 +53,7 @@ export function CollectorCircularContribution() {
         <div className="absolute top-0 right-0 p-4 opacity-5 pointer-events-none">
           <Recycle className="h-32 w-32 text-emerald-900" />
         </div>
-        
+
         <div className="relative z-10 flex items-center gap-4">
           <div className="p-3 bg-emerald-50 text-emerald-600 rounded-md shrink-0 hidden sm:flex border border-emerald-100">
             <Recycle className="h-6 w-6" />
@@ -63,7 +63,7 @@ export function CollectorCircularContribution() {
             <p className="text-[10px] text-neutral-500 max-w-lg mt-0.5">
               Keeping valuable resources in circulation and reducing landfill waste.
             </p>
-            
+
             <div className="mt-2 flex items-baseline gap-1.5">
               {isLoading ? (
                 <div className="h-6 w-24 bg-neutral-100 rounded animate-pulse" />
@@ -76,10 +76,10 @@ export function CollectorCircularContribution() {
             </div>
           </div>
         </div>
-        
+
         <div className="shrink-0 relative z-10">
-          <Button 
-            variant="secondary" 
+          <Button
+            variant="secondary"
             size="sm"
             className="border-emerald-200 text-emerald-700 hover:bg-emerald-50 w-full md:w-auto text-[11px] font-bold uppercase tracking-wider h-8"
             onClick={() => setIsModalOpen(true)}
@@ -125,13 +125,13 @@ export function CollectorCircularContribution() {
             <h4 className="text-sm font-bold text-neutral-900 mb-3 border-b border-neutral-100 pb-2">Material Breakdown</h4>
             {categoryStats.length > 0 ? (
               <div className="flex flex-col gap-3">
-                {categoryStats.sort((a,b) => b.weight - a.weight).map((cat, i) => (
+                {categoryStats.sort((a, b) => b.weight - a.weight).map((cat, i) => (
                   <div key={i} className="flex items-center justify-between">
                     <span className="text-sm font-medium text-neutral-600 capitalize">{cat.category.toLowerCase().replace('_', ' ')}</span>
                     <div className="flex items-center gap-3">
                       <div className="h-2 w-24 bg-neutral-100 rounded-full overflow-hidden">
-                        <div 
-                          className="h-full bg-emerald-500 rounded-full" 
+                        <div
+                          className="h-full bg-emerald-500 rounded-full"
                           style={{ width: `${Math.max(5, (cat.weight / totalWeight) * 100)}%` }}
                         />
                       </div>
@@ -144,7 +144,7 @@ export function CollectorCircularContribution() {
               <p className="text-sm text-neutral-500 italic">No breakdown available yet.</p>
             )}
           </div>
-          
+
           <div className="bg-neutral-50 p-4 rounded-xl mt-2 border border-neutral-100">
             <p className="text-xs text-neutral-500 leading-relaxed">
               * The CO₂ reduction and water saved metrics are standard environmental estimates based on the weight and type of recyclable materials recovered. Your consistent effort keeps these valuable resources in the circular economy rather than landfills.

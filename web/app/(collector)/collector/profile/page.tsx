@@ -427,11 +427,11 @@ export default function CollectorProfileView() {
         ...(details.cityCorporation ? { cityCorporation: details.cityCorporation } : {}),
         ...(serviceAreaLocation
           ? {
-              serviceAreaPlaceId: serviceAreaLocation.placeId,
-              serviceAreaLatitude: serviceAreaLocation.lat,
-              serviceAreaLongitude: serviceAreaLocation.lng,
-              serviceAreaRadiusKm,
-            }
+            serviceAreaPlaceId: serviceAreaLocation.placeId,
+            serviceAreaLatitude: serviceAreaLocation.lat,
+            serviceAreaLongitude: serviceAreaLocation.lng,
+            serviceAreaRadiusKm,
+          }
           : {}),
       });
       // Instead of updating the local form state with the "updated" profile, we refetch to get the pending request
@@ -460,29 +460,28 @@ export default function CollectorProfileView() {
   const isProfileFormDisabled = !extras || detailsSave.isSaving || !!extras?.pendingProfileUpdate;
 
   return (
-    <PageContainer className="py-8 lg:py-10 max-w-4xl mx-auto">
-      
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <PageHeader 
-          title={t("title")} 
-          subtitle={t("subtitle")} 
-          className="mb-0"
-        />
-        <div className="flex items-center p-1 bg-white border border-neutral-200 rounded-full shadow-sm self-start sm:self-auto">
+    <PageContainer className="flex flex-col gap-4 animate-slide-up py-4 md:py-5 lg:py-6 min-h-[calc(100vh-4rem)] font-sans">
+
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4 bg-white p-4 rounded-md border border-[#E2E8F0] shadow-sm mb-2">
+        <div>
+          <h1 className="text-lg font-bold text-[#0F172A] tracking-tight">{t("title")}</h1>
+          <p className="text-[11px] font-medium text-[#64748B] mt-1">{t("subtitle")}</p>
+        </div>
+        <div className="flex items-center p-1 bg-white border border-neutral-200 rounded-full shadow-sm self-start sm:self-auto shrink-0">
           <LanguageSwitcher className="text-neutral-700 hover:text-neutral-900 hover:bg-neutral-50 transition-colors" />
         </div>
       </div>
 
 
       <div className="flex flex-col gap-8 mt-8">
-        
+
         {/* PERSONAL INFO CARD */}
         <Card className="p-0 bg-white rounded-2xl shadow-sm border border-neutral-100 transition-all hover:shadow-md overflow-hidden">
           <div className="p-6 md:p-8 border-b border-neutral-100 flex items-center gap-3 bg-neutral-50/50">
             <div className="p-2 bg-primary-50 text-primary-600 rounded-lg">
               <User className="h-5 w-5" />
             </div>
-            <h3 className="text-lg font-bold text-neutral-900">{t("personalInfo")}</h3>
+            <h2 className="text-[12px] font-bold text-[#1E293B] uppercase tracking-wide">{t("personalInfo")}</h2>
           </div>
 
           <div className="p-6 md:p-8 grid grid-cols-1 md:grid-cols-12 gap-8">
@@ -534,13 +533,13 @@ export default function CollectorProfileView() {
 
         {/* COLLECTOR DETAILS CARD */}
         <Card className="p-0 bg-white rounded-2xl shadow-sm border border-neutral-100 transition-all overflow-hidden hover:shadow-md">
-          
+
           <div className="p-6 md:p-8 border-b border-neutral-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-neutral-50/50">
             <div className="flex items-center gap-3">
               <div className="p-2 bg-primary-50 text-primary-600 rounded-lg">
                 <ShieldCheck className="h-5 w-5" />
               </div>
-              <h3 className="text-lg font-bold text-neutral-900">{t("collectorProfileTitle")}</h3>
+              <h2 className="text-[12px] font-bold text-[#1E293B] uppercase tracking-wide">{t("collectorProfileTitle")}</h2>
             </div>
 
             {extras?.collectorProfile ? (
@@ -586,7 +585,7 @@ export default function CollectorProfileView() {
               <div className="flex flex-col gap-5">
                 <div className="flex items-center gap-2 mb-2 text-neutral-800">
                   <Truck className="h-4 w-4" />
-                  <h4 className="font-bold">{t("vehicleAndId")}</h4>
+                  <h3 className="text-[12px] font-bold text-[#1E293B] uppercase tracking-wide">{t("vehicleAndId")}</h3>
                 </div>
                 <Input
                   label={t("nidNumber")}
@@ -626,7 +625,7 @@ export default function CollectorProfileView() {
               <div className="flex flex-col gap-5">
                 <div className="flex items-center gap-2 mb-2 text-neutral-800">
                   <MapPin className="h-4 w-4" />
-                  <h4 className="font-bold">{t("serviceArea")}</h4>
+                  <h3 className="text-[12px] font-bold text-[#1E293B] uppercase tracking-wide">{t("serviceArea")}</h3>
                 </div>
                 <Select
                   label="City Corporation"
@@ -717,7 +716,7 @@ export default function CollectorProfileView() {
 
         {/* PREFS & SECURITY GRID */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
-          
+
           {/* LEFT COLUMN: PREFS & DETAILS */}
           <div className="flex flex-col gap-6">
             {/* NOTIFICATION PREFS CARD */}
@@ -726,7 +725,7 @@ export default function CollectorProfileView() {
                 <div className="p-2 bg-primary-50 text-primary-600 rounded-lg">
                   <Bell className="h-5 w-5" />
                 </div>
-                <h3 className="text-lg font-bold text-neutral-900">{t("notifications")}</h3>
+                <h2 className="text-[12px] font-bold text-[#1E293B] uppercase tracking-wide">{t("notifications")}</h2>
               </div>
 
               <div className="p-5 md:p-6">
@@ -765,7 +764,7 @@ export default function CollectorProfileView() {
             <ChangePasswordSection hasPassword={user.hasPassword} />
           </div>
         </div>
-        
+
       </div>
     </PageContainer>
   );

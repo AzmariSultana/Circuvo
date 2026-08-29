@@ -34,7 +34,7 @@ export function CollectorStatsChart() {
           setCategoryStats(res.categoryStats);
         }
       })
-      .catch(() => {})
+      .catch(() => { })
       .finally(() => {
         if (!cancelled) setIsLoading(false);
       });
@@ -71,36 +71,36 @@ export function CollectorStatsChart() {
               margin={{ top: 5, right: 10, left: -20, bottom: 5 }}
             >
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f5f5f5" />
-              <XAxis 
-                dataKey="date" 
+              <XAxis
+                dataKey="date"
                 tickFormatter={(dateStr) => format(new Date(dateStr), "EEE")}
                 axisLine={false}
                 tickLine={false}
                 tick={{ fill: "#a3a3a3", fontSize: 12, fontWeight: 500 }}
                 dy={10}
               />
-              <YAxis 
+              <YAxis
                 axisLine={false}
                 tickLine={false}
                 tick={{ fill: "#a3a3a3", fontSize: 12, fontWeight: 500 }}
                 tickFormatter={(value) => `${value}kg`}
               />
-              <Tooltip 
+              <Tooltip
                 cursor={{ fill: "#fafafa" }}
                 contentStyle={{ borderRadius: "12px", border: "1px solid #e5e5e5", boxShadow: "0 10px 15px -3px rgb(0 0 0 / 0.05)" }}
                 labelFormatter={(label) => format(new Date(label as string), "MMM d, yyyy")}
                 formatter={(value: any) => [`${Number(value || 0).toFixed(1)} kg`, t("collected")]}
               />
-              <Bar 
-                dataKey="weight" 
-                fill="url(#colorUv)" 
+              <Bar
+                dataKey="weight"
+                fill="url(#colorUv)"
                 radius={[6, 6, 0, 0]}
                 barSize={32}
               />
               <defs>
                 <linearGradient id="colorUv" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#047857" stopOpacity={0.9}/>
-                  <stop offset="95%" stopColor="#047857" stopOpacity={0.2}/>
+                  <stop offset="5%" stopColor="#047857" stopOpacity={0.9} />
+                  <stop offset="95%" stopColor="#047857" stopOpacity={0.2} />
                 </linearGradient>
               </defs>
             </BarChart>
@@ -119,8 +119,8 @@ export function CollectorStatsChart() {
                 margin={{ top: 5, right: 10, left: -20, bottom: 60 }}
               >
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f5f5f5" />
-                <XAxis 
-                  dataKey="category" 
+                <XAxis
+                  dataKey="category"
                   axisLine={false}
                   tickLine={false}
                   tick={{ fill: "#a3a3a3", fontSize: 11, angle: -45, textAnchor: 'end', fontWeight: 500 }}
@@ -128,19 +128,19 @@ export function CollectorStatsChart() {
                   dx={-5}
                   interval={0}
                 />
-                <YAxis 
+                <YAxis
                   axisLine={false}
                   tickLine={false}
                   tick={{ fill: "#a3a3a3", fontSize: 12, fontWeight: 500 }}
                   tickFormatter={(value) => `${value}kg`}
                 />
-                <Tooltip 
+                <Tooltip
                   cursor={{ fill: "#fafafa" }}
                   contentStyle={{ borderRadius: "12px", border: "1px solid #e5e5e5", boxShadow: "0 10px 15px -3px rgb(0 0 0 / 0.05)" }}
                   formatter={(value: any) => [`${Number(value || 0).toFixed(1)} kg`, t("totalWeight")]}
                 />
-                <Bar 
-                  dataKey="weight" 
+                <Bar
+                  dataKey="weight"
                   radius={[6, 6, 0, 0]}
                   maxBarSize={60}
                 >

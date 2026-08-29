@@ -123,7 +123,7 @@ export function ActiveJobTracker() {
   React.useEffect(() => {
     function handleFocusOrVisible() {
       if (document.visibilityState !== "visible") return;
-      void loadJobs().catch(() => {});
+      void loadJobs().catch(() => { });
     }
     document.addEventListener("visibilitychange", handleFocusOrVisible);
     window.addEventListener("focus", handleFocusOrVisible);
@@ -139,7 +139,7 @@ export function ActiveJobTracker() {
   React.useEffect(() => {
     const socket = getTrackingSocket();
     function handleJobAssigned(_payload: JobAssignedPayload) {
-      void loadJobs().catch(() => {});
+      void loadJobs().catch(() => { });
     }
     socket.on(JOB_ASSIGNED_EVENT, handleJobAssigned);
     return () => {
@@ -156,7 +156,7 @@ export function ActiveJobTracker() {
   // reshuffle who's "current" on the route, so re-fetch everything rather than
   // trying to patch the list locally.
   const handleJobStopped = React.useCallback(() => {
-    void loadJobs().catch(() => {});
+    void loadJobs().catch(() => { });
   }, [loadJobs]);
 
   if (loadState === "loading") {
@@ -760,226 +760,225 @@ function ActiveJobCard({
   // Hero View for Current Job
   return (
     <>
-    <div className="bg-white border border-neutral-200 shadow-sm flex flex-col rounded-xl overflow-hidden">
-      {/* Header Info */}
-      <div className="p-5 md:p-6 flex flex-col md:flex-row items-start justify-between gap-4 border-b border-neutral-100">
-        <div className="flex items-start gap-4">
-          <div className="flex flex-col w-full">
-            {job.requester ? (
-              <div className="flex items-start gap-3 mb-3">
-                <Avatar src={resolveAvatarUrl(job.requester.avatarUrl ?? null)} name={job.requester.fullName} size="md" />
-                <div className="flex flex-col gap-1">
-                  <h1 className="text-lg font-bold text-neutral-900 leading-tight">
-                    {job.requester.fullName}
-                  </h1>
-                  {job.requester.phone ? (
-                    <div className="flex items-center gap-1 text-sm">
-                      <Icon icon={Phone} size="sm" className="text-[#16A34A]" />
-                      <a href={`tel:${job.requester.phone}`} className="text-[#16A34A] hover:underline font-medium">
-                        {job.requester.phone}
-                      </a>
+      <div className="bg-white border border-neutral-200 shadow-sm flex flex-col rounded-xl overflow-hidden">
+        {/* Header Info */}
+        <div className="p-5 md:p-6 flex flex-col md:flex-row items-start justify-between gap-4 border-b border-neutral-100">
+          <div className="flex items-start gap-4">
+            <div className="flex flex-col w-full">
+              {job.requester ? (
+                <div className="flex items-start gap-3 mb-3">
+                  <Avatar src={resolveAvatarUrl(job.requester.avatarUrl ?? null)} name={job.requester.fullName} size="md" />
+                  <div className="flex flex-col gap-1">
+                    <h1 className="text-lg font-bold text-neutral-900 leading-tight">
+                      {job.requester.fullName}
+                    </h1>
+                    {job.requester.phone ? (
+                      <div className="flex items-center gap-1 text-sm">
+                        <Icon icon={Phone} size="sm" className="text-[#16A34A]" />
+                        <a href={`tel:${job.requester.phone}`} className="text-[#16A34A] hover:underline font-medium">
+                          {job.requester.phone}
+                        </a>
+                      </div>
+                    ) : (
+                      <span className="text-sm text-neutral-400 italic">{t("noPhoneProvided")}</span>
+                    )}
+                    <div className="flex items-center gap-1 text-sm text-neutral-500">
+                      <Icon icon={MapPin} size="sm" />
+                      <span className="line-clamp-1">{formatAddressParts(job.pickupFormattedAddress).title}</span>
                     </div>
-                  ) : (
-                    <span className="text-sm text-neutral-400 italic">{t("noPhoneProvided")}</span>
-                  )}
+                  </div>
+                </div>
+              ) : (
+                <div className="flex flex-col gap-1 mb-3">
+                  <h1 className="text-lg font-bold text-[#1A1A1A]">{t("pickupRequestFallback")}</h1>
                   <div className="flex items-center gap-1 text-sm text-neutral-500">
                     <Icon icon={MapPin} size="sm" />
                     <span className="line-clamp-1">{formatAddressParts(job.pickupFormattedAddress).title}</span>
                   </div>
                 </div>
-              </div>
-            ) : (
-              <div className="flex flex-col gap-1 mb-3">
-                <h1 className="text-lg font-bold text-[#1A1A1A]">{t("pickupRequestFallback")}</h1>
-                <div className="flex items-center gap-1 text-sm text-neutral-500">
-                  <Icon icon={MapPin} size="sm" />
-                  <span className="line-clamp-1">{formatAddressParts(job.pickupFormattedAddress).title}</span>
-                </div>
-              </div>
-            )}
-
-            <div className="flex items-center gap-3 pt-3 border-t border-neutral-100">
-              <span className={`text-xs font-bold px-2 py-1 rounded-md uppercase tracking-wide ${
-                status === "EN_ROUTE" ? "bg-role-collector-500/10 text-role-collector-700" :
-                status === "ARRIVED" || status === "VERIFYING_WEIGHTS" ? "bg-[#16A34A]/10 text-[#16A34A]" :
-                "bg-neutral-100 text-neutral-600"
-              }`}>
-                {PICKUP_STATUS_LABEL[status]}
-              </span>
-              <span className="text-sm font-medium text-neutral-700 bg-neutral-100 px-2 py-0.5 rounded-md">
-                {job.items.map(i => i.category).join(" · ")}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <div className="flex flex-col md:items-end gap-1 text-sm bg-neutral-50 px-4 py-2 rounded-lg w-full md:w-auto">
-          <div className="flex justify-between md:justify-start w-full gap-4">
-            <span className="text-neutral-500">{t("amount")}</span>
-            <span className="font-bold text-[#1A1A1A]">{formatEstimatedWeightRange(job.estimatedMinKg, job.estimatedMaxKg, job.items) || "—"}</span>
-          </div>
-          <div className="flex justify-between md:justify-start w-full gap-4">
-            <span className="text-neutral-500">{t("window")}</span>
-            <span className="font-bold text-[#1A1A1A]">{formatDate(job.pickupDate)}</span>
-          </div>
-        </div>
-      </div>
-
-      {photosAndAiReport && <div className="px-5 md:px-6 pt-4">{photosAndAiReport}</div>}
-
-      {statusError && <div className="px-6 py-2"><ErrorBanner>{statusError}</ErrorBanner></div>}
-      {geoError && <div className="px-6 py-2"><ErrorBanner>{geoError}</ErrorBanner></div>}
-
-      {/* Hero Body */}
-      <div className="flex flex-col">
-        {status === "EN_ROUTE" && job.latitude != null && job.longitude != null && (
-          <div className="flex flex-col gap-4">
-            <div className="relative h-[300px] w-full bg-neutral-100 rounded-b-xl overflow-hidden">
-              <MapView
-                center={myLocation ?? { lat: job.latitude, lng: job.longitude }}
-                marker={myLocation ? { ...myLocation, label: t("youMarkerLabel") } : undefined}
-                routeOrigin={myLocation ?? undefined}
-                routeDestination={{ lat: job.latitude, lng: job.longitude }}
-                onRouteCalculated={setRouteInfo}
-                className="absolute inset-0 w-full h-full border-0"
-              />
-              
-              {/* Live Navigation Overlay */}
-              {routeInfo && (
-                <div className="absolute top-4 left-4 right-4 md:right-auto bg-white/95 backdrop-blur-md p-4 rounded-xl shadow-lg border border-neutral-200 flex items-center gap-4">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#16A34A]/10 text-[#16A34A]">
-                    <Navigation className="w-6 h-6" />
-                  </div>
-                  <div>
-                    <p className="text-2xl font-bold text-[#1A1A1A] leading-none">{routeInfo.duration}</p>
-                    <p className="text-sm font-medium text-neutral-500 mt-1">{t("away", { distance: routeInfo.distance })}</p>
-                  </div>
-                </div>
               )}
-            </div>
-            
-            <div className="flex justify-center p-6 bg-[#FAFAFA] border-t border-neutral-100">
-              <Button 
-                size="lg" 
-                disabled={advancing} 
-                onClick={handleAdvanceStatus}
-                className="bg-[#16A34A] hover:bg-[#15803d] text-white font-bold px-12 border-0 shadow-md w-full sm:w-auto"
-              >
-                {advancing ? t("updatingEllipsis") : t("arrived")}
-              </Button>
+
+              <div className="flex items-center gap-3 pt-3 border-t border-neutral-100">
+                <span className={`text-xs font-bold px-2 py-1 rounded-md uppercase tracking-wide ${status === "EN_ROUTE" ? "bg-role-collector-500/10 text-role-collector-700" :
+                    status === "ARRIVED" || status === "VERIFYING_WEIGHTS" ? "bg-[#16A34A]/10 text-[#16A34A]" :
+                      "bg-neutral-100 text-neutral-600"
+                  }`}>
+                  {PICKUP_STATUS_LABEL[status]}
+                </span>
+                <span className="text-sm font-medium text-neutral-700 bg-neutral-100 px-2 py-0.5 rounded-md">
+                  {job.items.map(i => i.category).join(" · ")}
+                </span>
+              </div>
             </div>
           </div>
-        )}
 
-        {status === "ARRIVED" && (
-          <div className="p-6 md:p-8 bg-[#FAFAFA] flex flex-col items-center">
-            <div className="w-full max-w-2xl bg-white border border-neutral-200 p-6 md:p-8 rounded-2xl shadow-sm">
-              <div className="flex flex-col items-center text-center mb-8">
-                <div className="w-16 h-16 bg-role-collector-500/10 text-role-collector-700 rounded-full flex items-center justify-center mb-4">
-                  <Scale className="w-8 h-8" />
-                </div>
-                <h2 className="text-2xl font-bold text-[#1A1A1A]">{t("recordWeightTitle")}</h2>
-                <p className="text-neutral-500 mt-2">{t("recordWeightSubtitle")}</p>
-              </div>
+          <div className="flex flex-col md:items-end gap-1 text-sm bg-neutral-50 px-4 py-2 rounded-lg w-full md:w-auto">
+            <div className="flex justify-between md:justify-start w-full gap-4">
+              <span className="text-neutral-500">{t("amount")}</span>
+              <span className="font-bold text-[#1A1A1A]">{formatEstimatedWeightRange(job.estimatedMinKg, job.estimatedMaxKg, job.items) || "—"}</span>
+            </div>
+            <div className="flex justify-between md:justify-start w-full gap-4">
+              <span className="text-neutral-500">{t("window")}</span>
+              <span className="font-bold text-[#1A1A1A]">{formatDate(job.pickupDate)}</span>
+            </div>
+          </div>
+        </div>
 
-              <div className="flex flex-col gap-4 mb-8">
-                {job.items.map((item) => {
-                  const quantityLabel = item.exactWeightKg ? `${item.exactWeightKg} kg` : (item.quantity && item.quantityUnit ? `${item.quantity} ${item.quantityUnit}` : t("pending"));
-                  return (
-                    <div key={item.category} className="flex flex-col sm:flex-row sm:items-center justify-between p-4 bg-neutral-50 border border-neutral-100 rounded-lg gap-4">
-                      <div className="flex flex-col">
-                        <span className="font-bold text-[#1A1A1A]">{item.category}</span>
-                        <span className="text-sm text-neutral-500">{quantityLabel}</span>
-                      </div>
-                      <div className="w-full sm:w-48">
-                        <Input
-                          type="number"
-                          inputMode="decimal"
-                          min={0}
-                          step="any"
-                          placeholder="0.0"
-                          className="bg-white text-right font-bold text-lg"
-                          value={exactWeights[item.category] ?? ""}
-                          onChange={(e) => setExactWeights(prev => ({ ...prev, [item.category]: e.target.value }))}
-                          icon={<span className="text-neutral-400 font-bold">kg</span>}
-                          iconPosition="right"
-                        />
-                      </div>
+        {photosAndAiReport && <div className="px-5 md:px-6 pt-4">{photosAndAiReport}</div>}
+
+        {statusError && <div className="px-6 py-2"><ErrorBanner>{statusError}</ErrorBanner></div>}
+        {geoError && <div className="px-6 py-2"><ErrorBanner>{geoError}</ErrorBanner></div>}
+
+        {/* Hero Body */}
+        <div className="flex flex-col">
+          {status === "EN_ROUTE" && job.latitude != null && job.longitude != null && (
+            <div className="flex flex-col gap-4">
+              <div className="relative h-[300px] w-full bg-neutral-100 rounded-b-xl overflow-hidden">
+                <MapView
+                  center={myLocation ?? { lat: job.latitude, lng: job.longitude }}
+                  marker={myLocation ? { ...myLocation, label: t("youMarkerLabel") } : undefined}
+                  routeOrigin={myLocation ?? undefined}
+                  routeDestination={{ lat: job.latitude, lng: job.longitude }}
+                  onRouteCalculated={setRouteInfo}
+                  className="absolute inset-0 w-full h-full border-0"
+                />
+
+                {/* Live Navigation Overlay */}
+                {routeInfo && (
+                  <div className="absolute top-4 left-4 right-4 md:right-auto bg-white/95 backdrop-blur-md p-4 rounded-xl shadow-lg border border-neutral-200 flex items-center gap-4">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#16A34A]/10 text-[#16A34A]">
+                      <Navigation className="w-6 h-6" />
                     </div>
-                  );
-                })}
+                    <div>
+                      <p className="text-2xl font-bold text-[#1A1A1A] leading-none">{routeInfo.duration}</p>
+                      <p className="text-sm font-medium text-neutral-500 mt-1">{t("away", { distance: routeInfo.distance })}</p>
+                    </div>
+                  </div>
+                )}
               </div>
 
-              <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
-                <Button
-                  variant="ghost"
-                  onClick={() => getTrackingSocket().emit(PICKUP_STATUS_UPDATE_EVENT, { pickupRequestId: job.id, status: "EN_ROUTE" })}
-                  className="text-neutral-500 w-full sm:w-auto"
-                >
-                  {t("backToEnRoute")}
-                </Button>
+              <div className="flex justify-center p-6 bg-[#FAFAFA] border-t border-neutral-100">
                 <Button
                   size="lg"
-                  disabled={submittingWeights}
-                  onClick={handleSubmitWeights}
-                  className="bg-[#16A34A] hover:bg-[#15803d] text-white font-bold w-full sm:w-auto px-8 border-0"
+                  disabled={advancing}
+                  onClick={handleAdvanceStatus}
+                  className="bg-[#16A34A] hover:bg-[#15803d] text-white font-bold px-12 border-0 shadow-md w-full sm:w-auto"
                 >
-                  {submittingWeights ? t("submittingEllipsis") : t("submitWeights")}
+                  {advancing ? t("updatingEllipsis") : t("arrived")}
                 </Button>
               </div>
             </div>
-          </div>
-        )}
+          )}
 
-        {status === "VERIFYING_WEIGHTS" && (
-          <div className="p-8 md:p-12 bg-[#FAFAFA] flex flex-col items-center justify-center min-h-[300px]">
-            <div className="w-16 h-16 bg-[#16A34A]/10 text-[#16A34A] rounded-full flex items-center justify-center mb-6 animate-pulse">
-              <CheckCircle2 className="w-8 h-8" />
+          {status === "ARRIVED" && (
+            <div className="p-6 md:p-8 bg-[#FAFAFA] flex flex-col items-center">
+              <div className="w-full max-w-2xl bg-white border border-neutral-200 p-6 md:p-8 rounded-2xl shadow-sm">
+                <div className="flex flex-col items-center text-center mb-8">
+                  <div className="w-16 h-16 bg-role-collector-500/10 text-role-collector-700 rounded-full flex items-center justify-center mb-4">
+                    <Scale className="w-8 h-8" />
+                  </div>
+                  <h2 className="text-2xl font-bold text-[#1A1A1A]">{t("recordWeightTitle")}</h2>
+                  <p className="text-neutral-500 mt-2">{t("recordWeightSubtitle")}</p>
+                </div>
+
+                <div className="flex flex-col gap-4 mb-8">
+                  {job.items.map((item) => {
+                    const quantityLabel = item.exactWeightKg ? `${item.exactWeightKg} kg` : (item.quantity && item.quantityUnit ? `${item.quantity} ${item.quantityUnit}` : t("pending"));
+                    return (
+                      <div key={item.category} className="flex flex-col sm:flex-row sm:items-center justify-between p-4 bg-neutral-50 border border-neutral-100 rounded-lg gap-4">
+                        <div className="flex flex-col">
+                          <span className="font-bold text-[#1A1A1A]">{item.category}</span>
+                          <span className="text-sm text-neutral-500">{quantityLabel}</span>
+                        </div>
+                        <div className="w-full sm:w-48">
+                          <Input
+                            type="number"
+                            inputMode="decimal"
+                            min={0}
+                            step="any"
+                            placeholder="0.0"
+                            className="bg-white text-right font-bold text-lg"
+                            value={exactWeights[item.category] ?? ""}
+                            onChange={(e) => setExactWeights(prev => ({ ...prev, [item.category]: e.target.value }))}
+                            icon={<span className="text-neutral-400 font-bold">kg</span>}
+                            iconPosition="right"
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
+                  <Button
+                    variant="ghost"
+                    onClick={() => getTrackingSocket().emit(PICKUP_STATUS_UPDATE_EVENT, { pickupRequestId: job.id, status: "EN_ROUTE" })}
+                    className="text-neutral-500 w-full sm:w-auto"
+                  >
+                    {t("backToEnRoute")}
+                  </Button>
+                  <Button
+                    size="lg"
+                    disabled={submittingWeights}
+                    onClick={handleSubmitWeights}
+                    className="bg-[#16A34A] hover:bg-[#15803d] text-white font-bold w-full sm:w-auto px-8 border-0"
+                  >
+                    {submittingWeights ? t("submittingEllipsis") : t("submitWeights")}
+                  </Button>
+                </div>
+              </div>
             </div>
-            <h2 className="text-2xl font-bold text-[#1A1A1A] mb-2 text-center">{t("waitingConfirmationTitle")}</h2>
-            <p className="text-neutral-500 text-center max-w-md">
-              {t("waitingConfirmationDescription")}
-            </p>
-          </div>
-        )}
+          )}
 
-        {status === "ASSIGNED" && (
-          <div className="p-6 md:p-8 bg-[#FAFAFA] flex flex-col items-center justify-center min-h-[250px] border-t border-neutral-100">
-            <h3 className="text-xl font-bold text-[#1A1A1A] mb-2">{t("readyToCollectTitle")}</h3>
-            <p className="text-neutral-500 mb-6">{t("readyToCollectDescription")}</p>
-            <Button
-              size="lg"
-              disabled={advancing}
-              onClick={handleAdvanceStatus}
-              className="bg-role-collector-500 hover:bg-role-collector-700 text-white font-bold px-12 border-0 shadow-md"
-            >
-              {advancing ? t("startingEllipsis") : t("startDriving")}
-            </Button>
-          </div>
-        )}
+          {status === "VERIFYING_WEIGHTS" && (
+            <div className="p-8 md:p-12 bg-[#FAFAFA] flex flex-col items-center justify-center min-h-[300px]">
+              <div className="w-16 h-16 bg-[#16A34A]/10 text-[#16A34A] rounded-full flex items-center justify-center mb-6 animate-pulse">
+                <CheckCircle2 className="w-8 h-8" />
+              </div>
+              <h2 className="text-2xl font-bold text-[#1A1A1A] mb-2 text-center">{t("waitingConfirmationTitle")}</h2>
+              <p className="text-neutral-500 text-center max-w-md">
+                {t("waitingConfirmationDescription")}
+              </p>
+            </div>
+          )}
+
+          {status === "ASSIGNED" && (
+            <div className="p-6 md:p-8 bg-[#FAFAFA] flex flex-col items-center justify-center min-h-[250px] border-t border-neutral-100">
+              <h3 className="text-xl font-bold text-[#1A1A1A] mb-2">{t("readyToCollectTitle")}</h3>
+              <p className="text-neutral-500 mb-6">{t("readyToCollectDescription")}</p>
+              <Button
+                size="lg"
+                disabled={advancing}
+                onClick={handleAdvanceStatus}
+                className="bg-role-collector-500 hover:bg-role-collector-700 text-white font-bold px-12 border-0 shadow-md"
+              >
+                {advancing ? t("startingEllipsis") : t("startDriving")}
+              </Button>
+            </div>
+          )}
+        </div>
+
+        <ChatWidget
+          targetUserId={job.requesterId}
+          targetUserName={job.requester?.fullName ?? t("requesterFallback")}
+          isActive={status !== "COMPLETED" && status !== "CANCELLED"}
+          className="mt-4 border-t-0 border-x-0 border-b-0 rounded-none bg-neutral-50/50"
+        />
+
+        <div className="flex flex-col items-stretch sm:items-end gap-2 px-5 md:px-6 py-4 border-t border-neutral-100">
+          <Button
+            variant="destructive"
+            size="md"
+            onClick={openStopModal}
+            className="w-full sm:w-auto"
+          >
+            <Icon icon={Ban} size="sm" className="w-4 h-4" />
+            {t("stopPickup")}
+          </Button>
+        </div>
       </div>
-
-      <ChatWidget
-        targetUserId={job.requesterId}
-        targetUserName={job.requester?.fullName ?? t("requesterFallback")}
-        isActive={status !== "COMPLETED" && status !== "CANCELLED"}
-        className="mt-4 border-t-0 border-x-0 border-b-0 rounded-none bg-neutral-50/50"
-      />
-
-      <div className="flex flex-col items-stretch sm:items-end gap-2 px-5 md:px-6 py-4 border-t border-neutral-100">
-        <Button
-          variant="destructive"
-          size="md"
-          onClick={openStopModal}
-          className="w-full sm:w-auto"
-        >
-          <Icon icon={Ban} size="sm" className="w-4 h-4" />
-          {t("stopPickup")}
-        </Button>
-      </div>
-    </div>
-    {stopModal}
-    {photoLightbox}
+      {stopModal}
+      {photoLightbox}
     </>
   );
 }
