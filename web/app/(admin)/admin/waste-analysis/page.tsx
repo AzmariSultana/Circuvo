@@ -209,18 +209,24 @@ export default function AdminWasteAnalysisPage() {
     }
   }, [t]);
 
+  const pollGuardRef = React.useRef({ selectedReport, isConfirmingBulkDelete, hasSelection: selectedIds.length > 0 });
+  React.useEffect(() => {
+    pollGuardRef.current = { selectedReport, isConfirmingBulkDelete, hasSelection: selectedIds.length > 0 };
+  });
+
   React.useEffect(() => {
     fetchReports();
-    
+
     const interval = setInterval(() => {
       // Skip background polling if user is actively reviewing or selecting reports
-      if (!selectedReport && !isConfirmingBulkDelete && selectedIds.length === 0) {
+      const guard = pollGuardRef.current;
+      if (!guard.selectedReport && !guard.isConfirmingBulkDelete && !guard.hasSelection) {
         fetchReports(true).catch(console.error);
       }
     }, 30000);
 
     return () => clearInterval(interval);
-  }, [fetchReports, selectedReport, isConfirmingBulkDelete, selectedIds.length]);
+  }, [fetchReports]);
 
   const handleUpdateReview = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -862,7 +868,7 @@ export default function AdminWasteAnalysisPage() {
             {isConfirmingBulkDelete ? (
               <>
                 <span className="text-body-sm font-medium text-error-600 mr-2 hidden sm:inline">
-                  {t("bulkBar.confirmDelete")}
+                  {t("bulkBar.confirmDelete", { count: selectedIds.length })}
                 </span>
                 <Button variant="secondary" onClick={() => setIsConfirmingBulkDelete(false)} disabled={isUpdating}>
                   {t("bulkBar.cancel")}
