@@ -311,7 +311,8 @@
       "chatWith": "{name} এর সাথে চ্যাট করুন",
       "eta": "ইটিএ (ETA)",
       "waitingForLocation": "অবস্থানের জন্য অপেক্ষা করা হচ্ছে",
-      "awaitingRouteStart": "আপনার সংগ্রাহক রুট শুরু করলে লাইভ অবস্থান দেখা যাবে"
+      "awaitingRouteStart": "আপনার সংগ্রাহক রুট শুরু করলে লাইভ অবস্থান দেখা যাবে",
+      "collectorArrived": "সংগ্রাহক পৌঁছে গেছেন"
     }
   },
   "notifications": {

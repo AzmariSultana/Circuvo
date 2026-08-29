@@ -311,7 +311,8 @@
       "chatWith": "Chat with {name}",
       "eta": "ETA",
       "waitingForLocation": "Waiting for location",
-      "awaitingRouteStart": "Live location will appear once your collector starts the route"
+      "awaitingRouteStart": "Live location will appear once your collector starts the route",
+      "collectorArrived": "Collector has arrived"
     }
   },
   "notifications": {

@@ -737,7 +737,7 @@ function ActiveJobCard({
                 className="border border-[#E2E8F0] rounded-md bg-[#F8FAFC] max-h-[350px]"
               />
 
-              {isDueToday && (
+              {isDueToday && status !== "ASSIGNED" && status !== "COMPLETED" && status !== "CANCELLED" && (
                 <div className="flex items-center justify-end pt-1">
                   <Button
                     variant="destructive"
@@ -966,17 +966,19 @@ function ActiveJobCard({
           className="mt-4 border-t-0 border-x-0 border-b-0 rounded-none bg-[#F8FAFC]"
         />
 
-        <div className="flex flex-col items-stretch sm:items-end gap-2 px-4 md:px-5 py-3 border-t border-[#E2E8F0]">
-          <Button
-            variant="destructive"
-            size="md"
-            onClick={openStopModal}
-            className="w-full sm:w-auto"
-          >
-            <Icon icon={Ban} size="sm" className="w-4 h-4" />
-            {t("stopPickup")}
-          </Button>
-        </div>
+        {status !== "ASSIGNED" && status !== "COMPLETED" && status !== "CANCELLED" && (
+          <div className="flex flex-col items-stretch sm:items-end gap-2 px-4 md:px-5 py-3 border-t border-[#E2E8F0]">
+            <Button
+              variant="destructive"
+              size="md"
+              onClick={openStopModal}
+              className="w-full sm:w-auto"
+            >
+              <Icon icon={Ban} size="sm" className="w-4 h-4" />
+              {t("stopPickup")}
+            </Button>
+          </div>
+        )}
       </div>
       {stopModal}
       {photoLightbox}

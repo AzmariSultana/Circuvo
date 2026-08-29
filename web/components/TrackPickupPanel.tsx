@@ -68,6 +68,16 @@ export function TrackPickupPanel({
   const [routeInfo, setRouteInfo] = React.useState<{ distance: string; duration: string } | null>(null);
   const [routeQueue, setRouteQueue] = React.useState<{ queuePosition: number; stopsRemaining: number } | null>(null);
 
+  // The collector's client only shares live location while actively driving
+  // (EN_ROUTE) — once they arrive it stops, so any route/ETA computed from
+  // collectorLocation would otherwise stay frozen on stale "still traveling"
+  // numbers forever. Only trust it while they're actually en route.
+  const isTraveling = status === "EN_ROUTE";
+
+  React.useEffect(() => {
+    if (!isTraveling) setRouteInfo(null);
+  }, [isTraveling]);
+
   React.useEffect(() => {
     let cancelled = false;
     setLoadState("loading");
@@ -283,16 +293,21 @@ export function TrackPickupPanel({
         {status !== "COMPLETED" && status !== "CANCELLED" && status !== "ASSIGNED" && (
           <div className="relative h-[400px] xl:h-full min-h-[400px] rounded-2xl overflow-hidden border border-neutral-200 bg-neutral-100 shadow-sm">
             <Map
-              center={collectorLocation ?? DHAKA_FALLBACK_CENTER}
+              center={(isTraveling ? collectorLocation : pickupLocation ?? collectorLocation) ?? DHAKA_FALLBACK_CENTER}
               marker={collectorLocation ? { ...collectorLocation, label: "Collector" } : undefined}
-              routeOrigin={collectorLocation ?? undefined}
-              routeDestination={pickupLocation ?? undefined}
+              routeOrigin={isTraveling ? collectorLocation ?? undefined : undefined}
+              routeDestination={isTraveling ? pickupLocation ?? undefined : undefined}
               onRouteCalculated={setRouteInfo}
               className="h-full w-full border-0 rounded-none shadow-none grayscale-[10%]"
             />
-            
+
             {/* Elegant Map Overlay */}
-            {routeInfo ? (
+            {!isTraveling ? (
+              <div className="absolute top-4 left-4 bg-white/95 backdrop-blur-md rounded-xl px-4 py-3 shadow-lg border border-neutral-200/50 flex items-center gap-2">
+                <Icon icon={CheckCircle2} size="sm" className="text-emerald-500" />
+                <span className="text-xs font-bold text-neutral-700">{t("tracking.collectorArrived")}</span>
+              </div>
+            ) : routeInfo ? (
               <div className="absolute top-4 left-4 bg-white/95 backdrop-blur-md rounded-xl p-4 shadow-lg border border-neutral-200/50 flex flex-col gap-1 min-w-[140px]">
                 <span className="text-[10px] font-bold text-emerald-600 uppercase tracking-widest">{t("tracking.eta")}</span>
                 <span className="text-2xl font-black text-neutral-900 leading-none">{routeInfo.duration}</span>
