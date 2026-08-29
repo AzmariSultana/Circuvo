@@ -1,5 +1,6 @@
 import { io, type Socket } from "socket.io-client";
 import { publicEnv } from "./env";
+import { refreshSession } from "./api/auth";
 import type { PickupStatus, PickupOffer } from "./api/pickups";
 
 const SOCKET_ORIGIN = new URL(publicEnv.NEXT_PUBLIC_API_URL).origin;
