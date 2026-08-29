@@ -580,7 +580,6 @@
         "RESOLVED": "সমাধানকৃত",
         "DISMISSED": "বাতিল"
       },
-      "filedBy": "{name} দ্বারা দায়ের করা হয়েছে",
       "resolvedBy": "{name} দ্বারা {date} তারিখে সমাধান করা হয়েছে",
       "filedByYouTitle": "আপনার দায়ের করা অভিযোগ",
       "filedByYouSubtitle": "আপনি সার্কুভোতে যে সমস্যাগুলো রিপোর্ট করেছেন।",
@@ -957,7 +956,7 @@
   },
   "avatarUpload": {
     "errors": {
-      "invalidType": "দয়া করে JPEG, PNG বা WEBP ছবি আপলোড করুন।",
+      "invalidType": "দয়া করে JPEG, PNG, WEBP বা HEIC ছবি আপলোড করুন।",
       "tooLarge": "ছবির আকার ১০ মেগাবাইটের কম হতে হবে।"
     },
     "uploading": "আপলোড হচ্ছে...",
@@ -965,7 +964,7 @@
     "uploadProfilePhoto": "প্রোফাইল ছবি আপলোড করুন",
     "changePhoto": "ছবি পরিবর্তন করুন",
     "uploadPhoto": "ছবি আপলোড করুন",
-    "fileHint": "JPEG, PNG, বা WEBP, সর্বোচ্চ ১০ মেগাবাইট"
+    "fileHint": "JPEG, PNG, WEBP, বা HEIC, সর্বোচ্চ ১০ মেগাবাইট"
   },
   "addressAutocomplete": {
     "noMatches": "কোনো মিল পাওয়া যায়নি।",
@@ -1104,7 +1103,7 @@
     "errors": {
       "VALIDATION_ERROR": "দয়া করে আপনার বিবরণ পরীক্ষা করুন এবং আবার চেষ্টা করুন।",
       "PHONE_IN_USE": "ওই ফোন নম্বরটি ইতিমধ্যে অন্য অ্যাকাউন্টের সাথে যুক্ত।",
-      "UNSUPPORTED_FILE_TYPE": "দয়া করে JPEG, PNG, বা WEBP ছবি আপলোড করুন।",
+      "UNSUPPORTED_FILE_TYPE": "দয়া করে JPEG, PNG, WEBP, বা HEIC ছবি আপলোড করুন।",
       "FILE_TOO_LARGE": "ছবির আকার ১০ মেগাবাইটের কম হতে হবে।",
       "FILE_REQUIRED": "দয়া করে অন্তত একটি ছবি নির্বাচন করুন।",
       "loadProfileFailed": "আপনার প্রোফাইল বিবরণ লোড করা যায়নি। রিফ্রেশ করার চেষ্টা করুন।",
@@ -1449,8 +1448,6 @@
       "subtitle": "এই পিকআপ রিকোয়েস্টের জন্য আপনার অফার লিখুন।",
       "bidLabel": "{category} এর জন্য অফার (প্রতি কেজি)",
       "bidPlaceholder": "যেমন 15",
-      "messageLabel": "বার্তা (ঐচ্ছিক)",
-      "messagePlaceholder": "ব্যবহারকারীর জন্য একটি নোট যোগ করুন...",
       "cancel": "বাতিল করুন",
       "submitting": "জমা দেওয়া হচ্ছে...",
       "submitBid": "অফার জমা দিন"
@@ -1624,19 +1621,23 @@
   "adminMarketPrices": {
     "loading": "বাজার মূল্য লোড হচ্ছে...",
     "pageTitle": "বাজার মূল্য",
-    "pageSubtitle": "বর্জ্য বিভাগের প্রতি-কেজি মূল মূল্য আপডেট করুন।",
+    "pageSubtitle": "বর্জ্য বিভাগের প্রতি-কেজি মূল্যের পরিসীমা আপডেট করুন।",
     "actionFailed": "পদক্ষেপ ব্যর্থ হয়েছে",
     "cancel": "বাতিল",
     "notSet": "সেট করা নেই",
-    "priceInputLabel": "{category} এর নতুন মূল্য",
+    "minPricePlaceholder": "সর্বনিম্ন",
+    "maxPricePlaceholder": "সর্বোচ্চ",
+    "minPriceInputLabel": "{category} এর নতুন সর্বনিম্ন মূল্য",
+    "maxPriceInputLabel": "{category} এর নতুন সর্বোচ্চ মূল্য",
     "editPriceAlt": "{category} মূল্য সম্পাদনা করুন",
     "errors": {
       "loadFailed": "বাজার মূল্য লোড করতে ব্যর্থ হয়েছে।",
       "invalidPrice": "অকার্যকর মূল্য দেওয়া হয়েছে।",
+      "maxBelowMin": "সর্বোচ্চ মূল্য অবশ্যই সর্বনিম্ন মূল্যের চেয়ে বেশি বা সমান হতে হবে।",
       "updatePriceFailed": "মূল্য আপডেট করতে ব্যর্থ হয়েছে।"
     },
     "messages": {
-      "priceUpdated": "{category} এর মূল্য ৳{price} এ আপডেট করা হয়েছে।"
+      "priceUpdated": "{category} এর মূল্য {range} এ আপডেট করা হয়েছে।"
     },
     "categories": {
       "PLASTIC": "প্লাস্টিক",

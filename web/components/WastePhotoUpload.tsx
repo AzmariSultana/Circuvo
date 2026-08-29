@@ -110,7 +110,7 @@ export function WastePhotoUpload({ value, onChange, onDescriptionChange, disable
             </button>
             <input
               type="file"
-              accept="image/jpeg,image/png,image/webp"
+              accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
               multiple
               className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
               disabled={disabled || isUploading || value.length >= MAX_PHOTOS}

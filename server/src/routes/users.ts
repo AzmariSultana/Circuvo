@@ -15,6 +15,7 @@ import {
   resolveAddressFromPlaceId,
 } from "../lib/geocoding";
 import { deleteAvatarImage, isCloudinaryConfigured, uploadAvatarImage } from "../lib/cloudinary";
+import { isAllowedImageUpload, detectImageSignature, normalizeHeicBuffer } from "../lib/imageUtils";
 import { hashPassword, verifyPassword } from "../lib/passwords";
 import {
   updateProfileSchema,
@@ -74,45 +75,13 @@ function toPublicProfile(
   };
 }
 
-const AVATAR_MIME_EXTENSIONS: Record<string, string> = {
-  "image/jpeg": "jpg",
-  "image/png": "png",
-  "image/webp": "webp",
-};
 const MAX_AVATAR_BYTES = 10 * 1024 * 1024;
-
-function detectImageSignature(buffer: Buffer): { ext: string } | null {
-  if (buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
-    return { ext: "jpg" };
-  }
-  if (
-    buffer.length >= 8 &&
-    buffer[0] === 0x89 &&
-    buffer[1] === 0x50 &&
-    buffer[2] === 0x4e &&
-    buffer[3] === 0x47 &&
-    buffer[4] === 0x0d &&
-    buffer[5] === 0x0a &&
-    buffer[6] === 0x1a &&
-    buffer[7] === 0x0a
-  ) {
-    return { ext: "png" };
-  }
-  if (
-    buffer.length >= 12 &&
-    buffer.toString("ascii", 0, 4) === "RIFF" &&
-    buffer.toString("ascii", 8, 12) === "WEBP"
-  ) {
-    return { ext: "webp" };
-  }
-  return null;
-}
 
 const avatarUpload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: MAX_AVATAR_BYTES },
   fileFilter: (_req, file, cb) => {
-    if (!AVATAR_MIME_EXTENSIONS[file.mimetype]) {
+    if (!isAllowedImageUpload(file)) {
       cb(new Error("UNSUPPORTED_FILE_TYPE"));
       return;
     }
@@ -350,7 +319,7 @@ usersRouter.post(
           res,
           400,
           "UNSUPPORTED_FILE_TYPE",
-          "Avatar must be a JPEG, PNG, or WebP image.",
+          "Avatar must be a JPEG, PNG, WebP, or HEIC image.",
         );
         return;
       }
@@ -373,7 +342,7 @@ usersRouter.post(
         res,
         400,
         "UNSUPPORTED_FILE_TYPE",
-        "Avatar must be a JPEG, PNG, or WebP image.",
+        "Avatar must be a JPEG, PNG, WebP, or HEIC image.",
       );
       return;
     }
@@ -390,7 +359,8 @@ usersRouter.post(
 
     let publicId: string;
     try {
-      ({ publicId } = await uploadAvatarImage(req.file.buffer, existingUser.id));
+      const avatarBuffer = await normalizeHeicBuffer(req.file.buffer);
+      ({ publicId } = await uploadAvatarImage(avatarBuffer, existingUser.id));
     } catch (err) {
       logger.error({ err }, "Cloudinary avatar upload failed");
       sendError(res, 502, "AVATAR_UPLOAD_FAILED", "Couldn't upload that image. Please try again.");

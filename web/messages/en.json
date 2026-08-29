@@ -580,7 +580,6 @@
         "RESOLVED": "Resolved",
         "DISMISSED": "Dismissed"
       },
-      "filedBy": "Filed by {name}",
       "resolvedBy": "Resolved by {name} on {date}",
       "filedByYouTitle": "Complaints You Filed",
       "filedByYouSubtitle": "Issues you've reported to Circuvo.",
@@ -957,7 +956,7 @@
   },
   "avatarUpload": {
     "errors": {
-      "invalidType": "Please upload a JPEG, PNG, or WEBP image.",
+      "invalidType": "Please upload a JPEG, PNG, WEBP, or HEIC image.",
       "tooLarge": "Image must be smaller than 10MB."
     },
     "uploading": "Uploading...",
@@ -965,7 +964,7 @@
     "uploadProfilePhoto": "Upload profile photo",
     "changePhoto": "Change Photo",
     "uploadPhoto": "Upload Photo",
-    "fileHint": "JPEG, PNG, or WEBP, max 10MB"
+    "fileHint": "JPEG, PNG, WEBP, or HEIC, max 10MB"
   },
   "addressAutocomplete": {
     "noMatches": "No matches found.",
@@ -1104,7 +1103,7 @@
     "errors": {
       "VALIDATION_ERROR": "Please check your details and try again.",
       "PHONE_IN_USE": "That phone number is already linked to another account.",
-      "UNSUPPORTED_FILE_TYPE": "Please upload a JPEG, PNG, or WEBP image.",
+      "UNSUPPORTED_FILE_TYPE": "Please upload a JPEG, PNG, WEBP, or HEIC image.",
       "FILE_TOO_LARGE": "Image must be smaller than 10MB.",
       "FILE_REQUIRED": "Please choose an image to upload.",
       "loadProfileFailed": "Couldn't load your profile details. Try refreshing.",
@@ -1450,8 +1449,6 @@
       "subtitle": "Enter your offer for this pickup request.",
       "bidLabel": "Offer for {category} (per kg)",
       "bidPlaceholder": "e.g. 15",
-      "messageLabel": "Message (Optional)",
-      "messagePlaceholder": "Add a note for the user...",
       "cancel": "Cancel",
       "submitting": "Submitting...",
       "submitBid": "Submit Offer"
@@ -1625,19 +1622,23 @@
   "adminMarketPrices": {
     "loading": "Loading market prices...",
     "pageTitle": "Market Prices",
-    "pageSubtitle": "Update base per-kg prices for waste categories.",
+    "pageSubtitle": "Update base per-kg price ranges for waste categories.",
     "actionFailed": "Action Failed",
     "cancel": "Cancel",
     "notSet": "Not set",
-    "priceInputLabel": "New price for {category}",
+    "minPricePlaceholder": "Min",
+    "maxPricePlaceholder": "Max",
+    "minPriceInputLabel": "New minimum price for {category}",
+    "maxPriceInputLabel": "New maximum price for {category}",
     "editPriceAlt": "Edit {category} price",
     "errors": {
       "loadFailed": "Failed to load market prices.",
       "invalidPrice": "Invalid price entered.",
+      "maxBelowMin": "Max price must be greater than or equal to min price.",
       "updatePriceFailed": "Failed to update price."
     },
     "messages": {
-      "priceUpdated": "{category} price updated to ৳{price}."
+      "priceUpdated": "{category} price updated to {range}."
     },
     "categories": {
       "PLASTIC": "Plastic",

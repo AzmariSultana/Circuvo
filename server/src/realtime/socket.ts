@@ -7,6 +7,7 @@ import { ACCESS_TOKEN_COOKIE } from "../lib/cookies";
 import { env } from "../lib/env";
 import { logger } from "../lib/logger";
 import { redis, isRedisConfigured } from "../lib/redis";
+import { OPEN_JOBS_ROOM } from "./events";
 
 interface SocketData {
   user: {
@@ -98,6 +99,12 @@ export function createSocketServer(httpServer: HttpServer): Server {
     
     // Automatically join the personal user room to receive notifications
     void socket.join(userRoomName(socket.data.user.id));
+
+    // Collectors join a shared room so the open-jobs board can be told live
+    // when a pickup is claimed by someone else.
+    if (socket.data.user.role === "COLLECTOR") {
+      void socket.join(OPEN_JOBS_ROOM);
+    }
 
     socket.on("disconnect", (reason) => {
       logger.debug(

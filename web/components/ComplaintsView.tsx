@@ -99,9 +99,6 @@ export function ComplaintsView({ limitedOptions = false, variant = "default" }: 
             {c.pickupRequestId && t("pickupLabel", { id: c.pickupRequestId.slice(-6).toUpperCase() })}
             {!c.pickupRequestId && t("generalComplaint")}
           </div>
-          {isAgainstMe && c.complainant && (
-            <div className={isCompact ? "mt-1 text-[10px] font-medium text-[#64748B]" : "mt-1 text-xs text-neutral-500"}>{t("filedBy", { name: c.complainant.fullName })}</div>
-          )}
         </div>
         <StatusPill tone={getStatusTone(c.status)} className={isCompact ? "rounded text-[10px] px-2 py-0.5" : undefined}>
           {t(`statuses.${c.status}` as any)}

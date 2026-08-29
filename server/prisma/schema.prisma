@@ -680,10 +680,11 @@ enum MobileUploadStatus {
 }
 
 model ScrapMarketPrice {
-  id         String        @id @default(cuid())
-  category   WasteCategory @unique
-  pricePerKg Float
-  updatedAt  DateTime      @updatedAt
+  id            String        @id @default(cuid())
+  category      WasteCategory @unique
+  pricePerKgMin Float
+  pricePerKgMax Float
+  updatedAt     DateTime      @updatedAt
 }
 
 model GeocodeCache {

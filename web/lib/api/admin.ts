@@ -100,16 +100,28 @@ export function getOverviewTrends(): Promise<AdminOverviewTrends> {
   return authFetch<AdminOverviewTrends>("/admin/overview-trends");
 }
 
-export function getMarketPrices(): Promise<{ prices: Record<string, number> }> {
-  return authFetch<{ prices: Record<string, number> }>("/admin/market-prices");
+export interface MarketPriceRange {
+  min: number;
+  max: number;
 }
 
-export function updateMarketPrice(category: string, pricePerKg: number): Promise<{ price: { category: string, pricePerKg: number } }> {
-  return authFetch<{ price: { category: string, pricePerKg: number } }>(`/admin/market-prices/${category}`, {
-    method: "PATCH",
-    body: JSON.stringify({ pricePerKg }),
-    headers: { "x-csrf-token": readCsrfToken() },
-  });
+export function getMarketPrices(): Promise<{ prices: Record<string, MarketPriceRange> }> {
+  return authFetch<{ prices: Record<string, MarketPriceRange> }>("/admin/market-prices");
+}
+
+export function updateMarketPrice(
+  category: string,
+  pricePerKgMin: number,
+  pricePerKgMax: number,
+): Promise<{ price: { category: string; pricePerKgMin: number; pricePerKgMax: number } }> {
+  return authFetch<{ price: { category: string; pricePerKgMin: number; pricePerKgMax: number } }>(
+    `/admin/market-prices/${category}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify({ pricePerKgMin, pricePerKgMax }),
+      headers: { "x-csrf-token": readCsrfToken() },
+    },
+  );
 }
 
 export function verifyCollector(id: string, action: "APPROVE" | "REJECT", rejectionReason?: string): Promise<{ collector: CollectorWithUser }> {

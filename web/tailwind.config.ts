@@ -122,11 +122,11 @@ const config: Config = {
       },
       animation: {
         "pulse-slow": "pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite",
-        "slide-up": "slide-up 0.4s ease-out forwards",
+        "slide-up": "slide-up 0.4s ease-out",
         "scan": "scan 2s ease-in-out infinite",
         "scan-bottle": "scan-bottle 2s ease-in-out infinite",
         "float": "float 6s ease-in-out infinite",
-        "fade-in-up": "fade-in-up 0.8s ease-out forwards",
+        "fade-in-up": "fade-in-up 0.8s ease-out",
       },
       keyframes: {
         "slide-up": {

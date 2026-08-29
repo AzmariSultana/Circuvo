@@ -9,7 +9,7 @@ import { sendData, sendPaginated, sendError } from "../lib/apiResponse";
 import { paginationQuerySchema, paginationArgs, paginateResults } from "../lib/pagination";
 import { logger } from "../lib/logger";
 import { uploadImage, isCloudinaryConfigured } from "../lib/cloudinary";
-import { compressImage } from "../lib/imageUtils";
+import { compressImage, detectImageSignature, isAllowedImageUpload } from "../lib/imageUtils";
 import {
   analyzeWasteWithGemini,
   estimateWasteValueWithGemini,
@@ -24,11 +24,6 @@ function resolveLanguage(value: unknown): AnalysisLanguage {
 }
 
 export const wasteAnalysisRouter = Router();
-const PHOTO_MIME_EXTENSIONS: Record<string, string> = {
-  "image/jpeg": "jpg",
-  "image/png": "png",
-  "image/webp": "webp",
-};
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 const MAX_PHOTOS = 4;
 
@@ -46,38 +41,11 @@ function isAllowedPhotoUrl(url: string): boolean {
   }
 }
 
-function detectImageSignature(buffer: Buffer): { ext: string } | null {
-  if (buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
-    return { ext: "jpg" };
-  }
-  if (
-    buffer.length >= 8 &&
-    buffer[0] === 0x89 &&
-    buffer[1] === 0x50 &&
-    buffer[2] === 0x4e &&
-    buffer[3] === 0x47 &&
-    buffer[4] === 0x0d &&
-    buffer[5] === 0x0a &&
-    buffer[6] === 0x1a &&
-    buffer[7] === 0x0a
-  ) {
-    return { ext: "png" };
-  }
-  if (
-    buffer.length >= 12 &&
-    buffer.toString("ascii", 0, 4) === "RIFF" &&
-    buffer.toString("ascii", 8, 12) === "WEBP"
-  ) {
-    return { ext: "webp" };
-  }
-  return null;
-}
-
 const photoUpload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: MAX_PHOTO_BYTES },
   fileFilter: (_req, file, cb) => {
-    if (!PHOTO_MIME_EXTENSIONS[file.mimetype]) {
+    if (!isAllowedImageUpload(file)) {
       cb(new Error("UNSUPPORTED_FILE_TYPE"));
       return;
     }
@@ -131,7 +99,7 @@ wasteAnalysisRouter.post(
         return;
       }
       if (err instanceof Error && err.message === "UNSUPPORTED_FILE_TYPE") {
-        sendError(res, 400, "UNSUPPORTED_FILE_TYPE", "Photos must be JPEG, PNG, or WebP images.");
+        sendError(res, 400, "UNSUPPORTED_FILE_TYPE", "Photos must be JPEG, PNG, WebP, or HEIC images.");
         return;
       }
       throw err;
@@ -161,7 +129,7 @@ wasteAnalysisRouter.post(
       for (const file of files) {
         const signature = detectImageSignature(file.buffer);
         if (!signature) {
-          sendError(res, 400, "UNSUPPORTED_FILE_TYPE", "Photos must be JPEG, PNG, or WebP images.");
+          sendError(res, 400, "UNSUPPORTED_FILE_TYPE", "Photos must be JPEG, PNG, WebP, or HEIC images.");
           return;
         }
         const { buffer: compressed, originalBytes, compressedBytes } = await compressImage(file.buffer);
@@ -191,7 +159,7 @@ wasteAnalysisRouter.post(
 
           const signature = detectImageSignature(rawBuffer);
           if (!signature) {
-            sendError(res, 400, "UNSUPPORTED_FILE_TYPE", "Photos must be JPEG, PNG, or WebP images.");
+            sendError(res, 400, "UNSUPPORTED_FILE_TYPE", "Photos must be JPEG, PNG, WebP, or HEIC images.");
             return;
           }
 
@@ -303,7 +271,10 @@ wasteAnalysisRouter.post(
     }
 
     const prices = await prisma.scrapMarketPrice.findMany();
-    const marketPrices = prices.reduce((acc, p) => ({ ...acc, [p.category]: p.pricePerKg }), {} as Record<string, number>);
+    const marketPrices = prices.reduce(
+      (acc, p) => ({ ...acc, [p.category]: { min: p.pricePerKgMin, max: p.pricePerKgMax } }),
+      {} as Record<string, { min: number; max: number }>,
+    );
 
     let estimate;
     try {

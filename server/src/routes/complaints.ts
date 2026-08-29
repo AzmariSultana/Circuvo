@@ -8,19 +8,15 @@ import { createComplaintSchema } from "./complaints.schemas";
 import multer, { MulterError } from "multer";
 import crypto from "crypto";
 import { uploadImage, isCloudinaryConfigured } from "../lib/cloudinary";
+import { isAllowedImageUpload, normalizeHeicBuffer } from "../lib/imageUtils";
 import { logger } from "../lib/logger";
 const MAX_PHOTO_BYTES = 2 * 1024 * 1024; // 2MB
-const PHOTO_MIME_EXTENSIONS: Record<string, string> = {
-  "image/jpeg": "jpg",
-  "image/png": "png",
-  "image/webp": "webp",
-};
 
 const photoUpload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: MAX_PHOTO_BYTES },
   fileFilter: (_req, file, cb) => {
-    if (!PHOTO_MIME_EXTENSIONS[file.mimetype]) {
+    if (!isAllowedImageUpload(file)) {
       cb(new Error("UNSUPPORTED_FILE_TYPE"));
       return;
     }
@@ -53,7 +49,7 @@ complaintsRouter.post(
         return;
       }
       if (err instanceof Error && err.message === "UNSUPPORTED_FILE_TYPE") {
-        sendError(res, 400, "UNSUPPORTED_FILE_TYPE", "Photos must be JPEG, PNG, or WebP images.");
+        sendError(res, 400, "UNSUPPORTED_FILE_TYPE", "Photos must be JPEG, PNG, WebP, or HEIC images.");
         return;
       }
       if (err instanceof MulterError && err.code === "LIMIT_UNEXPECTED_FILE") {
@@ -108,7 +104,8 @@ complaintsRouter.post(
       }
       for (const file of req.files) {
         try {
-          const result = await uploadImage(file.buffer, "circuvo/complaints");
+          const buffer = await normalizeHeicBuffer(file.buffer);
+          const result = await uploadImage(buffer, "circuvo/complaints");
           photos.push(result.url);
         } catch (err) {
           logger.error({ err }, "Cloudinary complaint photo upload failed");

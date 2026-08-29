@@ -11,6 +11,7 @@ import { createNotification } from "../lib/notifications";
 import { attachPickupToActiveRouteIfAny } from "../lib/routeService";
 import { emitToRoom } from "../realtime/emitToRoom";
 import { PICKUP_STATUS_EVENT, PICKUP_OFFER_CREATED_EVENT, JOB_ASSIGNED_EVENT } from "../realtime/pickupEvents";
+import { PICKUP_CLAIMED_EVENT, OPEN_JOBS_ROOM } from "../realtime/events";
 import { getIO, userRoomName } from "../realtime/socket";
 import { submitOfferSchema } from "./offers.schemas";
 
@@ -237,6 +238,13 @@ offersRouter.post(
         emit: (event: string, payload: unknown) => void;
       };
       emitter.emit(JOB_ASSIGNED_EVENT, { pickupRequestId: offer.pickupRequestId });
+
+      // Tell every other browsing collector this job is gone, so it doesn't
+      // sit stale on their open-jobs board until a failed bid tells them.
+      (getIO().to(OPEN_JOBS_ROOM) as unknown as { emit: (event: string, payload: unknown) => void }).emit(
+        PICKUP_CLAIMED_EVENT,
+        { pickupRequestId: offer.pickupRequestId },
+      );
     } catch (err) {
       logger.debug(
         { err, pickupRequestId: offer.pickupRequestId },

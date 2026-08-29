@@ -270,7 +270,7 @@ export async function estimateWasteValueWithGemini(
     visibleDamage: string;
   },
   userAnswers: Record<string, string>,
-  marketPrices: Record<string, number>,
+  marketPrices: Record<string, { min: number; max: number }>,
   language: AnalysisLanguage,
 ): Promise<GeminiValueEstimation> {
   if (!isGeminiConfigured()) {
@@ -282,7 +282,7 @@ export async function estimateWasteValueWithGemini(
     "Calculate the estimated scrap/recycling or second-hand value of an item based on its visual properties and user-provided info.",
     "IMPORTANT: Assume the local currency is Bangladeshi Taka (BDT / ৳).",
     valueEstimationLanguageInstruction(language),
-    "Use the following LIVE MARKET PRICES for estimation (price per kg in BDT):",
+    "Use the following LIVE MARKET PRICES for estimation (each category gives a min-max price-per-kg range in BDT, since real scrap prices fluctuate day to day):",
     JSON.stringify(marketPrices, null, 2),
     "",
     "Item Context:",
@@ -295,7 +295,7 @@ export async function estimateWasteValueWithGemini(
     JSON.stringify(userAnswers, null, 2),
     "",
     "Determine:",
-    "1. estimatedScrapValue: The strict scrap material value in BDT (number) calculated directly using the provided LIVE MARKET PRICES multiplied by the estimated raw weight of the item. Use null if impossible to estimate.",
+    "1. estimatedScrapValue: The strict scrap material value in BDT (number), calculated as the estimated raw weight of the item multiplied by a per-kg price you choose from within the category's LIVE MARKET PRICES min-max range — pick nearer the max end for clean/well-sorted material and nearer the min end for mixed/contaminated/lower-quality material. Use null if impossible to estimate.",
     "2. estimatedValueMin: The lowest estimated SECOND-HAND RESALE value in BDT (number). If the item is a functional/repairable electronic device or valuable item, DO NOT use the raw scrap price. Use your internal knowledge to estimate its real refurbished/resale value! If it's completely destroyed, this can equal the scrap value.",
     "3. estimatedValueMax: The highest estimated SECOND-HAND RESALE value in BDT (number). Use null if not applicable.",
     "4. estimatedValueBasis: A short string explaining what information this price range is based on (e.g. 'Priced as a refurbished item based on visual working condition, rather than raw scrap weight').",

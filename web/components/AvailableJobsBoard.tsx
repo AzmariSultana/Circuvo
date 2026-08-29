@@ -17,6 +17,7 @@ import {
   ignorePickupRequest,
   type PickupRequestSummary,
 } from "@/lib/api/pickups";
+import { getTrackingSocket, PICKUP_CLAIMED_EVENT, type PickupClaimedPayload } from "@/lib/socket";
 import { useTranslations } from "next-intl";
 
 const bidErrorCodes = ["COLLECTOR_NOT_VERIFIED", "CITY_CORPORATION_REQUIRED", "PICKUP_NOT_OPEN", "OFFER_ALREADY_EXISTS", "NOT_FOUND", "VALIDATION_ERROR"] as const;
@@ -41,7 +42,6 @@ export function AvailableJobsBoard() {
 
   const [expandedJobId, setExpandedJobId] = React.useState<string | null>(null);
   const [bidAmountsByJob, setBidAmountsByJob] = React.useState<Record<string, Record<string, string>>>({});
-  const [messageByJob, setMessageByJob] = React.useState<Record<string, string>>({});
   const [submittingJobId, setSubmittingJobId] = React.useState<string | null>(null);
   const [bidErrors, setBidErrors] = React.useState<Record<string, string>>({});
   const [submittedJobIds, setSubmittedJobIds] = React.useState<Set<string>>(new Set());
@@ -71,6 +71,18 @@ export function AvailableJobsBoard() {
   React.useEffect(() => {
     void fetchJobs();
   }, [fetchJobs]);
+
+  React.useEffect(() => {
+    const socket = getTrackingSocket();
+    function handlePickupClaimed(payload: PickupClaimedPayload) {
+      setJobs((prev) => prev.filter((j) => j.id !== payload.pickupRequestId));
+      setExpandedJobId((prev) => (prev === payload.pickupRequestId ? null : prev));
+    }
+    socket.on(PICKUP_CLAIMED_EVENT, handlePickupClaimed);
+    return () => {
+      socket.off(PICKUP_CLAIMED_EVENT, handlePickupClaimed);
+    };
+  }, []);
 
   async function handleIgnoreJob(pickupId: string) {
     setJobs((prev) => prev.filter((j) => j.id !== pickupId));
@@ -112,12 +124,10 @@ export function AvailableJobsBoard() {
     });
     setSubmittingJobId(pickupId);
     try {
-      const trimmedMessage = (messageByJob[pickupId] ?? "").trim();
       await submitOffer({
         pickupRequestId: pickupId,
         bidAmount: totalEstimatedBid,
         bidAmountsPerKg,
-        message: trimmedMessage || undefined,
       });
       setSubmittingJobId(null);
       setSubmittedJobIds((prev) => new Set(prev).add(pickupId));
@@ -272,18 +282,6 @@ export function AvailableJobsBoard() {
                                 }
                               />
                             ))}
-                          </div>
-                          <div className="pt-2">
-                            <Input
-                              label={t("placeBid.messageLabel")}
-                              placeholder={t("placeBid.messagePlaceholder")}
-                              maxLength={500}
-                              className="bg-white"
-                              value={messageByJob[job.id] ?? ""}
-                              onChange={(event) =>
-                                setMessageByJob((prev) => ({ ...prev, [job.id]: event.target.value }))
-                              }
-                            />
                           </div>
                         </div>
                         <div className="flex justify-end gap-3">

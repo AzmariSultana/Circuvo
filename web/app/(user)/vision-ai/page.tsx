@@ -209,6 +209,8 @@ export default function WasteRecognitionView() {
 
   if (!user) return null;
 
+  const isResultStep = step === "result" && Boolean(result);
+
   return (
     <>
       <PageContainer>
@@ -230,9 +232,9 @@ export default function WasteRecognitionView() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-        <div className="lg:col-span-7">
-          <Card className="p-4 md:p-5 bg-white rounded-md shadow-sm border border-neutral-200 flex flex-col min-h-[500px] transition-all relative">
-              
+        <div className={isResultStep ? "lg:col-span-12" : "lg:col-span-7"}>
+          <Card className={`p-4 md:p-5 bg-white rounded-md shadow-sm border border-neutral-200 flex flex-col transition-all relative ${isResultStep ? "" : "min-h-[500px]"}`}>
+
               {(step === "upload" || step === "scanning") && (
                 <div className="flex-1 flex flex-col p-8">
                   <input
@@ -447,58 +449,37 @@ export default function WasteRecognitionView() {
               )}
 
               {step === "result" && result && (
-                <div className="flex-1 flex flex-col justify-center items-center text-center py-10 animate-in fade-in zoom-in duration-500">
-                  {files.length > 0 ? (
-                    <>
-                      <div className="w-24 h-24 bg-green-100 text-green-600 rounded-full flex items-center justify-center mb-6 shadow-sm">
-                        <CheckCircle className="w-12 h-12" />
-                      </div>
-                      <h2 className="text-3xl font-bold text-neutral-900 mb-2">{t("result.analysisComplete")}</h2>
-                      <p className="text-neutral-500 mb-8 max-w-md">
-                        {t("result.analysisCompleteDesc")}
-                      </p>
-                      <Button variant="secondary" onClick={handleTryAnother} className="px-8 bg-neutral-100 hover:bg-neutral-200">
-                        {t("result.scanAnotherItem")}
+                <div className="flex flex-col sm:flex-row sm:items-center gap-4 animate-in fade-in duration-500">
+                  <div className={`w-12 h-12 shrink-0 rounded-full flex items-center justify-center ${files.length > 0 ? "bg-green-100 text-green-600" : "bg-blue-100 text-blue-600"}`}>
+                    {files.length > 0 ? <CheckCircle className="w-6 h-6" /> : <Search className="w-6 h-6" />}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <h2 className="text-base font-bold text-neutral-900">
+                      {files.length > 0 ? t("result.analysisComplete") : t("result.pastAnalysis")}
+                    </h2>
+                    <p className="text-xs text-neutral-500">
+                      {files.length > 0 ? t("result.analysisCompleteDesc") : t("result.pastAnalysisDesc")}
+                    </p>
+                  </div>
+                  <div className="flex gap-3 shrink-0">
+                    <Button variant="secondary" onClick={handleTryAnother} className="bg-neutral-100 hover:bg-neutral-200">
+                      {files.length > 0 ? t("result.scanAnotherItem") : t("result.backToScanner")}
+                    </Button>
+                    {!result.pickupRequestId && (
+                      <Button
+                        onClick={() => router.push(`/dashboard/pickups/new?analysisId=${result.id}`)}
+                        className="group"
+                      >
+                        {t("result.createSmartPickup")} <ArrowRight className="ml-2 w-4 h-4 group-hover:translate-x-1 transition-transform" />
                       </Button>
-                      
-                      {!result.pickupRequestId && (
-                        <Button 
-                          onClick={() => router.push(`/dashboard/pickups/new?analysisId=${result.id}`)}
-                          className="px-8 mt-4 group"
-                        >
-                          {t("result.createSmartPickup")} <ArrowRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />
-                        </Button>
-                      )}
-                    </>
-                  ) : (
-                    <>
-                      <div className="w-24 h-24 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center mb-6 shadow-sm">
-                        <Search className="w-12 h-12" />
-                      </div>
-                      <h2 className="text-3xl font-bold text-neutral-900 mb-2">{t("result.pastAnalysis")}</h2>
-                      <p className="text-neutral-500 mb-8 max-w-md">
-                        {t("result.pastAnalysisDesc")}
-                      </p>
-                      <Button variant="secondary" onClick={handleTryAnother} className="px-8 bg-neutral-100 hover:bg-neutral-200">
-                        {t("result.backToScanner")}
-                      </Button>
-                      
-                      {!result.pickupRequestId && (
-                        <Button 
-                          onClick={() => router.push(`/dashboard/pickups/new?analysisId=${result.id}`)}
-                          className="px-8 mt-4 group"
-                        >
-                          {t("result.createSmartPickup")} <ArrowRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />
-                        </Button>
-                      )}
-                    </>
-                  )}
+                    )}
+                  </div>
                 </div>
               )}
             </Card>
           </div>
 
-          <div className="lg:col-span-5 flex flex-col gap-4">
+          <div className={`${isResultStep ? "lg:col-span-12" : "lg:col-span-5"} flex flex-col gap-4`}>
             {result && (step === "questions" || step === "estimating" || step === "result") && (
               <Card className="bg-white rounded-md shadow-sm border border-neutral-200 overflow-hidden relative">
                 
@@ -516,125 +497,133 @@ export default function WasteRecognitionView() {
                     <p className="text-sm font-medium text-primary-600">{result.suggestedCategory ? tCats(`${result.suggestedCategory}.label` as any) : ""}</p>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-4 mb-6">
-                    <div className="bg-white p-4 rounded-md border border-neutral-200 shadow-sm flex flex-col">
-                      <span className="text-xs text-neutral-500 mb-1">{t("report.visualCondition")}</span>
-                      <span className="font-semibold text-neutral-900 text-sm">{result.visualCondition || t("questions.unknown")}</span>
+                  <div className={isResultStep ? "lg:grid lg:grid-cols-2 lg:gap-6 lg:items-start" : ""}>
+                    <div>
+                      <div className="grid grid-cols-2 gap-4 mb-6">
+                        <div className="bg-white p-4 rounded-md border border-neutral-200 shadow-sm flex flex-col">
+                          <span className="text-xs text-neutral-500 mb-1">{t("report.visualCondition")}</span>
+                          <span className="font-semibold text-neutral-900 text-sm">{result.visualCondition || t("questions.unknown")}</span>
+                        </div>
+                        <div className="bg-white p-4 rounded-md border border-neutral-200 shadow-sm flex flex-col">
+                          <span className="text-xs text-neutral-500 mb-1">{t("report.visibleDamage")}</span>
+                          <span className="font-semibold text-neutral-900 text-sm line-clamp-2">{result.visibleDamage || t("report.noneVisible")}</span>
+                        </div>
+                      </div>
+
+                      {(step === "result" || step === "estimating" || step === "questions") && (
+                        <div className="space-y-4">
+                          <div className={`p-4 rounded-md border flex items-start gap-4 ${result.isRecyclable ? "bg-green-50/50 border-green-100" : "bg-red-50/50 border-red-100"}`}>
+                            <div className={`p-2 rounded-md shrink-0 ${result.isRecyclable ? "bg-green-100 text-green-600" : "bg-red-100 text-red-600"}`}>
+                              {result.isRecyclable ? <CheckCircle className="w-6 h-6" /> : <XCircle className="w-6 h-6" />}
+                            </div>
+                            <div>
+                              <h4 className="font-bold text-neutral-900 mb-1 text-sm">
+                                {result.recyclabilityLevel
+                                  ? t(`report.recyclabilityLevels.${recyclabilityLevelKeys[result.recyclabilityLevel] ?? "unknown"}` as any)
+                                  : (result.isRecyclable ? t("report.recyclable") : t("report.notRecyclable"))}
+                              </h4>
+                              {result.recyclabilityReason && (
+                                <p className="text-xs text-neutral-600 leading-relaxed">{result.recyclabilityReason}</p>
+                              )}
+                            </div>
+                          </div>
+
+                          {result.preparationTip && (
+                            <div className="bg-blue-50/50 p-5 rounded-md border border-blue-100">
+                              <span className="text-xs font-bold text-blue-800 uppercase tracking-wider mb-2 block">{t("report.preparationTip")}</span>
+                              <p className="text-sm text-blue-900 leading-relaxed">
+                                {result.preparationTip}
+                              </p>
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </div>
-                    <div className="bg-white p-4 rounded-md border border-neutral-200 shadow-sm flex flex-col">
-                      <span className="text-xs text-neutral-500 mb-1">{t("report.visibleDamage")}</span>
-                      <span className="font-semibold text-neutral-900 text-sm line-clamp-2">{result.visibleDamage || t("report.noneVisible")}</span>
-                    </div>
+
+                    {step === "result" && (
+                      <div className={isResultStep ? "mt-6 lg:mt-0" : ""}>
+                        {(result.estimatedValueBasis || result.estimatedScrapValue !== null) && (
+                          <div className="mb-6">
+                            <p className="text-xs font-semibold text-neutral-500 uppercase tracking-wider mb-3">{t("report.valuationOptions")}</p>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                              {/* Option 1: Scrap Cash */}
+                              <div className="bg-white border border-neutral-200 rounded-md p-5 shadow-sm relative overflow-hidden group hover:border-primary-300 transition-colors">
+                                <div className="absolute top-0 right-0 w-16 h-16 bg-neutral-50 rounded-bl-full -mr-8 -mt-8 transition-transform group-hover:scale-110" />
+                                <p className="text-xs font-semibold text-neutral-500 uppercase tracking-wider mb-2">{t("report.instantScrap")}</p>
+                                {result.estimatedScrapValue !== null ? (
+                                  <div className="flex items-baseline gap-1">
+                                    <span className="text-3xl font-bold text-neutral-800">৳{result.estimatedScrapValue}</span>
+                                    <span className="text-xs font-medium text-neutral-500 ml-1">{t("report.rawMaterialUnit")}</span>
+                                  </div>
+                                ) : (
+                                  <p className="text-lg font-bold text-neutral-400">{t("report.notAvailable")}</p>
+                                )}
+                                <p className="text-xs text-neutral-500 mt-2 leading-relaxed">
+                                  {t("report.guaranteedInstantCash")}
+                                </p>
+                              </div>
+
+                              {/* Option 2: Potential Resale */}
+                              <div className="bg-green-50 border border-green-200 rounded-md p-5 shadow-sm relative overflow-hidden group hover:border-green-400 transition-colors">
+                                <div className="absolute top-0 right-0 w-16 h-16 bg-green-100 rounded-bl-full -mr-8 -mt-8 transition-transform group-hover:scale-110" />
+                                <p className="text-xs font-semibold text-green-700 uppercase tracking-wider mb-2">{t("report.aiEstimated")}</p>
+
+                                {result.estimatedValueMin !== null && result.estimatedValueMax !== null ? (
+                                  <div className="flex items-baseline gap-1 flex-wrap">
+                                    <span className="text-2xl font-bold text-green-800">৳{result.estimatedValueMin}</span>
+                                    <span className="text-sm font-medium text-green-700 mx-1">–</span>
+                                    <span className="text-2xl font-bold text-green-800">৳{result.estimatedValueMax}</span>
+                                  </div>
+                                ) : (
+                                  <p className="text-lg font-bold text-neutral-700">{t("report.unableToEstimate")}</p>
+                                )}
+                                <div className="mt-2">
+                                  <p className="text-xs text-green-700/80 flex items-start gap-1.5 leading-relaxed">
+                                    <Info className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
+                                    <span>{result.estimatedValueBasis || t("report.basedOnSecondHand")}</span>
+                                  </p>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        )}
+
+                        {(result.environmentalImpactStatement || result.estimatedLandfillDiversionKg !== null) && (
+                          <div className="mb-6 bg-white border border-neutral-200 rounded-md p-5 shadow-sm">
+                            <p className="text-xs font-semibold text-neutral-500 uppercase tracking-wider mb-4">{t("report.environmentalImpact")}</p>
+
+                            {result.estimatedLandfillDiversionKg !== null ? (
+                              <div className="space-y-3">
+                                <div className="flex justify-between items-center">
+                                  <span className="text-sm font-medium text-neutral-600">{t("report.estimatedLandfillDiversion")}</span>
+                                  <span className="text-sm font-bold text-neutral-900">{result.estimatedLandfillDiversionKg} kg</span>
+                                </div>
+                                {result.estimatedCo2BenefitKg !== null && (
+                                  <div className="flex justify-between items-center">
+                                    <span className="text-sm font-medium text-neutral-600">{t("report.estimatedCo2Benefit")}</span>
+                                    <span className="text-sm font-bold text-green-600">{t("report.approxCo2Benefit", { val: result.estimatedCo2BenefitKg })}</span>
+                                  </div>
+                                )}
+                                <div className="mt-4 pt-3 border-t border-neutral-200">
+                                  <p className="text-[10px] text-neutral-400 leading-relaxed italic">
+                                    {t("report.co2Footnote")}
+                                  </p>
+                                </div>
+                              </div>
+                            ) : (
+                              <div className="flex gap-3 items-start">
+                                <Info className="w-5 h-5 text-neutral-400 flex-shrink-0" />
+                                <p className="text-sm text-neutral-600 leading-relaxed">
+                                  {result.environmentalImpactStatement}
+                                </p>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
-
-                  {step === "result" && (result.estimatedValueBasis || result.estimatedScrapValue !== null) && (
-                    <div className="mb-6">
-                      <p className="text-xs font-semibold text-neutral-500 uppercase tracking-wider mb-3">{t("report.valuationOptions")}</p>
-                      
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        {/* Option 1: Scrap Cash */}
-                        <div className="bg-white border border-neutral-200 rounded-md p-5 shadow-sm relative overflow-hidden group hover:border-primary-300 transition-colors">
-                          <div className="absolute top-0 right-0 w-16 h-16 bg-neutral-50 rounded-bl-full -mr-8 -mt-8 transition-transform group-hover:scale-110" />
-                          <p className="text-xs font-semibold text-neutral-500 uppercase tracking-wider mb-2">{t("report.instantScrap")}</p>
-                          {result.estimatedScrapValue !== null ? (
-                            <div className="flex items-baseline gap-1">
-                              <span className="text-3xl font-bold text-neutral-800">৳{result.estimatedScrapValue}</span>
-                              <span className="text-xs font-medium text-neutral-500 ml-1">{t("report.rawMaterialUnit")}</span>
-                            </div>
-                          ) : (
-                            <p className="text-lg font-bold text-neutral-400">{t("report.notAvailable")}</p>
-                          )}
-                          <p className="text-xs text-neutral-500 mt-2 leading-relaxed">
-                            {t("report.guaranteedInstantCash")}
-                          </p>
-                        </div>
-
-                        {/* Option 2: Potential Resale */}
-                        <div className="bg-green-50 border border-green-200 rounded-md p-5 shadow-sm relative overflow-hidden group hover:border-green-400 transition-colors">
-                          <div className="absolute top-0 right-0 w-16 h-16 bg-green-100 rounded-bl-full -mr-8 -mt-8 transition-transform group-hover:scale-110" />
-                          <p className="text-xs font-semibold text-green-700 uppercase tracking-wider mb-2">{t("report.aiEstimated")}</p>
-
-                          {result.estimatedValueMin !== null && result.estimatedValueMax !== null ? (
-                            <div className="flex items-baseline gap-1 flex-wrap">
-                              <span className="text-2xl font-bold text-green-800">৳{result.estimatedValueMin}</span>
-                              <span className="text-sm font-medium text-green-700 mx-1">–</span>
-                              <span className="text-2xl font-bold text-green-800">৳{result.estimatedValueMax}</span>
-                            </div>
-                          ) : (
-                            <p className="text-lg font-bold text-neutral-700">{t("report.unableToEstimate")}</p>
-                          )}
-                          <div className="mt-2">
-                            <p className="text-xs text-green-700/80 flex items-start gap-1.5 leading-relaxed">
-                              <Info className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
-                              <span>{result.estimatedValueBasis || t("report.basedOnSecondHand")}</span>
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {step === "result" && (result.environmentalImpactStatement || result.estimatedLandfillDiversionKg !== null) && (
-                    <div className="mb-6 bg-white border border-neutral-200 rounded-md p-5 shadow-sm">
-                      <p className="text-xs font-semibold text-neutral-500 uppercase tracking-wider mb-4">{t("report.environmentalImpact")}</p>
-                      
-                      {result.estimatedLandfillDiversionKg !== null ? (
-                        <div className="space-y-3">
-                          <div className="flex justify-between items-center">
-                            <span className="text-sm font-medium text-neutral-600">{t("report.estimatedLandfillDiversion")}</span>
-                            <span className="text-sm font-bold text-neutral-900">{result.estimatedLandfillDiversionKg} kg</span>
-                          </div>
-                          {result.estimatedCo2BenefitKg !== null && (
-                            <div className="flex justify-between items-center">
-                              <span className="text-sm font-medium text-neutral-600">{t("report.estimatedCo2Benefit")}</span>
-                              <span className="text-sm font-bold text-green-600">{t("report.approxCo2Benefit", { val: result.estimatedCo2BenefitKg })}</span>
-                            </div>
-                          )}
-                          <div className="mt-4 pt-3 border-t border-neutral-200">
-                            <p className="text-[10px] text-neutral-400 leading-relaxed italic">
-                              {t("report.co2Footnote")}
-                            </p>
-                          </div>
-                        </div>
-                      ) : (
-                        <div className="flex gap-3 items-start">
-                          <Info className="w-5 h-5 text-neutral-400 flex-shrink-0" />
-                          <p className="text-sm text-neutral-600 leading-relaxed">
-                            {result.environmentalImpactStatement}
-                          </p>
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {(step === "result" || step === "estimating" || step === "questions") && (
-                    <div className="space-y-4">
-                      <div className={`p-4 rounded-md border flex items-start gap-4 ${result.isRecyclable ? "bg-green-50/50 border-green-100" : "bg-red-50/50 border-red-100"}`}>
-                        <div className={`p-2 rounded-md shrink-0 ${result.isRecyclable ? "bg-green-100 text-green-600" : "bg-red-100 text-red-600"}`}>
-                          {result.isRecyclable ? <CheckCircle className="w-6 h-6" /> : <XCircle className="w-6 h-6" />}
-                        </div>
-                        <div>
-                          <h4 className="font-bold text-neutral-900 mb-1 text-sm">
-                            {result.recyclabilityLevel
-                              ? t(`report.recyclabilityLevels.${recyclabilityLevelKeys[result.recyclabilityLevel] ?? "unknown"}` as any)
-                              : (result.isRecyclable ? t("report.recyclable") : t("report.notRecyclable"))}
-                          </h4>
-                          {result.recyclabilityReason && (
-                            <p className="text-xs text-neutral-600 leading-relaxed">{result.recyclabilityReason}</p>
-                          )}
-                        </div>
-                      </div>
-
-                      {result.preparationTip && (
-                        <div className="bg-blue-50/50 p-5 rounded-md border border-blue-100">
-                          <span className="text-xs font-bold text-blue-800 uppercase tracking-wider mb-2 block">{t("report.preparationTip")}</span>
-                          <p className="text-sm text-blue-900 leading-relaxed">
-                            {result.preparationTip}
-                          </p>
-                        </div>
-                      )}
-                    </div>
-                  )}
 
                 </div>
               </Card>

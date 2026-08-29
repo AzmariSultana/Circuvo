@@ -15,6 +15,7 @@ export const PICKUP_STATUS_EVENT = "pickup:status";
 export const PICKUP_ERROR_EVENT = "pickup:error";
 export const PICKUP_OFFER_CREATED_EVENT = "pickup:offer-created";
 export const JOB_ASSIGNED_EVENT = "job:assigned";
+export const PICKUP_CLAIMED_EVENT = "pickup:claimed";
 
 export const PICKUP_SUBMIT_WEIGHTS_EVENT = "pickup:submit-weights";
 export const PICKUP_ACCEPT_WEIGHTS_EVENT = "pickup:accept-weights";
@@ -68,6 +69,9 @@ export type PickupOfferCreatedPayload = PickupOffer;
 export interface JobAssignedPayload {
   pickupRequestId: string;
 }
+export interface PickupClaimedPayload {
+  pickupRequestId: string;
+}
 
 let socket: Socket | null = null;
 
@@ -75,6 +79,17 @@ export function getTrackingSocket(): Socket {
   if (!socket) {
     socket = io(SOCKET_ORIGIN, {
       withCredentials: true,
+    });
+
+    // The access-token cookie the handshake relies on expires well before a
+    // tab is typically closed. Without this, an expired-token reconnect
+    // fails with "UNAUTHENTICATED" forever and notifications/chat/offers go
+    // silently dead until the user manually reloads the page.
+    socket.on("connect_error", (err: Error) => {
+      if (err.message !== "UNAUTHENTICATED") return;
+      void refreshSession().then((refreshed) => {
+        if (refreshed) socket?.connect();
+      });
     });
   }
   return socket;

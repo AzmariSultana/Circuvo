@@ -92,9 +92,15 @@ adminRouter.get(
   }),
 );
 
-const updateMarketPriceSchema = z.object({
-  pricePerKg: z.number().min(0),
-});
+const updateMarketPriceSchema = z
+  .object({
+    pricePerKgMin: z.number().min(0),
+    pricePerKgMax: z.number().min(0),
+  })
+  .refine((data) => data.pricePerKgMax >= data.pricePerKgMin, {
+    message: "Max price must be greater than or equal to min price.",
+    path: ["pricePerKgMax"],
+  });
 
 adminRouter.get(
   "/market-prices",
@@ -102,8 +108,11 @@ adminRouter.get(
   requireRole("ADMIN"),
   asyncHandler(async (_req: Request, res: Response) => {
     const prices = await prisma.scrapMarketPrice.findMany();
-    // Return a map of category -> price for easy usage in frontend
-    const priceMap = prices.reduce((acc, p) => ({ ...acc, [p.category]: p.pricePerKg }), {} as Record<string, number>);
+    // Return a map of category -> price range for easy usage in frontend
+    const priceMap = prices.reduce(
+      (acc, p) => ({ ...acc, [p.category]: { min: p.pricePerKgMin, max: p.pricePerKgMax } }),
+      {} as Record<string, { min: number; max: number }>,
+    );
     sendData(res, 200, { prices: priceMap });
   }),
 );
@@ -126,10 +135,11 @@ adminRouter.patch(
       return;
     }
 
+    const { pricePerKgMin, pricePerKgMax } = parsed.data;
     const updated = await prisma.scrapMarketPrice.upsert({
       where: { category: category as WasteCategory },
-      update: { pricePerKg: parsed.data.pricePerKg },
-      create: { category: category as WasteCategory, pricePerKg: parsed.data.pricePerKg },
+      update: { pricePerKgMin, pricePerKgMax },
+      create: { category: category as WasteCategory, pricePerKgMin, pricePerKgMax },
     });
 
     sendData(res, 200, { price: updated });

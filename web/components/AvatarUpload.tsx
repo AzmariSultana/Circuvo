@@ -8,7 +8,8 @@ import { ErrorBanner } from "@/components/ErrorBanner";
 import type { RoleAccent } from "@/components/NavBar";
 import { useTranslations } from "next-intl";
 
-const ACCEPTED_MIME_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
+const ACCEPTED_MIME_TYPES = ["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"] as const;
+const ACCEPTED_EXTENSIONS = ["jpg", "jpeg", "png", "webp", "heic", "heif"];
 const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024;
 
 export interface AvatarUploadProps {
@@ -24,7 +25,12 @@ export interface AvatarUploadProps {
 }
 
 function validateFile(file: File, t: ReturnType<typeof useTranslations>): string | null {
-  if (!ACCEPTED_MIME_TYPES.includes(file.type as (typeof ACCEPTED_MIME_TYPES)[number])) {
+  // Many browsers/OSes report an empty or generic mimetype for HEIC photos
+  // (iPhone's default format), so fall back to the file extension.
+  const isAcceptedMimeType = ACCEPTED_MIME_TYPES.includes(file.type as (typeof ACCEPTED_MIME_TYPES)[number]);
+  const extension = file.name.split(".").pop()?.toLowerCase();
+  const isAcceptedExtension = !file.type && Boolean(extension && ACCEPTED_EXTENSIONS.includes(extension));
+  if (!isAcceptedMimeType && !isAcceptedExtension) {
     return t("errors.invalidType");
   }
   if (file.size > MAX_FILE_SIZE_BYTES) {

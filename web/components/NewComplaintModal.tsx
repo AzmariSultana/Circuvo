@@ -129,7 +129,7 @@ export function NewComplaintModal({ isOpen, onClose, onSuccess, limitedOptions }
           <input
             id="photos"
             type="file"
-            accept="image/jpeg, image/png, image/webp"
+            accept="image/jpeg, image/png, image/webp, image/heic, image/heif"
             multiple
             className="w-full text-body-sm"
             disabled={isSubmitting}
