@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useParams, useRouter } from "next/navigation";
-import { Loader2, X, CheckCircle } from "lucide-react";
+import { Loader2, X, CheckCircle, Image as ImageIcon } from "lucide-react";
 import { Icon } from "@/components/Icon";
 import { Button } from "@/components/Button";
 import { PageContainer } from "@/components/PageContainer";
@@ -23,6 +23,7 @@ export default function MobileUploadPage() {
   
   const [photos, setPhotos] = React.useState<File[]>([]);
   const [previewUrls, setPreviewUrls] = React.useState<string[]>([]);
+  const [failedPreviews, setFailedPreviews] = React.useState<Set<number>>(new Set());
   const [description, setDescription] = React.useState("");
   
   const [uploadError, setUploadError] = React.useState<string | null>(null);
@@ -85,6 +86,14 @@ export default function MobileUploadPage() {
     setPreviewUrls((prev) => {
       URL.revokeObjectURL(prev[index]);
       return prev.filter((_, i) => i !== index);
+    });
+    setFailedPreviews((prev) => {
+      const next = new Set<number>();
+      prev.forEach((i) => {
+        if (i < index) next.add(i);
+        else if (i > index) next.add(i - 1);
+      });
+      return next;
     });
   }
 
@@ -185,11 +194,20 @@ export default function MobileUploadPage() {
           <div className="mb-6 grid grid-cols-2 gap-3">
             {photos.map((file, i) => (
               <div key={i} className="relative aspect-square group overflow-hidden rounded-2xl border border-neutral-200 bg-neutral-100">
-                <img
-                  src={previewUrls[i]}
-                  alt={`Photo ${i + 1}`}
-                  className="w-full h-full object-cover"
-                />
+                {failedPreviews.has(i) ? (
+                  <div className="flex h-full w-full flex-col items-center justify-center gap-2 p-3 text-center">
+                    <Icon icon={ImageIcon} className="w-8 h-8 text-neutral-400" />
+                    <p className="text-xs font-medium text-neutral-500 line-clamp-2">{file.name}</p>
+                    <p className="text-[10px] text-neutral-400">{t("previewUnavailable")}</p>
+                  </div>
+                ) : (
+                  <img
+                    src={previewUrls[i]}
+                    alt={`Photo ${i + 1}`}
+                    className="w-full h-full object-cover"
+                    onError={() => setFailedPreviews((prev) => new Set(prev).add(i))}
+                  />
+                )}
                 <button
                   type="button"
                   onClick={() => handleRemovePhoto(i)}

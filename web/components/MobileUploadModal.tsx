@@ -61,12 +61,16 @@ export function MobileUploadModal({ isOpen, onClose, onComplete }: MobileUploadM
   useEffect(() => {
     if (!isOpen || !sessionId) return;
 
+    let consecutiveFailures = 0;
+    const MAX_CONSECUTIVE_FAILURES = 5;
+
     const interval = setInterval(async () => {
       try {
         const res = await fetch(`${publicEnv.NEXT_PUBLIC_API_URL}/mobile-uploads/${sessionId}/status`, {
           credentials: "include",
         });
         if (res.ok) {
+          consecutiveFailures = 0;
           const data = await res.json();
           if (data.data.status === "COMPLETED") {
             clearInterval(interval);
@@ -76,14 +80,23 @@ export function MobileUploadModal({ isOpen, onClose, onComplete }: MobileUploadM
             clearInterval(interval);
             setError(t("sessionExpired"));
           }
+        } else {
+          consecutiveFailures += 1;
+          console.error(`Mobile upload status check failed with ${res.status}`);
         }
       } catch (err) {
-        // Ignore fetch errors during polling
+        consecutiveFailures += 1;
+        console.error("Mobile upload status check failed", err);
+      }
+
+      if (consecutiveFailures >= MAX_CONSECUTIVE_FAILURES) {
+        clearInterval(interval);
+        setError(t("statusCheckFailed"));
       }
     }, 3000);
 
     return () => clearInterval(interval);
-  }, [isOpen, sessionId, onComplete, onClose]);
+  }, [isOpen, sessionId, onComplete, onClose, t]);
 
   const uploadUrl = token ? `${window.location.origin}/mobile-upload/${token}` : "";
 

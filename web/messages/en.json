@@ -840,7 +840,8 @@
       "copied": "Copied!",
       "copy": "Copy",
       "waitingForUpload": "Waiting for upload from your phone...",
-      "sessionExpired": "Session expired. Please try again."
+      "sessionExpired": "Session expired. Please try again.",
+      "statusCheckFailed": "Lost connection while checking upload status. Please close this and try again."
     }
   },
   "wasteAnalysisPage": {
@@ -2125,6 +2126,7 @@
     "uploadPhotosTitle": "Upload Photos",
     "uploadPhotosSubtitle": "Take or upload clear photos of your items.",
     "photosLeft": "{count} photos left",
+    "previewUnavailable": "Preview not available",
     "tryAgain": "Try Again",
     "descriptionLabel": "Description (Optional)",
     "descriptionPlaceholder": "Add any extra details...",
