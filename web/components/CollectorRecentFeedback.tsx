@@ -60,12 +60,12 @@ export function CollectorRecentFeedback() {
       <Card className="p-4 bg-white border border-neutral-200 shadow-sm rounded-md w-full flex flex-col">
         <div className="flex justify-between items-center mb-4 border-b border-neutral-100 pb-3">
           <h3 className="text-[12px] font-bold text-neutral-900 uppercase tracking-wide flex items-center gap-2">
-            <Icon icon={MessageSquare} className="h-4 w-4 text-primary-500" />
+            <Icon icon={MessageSquare} className="h-4 w-4 text-role-collector-500" />
             Recent Household Feedback
           </h3>
           <button
             onClick={() => setIsModalOpen(true)}
-            className="text-[11px] font-bold text-primary-600 hover:text-primary-700 flex items-center gap-1 transition-colors"
+            className="text-[11px] font-bold text-role-collector-700 hover:text-role-collector-900 flex items-center gap-1 transition-colors"
           >
             View All Reviews
             <Icon icon={ExternalLink} className="h-3 w-3" />
@@ -105,10 +105,10 @@ export function CollectorRecentFeedback() {
           {allRatings.map((rating) => {
             const reviewerName = rating.reviewer?.fullName || "Household User";
             return (
-              <div key={rating.id} className="bg-neutral-50/50 rounded-xl p-6 border border-neutral-100/80 shadow-[0_2px_10px_-4px_rgba(0,0,0,0.02)]">
-                <p className="text-body text-neutral-800 italic leading-relaxed">&quot;{rating.comment}&quot;</p>
+              <div key={rating.id} className="bg-[#F8FAFC] rounded-md p-4 border border-[#E2E8F0]">
+                <p className="text-[13px] font-medium text-neutral-800 italic leading-relaxed">&quot;{rating.comment}&quot;</p>
 
-                <div className="flex items-center gap-1 mt-5 mb-3">
+                <div className="flex items-center gap-1 mt-3 mb-2">
                   {[...Array(5)].map((_, i) => (
                     <Star
                       key={i}
@@ -117,8 +117,8 @@ export function CollectorRecentFeedback() {
                   ))}
                 </div>
 
-                <p className="text-sm font-medium text-neutral-700">— {reviewerName}</p>
-                <p className="text-sm text-neutral-400 mt-0.5">{format(new Date(rating.createdAt), "MMM d, yyyy")}</p>
+                <p className="text-[12px] font-bold text-neutral-700">— {reviewerName}</p>
+                <p className="text-[11px] font-medium text-neutral-400 mt-0.5">{format(new Date(rating.createdAt), "MMM d, yyyy")}</p>
               </div>
             );
           })}

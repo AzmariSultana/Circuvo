@@ -52,7 +52,7 @@ export default function CollectorPaymentHistoryPage() {
           <PaymentHistorySkeleton />
         ) : (
           <>
-            <PaymentHistoryTable payments={payments} type="made" />
+            <PaymentHistoryTable payments={payments} type="made" variant="collector" />
             {hasMore && (
               <div className="flex justify-center">
                 <LoadMoreButton hasMore={hasMore} isLoading={isLoadingMore} onClick={loadMore} />

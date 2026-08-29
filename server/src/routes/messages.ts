@@ -6,6 +6,33 @@ import { getMessagesQuerySchema } from "./messages.schemas";
 
 export const messagesRouter = Router();
 
+messagesRouter.get("/unread-senders", requireAuth, async (req, res, next) => {
+  try {
+    const unread = await prisma.message.findMany({
+      where: { receiverId: req.user!.id, isRead: false },
+      distinct: ["senderId"],
+      select: { senderId: true },
+    });
+
+    sendData(res, 200, { senderIds: unread.map((m) => m.senderId) });
+  } catch (error) {
+    next(error);
+  }
+});
+
+messagesRouter.patch("/chat/:userId/read", requireAuth, async (req, res, next) => {
+  try {
+    await prisma.message.updateMany({
+      where: { senderId: req.params.userId, receiverId: req.user!.id, isRead: false },
+      data: { isRead: true },
+    });
+
+    sendData(res, 200, { success: true });
+  } catch (error) {
+    next(error);
+  }
+});
+
 messagesRouter.get("/chat/:userId", requireAuth, async (req, res) => {
   try {
     const currentUserId = req.user!.id;

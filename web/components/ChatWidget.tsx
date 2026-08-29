@@ -3,7 +3,7 @@
 import * as React from "react";
 import { Send, AlertCircle } from "lucide-react";
 import { useAuth } from "@/lib/auth/AuthContext";
-import { getChatHistory, type Message } from "@/lib/api/messages";
+import { getChatHistory, markConversationRead, type Message } from "@/lib/api/messages";
 import { getTrackingSocket, CHAT_SEND_MESSAGE_EVENT, CHAT_RECEIVE_MESSAGE_EVENT } from "@/lib/socket";
 import { Button } from "./Button";
 import { Card } from "./Card";
@@ -36,7 +36,7 @@ export function ChatWidget({ targetUserId, targetUserName, isActive, className, 
 
   React.useEffect(() => {
     if (!user) return;
-    
+
     // Fetch initial history
     getChatHistory(targetUserId)
       .then(res => {
@@ -47,7 +47,13 @@ export function ChatWidget({ targetUserId, targetUserName, isActive, className, 
         console.error("Failed to fetch chat history:", err);
         setLoading(false);
       });
-      
+
+    // Opening this conversation is the "read" moment — persist it so unread
+    // indicators elsewhere (e.g. the route planner's chat icons) clear for
+    // good, not just for this session.
+    markConversationRead(targetUserId).catch(() => {});
+
+
     // Socket real-time listener
     const socket = getTrackingSocket();
     

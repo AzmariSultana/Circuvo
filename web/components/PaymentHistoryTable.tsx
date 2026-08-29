@@ -23,15 +23,19 @@ import { ReceiptModal } from "./ReceiptModal";
 import { jsPDF } from "jspdf";
 import "jspdf-autotable";
 import { useTranslations } from "next-intl";
+import { cn } from "@/lib/utils";
 
 interface PaymentHistoryTableProps {
   payments: PaymentRecord[];
   type: "received" | "made";
-  variant?: "default" | "user";
+  variant?: "default" | "user" | "collector";
 }
 
 export function PaymentHistoryTable({ payments, type, variant = "default" }: PaymentHistoryTableProps) {
   const isUser = variant === "user";
+  const isCollector = variant === "collector";
+  const useCompactFilterBar = isUser || isCollector;
+  const filterFocusClass = isCollector ? "focus:border-role-collector-500" : "focus:border-primary-500";
   const t = useTranslations("paymentHistoryTable");
   const [searchQuery, setSearchQuery] = React.useState("");
   const [statusFilter, setStatusFilter] = React.useState<string>("ALL");
@@ -160,10 +164,10 @@ export function PaymentHistoryTable({ payments, type, variant = "default" }: Pay
       </div>
 
       {/* Filters & Search */}
-      {isUser ? (
+      {useCompactFilterBar ? (
         <div className="flex flex-col sm:flex-row sm:items-center gap-3 bg-white p-3 rounded-md shadow-sm border border-[#E2E8F0] w-full">
           <select
-            className="bg-[#F8FAFC] border border-[#E2E8F0] text-[12px] text-[#1E293B] font-bold uppercase tracking-wide rounded px-3 py-2 outline-none focus:border-primary-500 w-full sm:w-[180px] shrink-0"
+            className={cn("bg-[#F8FAFC] border border-[#E2E8F0] text-[12px] text-[#1E293B] font-bold uppercase tracking-wide rounded px-3 py-2 outline-none w-full sm:w-[180px] shrink-0", filterFocusClass)}
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
           >
@@ -175,7 +179,7 @@ export function PaymentHistoryTable({ payments, type, variant = "default" }: Pay
           </select>
 
           <select
-            className="bg-[#F8FAFC] border border-[#E2E8F0] text-[12px] text-[#1E293B] font-bold uppercase tracking-wide rounded px-3 py-2 outline-none focus:border-primary-500 w-full sm:w-[160px] shrink-0"
+            className={cn("bg-[#F8FAFC] border border-[#E2E8F0] text-[12px] text-[#1E293B] font-bold uppercase tracking-wide rounded px-3 py-2 outline-none w-full sm:w-[160px] shrink-0", filterFocusClass)}
             value={methodFilter}
             onChange={(e) => setMethodFilter(e.target.value)}
           >
@@ -189,7 +193,7 @@ export function PaymentHistoryTable({ payments, type, variant = "default" }: Pay
             <input
               type="text"
               placeholder={t("filters.searchPlaceholder")}
-              className="bg-[#F8FAFC] border border-[#E2E8F0] text-[12px] text-[#1E293B] font-medium rounded pl-10 pr-3 py-2 outline-none focus:border-primary-500 w-full placeholder:text-[#94A3B8]"
+              className={cn("bg-[#F8FAFC] border border-[#E2E8F0] text-[12px] text-[#1E293B] font-medium rounded pl-10 pr-3 py-2 outline-none w-full placeholder:text-[#94A3B8]", filterFocusClass)}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />

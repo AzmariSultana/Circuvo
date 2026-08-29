@@ -161,9 +161,9 @@ export function ActiveJobTracker() {
 
   if (loadState === "loading") {
     return (
-      <div className="flex flex-col items-center justify-center p-12 bg-white rounded-xl border border-neutral-200 w-full">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#16A34A] mb-4"></div>
-        <p className="text-sm font-medium text-neutral-500">{t("loadingActiveJob")}</p>
+      <div className="flex flex-col items-center justify-center p-12 bg-white rounded-md border border-[#E2E8F0] w-full">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-role-collector-500 mb-4"></div>
+        <p className="text-[12px] font-bold text-neutral-500">{t("loadingActiveJob")}</p>
       </div>
     );
   }
@@ -179,7 +179,7 @@ export function ActiveJobTracker() {
         title={t("empty.title")}
         description={t("empty.description")}
       >
-        <Button href="/collector/jobs" className="px-8 bg-[#16A34A] hover:bg-[#15803d] text-white border-0">{t("empty.browseJobs")}</Button>
+        <Button href="/collector/jobs" className="px-8 bg-role-collector-500 hover:bg-role-collector-700 text-white border-0">{t("empty.browseJobs")}</Button>
         <Button variant="secondary" onClick={() => void fetchJobs()} className="px-8 border-neutral-200">
           {t("empty.checkForUpdates")}
         </Button>
@@ -204,10 +204,10 @@ export function ActiveJobTracker() {
   const otherJobs = dueJobs.filter(j => j.id !== currentJob?.id && !routeSequenceByPickupId?.has(j.id));
 
   return (
-    <div className="w-full flex flex-col gap-8 pb-12">
+    <div className="w-full flex flex-col gap-4 pb-8">
       {currentJob && (
-        <div className="flex flex-col gap-4">
-          <h2 className="text-sm font-bold text-neutral-400 uppercase tracking-wider">{t("currentStop")}</h2>
+        <div className="flex flex-col gap-3">
+          <h2 className="text-[10px] font-bold text-neutral-400 uppercase tracking-widest">{t("currentStop")}</h2>
           <ActiveJobCard
             job={currentJob}
             onRemoved={handleJobRemoved}
@@ -219,8 +219,8 @@ export function ActiveJobTracker() {
       )}
 
       {upcomingRouteJobs.length > 0 && (
-        <div className="flex flex-col gap-4 mt-4">
-          <h2 className="text-sm font-bold text-neutral-400 uppercase tracking-wider">{t("nextUp")}</h2>
+        <div className="flex flex-col gap-3 mt-2">
+          <h2 className="text-[10px] font-bold text-neutral-400 uppercase tracking-widest">{t("nextUp")}</h2>
           <div className="flex flex-col gap-3">
             {upcomingRouteJobs.map(job => (
               <ActiveJobCard
@@ -237,8 +237,8 @@ export function ActiveJobTracker() {
       )}
 
       {otherJobs.length > 0 && (
-        <div className="flex flex-col gap-4 mt-8 pt-8 border-t border-neutral-200">
-          <h2 className="text-sm font-bold text-neutral-400 uppercase tracking-wider">{t("otherAssignedPickups")}</h2>
+        <div className="flex flex-col gap-3 mt-4 pt-4 border-t border-[#E2E8F0]">
+          <h2 className="text-[10px] font-bold text-neutral-400 uppercase tracking-widest">{t("otherAssignedPickups")}</h2>
           <div className="flex flex-col gap-3 opacity-80 hover:opacity-100 transition-opacity">
             {otherJobs.map(job => (
               <ActiveJobCard
@@ -255,8 +255,8 @@ export function ActiveJobTracker() {
       )}
 
       {notDueJobs.length > 0 && (
-        <div className="flex flex-col gap-4 mt-8 pt-8 border-t border-neutral-200">
-          <h2 className="text-sm font-bold text-neutral-400 uppercase tracking-wider">{t("notDueYet")}</h2>
+        <div className="flex flex-col gap-3 mt-4 pt-4 border-t border-[#E2E8F0]">
+          <h2 className="text-[10px] font-bold text-neutral-400 uppercase tracking-widest">{t("notDueYet")}</h2>
           <div className="flex flex-col gap-3 opacity-70">
             {notDueJobs.map(job => (
               <ActiveJobCard
@@ -401,13 +401,13 @@ function ActiveJobCard({
 
   const stopModal = (
     <Modal isOpen={isStopModalOpen} onClose={() => !isStopping && setIsStopModalOpen(false)} title={t("stopModal.title")}>
-      <p className="text-sm text-neutral-500 mb-4">{t("stopModal.description")}</p>
+      <p className="text-[12px] font-medium text-neutral-500 mb-4">{t("stopModal.description")}</p>
       <div className="flex flex-col gap-2 mb-4">
         {STOP_REASONS.map((r) => (
           <label
             key={r}
             className={cn(
-              "flex items-center gap-2.5 p-3 rounded-xl border cursor-pointer transition-colors",
+              "flex items-center gap-2.5 p-3 rounded-md border cursor-pointer transition-colors",
               stopReason === r ? "border-role-collector-500 bg-role-collector-500/5" : "border-neutral-200 hover:bg-neutral-50",
             )}
           >
@@ -419,20 +419,20 @@ function ActiveJobCard({
               onChange={() => setStopReason(r)}
               className="accent-role-collector-500"
             />
-            <span className="text-sm font-medium text-neutral-800">{STOP_REASON_LABEL[r]}</span>
+            <span className="text-[12px] font-medium text-neutral-800">{STOP_REASON_LABEL[r]}</span>
           </label>
         ))}
       </div>
 
       {stopReason === "OTHER" && (
         <div className="mb-4">
-          <label className="block text-xs font-semibold text-neutral-600 mb-1">{t("stopModal.customReasonLabel")}</label>
+          <label className="block text-[11px] font-bold text-neutral-600 mb-1">{t("stopModal.customReasonLabel")}</label>
           <textarea
             rows={3}
             value={stopCustomReason}
             onChange={(e) => setStopCustomReason(e.target.value)}
             placeholder={t("stopModal.customReasonPlaceholder")}
-            className="w-full rounded-xl border-neutral-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 text-sm"
+            className="w-full rounded-md border-neutral-300 shadow-sm focus:border-role-collector-500 focus:ring-role-collector-500 text-[12px]"
             disabled={isStopping}
           />
         </div>
@@ -593,7 +593,7 @@ function ActiveJobCard({
             <div
               key={i}
               onClick={() => setSelectedImageUrl(resolvePhotoUrl(url))}
-              className="w-20 h-20 flex-shrink-0 rounded-lg overflow-hidden border border-neutral-200 cursor-pointer hover:opacity-80 transition-opacity"
+              className="w-20 h-20 flex-shrink-0 rounded-md overflow-hidden border border-[#E2E8F0] cursor-pointer hover:opacity-80 transition-opacity"
             >
               <img src={resolvePhotoUrl(url)} alt={t("aiReport.wasteItemAlt")} className="w-full h-full object-cover" />
             </div>
@@ -601,32 +601,32 @@ function ActiveJobCard({
         </div>
       )}
       {job.aiConditionReport && (
-        <div className="bg-primary-50/50 border border-primary-100 rounded-2xl p-5 shadow-sm">
+        <div className="bg-role-collector-50 border border-role-collector-500/20 rounded-md p-4 shadow-sm">
           <div className="flex items-center gap-2 mb-3">
-            <Icon icon={Sparkles} size="sm" className="text-primary-600" />
-            <h3 className="text-xs font-semibold text-primary-700 uppercase tracking-wider">{t("aiReport.title")}</h3>
+            <Icon icon={Sparkles} size="sm" className="text-role-collector-700" />
+            <h3 className="text-[11px] font-bold text-role-collector-700 uppercase tracking-wide">{t("aiReport.title")}</h3>
           </div>
-          <div className="grid grid-cols-2 gap-4 mb-4">
-            <div className="bg-white p-3 rounded-xl border border-primary-50 shadow-sm">
-              <p className="text-[10px] text-neutral-500 uppercase font-semibold mb-1">{t("aiReport.visualCondition")}</p>
-              <p className="text-sm font-medium text-neutral-900">{job.aiConditionReport.visualCondition || t("aiReport.unknown")}</p>
+          <div className="grid grid-cols-2 gap-3 mb-3">
+            <div className="bg-white p-3 rounded-md border border-role-collector-500/20 shadow-sm">
+              <p className="text-[10px] text-neutral-500 uppercase font-bold mb-1">{t("aiReport.visualCondition")}</p>
+              <p className="text-[12px] font-bold text-neutral-900">{job.aiConditionReport.visualCondition || t("aiReport.unknown")}</p>
             </div>
-            <div className="bg-white p-3 rounded-xl border border-primary-50 shadow-sm">
-              <p className="text-[10px] text-neutral-500 uppercase font-semibold mb-1">{t("aiReport.visibleDamage")}</p>
-              <p className="text-sm font-medium text-red-600 line-clamp-2">{job.aiConditionReport.visibleDamage || t("aiReport.noneVisible")}</p>
+            <div className="bg-white p-3 rounded-md border border-role-collector-500/20 shadow-sm">
+              <p className="text-[10px] text-neutral-500 uppercase font-bold mb-1">{t("aiReport.visibleDamage")}</p>
+              <p className="text-[12px] font-bold text-red-600 line-clamp-2">{job.aiConditionReport.visibleDamage || t("aiReport.noneVisible")}</p>
             </div>
           </div>
           {job.aiConditionReport.aiSummary && (
-            <p className="text-xs text-neutral-600 leading-relaxed italic border-l-2 border-primary-300 pl-3">
+            <p className="text-[11px] font-medium text-neutral-600 leading-relaxed italic border-l-2 border-role-collector-500 pl-3">
               &quot;{job.aiConditionReport.aiSummary}&quot;
             </p>
           )}
         </div>
       )}
       {!job.aiConditionReport && job.wasteDescription && (
-        <div className="bg-neutral-50 p-3 rounded-xl border border-neutral-100">
-          <p className="text-xs font-semibold text-neutral-900 mb-1">{t("aiReport.descriptionNotes")}</p>
-          <p className="text-sm text-neutral-700">{job.wasteDescription}</p>
+        <div className="bg-[#F8FAFC] p-3 rounded-md border border-[#E2E8F0]">
+          <p className="text-[11px] font-bold text-neutral-900 mb-1">{t("aiReport.descriptionNotes")}</p>
+          <p className="text-[12px] font-medium text-neutral-700">{job.wasteDescription}</p>
         </div>
       )}
     </div>
@@ -638,7 +638,7 @@ function ActiveJobCard({
       onClick={() => setSelectedImageUrl(null)}
     >
       <button
-        className="absolute top-6 right-6 p-2 bg-white/10 hover:bg-white/20 rounded-full transition-colors text-white"
+        className="absolute top-6 right-6 p-2 bg-white/10 hover:bg-white/20 rounded-md transition-colors text-white"
         onClick={() => setSelectedImageUrl(null)}
       >
         <X size={24} />
@@ -646,7 +646,7 @@ function ActiveJobCard({
       <img
         src={selectedImageUrl}
         alt={t("aiReport.fullPreviewAlt")}
-        className="max-w-full max-h-full object-contain rounded-lg shadow-2xl"
+        className="max-w-full max-h-full object-contain rounded-md shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       />
     </div>
@@ -656,22 +656,22 @@ function ActiveJobCard({
     // Compact View for Queue
     return (
       <>
-        <div className="bg-white border border-neutral-200 rounded-xl p-4 shadow-sm flex flex-col gap-4">
+        <div className="bg-white border border-[#E2E8F0] rounded-md p-4 shadow-sm flex flex-col gap-3">
           <div className="flex items-center justify-between cursor-pointer group" onClick={() => setIsExpanded(!isExpanded)}>
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-3">
               {routeBadge ? (
-                <div className="flex shrink-0 items-center justify-center w-8 h-8 rounded-full font-bold text-sm bg-neutral-100 text-neutral-500">
+                <div className="flex shrink-0 items-center justify-center w-8 h-8 rounded-full font-bold text-[11px] bg-neutral-100 text-neutral-500">
                   {routeBadge.sequence < 10 ? `0${routeBadge.sequence}` : routeBadge.sequence}
                 </div>
               ) : (
-                <div className="flex shrink-0 items-center justify-center w-8 h-8 rounded-full font-bold text-sm bg-neutral-100 text-neutral-500">
+                <div className="flex shrink-0 items-center justify-center w-8 h-8 rounded-full font-bold text-[11px] bg-neutral-100 text-neutral-500">
                   -
                 </div>
               )}
 
               <div className="flex flex-col">
-                <h3 className="text-sm font-bold text-[#1A1A1A] truncate">{formatAddressParts(job.pickupFormattedAddress).title}</h3>
-                <div className="flex items-center gap-2 text-xs text-neutral-500 mt-0.5">
+                <h3 className="text-[12px] font-bold text-[#0F172A] truncate">{formatAddressParts(job.pickupFormattedAddress).title}</h3>
+                <div className="flex items-center gap-2 text-[10px] font-medium text-neutral-500 mt-0.5">
                   <span>{job.items.map(i => i.category).join(" · ")}</span>
                   {formatEstimatedWeightRange(job.estimatedMinKg, job.estimatedMaxKg, job.items) && (
                     <>
@@ -695,7 +695,7 @@ function ActiveJobCard({
                   size="sm"
                   onClick={(e) => { e.stopPropagation(); handleAdvanceStatus(); }}
                   disabled={advancing}
-                  className="text-[#16A34A] hover:bg-[#16A34A]/10 text-xs font-bold"
+                  className="text-role-collector-700 hover:bg-role-collector-50 text-[10px] font-bold uppercase tracking-wide"
                 >
                   {advancing ? t("startBusy") : t("start")}
                 </Button>
@@ -707,21 +707,21 @@ function ActiveJobCard({
           </div>
 
           {isExpanded && (
-            <div className="flex flex-col gap-4 border-t border-neutral-100 pt-4 mt-2 animate-in fade-in slide-in-from-top-2">
+            <div className="flex flex-col gap-3 border-t border-[#E2E8F0] pt-3 mt-1 animate-in fade-in slide-in-from-top-2">
               {job.requester && (
-                <div className="flex items-center gap-3 mb-2">
+                <div className="flex items-center gap-3 mb-1">
                   <Avatar src={resolveAvatarUrl(job.requester.avatarUrl ?? null)} name={job.requester.fullName} size="md" />
                   <div className="flex flex-col">
-                    <span className="text-sm font-bold text-[#1A1A1A]">{job.requester.fullName}</span>
+                    <span className="text-[12px] font-bold text-[#0F172A]">{job.requester.fullName}</span>
                     {job.requester.phone ? (
-                      <div className="flex items-center gap-1 text-xs">
-                        <Icon icon={Phone} size="sm" className="text-[#16A34A]" />
-                        <a href={`tel:${job.requester.phone}`} onClick={e => e.stopPropagation()} className="text-[#16A34A] hover:underline font-medium">
+                      <div className="flex items-center gap-1 text-[11px]">
+                        <Icon icon={Phone} size="sm" className="text-role-collector-500" />
+                        <a href={`tel:${job.requester.phone}`} onClick={e => e.stopPropagation()} className="text-role-collector-700 hover:underline font-bold">
                           {job.requester.phone}
                         </a>
                       </div>
                     ) : (
-                      <span className="text-xs text-neutral-400 italic">{t("noPhoneProvided")}</span>
+                      <span className="text-[11px] text-neutral-400 italic">{t("noPhoneProvided")}</span>
                     )}
                   </div>
                 </div>
@@ -733,7 +733,8 @@ function ActiveJobCard({
                 targetUserId={job.requesterId}
                 targetUserName={job.requester?.fullName ?? t("requesterFallback")}
                 isActive={status !== "COMPLETED" && status !== "CANCELLED"}
-                className="border border-neutral-200 rounded-xl bg-neutral-50/50 max-h-[350px]"
+                showHeader={false}
+                className="border border-[#E2E8F0] rounded-md bg-[#F8FAFC] max-h-[350px]"
               />
 
               {isDueToday && (
@@ -760,29 +761,29 @@ function ActiveJobCard({
   // Hero View for Current Job
   return (
     <>
-      <div className="bg-white border border-neutral-200 shadow-sm flex flex-col rounded-xl overflow-hidden">
+      <div className="bg-white border border-[#E2E8F0] shadow-sm flex flex-col rounded-md overflow-hidden">
         {/* Header Info */}
-        <div className="p-5 md:p-6 flex flex-col md:flex-row items-start justify-between gap-4 border-b border-neutral-100">
+        <div className="p-4 md:p-5 flex flex-col md:flex-row items-start justify-between gap-4 border-b border-[#E2E8F0]">
           <div className="flex items-start gap-4">
             <div className="flex flex-col w-full">
               {job.requester ? (
                 <div className="flex items-start gap-3 mb-3">
                   <Avatar src={resolveAvatarUrl(job.requester.avatarUrl ?? null)} name={job.requester.fullName} size="md" />
                   <div className="flex flex-col gap-1">
-                    <h1 className="text-lg font-bold text-neutral-900 leading-tight">
+                    <h1 className="text-[15px] font-bold text-[#0F172A] leading-tight">
                       {job.requester.fullName}
                     </h1>
                     {job.requester.phone ? (
-                      <div className="flex items-center gap-1 text-sm">
-                        <Icon icon={Phone} size="sm" className="text-[#16A34A]" />
-                        <a href={`tel:${job.requester.phone}`} className="text-[#16A34A] hover:underline font-medium">
+                      <div className="flex items-center gap-1 text-[12px]">
+                        <Icon icon={Phone} size="sm" className="text-role-collector-500" />
+                        <a href={`tel:${job.requester.phone}`} className="text-role-collector-700 hover:underline font-bold">
                           {job.requester.phone}
                         </a>
                       </div>
                     ) : (
-                      <span className="text-sm text-neutral-400 italic">{t("noPhoneProvided")}</span>
+                      <span className="text-[12px] text-neutral-400 italic">{t("noPhoneProvided")}</span>
                     )}
-                    <div className="flex items-center gap-1 text-sm text-neutral-500">
+                    <div className="flex items-center gap-1 text-[11px] font-medium text-neutral-500">
                       <Icon icon={MapPin} size="sm" />
                       <span className="line-clamp-1">{formatAddressParts(job.pickupFormattedAddress).title}</span>
                     </div>
@@ -790,41 +791,40 @@ function ActiveJobCard({
                 </div>
               ) : (
                 <div className="flex flex-col gap-1 mb-3">
-                  <h1 className="text-lg font-bold text-[#1A1A1A]">{t("pickupRequestFallback")}</h1>
-                  <div className="flex items-center gap-1 text-sm text-neutral-500">
+                  <h1 className="text-[15px] font-bold text-[#0F172A]">{t("pickupRequestFallback")}</h1>
+                  <div className="flex items-center gap-1 text-[11px] font-medium text-neutral-500">
                     <Icon icon={MapPin} size="sm" />
                     <span className="line-clamp-1">{formatAddressParts(job.pickupFormattedAddress).title}</span>
                   </div>
                 </div>
               )}
 
-              <div className="flex items-center gap-3 pt-3 border-t border-neutral-100">
-                <span className={`text-xs font-bold px-2 py-1 rounded-md uppercase tracking-wide ${status === "EN_ROUTE" ? "bg-role-collector-500/10 text-role-collector-700" :
-                    status === "ARRIVED" || status === "VERIFYING_WEIGHTS" ? "bg-[#16A34A]/10 text-[#16A34A]" :
+              <div className="flex items-center gap-3 pt-3 border-t border-[#E2E8F0]">
+                <span className={`text-[10px] font-bold px-2 py-1 rounded uppercase tracking-wide ${status === "EN_ROUTE" || status === "ARRIVED" || status === "VERIFYING_WEIGHTS" ? "bg-role-collector-50 text-role-collector-700 border border-role-collector-500/20" :
                       "bg-neutral-100 text-neutral-600"
                   }`}>
                   {PICKUP_STATUS_LABEL[status]}
                 </span>
-                <span className="text-sm font-medium text-neutral-700 bg-neutral-100 px-2 py-0.5 rounded-md">
+                <span className="text-[11px] font-bold text-neutral-700 bg-neutral-100 px-2 py-0.5 rounded-md">
                   {job.items.map(i => i.category).join(" · ")}
                 </span>
               </div>
             </div>
           </div>
 
-          <div className="flex flex-col md:items-end gap-1 text-sm bg-neutral-50 px-4 py-2 rounded-lg w-full md:w-auto">
+          <div className="flex flex-col md:items-end gap-1 text-[11px] font-medium bg-[#F8FAFC] border border-[#E2E8F0] px-4 py-2 rounded-md w-full md:w-auto">
             <div className="flex justify-between md:justify-start w-full gap-4">
               <span className="text-neutral-500">{t("amount")}</span>
-              <span className="font-bold text-[#1A1A1A]">{formatEstimatedWeightRange(job.estimatedMinKg, job.estimatedMaxKg, job.items) || "—"}</span>
+              <span className="font-bold text-[#0F172A]">{formatEstimatedWeightRange(job.estimatedMinKg, job.estimatedMaxKg, job.items) || "—"}</span>
             </div>
             <div className="flex justify-between md:justify-start w-full gap-4">
               <span className="text-neutral-500">{t("window")}</span>
-              <span className="font-bold text-[#1A1A1A]">{formatDate(job.pickupDate)}</span>
+              <span className="font-bold text-[#0F172A]">{formatDate(job.pickupDate)}</span>
             </div>
           </div>
         </div>
 
-        {photosAndAiReport && <div className="px-5 md:px-6 pt-4">{photosAndAiReport}</div>}
+        {photosAndAiReport && <div className="px-4 md:px-5 pt-4">{photosAndAiReport}</div>}
 
         {statusError && <div className="px-6 py-2"><ErrorBanner>{statusError}</ErrorBanner></div>}
         {geoError && <div className="px-6 py-2"><ErrorBanner>{geoError}</ErrorBanner></div>}
@@ -833,7 +833,7 @@ function ActiveJobCard({
         <div className="flex flex-col">
           {status === "EN_ROUTE" && job.latitude != null && job.longitude != null && (
             <div className="flex flex-col gap-4">
-              <div className="relative h-[300px] w-full bg-neutral-100 rounded-b-xl overflow-hidden">
+              <div className="relative h-[300px] w-full bg-neutral-100 rounded-b-md overflow-hidden">
                 <MapView
                   center={myLocation ?? { lat: job.latitude, lng: job.longitude }}
                   marker={myLocation ? { ...myLocation, label: t("youMarkerLabel") } : undefined}
@@ -845,24 +845,24 @@ function ActiveJobCard({
 
                 {/* Live Navigation Overlay */}
                 {routeInfo && (
-                  <div className="absolute top-4 left-4 right-4 md:right-auto bg-white/95 backdrop-blur-md p-4 rounded-xl shadow-lg border border-neutral-200 flex items-center gap-4">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#16A34A]/10 text-[#16A34A]">
-                      <Navigation className="w-6 h-6" />
+                  <div className="absolute top-4 left-4 right-4 md:right-auto bg-white/95 backdrop-blur-md p-4 rounded-md shadow-lg border border-[#E2E8F0] flex items-center gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-role-collector-50 text-role-collector-700 border border-role-collector-500/20">
+                      <Navigation className="w-5 h-5" />
                     </div>
                     <div>
-                      <p className="text-2xl font-bold text-[#1A1A1A] leading-none">{routeInfo.duration}</p>
-                      <p className="text-sm font-medium text-neutral-500 mt-1">{t("away", { distance: routeInfo.distance })}</p>
+                      <p className="text-xl font-bold text-[#0F172A] leading-none">{routeInfo.duration}</p>
+                      <p className="text-[11px] font-medium text-neutral-500 mt-1">{t("away", { distance: routeInfo.distance })}</p>
                     </div>
                   </div>
                 )}
               </div>
 
-              <div className="flex justify-center p-6 bg-[#FAFAFA] border-t border-neutral-100">
+              <div className="flex justify-center p-4 bg-[#F8FAFC] border-t border-[#E2E8F0]">
                 <Button
                   size="lg"
                   disabled={advancing}
                   onClick={handleAdvanceStatus}
-                  className="bg-[#16A34A] hover:bg-[#15803d] text-white font-bold px-12 border-0 shadow-md w-full sm:w-auto"
+                  className="bg-role-collector-500 hover:bg-role-collector-700 text-white font-bold px-12 border-0 shadow-sm w-full sm:w-auto"
                 >
                   {advancing ? t("updatingEllipsis") : t("arrived")}
                 </Button>
@@ -871,24 +871,24 @@ function ActiveJobCard({
           )}
 
           {status === "ARRIVED" && (
-            <div className="p-6 md:p-8 bg-[#FAFAFA] flex flex-col items-center">
-              <div className="w-full max-w-2xl bg-white border border-neutral-200 p-6 md:p-8 rounded-2xl shadow-sm">
-                <div className="flex flex-col items-center text-center mb-8">
-                  <div className="w-16 h-16 bg-role-collector-500/10 text-role-collector-700 rounded-full flex items-center justify-center mb-4">
-                    <Scale className="w-8 h-8" />
+            <div className="p-4 md:p-5 bg-[#F8FAFC] flex flex-col items-center">
+              <div className="w-full max-w-2xl bg-white border border-[#E2E8F0] p-4 md:p-5 rounded-md shadow-sm">
+                <div className="flex flex-col items-center text-center mb-6">
+                  <div className="w-12 h-12 bg-role-collector-50 text-role-collector-700 border border-role-collector-500/20 rounded-md flex items-center justify-center mb-3">
+                    <Scale className="w-6 h-6" />
                   </div>
-                  <h2 className="text-2xl font-bold text-[#1A1A1A]">{t("recordWeightTitle")}</h2>
-                  <p className="text-neutral-500 mt-2">{t("recordWeightSubtitle")}</p>
+                  <h2 className="text-lg font-bold text-[#0F172A]">{t("recordWeightTitle")}</h2>
+                  <p className="text-[12px] font-medium text-neutral-500 mt-1">{t("recordWeightSubtitle")}</p>
                 </div>
 
-                <div className="flex flex-col gap-4 mb-8">
+                <div className="flex flex-col gap-3 mb-6">
                   {job.items.map((item) => {
                     const quantityLabel = item.exactWeightKg ? `${item.exactWeightKg} kg` : (item.quantity && item.quantityUnit ? `${item.quantity} ${item.quantityUnit}` : t("pending"));
                     return (
-                      <div key={item.category} className="flex flex-col sm:flex-row sm:items-center justify-between p-4 bg-neutral-50 border border-neutral-100 rounded-lg gap-4">
+                      <div key={item.category} className="flex flex-col sm:flex-row sm:items-center justify-between p-3 bg-[#F8FAFC] border border-[#E2E8F0] rounded-md gap-4">
                         <div className="flex flex-col">
-                          <span className="font-bold text-[#1A1A1A]">{item.category}</span>
-                          <span className="text-sm text-neutral-500">{quantityLabel}</span>
+                          <span className="text-[12px] font-bold text-[#0F172A]">{item.category}</span>
+                          <span className="text-[11px] font-medium text-neutral-500">{quantityLabel}</span>
                         </div>
                         <div className="w-full sm:w-48">
                           <Input
@@ -921,7 +921,7 @@ function ActiveJobCard({
                     size="lg"
                     disabled={submittingWeights}
                     onClick={handleSubmitWeights}
-                    className="bg-[#16A34A] hover:bg-[#15803d] text-white font-bold w-full sm:w-auto px-8 border-0"
+                    className="bg-role-collector-500 hover:bg-role-collector-700 text-white font-bold w-full sm:w-auto px-8 border-0"
                   >
                     {submittingWeights ? t("submittingEllipsis") : t("submitWeights")}
                   </Button>
@@ -931,26 +931,26 @@ function ActiveJobCard({
           )}
 
           {status === "VERIFYING_WEIGHTS" && (
-            <div className="p-8 md:p-12 bg-[#FAFAFA] flex flex-col items-center justify-center min-h-[300px]">
-              <div className="w-16 h-16 bg-[#16A34A]/10 text-[#16A34A] rounded-full flex items-center justify-center mb-6 animate-pulse">
-                <CheckCircle2 className="w-8 h-8" />
+            <div className="p-8 md:p-10 bg-[#F8FAFC] flex flex-col items-center justify-center min-h-[300px]">
+              <div className="w-12 h-12 bg-role-collector-50 text-role-collector-700 border border-role-collector-500/20 rounded-md flex items-center justify-center mb-4 animate-pulse">
+                <CheckCircle2 className="w-6 h-6" />
               </div>
-              <h2 className="text-2xl font-bold text-[#1A1A1A] mb-2 text-center">{t("waitingConfirmationTitle")}</h2>
-              <p className="text-neutral-500 text-center max-w-md">
+              <h2 className="text-lg font-bold text-[#0F172A] mb-1 text-center">{t("waitingConfirmationTitle")}</h2>
+              <p className="text-[12px] font-medium text-neutral-500 text-center max-w-md">
                 {t("waitingConfirmationDescription")}
               </p>
             </div>
           )}
 
           {status === "ASSIGNED" && (
-            <div className="p-6 md:p-8 bg-[#FAFAFA] flex flex-col items-center justify-center min-h-[250px] border-t border-neutral-100">
-              <h3 className="text-xl font-bold text-[#1A1A1A] mb-2">{t("readyToCollectTitle")}</h3>
-              <p className="text-neutral-500 mb-6">{t("readyToCollectDescription")}</p>
+            <div className="p-4 md:p-5 bg-[#F8FAFC] flex flex-col items-center justify-center min-h-[250px] border-t border-[#E2E8F0]">
+              <h3 className="text-[15px] font-bold text-[#0F172A] mb-1">{t("readyToCollectTitle")}</h3>
+              <p className="text-[12px] font-medium text-neutral-500 mb-4">{t("readyToCollectDescription")}</p>
               <Button
                 size="lg"
                 disabled={advancing}
                 onClick={handleAdvanceStatus}
-                className="bg-role-collector-500 hover:bg-role-collector-700 text-white font-bold px-12 border-0 shadow-md"
+                className="bg-role-collector-500 hover:bg-role-collector-700 text-white font-bold px-12 border-0 shadow-sm"
               >
                 {advancing ? t("startingEllipsis") : t("startDriving")}
               </Button>
@@ -962,10 +962,11 @@ function ActiveJobCard({
           targetUserId={job.requesterId}
           targetUserName={job.requester?.fullName ?? t("requesterFallback")}
           isActive={status !== "COMPLETED" && status !== "CANCELLED"}
-          className="mt-4 border-t-0 border-x-0 border-b-0 rounded-none bg-neutral-50/50"
+          showHeader={false}
+          className="mt-4 border-t-0 border-x-0 border-b-0 rounded-none bg-[#F8FAFC]"
         />
 
-        <div className="flex flex-col items-stretch sm:items-end gap-2 px-5 md:px-6 py-4 border-t border-neutral-100">
+        <div className="flex flex-col items-stretch sm:items-end gap-2 px-4 md:px-5 py-3 border-t border-[#E2E8F0]">
           <Button
             variant="destructive"
             size="md"

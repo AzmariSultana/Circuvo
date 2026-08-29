@@ -467,24 +467,24 @@ export default function CollectorProfileView() {
           <h1 className="text-lg font-bold text-[#0F172A] tracking-tight">{t("title")}</h1>
           <p className="text-[11px] font-medium text-[#64748B] mt-1">{t("subtitle")}</p>
         </div>
-        <div className="flex items-center p-1 bg-white border border-neutral-200 rounded-full shadow-sm self-start sm:self-auto shrink-0">
+        <div className="flex items-center p-1 bg-white border border-[#E2E8F0] rounded-md shadow-sm self-start sm:self-auto shrink-0">
           <LanguageSwitcher className="text-neutral-700 hover:text-neutral-900 hover:bg-neutral-50 transition-colors" />
         </div>
       </div>
 
 
-      <div className="flex flex-col gap-8 mt-8">
+      <div className="flex flex-col gap-4 mt-2">
 
         {/* PERSONAL INFO CARD */}
-        <Card className="p-0 bg-white rounded-2xl shadow-sm border border-neutral-100 transition-all hover:shadow-md overflow-hidden">
-          <div className="p-6 md:p-8 border-b border-neutral-100 flex items-center gap-3 bg-neutral-50/50">
-            <div className="p-2 bg-primary-50 text-primary-600 rounded-lg">
-              <User className="h-5 w-5" />
+        <Card className="p-0 bg-white rounded-md shadow-sm border border-[#E2E8F0] overflow-hidden">
+          <div className="px-4 py-3 border-b border-[#E2E8F0] flex items-center gap-3 bg-[#F1F5F9]">
+            <div className="h-9 w-9 flex items-center justify-center rounded-md bg-role-collector-50 text-role-collector-700 border border-role-collector-500/20">
+              <User className="h-4 w-4" />
             </div>
             <h2 className="text-[12px] font-bold text-[#1E293B] uppercase tracking-wide">{t("personalInfo")}</h2>
           </div>
 
-          <div className="p-6 md:p-8 grid grid-cols-1 md:grid-cols-12 gap-8">
+          <div className="p-4 md:p-5 grid grid-cols-1 md:grid-cols-12 gap-6">
             <div className="md:col-span-4 flex flex-col items-center text-center">
               <AvatarUpload
                 name={user.fullName}
@@ -495,7 +495,7 @@ export default function CollectorProfileView() {
                 onFileSelected={handleAvatarFileSelected}
                 className="items-center text-center"
               />
-              <span className="mt-3 text-label text-neutral-800 bg-neutral-100 px-3 py-1 rounded-full">{t("collectorBadge")}</span>
+              <span className="mt-3 text-[10px] font-bold uppercase tracking-wide text-neutral-700 bg-neutral-100 border border-neutral-200 px-2 py-0.5 rounded">{t("collectorBadge")}</span>
             </div>
 
             <div className="md:col-span-8 flex flex-col gap-5">
@@ -532,54 +532,54 @@ export default function CollectorProfileView() {
         {detailsSave.error && <ErrorBanner className="w-full">{detailsSave.error}</ErrorBanner>}
 
         {/* COLLECTOR DETAILS CARD */}
-        <Card className="p-0 bg-white rounded-2xl shadow-sm border border-neutral-100 transition-all overflow-hidden hover:shadow-md">
+        <Card className="p-0 bg-white rounded-md shadow-sm border border-[#E2E8F0] overflow-hidden">
 
-          <div className="p-6 md:p-8 border-b border-neutral-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-neutral-50/50">
+          <div className="px-4 py-3 border-b border-[#E2E8F0] flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#F1F5F9]">
             <div className="flex items-center gap-3">
-              <div className="p-2 bg-primary-50 text-primary-600 rounded-lg">
-                <ShieldCheck className="h-5 w-5" />
+              <div className="h-9 w-9 flex items-center justify-center rounded-md bg-role-collector-50 text-role-collector-700 border border-role-collector-500/20">
+                <ShieldCheck className="h-4 w-4" />
               </div>
               <h2 className="text-[12px] font-bold text-[#1E293B] uppercase tracking-wide">{t("collectorProfileTitle")}</h2>
             </div>
 
             {extras?.collectorProfile ? (
-              <StatusPill tone={VERIFICATION_STATUS_TONE[extras.collectorProfile.verificationStatus]}>
+              <StatusPill tone={VERIFICATION_STATUS_TONE[extras.collectorProfile.verificationStatus]} className="rounded text-[10px] px-2 py-0.5">
                 {VERIFICATION_STATUS_LABEL[extras.collectorProfile.verificationStatus]}
               </StatusPill>
             ) : (
-              <span className="text-body-sm text-neutral-500">
+              <span className="text-[11px] font-medium text-[#64748B]">
                 {extras ? t("notSetUpYet") : t("loadingEllipsis")}
               </span>
             )}
           </div>
 
-          <div className="p-6 md:p-8 border-b border-neutral-100">
+          <div className="p-4 md:p-5 border-b border-[#E2E8F0]">
             {extras?.pendingProfileUpdate ? (
-              <div className="mb-8 p-4 bg-primary-50 border border-primary-200 rounded-xl">
-                <h4 className="text-body font-bold text-primary-800 mb-1">Pending Admin Approval</h4>
-                <p className="text-body-sm text-primary-700">
+              <div className="mb-4 p-4 bg-role-collector-50 border border-role-collector-500/20 rounded-md">
+                <h4 className="text-[12px] font-bold text-role-collector-900 mb-1">Pending Admin Approval</h4>
+                <p className="text-[11px] font-medium text-role-collector-700">
                   Your profile update request was submitted on {new Date(extras.pendingProfileUpdate.createdAt).toLocaleDateString()} and is waiting for admin approval. You cannot make further changes until it is reviewed. The form below shows your currently approved profile.
                 </p>
               </div>
             ) : extras && !extras.collectorProfile ? (
-              <p className="text-body text-neutral-600 mb-6 bg-neutral-50 p-4 rounded-xl">
+              <p className="text-[12px] font-medium text-[#475569] mb-4 bg-[#F8FAFC] p-4 rounded-md border border-[#E2E8F0]">
                 {t("setupIntro")}
               </p>
             ) : (
-              <div className="mb-8">
-                <p className="text-body-sm text-warning-700 bg-warning-50 p-4 rounded-xl border border-warning-200">
+              <div className="mb-4">
+                <p className="text-[11px] font-medium text-warning-700 bg-warning-50 p-4 rounded-md border border-warning-200">
                   {t.rich("reverifyNote", { strong: (chunks) => <strong className="font-bold">{chunks}</strong> })}
                 </p>
                 {extras?.collectorProfile?.verificationStatus === "REJECTED" && extras.collectorProfile.verificationRejectionReason && (
-                  <div className="mt-4 p-4 bg-error-50 border border-error-200 rounded-xl">
-                    <h4 className="text-body font-bold text-error-800 mb-1">{t("verificationRejectedTitle")}</h4>
-                    <p className="text-body-sm text-error-700">{extras.collectorProfile.verificationRejectionReason}</p>
+                  <div className="mt-3 p-4 bg-error-50 border border-error-200 rounded-md">
+                    <h4 className="text-[12px] font-bold text-error-800 mb-1">{t("verificationRejectedTitle")}</h4>
+                    <p className="text-[11px] font-medium text-error-700">{extras.collectorProfile.verificationRejectionReason}</p>
                   </div>
                 )}
               </div>
             )}
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-8">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-6">
 
               {/* VEHICLE & ID */}
               <div className="flex flex-col gap-5">
@@ -654,8 +654,8 @@ export default function CollectorProfileView() {
                   />
 
                   {serviceAreaLocation && (
-                    <div className="mt-4 space-y-4">
-                      <div className="relative h-48 w-full overflow-hidden rounded-xl border border-neutral-200 shadow-inner">
+                    <div className="mt-3 space-y-3">
+                      <div className="relative h-48 w-full overflow-hidden rounded-md border border-[#E2E8F0] shadow-inner">
                         <Map
                           center={{ lat: serviceAreaLocation.lat, lng: serviceAreaLocation.lng }}
                           zoom={12}
@@ -664,17 +664,17 @@ export default function CollectorProfileView() {
                           onMapClick={handleServiceAreaMapClick}
                         />
                         {isLocatingServiceArea && (
-                          <div className="absolute right-3 top-3 rounded-md bg-neutral-0/90 px-3 py-1.5 text-label text-neutral-700 shadow-sm">
+                          <div className="absolute right-3 top-3 rounded-md bg-neutral-0/90 px-3 py-1.5 text-[11px] font-bold text-neutral-700 shadow-sm">
                             {t("locating")}
                           </div>
                         )}
                       </div>
                       {serviceAreaLocateError && (
-                        <p className="text-body-sm text-error-700">{serviceAreaLocateError}</p>
+                        <p className="text-[11px] font-medium text-error-700">{serviceAreaLocateError}</p>
                       )}
 
-                      <div className="flex items-center gap-3 bg-neutral-50 p-3 rounded-xl border border-neutral-100">
-                        <label htmlFor="service-area-radius" className="text-body-sm font-bold text-neutral-800 whitespace-nowrap">
+                      <div className="flex items-center gap-3 bg-[#F8FAFC] p-3 rounded-md border border-[#E2E8F0]">
+                        <label htmlFor="service-area-radius" className="text-[11px] font-bold text-neutral-800 whitespace-nowrap">
                           {t("radius")}
                         </label>
                         <input
@@ -686,9 +686,9 @@ export default function CollectorProfileView() {
                           value={serviceAreaRadiusKm}
                           disabled={isProfileFormDisabled}
                           onChange={(event) => setServiceAreaRadiusKm(Number(event.target.value))}
-                          className="flex-1 accent-primary-600"
+                          className="flex-1 accent-role-collector-500"
                         />
-                        <span className="w-16 text-right text-body-sm font-bold text-neutral-900">
+                        <span className="w-16 text-right text-[11px] font-bold text-neutral-900">
                           {t("radiusValue", { value: serviceAreaRadiusKm })}
                         </span>
                       </div>
@@ -700,9 +700,10 @@ export default function CollectorProfileView() {
           </div>
 
           {/* SAVE ACTION BAR */}
-          <div className="p-6 bg-neutral-50 flex justify-end items-center">
+          <div className="p-4 bg-[#F8FAFC] border-t border-[#E2E8F0] flex justify-end items-center">
             <Button
               size="md"
+              className="bg-role-collector-500 hover:bg-role-collector-700 text-white border-0"
               disabled={
                 isProfileFormDisabled ||
                 (!detailsChanged && extras?.collectorProfile?.verificationStatus !== "REJECTED")
@@ -715,35 +716,35 @@ export default function CollectorProfileView() {
         </Card>
 
         {/* PREFS & SECURITY GRID */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
 
           {/* LEFT COLUMN: PREFS & DETAILS */}
-          <div className="flex flex-col gap-6">
+          <div className="flex flex-col gap-4">
             {/* NOTIFICATION PREFS CARD */}
-            <Card className="p-0 bg-white rounded-2xl shadow-sm border border-neutral-100 transition-all hover:shadow-md overflow-hidden">
-              <div className="p-5 md:p-6 border-b border-neutral-100 flex items-center gap-3 bg-neutral-50/50">
-                <div className="p-2 bg-primary-50 text-primary-600 rounded-lg">
-                  <Bell className="h-5 w-5" />
+            <Card className="p-0 bg-white rounded-md shadow-sm border border-[#E2E8F0] overflow-hidden">
+              <div className="px-4 py-3 border-b border-[#E2E8F0] flex items-center gap-3 bg-[#F1F5F9]">
+                <div className="h-9 w-9 flex items-center justify-center rounded-md bg-role-collector-50 text-role-collector-700 border border-role-collector-500/20">
+                  <Bell className="h-4 w-4" />
                 </div>
                 <h2 className="text-[12px] font-bold text-[#1E293B] uppercase tracking-wide">{t("notifications")}</h2>
               </div>
 
-              <div className="p-5 md:p-6">
+              <div className="p-4">
                 <div className="flex flex-col gap-2">
-                  <label className="flex items-center gap-3 text-body-sm text-neutral-900 cursor-pointer p-2 rounded-xl hover:bg-neutral-50 transition-colors border border-transparent hover:border-neutral-200">
+                  <label className="flex items-center gap-3 text-[12px] font-medium text-neutral-900 cursor-pointer p-2 rounded-md hover:bg-[#F8FAFC] transition-colors border border-transparent hover:border-[#E2E8F0]">
                     <input
                       type="checkbox"
-                      className="mt-0.5 h-4 w-4 accent-primary-600 rounded shrink-0"
+                      className="mt-0.5 h-4 w-4 accent-role-collector-500 rounded shrink-0"
                       checked={extras?.emailNotificationsEnabled ?? false}
                       disabled={!extras}
                       onChange={(event) => void handleToggleNotification("email", event.target.checked)}
                     />
                     {t("emailJobOffers")}
                   </label>
-                  <label className="flex items-center gap-3 text-body-sm text-neutral-900 cursor-pointer p-2 rounded-xl hover:bg-neutral-50 transition-colors border border-transparent hover:border-neutral-200">
+                  <label className="flex items-center gap-3 text-[12px] font-medium text-neutral-900 cursor-pointer p-2 rounded-md hover:bg-[#F8FAFC] transition-colors border border-transparent hover:border-[#E2E8F0]">
                     <input
                       type="checkbox"
-                      className="mt-0.5 h-4 w-4 accent-primary-600 rounded shrink-0"
+                      className="mt-0.5 h-4 w-4 accent-role-collector-500 rounded shrink-0"
                       checked={extras?.rewardsEmailNotificationsEnabled ?? false}
                       disabled={!extras}
                       onChange={(event) => void handleToggleNotification("rewardsEmail", event.target.checked)}
@@ -752,7 +753,7 @@ export default function CollectorProfileView() {
                   </label>
                 </div>
                 {!extras && (
-                  <p className="text-caption text-neutral-500 mt-4">{t("loadingPreferences")}</p>
+                  <p className="text-[10px] font-medium text-neutral-500 mt-3">{t("loadingPreferences")}</p>
                 )}
                 {notificationError && <ErrorBanner className="mt-4">{notificationError}</ErrorBanner>}
               </div>
@@ -760,7 +761,7 @@ export default function CollectorProfileView() {
             <DeleteAccountSection hasPassword={user.hasPassword} hideDetails={true} />
           </div>
 
-          <div className="flex flex-col gap-6">
+          <div className="flex flex-col gap-4">
             <ChangePasswordSection hasPassword={user.hasPassword} />
           </div>
         </div>

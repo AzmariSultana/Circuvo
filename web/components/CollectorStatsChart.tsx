@@ -46,12 +46,12 @@ export function CollectorStatsChart() {
 
   if (isLoading) {
     return (
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 w-full">
-        <Card className="h-80 flex items-center justify-center bg-white border-0 ring-1 ring-neutral-200/60 shadow-sm rounded-2xl animate-pulse">
-          <p className="text-body-sm text-neutral-400">{t("loadingCharts")}</p>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 w-full">
+        <Card className="h-80 flex items-center justify-center bg-white border border-[#E2E8F0] shadow-sm rounded-md animate-pulse">
+          <p className="text-[12px] font-medium text-neutral-400">{t("loadingCharts")}</p>
         </Card>
-        <Card className="h-80 flex items-center justify-center bg-white border-0 ring-1 ring-neutral-200/60 shadow-sm rounded-2xl animate-pulse">
-          <p className="text-body-sm text-neutral-400">{t("loadingCharts")}</p>
+        <Card className="h-80 flex items-center justify-center bg-white border border-[#E2E8F0] shadow-sm rounded-md animate-pulse">
+          <p className="text-[12px] font-medium text-neutral-400">{t("loadingCharts")}</p>
         </Card>
       </div>
     );
@@ -62,8 +62,8 @@ export function CollectorStatsChart() {
   return (
     <>
       {/* 7-Day Collection Bar Chart */}
-      <Card className="p-7 flex flex-col h-[400px] bg-white border-0 ring-1 ring-neutral-200/60 shadow-sm rounded-2xl md:col-span-2 lg:col-span-1">
-        <h3 className="text-h4 text-neutral-900 mb-6 font-heading tracking-tight">{t("wasteCollectedTitle")}</h3>
+      <Card className="p-4 flex flex-col h-[400px] bg-white border border-[#E2E8F0] shadow-sm rounded-md md:col-span-2 lg:col-span-1">
+        <h3 className="text-[13px] font-bold text-[#0F172A] mb-4 tracking-tight">{t("wasteCollectedTitle")}</h3>
         <div className="flex-1 w-full h-full min-h-[250px]">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart
@@ -109,8 +109,8 @@ export function CollectorStatsChart() {
       </Card>
 
       {/* Category Bar Chart */}
-      <Card className="p-7 flex flex-col h-[400px] bg-white border-0 ring-1 ring-neutral-200/60 shadow-sm rounded-2xl md:col-span-2 lg:col-span-1">
-        <h3 className="text-h4 text-neutral-900 mb-6 font-heading tracking-tight">{t("wasteByCategoryTitle")}</h3>
+      <Card className="p-4 flex flex-col h-[400px] bg-white border border-[#E2E8F0] shadow-sm rounded-md md:col-span-2 lg:col-span-1">
+        <h3 className="text-[13px] font-bold text-[#0F172A] mb-4 tracking-tight">{t("wasteByCategoryTitle")}</h3>
         <div className="flex-1 w-full h-full min-h-[250px]">
           {hasCategoryData ? (
             <ResponsiveContainer width="100%" height="100%">
@@ -152,7 +152,7 @@ export function CollectorStatsChart() {
             </ResponsiveContainer>
           ) : (
             <div className="h-full flex flex-col items-center justify-center text-center pb-8">
-              <p className="text-body text-neutral-400 font-medium">{t("noCategoriesYet")}</p>
+              <p className="text-[12px] font-medium text-neutral-400">{t("noCategoriesYet")}</p>
             </div>
           )}
         </div>

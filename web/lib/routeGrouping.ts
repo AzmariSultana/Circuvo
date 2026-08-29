@@ -11,7 +11,7 @@ export interface GroupedRouteStop {
   pickups: PickupRequestSummary[];
 }
 
-function isSameCalendarDay(a: string, b: string): boolean {
+export function isSameCalendarDay(a: string, b: string): boolean {
   const dateA = new Date(a);
   const dateB = new Date(b);
   return (
@@ -21,15 +21,22 @@ function isSameCalendarDay(a: string, b: string): boolean {
   );
 }
 
+/** True when a grouped stop's pickups were all originally scheduled for the same date. */
+export function groupHasSingleDate(group: GroupedRouteStop): boolean {
+  return group.pickups.every((p) => isSameCalendarDay(p.pickupDate, group.pickups[0].pickupDate));
+}
+
 /**
- * Collapses consecutive stops for the same household on the same scheduled
- * date into a single visual stop — it's one physical visit, even though each
- * pickup request keeps its own offer, weight record and payment underneath.
- * Only merges ADJACENT stops: the route optimizer already places same-location
- * stops next to each other (zero distance between them), so folding anything
- * further apart would misrepresent the distance/eta chain.
+ * Collapses consecutive stops for the same household into a single visual
+ * stop — it's one physical visit, even though each pickup request keeps its
+ * own offer, weight record and payment underneath, and even if the requests
+ * were originally scheduled on different dates (e.g. one is a backlog pickup
+ * carried over alongside today's). Only merges ADJACENT stops: the route
+ * optimizer already places same-location stops next to each other (zero
+ * distance between them), so folding anything further apart would
+ * misrepresent the distance/eta chain.
  */
-export function groupRouteStopsByHouseholdAndDate(stops: SuggestedRouteStop[]): GroupedRouteStop[] {
+export function groupRouteStopsByHousehold(stops: SuggestedRouteStop[]): GroupedRouteStop[] {
   const groups: GroupedRouteStop[] = [];
 
   for (const stop of stops) {
@@ -38,8 +45,7 @@ export function groupRouteStopsByHouseholdAndDate(stops: SuggestedRouteStop[]): 
     if (
       prevGroup &&
       prevPickup &&
-      prevPickup.requesterId === stop.pickup.requesterId &&
-      isSameCalendarDay(prevPickup.pickupDate, stop.pickup.pickupDate)
+      prevPickup.requesterId === stop.pickup.requesterId
     ) {
       prevGroup.pickups.push(stop.pickup);
       continue;

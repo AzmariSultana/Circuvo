@@ -10,14 +10,20 @@ import { DashboardNav, type DashboardNavSection } from "@/components/DashboardNa
 import { PageContainer } from "@/components/PageContainer";
 import { useRequireRole } from "@/lib/auth/AuthContext";
 import { getMyProfile, type UserProfile } from "@/lib/api/users";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { CollectorProfileProvider } from "@/lib/collector/CollectorProfileContext";
+import { getCollectorLockStatus } from "@/lib/collectorVerification";
+import { CollectorVerificationLock } from "@/components/CollectorVerificationLock";
+
+const UNLOCKED_PATHS = new Set(["/collector/profile"]);
 
 export function DashboardShell({ children }: { children: React.ReactNode }) {
   const { user, isLoading } = useRequireRole(["COLLECTOR"]);
   const [profile, setProfile] = React.useState<UserProfile | null>(null);
   const [isProfileLoading, setIsProfileLoading] = React.useState(true);
   const pathname = usePathname();
+  const router = useRouter();
   const t = useTranslations("collectorNav");
 
   const navSections: DashboardNavSection[] = React.useMemo(() => [
@@ -45,16 +51,21 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
     }
   ], [pathname, t]);
 
+  const fetchProfile = React.useCallback(() => {
+    setIsProfileLoading(true);
+    getMyProfile()
+      .then((res) => setProfile(res.user))
+      .catch(() => setProfile(null))
+      .finally(() => setIsProfileLoading(false));
+  }, []);
+
   React.useEffect(() => {
     if (user) {
-      getMyProfile()
-        .then((res) => setProfile(res.user))
-        .catch(() => setProfile(null))
-        .finally(() => setIsProfileLoading(false));
+      fetchProfile();
     } else {
       setIsProfileLoading(false);
     }
-  }, [user]);
+  }, [user, fetchProfile]);
 
   if (isLoading || isProfileLoading) {
     return (
@@ -67,6 +78,9 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   if (!user) {
     return null;
   }
+
+  const lockStatus = getCollectorLockStatus(profile);
+  const isLocked = lockStatus !== null && !UNLOCKED_PATHS.has(pathname);
 
   return (
     <DashboardLayout
@@ -86,7 +100,20 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
         />
       }
     >
-      {children}
+      {isLocked ? (
+        <PageContainer className="flex flex-col gap-4 animate-slide-up py-4 md:py-5 lg:py-6 min-h-[calc(100vh-4rem)] font-sans">
+          <CollectorVerificationLock
+            status={lockStatus!}
+            onGoToProfile={() => router.push("/collector/profile")}
+            onRefresh={fetchProfile}
+            isRefreshing={isProfileLoading}
+          />
+        </PageContainer>
+      ) : (
+        <CollectorProfileProvider value={{ profile, isProfileLoading, refetchProfile: fetchProfile }}>
+          {children}
+        </CollectorProfileProvider>
+      )}
     </DashboardLayout>
   );
 }

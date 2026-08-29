@@ -317,36 +317,36 @@ export default function CollectorStockPage() {
       </div>
 
       <Modal isOpen={isModalOpen} onClose={() => !isRequesting && setIsModalOpen(false)} title="Confirm Handover">
-        <div className="py-2">
-          <p className="text-neutral-600 text-sm mb-4">
+        <div className="py-1">
+          <p className="text-[#64748B] text-[12px] font-medium mb-3">
             You are about to request a handover to the government facility with the following stock:
           </p>
-          <div className="bg-neutral-50 rounded-lg p-4 border border-neutral-200 mb-6">
-            <div className="space-y-3">
+          <div className="bg-[#F8FAFC] rounded-md p-4 border border-[#E2E8F0] mb-4">
+            <div className="space-y-2">
               {stock.map((item) => (
-                <div key={item.id} className="flex justify-between items-center text-sm">
-                  <span className="font-medium text-neutral-700 capitalize">{item.material.toLowerCase()}</span>
-                  <span className="text-neutral-900 font-semibold">{item.weightKg.toFixed(2)} kg</span>
+                <div key={item.id} className="flex justify-between items-center text-[12px]">
+                  <span className="font-bold text-[#475569] capitalize">{item.material.toLowerCase()}</span>
+                  <span className="text-[#0F172A] font-bold">{item.weightKg.toFixed(2)} kg</span>
                 </div>
               ))}
             </div>
-            <div className="border-t border-neutral-200 mt-3 pt-3 flex justify-between items-center text-sm font-bold text-neutral-900">
+            <div className="border-t border-[#E2E8F0] mt-3 pt-3 flex justify-between items-center text-[12px] font-bold text-[#0F172A]">
               <span>Total Weight</span>
               <span>{summary?.totalCurrentStock.toFixed(2)} kg</span>
             </div>
           </div>
-          <div className="flex justify-end gap-3">
+          <div className="flex justify-end gap-2">
             <button
               onClick={() => setIsModalOpen(false)}
               disabled={isRequesting}
-              className="px-4 py-2 text-neutral-600 font-medium hover:bg-neutral-100 rounded-lg transition-colors disabled:opacity-50"
+              className="px-4 py-2 text-[#64748B] text-[11px] font-bold uppercase tracking-wide hover:bg-[#F1F5F9] rounded transition-colors disabled:opacity-50"
             >
               Cancel
             </button>
             <button
               onClick={handleRequestHandover}
               disabled={isRequesting}
-              className="px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white font-medium rounded-lg transition-colors disabled:opacity-50 flex items-center"
+              className="px-4 py-2 bg-role-collector-500 hover:bg-role-collector-700 text-white text-[11px] font-bold uppercase tracking-wide rounded transition-colors disabled:opacity-50 flex items-center"
             >
               {isRequesting ? "Submitting..." : "Submit Request"}
             </button>

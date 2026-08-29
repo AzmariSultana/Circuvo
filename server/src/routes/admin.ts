@@ -8,6 +8,8 @@ import { sendData, sendPaginated, sendError } from "../lib/apiResponse";
 import { paginationQuerySchema, paginationArgs, paginateResults } from "../lib/pagination";
 import { VerificationStatus, PickupStatus, RoutePlanStatus, WasteCategory, ComplaintStatus, Prisma } from "@prisma/client";
 import { createNotification } from "../lib/notifications";
+import { sendEmail, buildAccountStatusEmail } from "../lib/mailer";
+import { logger } from "../lib/logger";
 import { toPublicCollectorProfile } from "./users";
 import { updateComplaintStatusSchema } from "./complaints.schemas";
 import { hashPassword } from "../lib/passwords";
@@ -246,6 +248,16 @@ adminRouter.post(
       },
     });
 
+    const banEmailTitle = action === "BAN" ? "Your Circuvo Collector Account Has Been Suspended" : "Your Circuvo Collector Account Has Been Reinstated";
+    const banEmailMessage =
+      action === "BAN"
+        ? "Your Circuvo collector account has been suspended due to a violation of our platform policies. You will not be able to log in or access pickup requests while suspended. If you believe this was a mistake, please contact Circuvo support."
+        : "Your Circuvo collector account has been reinstated. You can now log in and resume collecting.";
+    const { subject, html, text } = buildAccountStatusEmail(updated.fullName, banEmailTitle, banEmailMessage);
+    void sendEmail({ to: updated.email, subject, html, text }).catch((err) => {
+      logger.error({ err, userId: id }, "Failed to send collector ban status email");
+    });
+
     sendData(res, 200, {
       user: {
         id: updated.id,
@@ -304,14 +316,22 @@ adminRouter.patch(
       }
     };
 
+    const verificationTitle = action === "APPROVE" ? "Collector Account Verified" : "Collector Verification Rejected";
+    const verificationMessage =
+      action === "APPROVE"
+        ? "You're verified! You can now view and bid on open pickup requests."
+        : `Your collector verification was rejected.${rejectionReason ? ` Reason: ${rejectionReason}` : " Please review your submitted documents and try again."}`;
+
     void createNotification({
       userId: id,
       type: "VERIFICATION_UPDATE",
-      title: action === "APPROVE" ? "Collector Account Verified" : "Collector Verification Rejected",
-      message:
-        action === "APPROVE"
-          ? "You're verified! You can now view and bid on open pickup requests."
-          : `Your collector verification was rejected.${rejectionReason ? ` Reason: ${rejectionReason}` : " Please review your submitted documents and try again."}`,
+      title: verificationTitle,
+      message: verificationMessage,
+    });
+
+    const { subject, html, text } = buildAccountStatusEmail(updated.user.fullName, verificationTitle, verificationMessage);
+    void sendEmail({ to: updated.user.email, subject, html, text }).catch((err) => {
+      logger.error({ err, userId: id }, "Failed to send collector verification status email");
     });
 
     sendData(res, 200, { collector: publicCollector });

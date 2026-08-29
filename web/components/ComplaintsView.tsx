@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 
 interface ComplaintsViewProps {
   limitedOptions?: boolean;
-  variant?: "default" | "user";
+  variant?: "default" | "user" | "collector";
 }
 
 export function ComplaintsView({ limitedOptions = false, variant = "default" }: ComplaintsViewProps) {
@@ -63,7 +63,7 @@ export function ComplaintsView({ limitedOptions = false, variant = "default" }: 
   };
 
   if (isLoading) {
-    if (variant === "user") {
+    if (variant === "user" || variant === "collector") {
       return (
         <PageContainer>
           <div className="flex flex-col gap-4 animate-slide-up bg-[#F8FAFC] -mx-4 md:-mx-6 lg:-mx-8 p-4 md:p-5 min-h-[calc(100vh-4rem)] font-sans">
@@ -78,36 +78,37 @@ export function ComplaintsView({ limitedOptions = false, variant = "default" }: 
   const filedByMe = complaints.filter((c) => c.complainantId === user?.id);
   const againstMe = complaints.filter((c) => c.againstUserId === user?.id && c.complainantId !== user?.id);
 
-  const isUser = variant === "user";
+  const isCompact = variant === "user" || variant === "collector";
+  const isCollector = variant === "collector";
 
   const renderCard = (c: Complaint, isAgainstMe: boolean) => (
     <Card
       key={c.id}
       className={
-        isUser
+        isCompact
           ? `rounded-md border-[#E2E8F0] shadow-sm p-4 ${isAgainstMe ? "border-amber-200" : ""}`
           : `p-6 ${isAgainstMe ? "border-amber-200" : ""}`
       }
     >
-      <div className={cn("flex flex-col md:flex-row justify-between items-start md:items-center gap-4", isUser ? "mb-3" : "mb-4")}>
+      <div className={cn("flex flex-col md:flex-row justify-between items-start md:items-center gap-4", isCompact ? "mb-3" : "mb-4")}>
         <div>
-          <div className={isUser ? "text-[11px] font-bold text-[#64748B] mb-1" : "text-body-sm font-medium text-neutral-500 mb-1"}>
-            {t("complaintIdLabel")} <span className={isUser ? "text-[#0F172A]" : "text-neutral-900"}>{c.id.slice(-6).toUpperCase()}</span> • {new Date(c.createdAt).toLocaleDateString()}
+          <div className={isCompact ? "text-[11px] font-bold text-[#64748B] mb-1" : "text-body-sm font-medium text-neutral-500 mb-1"}>
+            {t("complaintIdLabel")} <span className={isCompact ? "text-[#0F172A]" : "text-neutral-900"}>{c.id.slice(-6).toUpperCase()}</span> • {new Date(c.createdAt).toLocaleDateString()}
           </div>
-          <div className={isUser ? "text-[13px] font-bold text-[#0F172A]" : "text-body font-medium text-neutral-900"}>
+          <div className={isCompact ? "text-[13px] font-bold text-[#0F172A]" : "text-body font-medium text-neutral-900"}>
             {c.pickupRequestId && t("pickupLabel", { id: c.pickupRequestId.slice(-6).toUpperCase() })}
             {!c.pickupRequestId && t("generalComplaint")}
           </div>
           {isAgainstMe && c.complainant && (
-            <div className={isUser ? "mt-1 text-[10px] font-medium text-[#64748B]" : "mt-1 text-xs text-neutral-500"}>{t("filedBy", { name: c.complainant.fullName })}</div>
+            <div className={isCompact ? "mt-1 text-[10px] font-medium text-[#64748B]" : "mt-1 text-xs text-neutral-500"}>{t("filedBy", { name: c.complainant.fullName })}</div>
           )}
         </div>
-        <StatusPill tone={getStatusTone(c.status)} className={isUser ? "rounded text-[10px] px-2 py-0.5" : undefined}>
+        <StatusPill tone={getStatusTone(c.status)} className={isCompact ? "rounded text-[10px] px-2 py-0.5" : undefined}>
           {t(`statuses.${c.status}` as any)}
         </StatusPill>
       </div>
 
-      <div className={isUser ? "bg-[#F8FAFC] p-3 rounded-md border border-[#E2E8F0] text-[12px] text-[#334155] mb-3" : "bg-neutral-50 p-4 rounded-xl border border-neutral-100 text-body-sm text-neutral-700 mb-4"}>
+      <div className={isCompact ? "bg-[#F8FAFC] p-3 rounded-md border border-[#E2E8F0] text-[12px] text-[#334155] mb-3" : "bg-neutral-50 p-4 rounded-xl border border-neutral-100 text-body-sm text-neutral-700 mb-4"}>
         {c.description}
         {c.photos && c.photos.length > 0 && (
           <div className="mt-4 flex flex-wrap gap-2">
@@ -130,11 +131,21 @@ export function ComplaintsView({ limitedOptions = false, variant = "default" }: 
       </div>
 
       {c.resolutionNotes && (
-        <div className={isUser ? "bg-primary-50 p-3 rounded-md border border-primary-100 mt-3" : "bg-primary-50 p-4 rounded-xl border border-primary-100 mt-4"}>
-          <h4 className={isUser ? "text-[11px] font-bold text-primary-900 mb-1" : "text-body-sm font-semibold text-primary-900 mb-1"}>{t("adminResolution")}</h4>
-          <p className={isUser ? "text-[12px] text-primary-800" : "text-body-sm text-primary-800"}>{c.resolutionNotes}</p>
+        <div className={
+          isCompact
+            ? cn("p-3 rounded-md border mt-3", isCollector ? "bg-role-collector-50 border-role-collector-500/20" : "bg-primary-50 border-primary-100")
+            : "bg-primary-50 p-4 rounded-xl border border-primary-100 mt-4"
+        }>
+          <h4 className={cn(
+            isCompact ? "text-[11px] font-bold mb-1" : "text-body-sm font-semibold mb-1",
+            isCollector ? "text-role-collector-900" : "text-primary-900",
+          )}>{t("adminResolution")}</h4>
+          <p className={cn(
+            isCompact ? "text-[12px]" : "text-body-sm",
+            isCollector ? "text-role-collector-700" : "text-primary-800",
+          )}>{c.resolutionNotes}</p>
           {c.resolvedByAdmin && (
-            <p className="text-xs text-primary-700/70 mt-1">
+            <p className={cn("text-xs mt-1", isCollector ? "text-role-collector-700/70" : "text-primary-700/70")}>
               {t("resolvedBy", {
                 name: c.resolvedByAdmin.fullName,
                 date: c.resolvedAt ? new Date(c.resolvedAt).toLocaleDateString() : "",
@@ -147,15 +158,19 @@ export function ComplaintsView({ limitedOptions = false, variant = "default" }: 
   );
 
   return (
-    <PageContainer className={isUser ? undefined : "py-8"}>
-      {isUser ? (
+    <PageContainer className={isCompact ? undefined : "py-8"}>
+      {isCompact ? (
         <div className="flex flex-col gap-4 animate-slide-up bg-[#F8FAFC] -mx-4 md:-mx-6 lg:-mx-8 p-4 md:p-5 min-h-[calc(100vh-4rem)] font-sans">
           <div className="flex justify-between items-end bg-white p-4 rounded-md border border-[#E2E8F0] shadow-sm mb-2 gap-4">
             <div>
               <h1 className="text-lg font-bold text-[#0F172A] tracking-tight">{t("title")}</h1>
               <p className="text-[11px] font-medium text-[#64748B] mt-1">{t("subtitle")}</p>
             </div>
-            <Button variant="primary" onClick={() => setIsModalOpen(true)} className="shrink-0">
+            <Button
+              variant="primary"
+              onClick={() => setIsModalOpen(true)}
+              className={cn("shrink-0", isCollector && "bg-role-collector-500 hover:bg-role-collector-700 text-white border-0")}
+            >
               {t("fileComplaint")}
             </Button>
           </div>

@@ -1302,6 +1302,12 @@
     "title": "Collector Dashboard",
     "subtitle": "Welcome back, {name}",
     "defaultName": "Collector",
+    "greeting": {
+      "morning": "Good morning",
+      "afternoon": "Good afternoon",
+      "evening": "Good evening",
+      "subtitle": "Here's your collection activity for today."
+    },
     "welcome": {
       "title": "Welcome to Circuvo!",
       "subtitle": "Complete your profile to start receiving pickup requests.",
@@ -1348,17 +1354,7 @@
   "collectorRoute": {
     "loading": "Loading route planner...",
     "title": "My Route",
-    "subtitle": "Plan and optimize your daily pickups.",
-    "profileIncomplete": {
-      "title": "Profile Incomplete",
-      "description": "You must complete your profile with an operating address before you can plan routes.",
-      "completeProfile": "Complete Profile"
-    },
-    "verificationPending": {
-      "title": "Verification Pending",
-      "description": "Your account is still under review. You will be able to access routing features once approved.",
-      "checkAgain": "Check Again"
-    }
+    "subtitle": "Plan and optimize your daily pickups."
   },
   "routePlannerView": {
     "loadErrors": {
@@ -1369,6 +1365,7 @@
     "includeAtLeastOneStop": "You must include at least one stop to start a route.",
     "startFailed": "Failed to start route.",
     "calculating": "Calculating optimal route...",
+    "multipleDates": "Multiple dates",
     "noOrigin": {
       "title": "Missing Operating Address",
       "description": "We need an operating address to calculate routes to your pickups.",
@@ -1402,17 +1399,7 @@
   "collectorJobs": {
     "loading": "Loading jobs...",
     "title": "Find Jobs",
-    "subtitle": "Browse and bid on pickup requests in your area.",
-    "profileIncomplete": {
-      "title": "Profile Incomplete",
-      "description": "You must complete your profile with an operating address before you can view and bid on jobs.",
-      "completeProfile": "Complete Profile"
-    },
-    "verificationPending": {
-      "title": "Verification Pending",
-      "description": "Your account is still under review. You will be able to view and bid on jobs once approved.",
-      "checkAgain": "Check Again"
-    }
+    "subtitle": "Browse and bid on pickup requests in your area."
   },
   "availableJobListItem": {
     "noPhoneProvided": "No phone provided",
@@ -1475,10 +1462,6 @@
     "loadError": "Failed to load collection history.",
     "title": "Collection History",
     "subtitle": "View your past collections and payment records.",
-    "pendingVerification": {
-      "title": "Verification Pending",
-      "description": "Once your account is verified and you start collecting, your history will appear here."
-    },
     "empty": {
       "title": "No Collections Yet",
       "description": "Your completed collections will appear here."

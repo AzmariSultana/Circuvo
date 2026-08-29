@@ -465,12 +465,14 @@ model Message {
   senderId   String
   receiverId String
   content    String
+  isRead     Boolean  @default(false)
   createdAt  DateTime @default(now())
   receiver   User     @relation("ReceivedMessages", fields: [receiverId], references: [id])
   sender     User     @relation("SentMessages", fields: [senderId], references: [id])
 
   @@index([senderId, receiverId])
   @@index([createdAt])
+  @@index([receiverId, isRead])
 }
 
 model Payment {

@@ -55,69 +55,69 @@ export function MakePaymentModal({ pickupId, amount, onClose, onSuccess }: MakeP
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-neutral-900/50 p-4 backdrop-blur-sm animate-fade-in">
-      <div className="bg-white w-full max-w-md rounded-2xl shadow-xl overflow-hidden flex flex-col">
-        <div className="flex items-center justify-between p-6 border-b border-neutral-100 bg-neutral-50/50">
-          <h2 className="text-xl font-bold text-neutral-900">Make Payment</h2>
+      <div className="bg-white w-full max-w-md rounded-md border border-[#E2E8F0] shadow-xl overflow-hidden flex flex-col">
+        <div className="flex items-center justify-between p-4 border-b border-[#E2E8F0] bg-[#F1F5F9]">
+          <h2 className="text-[15px] font-bold text-[#0F172A]">Make Payment</h2>
           <button
             onClick={onClose}
-            className="h-8 w-8 flex items-center justify-center rounded-full bg-white border border-neutral-200 text-neutral-500 hover:bg-neutral-100 transition-colors"
+            className="h-9 w-9 flex items-center justify-center rounded-md bg-white border border-[#E2E8F0] text-neutral-500 hover:bg-[#F1F5F9] transition-colors"
           >
             <X size={16} />
           </button>
         </div>
 
-        <div className="p-6 flex flex-col gap-6">
+        <div className="p-4 flex flex-col gap-4">
           <div className="text-center">
-            <p className="text-sm text-neutral-500 font-medium">Amount to Pay</p>
-            <p className="text-4xl font-bold text-emerald-600 mt-2">৳{amount.toLocaleString()}</p>
+            <p className="text-[11px] font-medium text-neutral-500">Amount to Pay</p>
+            <p className="text-3xl font-bold text-emerald-600 mt-1">৳{amount.toLocaleString()}</p>
           </div>
 
-          {error && <p className="text-sm text-red-600 bg-red-50 p-3 rounded-lg border border-red-100">{error}</p>}
+          {error && <p className="text-[12px] font-medium text-red-600 bg-red-50 p-3 rounded-md border border-red-100">{error}</p>}
 
-          <div className="flex flex-col gap-3 mt-4">
+          <div className="flex flex-col gap-2 mt-2">
             <button
               onClick={() => setSelectedMethod("SSLCOMMERZ")}
               disabled={isLoading}
-              className={`w-full flex justify-start items-center gap-4 py-4 px-6 border-2 rounded-xl transition-all ${
+              className={`w-full flex justify-start items-center gap-4 py-3 px-4 border-2 rounded-md transition-all ${
                 selectedMethod === "SSLCOMMERZ"
-                  ? "border-emerald-600 bg-emerald-50 text-emerald-900 ring-2 ring-emerald-600/20"
-                  : "border-neutral-200 bg-white text-neutral-700 hover:border-emerald-300 hover:bg-neutral-50"
+                  ? "border-role-collector-500 bg-role-collector-50 text-role-collector-900 ring-2 ring-role-collector-500/20"
+                  : "border-neutral-200 bg-white text-neutral-700 hover:border-role-collector-500/40 hover:bg-neutral-50"
               } ${isLoading ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}`}
             >
-              <CreditCard size={24} className={selectedMethod === "SSLCOMMERZ" ? "text-emerald-600" : "text-neutral-400"} />
+              <CreditCard size={22} className={selectedMethod === "SSLCOMMERZ" ? "text-role-collector-500" : "text-neutral-400"} />
               <div className="flex flex-col items-start">
-                <span className="font-semibold text-lg">Pay Online</span>
-                <span className="text-xs font-medium opacity-80 mt-0.5">Secure payment via SSLCommerz</span>
+                <span className="font-bold text-[13px]">Pay Online</span>
+                <span className="text-[11px] font-medium opacity-80 mt-0.5">Secure payment via SSLCommerz</span>
               </div>
             </button>
-            
+
             <button
               onClick={() => setSelectedMethod("COD")}
               disabled={isLoading}
-              className={`w-full flex justify-start items-center gap-4 py-4 px-6 border-2 rounded-xl transition-all ${
+              className={`w-full flex justify-start items-center gap-4 py-3 px-4 border-2 rounded-md transition-all ${
                 selectedMethod === "COD"
-                  ? "border-emerald-600 bg-emerald-50 text-emerald-900 ring-2 ring-emerald-600/20"
-                  : "border-neutral-200 bg-white text-neutral-700 hover:border-emerald-300 hover:bg-neutral-50"
+                  ? "border-role-collector-500 bg-role-collector-50 text-role-collector-900 ring-2 ring-role-collector-500/20"
+                  : "border-neutral-200 bg-white text-neutral-700 hover:border-role-collector-500/40 hover:bg-neutral-50"
               } ${isLoading ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}`}
             >
-              <Banknote size={24} className={selectedMethod === "COD" ? "text-emerald-600" : "text-neutral-400"} />
+              <Banknote size={22} className={selectedMethod === "COD" ? "text-role-collector-500" : "text-neutral-400"} />
               <div className="flex flex-col items-start">
-                <span className="font-semibold text-lg">Cash on Delivery</span>
-                <span className="text-xs font-medium opacity-80 mt-0.5">Pay in cash when collected</span>
+                <span className="font-bold text-[13px]">Cash on Delivery</span>
+                <span className="text-[11px] font-medium opacity-80 mt-0.5">Pay in cash when collected</span>
               </div>
             </button>
           </div>
         </div>
 
-        <div className="p-6 pt-4 border-t border-neutral-100 bg-neutral-50 flex justify-end gap-3">
+        <div className="p-4 pt-3 border-t border-[#E2E8F0] bg-[#F8FAFC] flex justify-end gap-2">
           <Button variant="secondary" onClick={onClose} disabled={isLoading}>
             Cancel
           </Button>
-          <Button 
-            variant="primary" 
-            onClick={handleProceed} 
-            disabled={isLoading || !selectedMethod} 
-            className="bg-emerald-600 hover:bg-emerald-700 px-6"
+          <Button
+            variant="primary"
+            onClick={handleProceed}
+            disabled={isLoading || !selectedMethod}
+            className="bg-role-collector-500 hover:bg-role-collector-700 px-6"
           >
             {isLoading ? "Processing..." : "Proceed to Payment"}
           </Button>

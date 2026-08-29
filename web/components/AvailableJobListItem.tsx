@@ -60,11 +60,11 @@ export function AvailableJobListItem({
 
   return (
     <>
-    <Card className={cn("glass-panel border-0 shadow-md hover:shadow-lg transition-shadow flex flex-col gap-4 rounded-2xl p-6", className)}>
+    <Card className={cn("border border-[#E2E8F0] shadow-sm flex flex-col gap-3 rounded-md p-4", className)}>
       <div className="flex items-start justify-between gap-4">
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-2">
           {isRequestedDirectly && (
-            <span className="inline-flex items-center gap-1.5 self-start rounded-full bg-primary-50 px-3 py-1 text-caption font-semibold text-primary-700">
+            <span className="inline-flex items-center gap-1.5 self-start rounded border border-role-collector-500/20 bg-role-collector-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-role-collector-700">
               <Icon icon={Star} size="sm" />
               {t("requestedDirectly")}
             </span>
@@ -73,16 +73,16 @@ export function AvailableJobListItem({
             <div className="flex items-center gap-3">
               <Avatar src={resolveAvatarUrl(pickup.requester.avatarUrl ?? null)} name={pickup.requester.fullName} size="md" />
               <div className="flex flex-col">
-                <span className="text-body font-semibold text-neutral-900 leading-tight">
+                <span className="text-[13px] font-bold text-[#0F172A] leading-tight">
                   {pickup.requester.fullName}
                 </span>
                 {pickup.requester.phone ? (
-                  <div className="flex items-center gap-1 text-body-sm text-neutral-500">
+                  <div className="flex items-center gap-1 text-[11px] font-medium text-neutral-500">
                     <Icon icon={Phone} size="sm" />
                     <span>{pickup.requester.phone}</span>
                   </div>
                 ) : (
-                  <div className="flex items-center gap-1 text-body-sm text-neutral-400 italic">
+                  <div className="flex items-center gap-1 text-[11px] font-medium text-neutral-400 italic">
                     <Icon icon={Phone} size="sm" />
                     <span>{t("noPhoneProvided")}</span>
                   </div>
@@ -90,13 +90,13 @@ export function AvailableJobListItem({
               </div>
             </div>
           )}
-          
+
           <div className="flex flex-col gap-1 mt-1">
-            <div className="flex items-center gap-2 text-body-sm text-neutral-700">
+            <div className="flex items-center gap-2 text-[11px] font-medium text-neutral-700">
               <Icon icon={MapPin} size="sm" className="text-neutral-500 shrink-0" />
               <span className="line-clamp-1">{formatAddressParts(pickup.pickupFormattedAddress).title}</span>
             </div>
-            <div className="flex items-center gap-2 text-body-sm text-neutral-700">
+            <div className="flex items-center gap-2 text-[11px] font-medium text-neutral-700">
               <Icon icon={Clock} size="sm" className="text-neutral-500" />
               <span>{formatDate(pickup.pickupDate)}</span>
             </div>
@@ -111,24 +111,24 @@ export function AvailableJobListItem({
       </div>
 
       {pickup.wasteDescription && (
-        <div className="mt-2 text-body-sm text-neutral-600 bg-neutral-50 p-3 rounded-xl border border-neutral-100">
-          <p className="font-semibold text-neutral-900 mb-1">{t("descriptionNotes")}</p>
+        <div className="mt-1 text-[11px] font-medium text-neutral-600 bg-[#F8FAFC] p-3 rounded-md border border-[#E2E8F0]">
+          <p className="font-bold text-neutral-900 mb-1">{t("descriptionNotes")}</p>
           <p>{pickup.wasteDescription}</p>
         </div>
       )}
 
       {pickup.photoUrls && pickup.photoUrls.length > 0 && (
-        <div className="flex gap-2 mt-2 overflow-x-auto pb-2 scrollbar-hide">
+        <div className="flex gap-2 mt-1 overflow-x-auto pb-2 scrollbar-hide">
           {pickup.photoUrls.map((url, i) => (
-            <div key={i} onClick={() => setSelectedImageUrl(url.startsWith('http') ? url : `${publicEnv.NEXT_PUBLIC_API_URL.replace("/api/v1", "")}${url}`)} className="w-20 h-20 flex-shrink-0 rounded-lg overflow-hidden border border-neutral-200 cursor-pointer hover:opacity-80 transition-opacity">
+            <div key={i} onClick={() => setSelectedImageUrl(url.startsWith('http') ? url : `${publicEnv.NEXT_PUBLIC_API_URL.replace("/api/v1", "")}${url}`)} className="w-20 h-20 flex-shrink-0 rounded-md overflow-hidden border border-[#E2E8F0] cursor-pointer hover:opacity-80 transition-opacity">
               <img src={url.startsWith('http') ? url : `${publicEnv.NEXT_PUBLIC_API_URL.replace("/api/v1", "")}${url}`} alt={t("wasteItemAlt")} className="w-full h-full object-cover" />
             </div>
           ))}
         </div>
       )}
 
-      <div className="flex items-center justify-between gap-3 border-t border-neutral-200 pt-4">
-        <div className="flex items-center gap-2 text-body-sm text-neutral-500">
+      <div className="flex items-center justify-between gap-3 border-t border-[#E2E8F0] pt-3">
+        <div className="flex items-center gap-2 text-[11px] font-medium text-neutral-500">
           <Icon icon={Scale} size="sm" />
           <span className="font-data text-data-base text-neutral-900">{estimatedWeightRangeLabel}</span>
         </div>
@@ -152,7 +152,7 @@ export function AvailableJobListItem({
         onClick={() => setSelectedImageUrl(null)}
       >
         <button
-          className="absolute top-6 right-6 p-2 bg-white/10 hover:bg-white/20 rounded-full transition-colors text-white"
+          className="absolute top-6 right-6 p-2 bg-white/10 hover:bg-white/20 rounded-md transition-colors text-white"
           onClick={() => setSelectedImageUrl(null)}
         >
           <X size={24} />
@@ -160,7 +160,7 @@ export function AvailableJobListItem({
         <img
           src={selectedImageUrl}
           alt={t("fullPreviewAlt")}
-          className="max-w-full max-h-full object-contain rounded-lg shadow-2xl"
+          className="max-w-full max-h-full object-contain rounded-md shadow-2xl"
           onClick={(e) => e.stopPropagation()}
         />
       </div>

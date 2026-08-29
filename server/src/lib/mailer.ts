@@ -212,6 +212,64 @@ function escapeHtml(value: string): string {
     .replace(/'/g, "&#39;");
 }
 
+/**
+ * For admin-driven account status changes (collector verification approved/
+ * rejected, banned/unbanned). Unlike buildNotificationEmail this is NOT
+ * gated by the user's notification preference — these are mandatory account
+ * emails, not opt-in job/rewards updates, so callers should send them via
+ * sendEmail directly rather than through createNotification's emailPreference.
+ */
+export function buildAccountStatusEmail(fullName: string, title: string, message: string): { subject: string; html: string; text: string } {
+  const firstName = fullName.trim().split(" ")[0] || "there";
+  const siteUrl = env.CLIENT_ORIGIN[0] ?? "https://circuvo.com";
+  const subject = title;
+  const safeTitle = escapeHtml(title);
+  const safeMessage = escapeHtml(message);
+
+  const text = [
+    `Hi ${firstName},`,
+    ``,
+    message,
+    ``,
+    `Open Circuvo: ${siteUrl}`,
+    ``,
+    `— The Circuvo Team`,
+  ].join("\n");
+
+  const html = `<!doctype html>
+<html>
+  <body style="margin:0;padding:0;background-color:#f7f8fa;font-family:Arial,Helvetica,sans-serif;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f7f8fa;padding:32px 16px;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="480" cellpadding="0" cellspacing="0" style="background-color:#ffffff;border:1px solid #e5e7eb;border-radius:8px;max-width:480px;width:100%;">
+            <tr>
+              <td style="padding:32px 32px 8px 32px;">
+                <p style="margin:0 0 16px 0;font-size:15px;line-height:22px;color:#1f2937;">Hi ${firstName},</p>
+                <p style="margin:0 0 12px 0;font-size:17px;font-weight:700;line-height:24px;color:#111827;">${safeTitle}</p>
+                <p style="margin:0 0 24px 0;font-size:15px;line-height:22px;color:#1f2937;">${safeMessage}</p>
+                <p style="margin:0 0 8px 0;">
+                  <a href="${siteUrl}" style="display:inline-block;font-size:14px;font-weight:600;color:#ffffff;background-color:#15803d;border-radius:6px;padding:10px 20px;text-decoration:none;">Open Circuvo</a>
+                </p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:16px 32px 32px 32px;border-top:1px solid #e5e7eb;">
+                <p style="margin:16px 0 0 0;font-size:12px;line-height:18px;color:#9ca3af;">
+                  This is an automated message about your Circuvo collector account.
+                </p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>`;
+
+  return { subject, html, text };
+}
+
 export function buildNotificationEmail(title: string, message: string): { subject: string; html: string; text: string } {
   const siteUrl = env.CLIENT_ORIGIN[0] ?? "https://circuvo.com";
   const subject = title;
