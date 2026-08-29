@@ -152,10 +152,10 @@ export default function CollectorStockPage() {
   }
 
   return (
-    <PageContainer className="flex flex-col gap-4 animate-slide-up bg-[#F8FAFC] -m-4 md:-m-6 p-4 md:p-5 min-h-[calc(100vh-4rem)] font-sans max-w-none">
-      <div className="flex justify-between items-end bg-white p-4 rounded-md border border-[#E2E8F0] shadow-sm">
+    <PageContainer className="flex flex-col gap-4 animate-slide-up py-4 md:py-5 lg:py-6 min-h-[calc(100vh-4rem)] font-sans">
+      <div className="flex justify-between items-end bg-white p-4 rounded-md border border-[#E2E8F0] shadow-sm mb-2">
         <div>
-          <h1 className="text-lg font-bold text-[#0F172A]">Stock & Handover</h1>
+          <h1 className="text-lg font-bold text-[#0F172A] tracking-tight">Stock & Handover</h1>
           <p className="text-[11px] font-medium text-[#64748B] mt-1">Manage your collected waste and request handovers to the government.</p>
         </div>
       </div>
@@ -216,7 +216,7 @@ export default function CollectorStockPage() {
             <div className="px-4 py-3 border-b border-[#E2E8F0] bg-[#F1F5F9]">
               <h2 className="text-[12px] font-bold text-[#1E293B] uppercase tracking-wide">Current Stock by Material</h2>
             </div>
-            
+
             {stock.length > 0 ? (
               <div className="divide-y divide-[#E2E8F0]">
                 {stock.map((item) => (
@@ -272,7 +272,7 @@ export default function CollectorStockPage() {
             <History className="w-3.5 h-3.5 mr-1.5 text-[#64748B]" />
             <h2 className="text-[12px] font-bold text-[#1E293B] uppercase tracking-wide">Handover History</h2>
           </div>
-          
+
           {handovers.length > 0 ? (
             <div className="overflow-x-auto">
               <table className="w-full text-left">
@@ -355,9 +355,8 @@ export default function CollectorStockPage() {
       </Modal>
 
       {toastMessage && (
-        <div className={`fixed bottom-4 right-4 px-4 py-3 rounded shadow-lg z-50 flex items-center gap-2 animate-in fade-in slide-in-from-bottom-4 ${
-          toastMessage.type === "error" ? "bg-red-600 text-white" : "bg-neutral-900 text-white"
-        }`}>
+        <div className={`fixed bottom-4 right-4 px-4 py-3 rounded shadow-lg z-50 flex items-center gap-2 animate-in fade-in slide-in-from-bottom-4 ${toastMessage.type === "error" ? "bg-red-600 text-white" : "bg-neutral-900 text-white"
+          }`}>
           {toastMessage.message}
         </div>
       )}

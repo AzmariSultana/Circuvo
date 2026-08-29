@@ -61,7 +61,7 @@ export default function CollectorDashboardPage() {
   const isRejected = profile?.collectorProfile?.verificationStatus === "REJECTED";
 
   return (
-    <PageContainer className="flex flex-col gap-4 animate-slide-up bg-[#F8FAFC] -m-4 md:-m-6 p-4 md:p-5 min-h-[calc(100vh-4rem)] font-sans max-w-none">
+    <PageContainer className="flex flex-col gap-4 animate-slide-up py-4 md:py-5 lg:py-6 min-h-[calc(100vh-4rem)] font-sans">
       <div className="flex justify-between items-end bg-white p-4 rounded-md border border-[#E2E8F0] shadow-sm">
         <div>
           <h1 className="text-lg font-bold text-[#0F172A]">{t("title")}</h1>
@@ -143,7 +143,7 @@ export default function CollectorDashboardPage() {
           {/* Welcome Hero Removed (Moved to top of page) */}
 
           {/* Top Row: Key Metrics */}
-          <CollectorTopMetrics 
+          <CollectorTopMetrics
             averageRating={profile?.collectorProfile?.averageRating ?? null}
             totalRatings={profile?.collectorProfile?.totalRatings ?? 0}
           />

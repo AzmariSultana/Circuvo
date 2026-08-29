@@ -23,7 +23,7 @@ import { MakePaymentModal } from "@/components/MakePaymentModal";
 function CollectionHistoryModal({ request, onClose }: { request: PickupRequestSummary; onClose: () => void }) {
   const t = useTranslations("collectorHistory");
   const [showPayment, setShowPayment] = React.useState(false);
-  const totalEarned = request.bidAmountsPerKg ? 
+  const totalEarned = request.bidAmountsPerKg ?
     request.items.reduce((sum, item) => sum + (item.exactWeightKg || 0) * (request.bidAmountsPerKg![item.category] || 0), 0)
     : null;
 
@@ -33,7 +33,7 @@ function CollectionHistoryModal({ request, onClose }: { request: PickupRequestSu
         <div className="bg-white w-full max-w-2xl rounded-2xl shadow-xl overflow-hidden flex flex-col max-h-[90vh]">
           <div className="flex items-center justify-between p-6 border-b border-neutral-100 bg-neutral-50/50 shrink-0">
             <div>
-              <h2 className="text-xl font-bold text-neutral-900">{t("modal.title")}</h2>
+              <h2 className="text-lg font-bold text-[#0F172A] tracking-tight">{t("modal.title")}</h2>
               <p className="text-sm text-neutral-500 mt-1">{t("modal.pickupId", { id: request.id.slice(0, 8) })}</p>
             </div>
             <button
@@ -56,7 +56,7 @@ function CollectionHistoryModal({ request, onClose }: { request: PickupRequestSu
               {totalEarned ? (
                 <div className={`flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-xl border ${request.hasPayment ? 'bg-emerald-50 border-emerald-100' : 'bg-amber-50 border-amber-200'}`}>
                   <div>
-                    <p className="text-xs uppercase tracking-wider font-bold text-neutral-500 mb-1">{t("modal.paymentStatus")}</p>
+                    <p className="text-[10px] font-bold text-[#64748B] uppercase tracking-widest mb-1">{t("modal.paymentStatus")}</p>
                     {request.hasPayment ? (
                       <div className="flex items-center gap-2 text-emerald-700 font-bold">
                         <CheckCircle2 className="w-5 h-5" />
@@ -94,23 +94,23 @@ function CollectionHistoryModal({ request, onClose }: { request: PickupRequestSu
                   <Icon icon={MapPin} />
                 </div>
                 <div>
-                  <p className="text-xs text-neutral-500 uppercase tracking-widest font-semibold">{t("modal.location")}</p>
-                  <p className="text-lg font-bold text-neutral-900 line-clamp-1">{request.pickupFormattedAddress}</p>
+                  <p className="text-[10px] font-bold text-[#64748B] uppercase tracking-widest">{t("modal.location")}</p>
+                  <p className="text-[14px] font-bold text-[#0F172A] line-clamp-1">{request.pickupFormattedAddress}</p>
                 </div>
               </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="flex flex-col gap-4">
-                <h3 className="text-sm font-bold text-neutral-900 uppercase tracking-wider border-b border-neutral-100 pb-2">
+                <h3 className="text-[12px] font-bold text-[#1E293B] uppercase tracking-wide border-b border-[#E2E8F0] pb-2">
                   {t("modal.collectionInfo")}
                 </h3>
                 <div className="flex flex-col gap-4">
                   <div className="flex items-start gap-3">
                     <Icon icon={Tag} className="text-emerald-500 shrink-0 mt-0.5" size="sm" />
                     <div>
-                      <p className="text-xs text-neutral-500">{t("modal.payableAmount")}</p>
-                      <p className="font-semibold text-neutral-900">
+                      <p className="text-[10px] font-bold text-[#64748B] uppercase tracking-widest">{t("modal.payableAmount")}</p>
+                      <p className="text-[14px] font-bold text-[#0F172A]">
                         {totalEarned ? `৳${totalEarned.toLocaleString()}` : t("modal.na")}
                       </p>
                     </div>
@@ -118,8 +118,8 @@ function CollectionHistoryModal({ request, onClose }: { request: PickupRequestSu
                   <div className="flex items-start gap-3">
                     <Icon icon={Calendar} className="text-blue-500 shrink-0 mt-0.5" size="sm" />
                     <div>
-                      <p className="text-xs text-neutral-500">{t("modal.completedDate")}</p>
-                      <p className="font-semibold text-neutral-900">
+                      <p className="text-[10px] font-bold text-[#64748B] uppercase tracking-widest">{t("modal.completedDate")}</p>
+                      <p className="text-[14px] font-bold text-[#0F172A]">
                         {format(new Date(request.updatedAt), "MMMM d, yyyy 'at' h:mm a")}
                       </p>
                     </div>
@@ -148,16 +148,16 @@ function CollectionHistoryModal({ request, onClose }: { request: PickupRequestSu
           </div>
         </div>
       </div>
-      
+
       {showPayment && totalEarned && (
-        <MakePaymentModal 
-          pickupId={request.id} 
-          amount={totalEarned} 
-          onClose={() => setShowPayment(false)} 
+        <MakePaymentModal
+          pickupId={request.id}
+          amount={totalEarned}
+          onClose={() => setShowPayment(false)}
           onSuccess={() => {
             setShowPayment(false);
             onClose(); // and maybe refresh page, but this is fine for now
-          }} 
+          }}
         />
       )}
     </>
@@ -170,7 +170,7 @@ export default function CollectionHistoryPage() {
   const { user, isLoading: isAuthLoading } = useRequireRole(["COLLECTOR"]);
   const [profile, setProfile] = React.useState<UserProfile | null>(null);
   const [isProfileLoading, setIsProfileLoading] = React.useState(true);
-  
+
   const [selectedRequest, setSelectedRequest] = React.useState<PickupRequestSummary | null>(null);
 
   const fetchProfile = React.useCallback(() => {
@@ -217,7 +217,7 @@ export default function CollectionHistoryPage() {
   const isApproved = profile?.collectorProfile?.verificationStatus === "APPROVED";
 
   return (
-    <PageContainer className="flex flex-col gap-4 animate-slide-up bg-[#F8FAFC] -m-4 md:-m-6 p-4 md:p-5 min-h-[calc(100vh-4rem)] font-sans max-w-none">
+    <PageContainer className="flex flex-col gap-4 animate-slide-up py-4 md:py-5 lg:py-6 min-h-[calc(100vh-4rem)] font-sans">
       <div className="flex justify-between items-end bg-white p-4 rounded-md border border-[#E2E8F0] shadow-sm mb-2">
         <div>
           <h1 className="text-lg font-bold text-[#0F172A] tracking-tight">
@@ -257,7 +257,7 @@ export default function CollectionHistoryPage() {
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {requests.map((req) => {
-                  const totalEarned = req.bidAmountsPerKg ? 
+                  const totalEarned = req.bidAmountsPerKg ?
                     req.items.reduce((sum, item) => sum + (item.exactWeightKg || 0) * (req.bidAmountsPerKg![item.category] || 0), 0)
                     : null;
 
@@ -327,11 +327,11 @@ export default function CollectionHistoryPage() {
             )}
           </>
         )}
-        
+
         {selectedRequest && (
-          <CollectionHistoryModal 
-            request={selectedRequest} 
-            onClose={() => setSelectedRequest(null)} 
+          <CollectionHistoryModal
+            request={selectedRequest}
+            onClose={() => setSelectedRequest(null)}
           />
         )}
       </div>

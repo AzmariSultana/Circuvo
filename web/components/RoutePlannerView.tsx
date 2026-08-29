@@ -188,11 +188,10 @@ export function RoutePlannerView() {
                           ? t("hideChat")
                           : t("messageHousehold", { name: pickup.requester?.fullName?.split(" ")[0] ?? t("householdFallback") })
                       }
-                      className={`shrink-0 flex items-center justify-center w-5 h-5 rounded-full transition-colors ${
-                        openChatRequesterId === pickup.requesterId
+                      className={`shrink-0 flex items-center justify-center w-5 h-5 rounded-full transition-colors ${openChatRequesterId === pickup.requesterId
                           ? "bg-[#16A34A] text-white"
                           : "bg-[#16A34A]/10 text-[#16A34A] hover:bg-[#16A34A] hover:text-white"
-                      }`}
+                        }`}
                     >
                       <Icon icon={MessageSquare} size="sm" className="w-3 h-3" />
                     </button>
@@ -305,9 +304,8 @@ export function RoutePlannerView() {
                 return (
                   <div
                     key={group.key}
-                    className={`group relative p-3 rounded-lg border transition-colors ${
-                      isGroupExcluded ? "bg-neutral-50 border-transparent opacity-60" : "bg-white border-neutral-100 hover:border-neutral-300 shadow-sm"
-                    }`}
+                    className={`group relative p-3 rounded-lg border transition-colors ${isGroupExcluded ? "bg-neutral-50 border-transparent opacity-60" : "bg-white border-neutral-100 hover:border-neutral-300 shadow-sm"
+                      }`}
                   >
                     <div className="flex items-start gap-3">
                       <Avatar
@@ -340,11 +338,10 @@ export function RoutePlannerView() {
                                     ? t("hideChat")
                                     : t("messageHousehold", { name: primary.requester?.fullName?.split(" ")[0] ?? t("householdFallback") })
                                 }
-                                className={`shrink-0 flex items-center justify-center w-5 h-5 rounded-full transition-colors ${
-                                  openChatRequesterId === primary.requesterId
+                                className={`shrink-0 flex items-center justify-center w-5 h-5 rounded-full transition-colors ${openChatRequesterId === primary.requesterId
                                     ? "bg-[#16A34A] text-white"
                                     : "bg-[#16A34A]/10 text-[#16A34A] hover:bg-[#16A34A] hover:text-white"
-                                }`}
+                                  }`}
                               >
                                 <Icon icon={MessageSquare} size="sm" className="w-3 h-3" />
                               </button>
@@ -427,7 +424,7 @@ export function RoutePlannerView() {
             {/* Nearby Jobs Expandable Panel */}
             {route.nearbyOpenPickups.length > 0 && (
               <div className="mt-4 border border-neutral-200 rounded-lg overflow-hidden">
-                <button 
+                <button
                   onClick={() => setIsNearbyOpen(!isNearbyOpen)}
                   className="w-full flex items-center justify-between p-3 bg-neutral-50 hover:bg-neutral-100 transition-colors text-sm font-bold text-[#1A1A1A]"
                 >

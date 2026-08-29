@@ -53,15 +53,19 @@ export default function CollectorJobsPage() {
     !profile.collectorProfile.serviceArea?.trim();
 
   return (
-    <PageContainer className="py-8 lg:py-10 max-w-6xl">
-      <PageHeader
-        title={t("title")}
-        subtitle={t("subtitle")}
-      />
+    <PageContainer className="flex flex-col gap-4 animate-slide-up py-4 md:py-5 lg:py-6 min-h-[calc(100vh-4rem)] font-sans">
+      <div className="flex justify-between items-end bg-white p-4 rounded-md border border-[#E2E8F0] shadow-sm">
+        <div>
+          <h1 className="text-lg font-bold text-[#0F172A]">{t("title")}</h1>
+          <p className="text-[11px] font-medium text-[#64748B] mt-1">{t("subtitle")}</p>
+        </div>
+      </div>
       {hasMissingInfo ? (
-        <Card className="max-w-2xl bg-white border border-neutral-100 shadow-sm rounded-2xl p-8">
+        <Card className="max-w-3xl bg-white border border-neutral-200 shadow-lg rounded-2xl p-8 lg:p-10">
           <div className="flex flex-col items-center text-center py-8">
-            <UserCircle2 className="h-16 w-16 text-neutral-400 mb-4" />
+            <div className="h-16 w-16 rounded-full bg-neutral-100 flex items-center justify-center mb-4 mx-auto">
+              <UserCircle2 className="h-10 w-10 text-neutral-400" />
+            </div>
             <h2 className="text-h2 text-neutral-900 mb-2">{t("profileIncomplete.title")}</h2>
             <p className="text-body text-neutral-600 mb-8 max-w-md mx-auto">
               {t("profileIncomplete.description")}
@@ -85,9 +89,9 @@ export default function CollectorJobsPage() {
           </div>
         </Card>
       ) : (
-        <div className="flex flex-col gap-8 w-full max-w-6xl">
+        <div className="flex flex-col gap-4 w-full">
           {/* Marketplace Hero Removed (Moved to top of page) */}
-          
+
           <section className="w-full">
             <AvailableJobsBoard />
           </section>
