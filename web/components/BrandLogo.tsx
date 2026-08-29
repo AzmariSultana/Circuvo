@@ -28,7 +28,7 @@ export function BrandLogo({ className, footer }: BrandLogoProps) {
         onClick={handleClick}
         className={cn("font-heading text-[18px] font-bold text-neutral-900 tracking-tight leading-none mb-1 flex items-center cursor-pointer", className)}
       >
-        <Image src="/images/circuvo.png" alt="Circuvo Logo" width={200} height={40} className="h-6 w-auto rounded-sm mr-2" />
+        <Image src="/images/circuvo.png" alt="Circuvo Logo" width={200} height={115} className="h-6 w-auto rounded-sm mr-2" />
         Circuvo
       </Link>
     );
@@ -41,7 +41,7 @@ export function BrandLogo({ className, footer }: BrandLogoProps) {
       className={cn("flex flex-col", className)}
     >
       <span className="font-heading text-h4 text-neutral-900 leading-none flex items-center cursor-pointer">
-        <Image src="/images/circuvo.png" alt="Circuvo Logo" width={200} height={40} className="h-6 w-auto rounded-sm mr-2" />
+        <Image src="/images/circuvo.png" alt="Circuvo Logo" width={200} height={115} className="h-6 w-auto rounded-sm mr-2" />
         Circuvo
       </span>
     </Link>
