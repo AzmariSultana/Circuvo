@@ -124,7 +124,13 @@ handoversRouter.get(
       return;
     }
 
-    const whereClause = role === "COLLECTOR" ? { collectorId: req.user!.id } : {};
+    const cityCorporation = req.user?.cityCorporation;
+    const whereClause =
+      role === "COLLECTOR"
+        ? { collectorId: req.user!.id }
+        : cityCorporation
+          ? { collector: { cityCorporation } }
+          : {};
 
     const handovers = await prisma.handoverRequest.findMany({
       where: whereClause,
@@ -166,7 +172,7 @@ handoversRouter.post(
 
     const collector = await prisma.user.findUnique({
       where: { id: collectorId },
-      select: { fullName: true },
+      select: { fullName: true, cityCorporation: true },
     });
 
     // Check for existing pending request
@@ -196,9 +202,12 @@ handoversRouter.post(
       },
     });
 
-    // Notify government users
+    // Notify government users in the same city corporation as the collector
     const governmentUsers = await prisma.user.findMany({
-      where: { role: "GOVERNMENT" },
+      where: {
+        role: "GOVERNMENT",
+        ...(collector?.cityCorporation ? { cityCorporation: collector.cityCorporation } : {}),
+      },
       select: { id: true },
     });
 
@@ -232,10 +241,20 @@ handoversRouter.post(
 
     const handover = await prisma.handoverRequest.findUnique({
       where: { id },
+      include: { collector: { select: { cityCorporation: true } } },
     });
 
     if (!handover) {
       sendError(res, 404, "NOT_FOUND", "Handover request not found.");
+      return;
+    }
+
+    if (
+      req.user?.cityCorporation &&
+      handover.collector.cityCorporation &&
+      req.user.cityCorporation !== handover.collector.cityCorporation
+    ) {
+      sendError(res, 403, "FORBIDDEN", "Not authorized to review this handover request.");
       return;
     }
 
@@ -283,10 +302,20 @@ handoversRouter.post(
 
     const handover = await prisma.handoverRequest.findUnique({
       where: { id },
+      include: { collector: { select: { cityCorporation: true } } },
     });
 
     if (!handover) {
       sendError(res, 404, "NOT_FOUND", "Handover request not found.");
+      return;
+    }
+
+    if (
+      req.user?.cityCorporation &&
+      handover.collector.cityCorporation &&
+      req.user.cityCorporation !== handover.collector.cityCorporation
+    ) {
+      sendError(res, 403, "FORBIDDEN", "Not authorized to review this handover request.");
       return;
     }
 

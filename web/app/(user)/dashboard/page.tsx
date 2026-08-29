@@ -10,6 +10,7 @@ import { Card } from "@/components/Card";
 import { listPickups, type PickupRequestSummary } from "@/lib/api/pickups";
 import { PICKUP_STATUS_TONE, usePickupStatusLabel } from "@/lib/pickupStatus";
 import { getRewardsBalance } from "@/lib/api/rewards";
+import { getTrackingSocket, PICKUP_JOIN_EVENT, PICKUP_STATUS_EVENT, type PickupStatusPayload } from "@/lib/socket";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { Icon } from "@/components/Icon";
 import { PrimaryAction } from "@/components/PrimaryAction";
@@ -44,6 +45,34 @@ export default function UserDashboardPage() {
   React.useEffect(() => {
     fetchData();
   }, [fetchData]);
+
+  // Live status updates: a full refetch on COMPLETED so weights/earnings/points
+  // (not just the status label) reflect what the collector/household just did.
+  React.useEffect(() => {
+    const socket = getTrackingSocket();
+
+    function handleStatus(payload: PickupStatusPayload) {
+      if (payload.status === "COMPLETED") {
+        void fetchData();
+        return;
+      }
+      setPickups((prev) => prev.map((p) => (p.id === payload.pickupRequestId ? { ...p, status: payload.status } : p)));
+    }
+
+    socket.on(PICKUP_STATUS_EVENT, handleStatus);
+    return () => {
+      socket.off(PICKUP_STATUS_EVENT, handleStatus);
+    };
+  }, [fetchData]);
+
+  // Join the tracking room for all active pickups so the listener above actually
+  // receives their status broadcasts.
+  React.useEffect(() => {
+    const socket = getTrackingSocket();
+    pickups
+      .filter((p) => p.status !== "COMPLETED" && p.status !== "CANCELLED")
+      .forEach((p) => socket.emit(PICKUP_JOIN_EVENT, { pickupRequestId: p.id }));
+  }, [pickups]);
 
   const displayName = user?.fullName?.trim() || t('greeting.defaultUser');
   const firstName = displayName.split(" ")[0];

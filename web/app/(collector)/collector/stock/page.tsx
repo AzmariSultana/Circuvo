@@ -118,6 +118,10 @@ export default function CollectorStockPage() {
   }, []);
 
   const handleRequestHandover = async () => {
+    if (!handoversEnabled) {
+      showToast("Handover requests are currently disabled.", "error");
+      return;
+    }
     if (stock.length === 0) {
       showToast("You don't have any stock to hand over.", "error");
       return;
@@ -251,12 +255,16 @@ export default function CollectorStockPage() {
               </p>
               <button
                 onClick={() => setIsModalOpen(true)}
-                disabled={isRequesting || stock.length === 0 || hasPending}
+                disabled={isRequesting || stock.length === 0 || hasPending || !handoversEnabled}
                 className="w-full bg-[#0F172A] hover:bg-[#1E293B] text-white text-[11px] font-bold uppercase tracking-wide py-2.5 px-4 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
               >
-                {isRequesting ? "Submitting..." : hasPending ? "Handover Pending" : "Request Handover"}
+                {isRequesting ? "Submitting..." : hasPending ? "Handover Pending" : !handoversEnabled ? "Handover Disabled" : "Request Handover"}
               </button>
-              {hasPending && (
+              {!handoversEnabled ? (
+                <p className="text-[10px] text-red-600 mt-2 font-bold uppercase tracking-wider text-center">
+                  Handover requests are currently disabled.
+                </p>
+              ) : hasPending && (
                 <p className="text-[10px] text-amber-600 mt-2 font-bold uppercase tracking-wider text-center">
                   You already have a pending handover request.
                 </p>
