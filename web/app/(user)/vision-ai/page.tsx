@@ -8,7 +8,6 @@ import { Icon } from "@/components/Icon";
 import { MobileUploadModal } from "@/components/MobileUploadModal";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { PageContainer } from "@/components/PageContainer";
-import { PageHeader } from "@/components/PageHeader";
 import { useRequireRole } from "@/lib/auth/AuthContext";
 import { AuthApiError } from "@/lib/api/auth";
 import {
@@ -212,19 +211,27 @@ export default function WasteRecognitionView() {
 
   return (
     <>
-      <PageContainer className="py-8 lg:py-10 max-w-6xl">
-      <span className="mb-3 inline-flex w-fit items-center gap-1.5 rounded-full border border-primary-100 bg-primary-50 px-3 py-1 text-xs font-bold uppercase tracking-wider text-primary-700">
-        <Sparkles className="w-3.5 h-3.5" />
-        {t("badge")}
-      </span>
-      <PageHeader
-        title={t("title")}
-        subtitle={t("subtitle")}
-      />
+      <PageContainer>
+      <div className="flex flex-col gap-4 animate-slide-up bg-[#F8FAFC] -mx-4 md:-mx-6 lg:-mx-8 p-4 md:p-5 min-h-[calc(100vh-4rem)] font-sans">
+      {/* Header (Compact) */}
+      <div className="flex justify-between items-end bg-white p-4 rounded-md border border-[#E2E8F0] shadow-sm mb-2">
+        <div>
+          <span className="mb-1.5 inline-flex w-fit items-center gap-1 rounded border border-primary-100 bg-primary-50 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-primary-700">
+            <Sparkles className="w-3 h-3" />
+            {t("badge")}
+          </span>
+          <h1 className="text-lg font-bold text-[#0F172A] tracking-tight">
+            {t("title")}
+          </h1>
+          <p className="text-[11px] font-medium text-[#64748B] mt-1">
+            {t("subtitle")}
+          </p>
+        </div>
+      </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start mt-8">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         <div className="lg:col-span-7">
-          <Card className="p-6 md:p-8 bg-white rounded-3xl shadow-sm border border-neutral-100 flex flex-col min-h-[500px] transition-all relative">
+          <Card className="p-4 md:p-5 bg-white rounded-md shadow-sm border border-neutral-200 flex flex-col min-h-[500px] transition-all relative">
               
               {(step === "upload" || step === "scanning") && (
                 <div className="flex-1 flex flex-col p-8">
@@ -241,7 +248,7 @@ export default function WasteRecognitionView() {
                   />
                   {files.length === 0 ? (
                     <div
-                      className="w-full flex flex-col items-center justify-center gap-6 py-20 px-4 text-center border-2 border-dashed border-primary-200 rounded-[2rem] bg-primary-50/40 hover:bg-primary-50 transition-all cursor-pointer group"
+                      className="w-full flex flex-col items-center justify-center gap-6 py-20 px-4 text-center border-2 border-dashed border-primary-200 rounded-md bg-primary-50/40 hover:bg-primary-50 transition-all cursor-pointer group"
                       onClick={() => fileInputRef.current?.click()}
                     >
                       <div className="relative inline-flex h-20 w-20 items-center justify-center">
@@ -254,14 +261,14 @@ export default function WasteRecognitionView() {
                         </div>
                       </div>
                       <div>
-                        <p className="font-heading text-h3 text-neutral-900">{t("upload.uploadPhotos")}</p>
+                        <p className="font-bold text-h3 text-neutral-900">{t("upload.uploadPhotos")}</p>
                         <p className="mt-2 text-body text-neutral-500 max-w-xs mx-auto">
                           {t("upload.uploadInstructions")}
                         </p>
                       </div>
                       <div className="flex flex-col sm:flex-row gap-3 mt-4 w-full sm:w-auto px-4 sm:px-0">
                         <div className="relative inline-block w-full sm:w-auto">
-                          <Button className="w-full px-6 rounded-full shadow-sm pointer-events-none">
+                          <Button className="w-full px-6 shadow-sm pointer-events-none">
                             {t("upload.browseFiles")}
                           </Button>
                           <input
@@ -279,7 +286,7 @@ export default function WasteRecognitionView() {
 
                         {/* Mobile: jump straight to the camera instead of the OS file picker */}
                         <div className="relative inline-block w-full sm:hidden">
-                          <Button variant="secondary" className="w-full px-6 rounded-full shadow-sm bg-white pointer-events-none">
+                          <Button variant="secondary" className="w-full px-6 shadow-sm bg-white pointer-events-none">
                             <Camera className="w-4 h-4" /> {t("upload.takePhoto")}
                           </Button>
                           <input
@@ -295,7 +302,7 @@ export default function WasteRecognitionView() {
                           />
                         </div>
 
-                        <Button variant="secondary" className="hidden sm:inline-flex px-6 rounded-full shadow-sm bg-white" onClick={(e) => { e.stopPropagation(); setIsMobileModalOpen(true); }}>
+                        <Button variant="secondary" className="hidden sm:inline-flex px-6 shadow-sm bg-white" onClick={(e) => { e.stopPropagation(); setIsMobileModalOpen(true); }}>
                           {t("upload.uploadViaPhone")}
                         </Button>
                       </div>
@@ -316,7 +323,7 @@ export default function WasteRecognitionView() {
 
                       <div className="grid grid-cols-2 gap-4 flex-1">
                         {previewUrls.map((url, i) => (
-                          <div key={url} className="relative group overflow-hidden rounded-2xl border border-neutral-200 bg-neutral-100 aspect-[4/3]">
+                          <div key={url} className="relative group overflow-hidden rounded-md border border-neutral-200 bg-neutral-100 aspect-[4/3]">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img
                               src={url}
@@ -342,7 +349,7 @@ export default function WasteRecognitionView() {
                         {files.length < 4 && step === "upload" && (
                           <div 
                             onClick={() => fileInputRef.current?.click()}
-                            className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-neutral-300 bg-neutral-50 text-neutral-500 aspect-[4/3] cursor-pointer hover:bg-neutral-100 hover:border-primary-300 hover:text-primary-600 transition-colors"
+                            className="flex flex-col items-center justify-center rounded-md border-2 border-dashed border-neutral-300 bg-neutral-50 text-neutral-500 aspect-[4/3] cursor-pointer hover:bg-neutral-100 hover:border-primary-300 hover:text-primary-600 transition-colors"
                           >
                             <Camera className="w-8 h-8 mb-2" />
                             <span className="text-sm font-medium">{t("upload.addMore")}</span>
@@ -351,8 +358,8 @@ export default function WasteRecognitionView() {
                       </div>
                       
                       {step === "scanning" && (
-                        <div className="absolute inset-0 z-10 flex items-center justify-center bg-neutral-900/10 rounded-3xl">
-                          <div className="flex flex-col items-center gap-6 bg-white/95 backdrop-blur-md rounded-3xl shadow-lg border border-neutral-100 px-10 py-8 mx-4">
+                        <div className="absolute inset-0 z-10 flex items-center justify-center bg-neutral-900/10 rounded-md">
+                          <div className="flex flex-col items-center gap-6 bg-white/95 backdrop-blur-md rounded-md shadow-sm border border-neutral-200 px-10 py-8 mx-4">
                             <div className="relative w-24 h-24">
                               <div className="absolute inset-0 rounded-full border-4 border-primary-100"></div>
                               <div className="absolute inset-0 rounded-full border-4 border-primary-500 border-t-transparent animate-spin"></div>
@@ -361,7 +368,7 @@ export default function WasteRecognitionView() {
                               </div>
                             </div>
                             <div className="text-center">
-                              <p className="text-xl font-heading text-neutral-900 mb-2">{t("upload.aiAnalyzing")}</p>
+                              <p className="text-xl font-bold text-neutral-900 mb-2">{t("upload.aiAnalyzing")}</p>
                               <p className="text-sm text-neutral-500">{t("upload.detectingDetails")}</p>
                             </div>
                           </div>
@@ -376,7 +383,7 @@ export default function WasteRecognitionView() {
                   
                   {step === "upload" && files.length > 0 && (
                     <div className="mt-8 flex justify-end">
-                      <Button onClick={handleStartScan} className="px-8 rounded-full text-lg h-12 shadow-md group">
+                      <Button onClick={handleStartScan} className="px-8 text-lg h-12 group">
                         {t("upload.runAnalysis")} <ArrowRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />
                       </Button>
                     </div>
@@ -386,7 +393,7 @@ export default function WasteRecognitionView() {
 
               {(step === "questions" || step === "estimating") && result && (
                 <div className="flex-1 flex flex-col">
-                  <div className="mb-6 pb-6 border-b border-neutral-100 flex items-center gap-4">
+                  <div className="mb-6 pb-6 border-b border-neutral-200 flex items-center gap-4">
                     <div className="w-16 h-16 rounded-xl overflow-hidden bg-neutral-100 flex-shrink-0 shadow-sm border border-neutral-200">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={result.photoUrls[0]} alt="Item" className="w-full h-full object-cover" />
@@ -398,7 +405,7 @@ export default function WasteRecognitionView() {
                   </div>
 
                   <div className="flex-1 flex flex-col">
-                    <h3 className="text-lg font-heading mb-4 text-neutral-900">{t("questions.fewQuickQuestions")}</h3>
+                    <h3 className="text-lg font-bold mb-4 text-neutral-900">{t("questions.fewQuickQuestions")}</h3>
                     
                     <form onSubmit={handleAnswerSubmit} className="flex-1 flex flex-col relative">
                       <div className="flex-1 space-y-6">
@@ -423,13 +430,13 @@ export default function WasteRecognitionView() {
                       )}
 
                       <div className="mt-8 flex justify-end">
-                        <Button type="submit" disabled={step === "estimating"} className="px-8 rounded-full shadow-md">
+                        <Button type="submit" disabled={step === "estimating"} className="px-8">
                           {step === "estimating" ? t("questions.processing") : t("questions.generateFinalReport")}
                         </Button>
                       </div>
 
                       {step === "estimating" && (
-                        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-white/80 backdrop-blur-md rounded-2xl">
+                        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-white/80 backdrop-blur-md rounded-md">
                           <div className="h-12 w-12 border-4 border-primary-200 border-t-primary-600 rounded-full animate-spin mb-4" />
                           <p className="font-medium text-neutral-800">{t("questions.calculatingValue")}</p>
                         </div>
@@ -446,18 +453,18 @@ export default function WasteRecognitionView() {
                       <div className="w-24 h-24 bg-green-100 text-green-600 rounded-full flex items-center justify-center mb-6 shadow-sm">
                         <CheckCircle className="w-12 h-12" />
                       </div>
-                      <h2 className="text-3xl font-bold font-heading text-neutral-900 mb-2">{t("result.analysisComplete")}</h2>
+                      <h2 className="text-3xl font-bold text-neutral-900 mb-2">{t("result.analysisComplete")}</h2>
                       <p className="text-neutral-500 mb-8 max-w-md">
                         {t("result.analysisCompleteDesc")}
                       </p>
-                      <Button variant="secondary" onClick={handleTryAnother} className="px-8 rounded-full bg-neutral-100 hover:bg-neutral-200">
+                      <Button variant="secondary" onClick={handleTryAnother} className="px-8 bg-neutral-100 hover:bg-neutral-200">
                         {t("result.scanAnotherItem")}
                       </Button>
                       
                       {!result.pickupRequestId && (
                         <Button 
                           onClick={() => router.push(`/dashboard/pickups/new?analysisId=${result.id}`)}
-                          className="px-8 rounded-full shadow-md mt-4 group"
+                          className="px-8 mt-4 group"
                         >
                           {t("result.createSmartPickup")} <ArrowRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />
                         </Button>
@@ -468,18 +475,18 @@ export default function WasteRecognitionView() {
                       <div className="w-24 h-24 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center mb-6 shadow-sm">
                         <Search className="w-12 h-12" />
                       </div>
-                      <h2 className="text-3xl font-bold font-heading text-neutral-900 mb-2">{t("result.pastAnalysis")}</h2>
+                      <h2 className="text-3xl font-bold text-neutral-900 mb-2">{t("result.pastAnalysis")}</h2>
                       <p className="text-neutral-500 mb-8 max-w-md">
                         {t("result.pastAnalysisDesc")}
                       </p>
-                      <Button variant="secondary" onClick={handleTryAnother} className="px-8 rounded-full bg-neutral-100 hover:bg-neutral-200">
+                      <Button variant="secondary" onClick={handleTryAnother} className="px-8 bg-neutral-100 hover:bg-neutral-200">
                         {t("result.backToScanner")}
                       </Button>
                       
                       {!result.pickupRequestId && (
                         <Button 
                           onClick={() => router.push(`/dashboard/pickups/new?analysisId=${result.id}`)}
-                          className="px-8 rounded-full shadow-md mt-4 group"
+                          className="px-8 mt-4 group"
                         >
                           {t("result.createSmartPickup")} <ArrowRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />
                         </Button>
@@ -491,30 +498,30 @@ export default function WasteRecognitionView() {
             </Card>
           </div>
 
-          <div className="lg:col-span-5 flex flex-col gap-6">
+          <div className="lg:col-span-5 flex flex-col gap-4">
             {result && (step === "questions" || step === "estimating" || step === "result") && (
-              <Card className="bg-gradient-to-br from-white to-neutral-50 rounded-3xl shadow-md border-0 overflow-hidden relative">
+              <Card className="bg-white rounded-md shadow-sm border border-neutral-200 overflow-hidden relative">
                 
-                <div className="bg-primary-600 px-6 py-4 flex justify-between items-center text-white">
+                <div className="bg-primary-600 px-4 py-3 flex justify-between items-center text-white">
                   <span className="font-semibold uppercase tracking-wider text-xs opacity-90">{t("report.analysisReport")}</span>
-                  <span className="bg-white/20 px-3 py-1 rounded-full text-xs font-medium backdrop-blur-sm flex items-center gap-1.5">
+                  <span className="bg-white/20 px-2 py-1 rounded text-[10px] font-bold backdrop-blur-sm flex items-center gap-1.5">
                     <Sparkles className="w-3.5 h-3.5" />
                     {t("report.matchPercentage", { percent: Math.round(result.confidence * 100) })}
                   </span>
                 </div>
                 
-                <div className="p-6">
-                  <div className="mb-6">
-                    <h3 className="text-2xl font-bold text-neutral-900 mb-1">{result.objectType || (result.suggestedCategory ? tCats(`${result.suggestedCategory}.label` as any) : t("questions.unknown"))}</h3>
+                <div className="p-4 md:p-5">
+                  <div className="mb-4">
+                    <h3 className="text-lg font-bold text-neutral-900 mb-1">{result.objectType || (result.suggestedCategory ? tCats(`${result.suggestedCategory}.label` as any) : t("questions.unknown"))}</h3>
                     <p className="text-sm font-medium text-primary-600">{result.suggestedCategory ? tCats(`${result.suggestedCategory}.label` as any) : ""}</p>
                   </div>
 
                   <div className="grid grid-cols-2 gap-4 mb-6">
-                    <div className="bg-white p-4 rounded-2xl border border-neutral-100 shadow-sm flex flex-col">
+                    <div className="bg-white p-4 rounded-md border border-neutral-200 shadow-sm flex flex-col">
                       <span className="text-xs text-neutral-500 mb-1">{t("report.visualCondition")}</span>
                       <span className="font-semibold text-neutral-900 text-sm">{result.visualCondition || t("questions.unknown")}</span>
                     </div>
-                    <div className="bg-white p-4 rounded-2xl border border-neutral-100 shadow-sm flex flex-col">
+                    <div className="bg-white p-4 rounded-md border border-neutral-200 shadow-sm flex flex-col">
                       <span className="text-xs text-neutral-500 mb-1">{t("report.visibleDamage")}</span>
                       <span className="font-semibold text-neutral-900 text-sm line-clamp-2">{result.visibleDamage || t("report.noneVisible")}</span>
                     </div>
@@ -526,7 +533,7 @@ export default function WasteRecognitionView() {
                       
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         {/* Option 1: Scrap Cash */}
-                        <div className="bg-white border border-neutral-200 rounded-2xl p-5 shadow-sm relative overflow-hidden group hover:border-primary-300 transition-colors">
+                        <div className="bg-white border border-neutral-200 rounded-md p-5 shadow-sm relative overflow-hidden group hover:border-primary-300 transition-colors">
                           <div className="absolute top-0 right-0 w-16 h-16 bg-neutral-50 rounded-bl-full -mr-8 -mt-8 transition-transform group-hover:scale-110" />
                           <p className="text-xs font-semibold text-neutral-500 uppercase tracking-wider mb-2">{t("report.instantScrap")}</p>
                           {result.estimatedScrapValue !== null ? (
@@ -543,7 +550,7 @@ export default function WasteRecognitionView() {
                         </div>
 
                         {/* Option 2: Potential Resale */}
-                        <div className="bg-green-50 border border-green-200 rounded-2xl p-5 shadow-sm relative overflow-hidden group hover:border-green-400 transition-colors">
+                        <div className="bg-green-50 border border-green-200 rounded-md p-5 shadow-sm relative overflow-hidden group hover:border-green-400 transition-colors">
                           <div className="absolute top-0 right-0 w-16 h-16 bg-green-100 rounded-bl-full -mr-8 -mt-8 transition-transform group-hover:scale-110" />
                           <p className="text-xs font-semibold text-green-700 uppercase tracking-wider mb-2">{t("report.aiEstimated")}</p>
 
@@ -568,7 +575,7 @@ export default function WasteRecognitionView() {
                   )}
 
                   {step === "result" && (result.environmentalImpactStatement || result.estimatedLandfillDiversionKg !== null) && (
-                    <div className="mb-6 bg-white border border-neutral-100 rounded-2xl p-5 shadow-sm">
+                    <div className="mb-6 bg-white border border-neutral-200 rounded-md p-5 shadow-sm">
                       <p className="text-xs font-semibold text-neutral-500 uppercase tracking-wider mb-4">{t("report.environmentalImpact")}</p>
                       
                       {result.estimatedLandfillDiversionKg !== null ? (
@@ -583,7 +590,7 @@ export default function WasteRecognitionView() {
                               <span className="text-sm font-bold text-green-600">{t("report.approxCo2Benefit", { val: result.estimatedCo2BenefitKg })}</span>
                             </div>
                           )}
-                          <div className="mt-4 pt-3 border-t border-neutral-100">
+                          <div className="mt-4 pt-3 border-t border-neutral-200">
                             <p className="text-[10px] text-neutral-400 leading-relaxed italic">
                               {t("report.co2Footnote")}
                             </p>
@@ -602,8 +609,8 @@ export default function WasteRecognitionView() {
 
                   {(step === "result" || step === "estimating" || step === "questions") && (
                     <div className="space-y-4">
-                      <div className={`p-4 rounded-3xl border flex items-start gap-4 ${result.isRecyclable ? "bg-green-50/50 border-green-100" : "bg-red-50/50 border-red-100"}`}>
-                        <div className={`p-2 rounded-2xl shrink-0 ${result.isRecyclable ? "bg-green-100 text-green-600" : "bg-red-100 text-red-600"}`}>
+                      <div className={`p-4 rounded-md border flex items-start gap-4 ${result.isRecyclable ? "bg-green-50/50 border-green-100" : "bg-red-50/50 border-red-100"}`}>
+                        <div className={`p-2 rounded-md shrink-0 ${result.isRecyclable ? "bg-green-100 text-green-600" : "bg-red-100 text-red-600"}`}>
                           {result.isRecyclable ? <CheckCircle className="w-6 h-6" /> : <XCircle className="w-6 h-6" />}
                         </div>
                         <div>
@@ -619,7 +626,7 @@ export default function WasteRecognitionView() {
                       </div>
 
                       {result.preparationTip && (
-                        <div className="bg-blue-50/50 p-5 rounded-3xl border border-blue-100">
+                        <div className="bg-blue-50/50 p-5 rounded-md border border-blue-100">
                           <span className="text-xs font-bold text-blue-800 uppercase tracking-wider mb-2 block">{t("report.preparationTip")}</span>
                           <p className="text-sm text-blue-900 leading-relaxed">
                             {result.preparationTip}
@@ -634,7 +641,7 @@ export default function WasteRecognitionView() {
             )}
 
             {step === "scanning" && (
-              <Card className="p-6 bg-white rounded-3xl shadow-sm border border-neutral-100 flex-1">
+              <Card className="p-4 md:p-5 bg-white rounded-md shadow-sm border border-neutral-200 flex-1">
                 <div className="flex items-center gap-3 mb-5">
                   <div className="p-2 rounded-xl bg-primary-50 text-primary-600 shrink-0">
                     <Sparkles className="w-5 h-5" />
@@ -653,7 +660,7 @@ export default function WasteRecognitionView() {
             )}
 
             {step === "upload" && (
-              <Card className="p-6 bg-white rounded-3xl shadow-sm border border-neutral-100 flex-1">
+              <Card className="p-4 md:p-5 bg-white rounded-md shadow-sm border border-neutral-200 flex-1">
                 <div className="flex items-center justify-between mb-4">
                   <h2 className="text-lg font-bold text-neutral-900">{t("recentScans.title")}</h2>
                 </div>
@@ -667,7 +674,7 @@ export default function WasteRecognitionView() {
                 )}
 
                 {history && history.length === 0 && (
-                  <div className="text-center py-16 bg-neutral-50 rounded-3xl border border-dashed border-neutral-200">
+                  <div className="text-center py-16 bg-neutral-50 rounded-md border border-dashed border-neutral-200">
                     <ScanLine className="w-10 h-10 text-neutral-300 mx-auto mb-3" />
                     <p className="text-sm font-medium text-neutral-500">{t("recentScans.noScansYet")}</p>
                   </div>
@@ -683,10 +690,10 @@ export default function WasteRecognitionView() {
                           setStep("result");
                           window.scrollTo({ top: 0, behavior: 'smooth' });
                         }}
-                        className="flex items-center gap-4 p-4 rounded-3xl bg-neutral-50 hover:bg-white hover:shadow-md border border-transparent hover:border-neutral-100 transition-all cursor-pointer group"
+                        className="flex items-center gap-4 p-4 rounded-md bg-neutral-50 hover:bg-white hover:shadow-sm border border-transparent hover:border-neutral-200 transition-all cursor-pointer group"
                       >
                         <div 
-                          className="w-14 h-14 min-w-[3.5rem] rounded-2xl overflow-hidden bg-neutral-200 flex-shrink-0 shadow-inner relative flex items-center justify-center"
+                          className="w-14 h-14 min-w-[3.5rem] rounded-md overflow-hidden bg-neutral-200 flex-shrink-0 shadow-inner relative flex items-center justify-center"
                           style={{ width: 56, height: 56 }}
                         >
                           <div className="absolute inset-0 bg-black/10 group-hover:bg-transparent transition-colors z-10"></div>
@@ -699,7 +706,7 @@ export default function WasteRecognitionView() {
                               {scan.objectType || (scan.suggestedCategory ? tCats(`${scan.suggestedCategory}.label` as any) : t("questions.unknown"))}
                             </p>
                             {scan.objectType && scan.suggestedCategory && (
-                              <span className="text-[10px] font-bold text-primary-600 bg-primary-50 border border-primary-100 px-2 py-0.5 rounded-full flex-shrink-0 uppercase tracking-wider">
+                              <span className="text-[10px] font-bold text-primary-600 bg-primary-50 border border-primary-100 px-2 py-0.5 rounded flex-shrink-0 uppercase tracking-wider">
                                 {tCats(`${scan.suggestedCategory}.label` as any)}
                               </span>
                             )}
@@ -722,8 +729,9 @@ export default function WasteRecognitionView() {
             )}
           </div>
         </div>
+      </div>
       </PageContainer>
-      <MobileUploadModal 
+      <MobileUploadModal
         isOpen={isMobileModalOpen} 
         onClose={() => setIsMobileModalOpen(false)} 
         onComplete={handleMobileUploadComplete} 

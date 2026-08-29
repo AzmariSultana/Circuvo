@@ -32,7 +32,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
             { label: t("dashboard"), href: "/dashboard", icon: LayoutDashboard },
             { label: t("smartPickup"), href: "/dashboard/analyze", icon: Truck, active: (pathname === "/dashboard/pickups/new" || pathname === "/dashboard/analyze") ? true : undefined },
             { label: t("activePickups"), href: "/dashboard/active-pickups", icon: Activity, active: onTrackDetail || onOffersDetail ? true : undefined },
-            { label: t("visionAI"), href: "/waste-analysis", icon: Camera },
+            { label: t("visionAI"), href: "/vision-ai", icon: Camera },
             { label: t("collectors"), href: "/dashboard/collectors", icon: BadgeCheck },
           ],
         },

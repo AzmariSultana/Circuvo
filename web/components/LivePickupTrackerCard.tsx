@@ -210,10 +210,10 @@ export function LivePickupTrackerCard({
   const todayDateString = new Date().toISOString().slice(0, 10);
 
   return (
-    <div className="bg-white rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-neutral-100 overflow-hidden">
-      
+    <div className="bg-white rounded-md shadow-sm border border-[#E2E8F0] overflow-hidden">
+
       {/* Header Info */}
-      <div className="p-6 pb-2">
+      <div className="p-4 pb-2">
         <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 mb-3">
           <div className="flex items-center gap-3">
             {pickup.collector ? (
@@ -300,7 +300,7 @@ export function LivePickupTrackerCard({
       {/* Dynamic Main Section */}
       <div>
         {showOffers && (
-          <div className="px-6 pb-6">
+          <div className="px-4 pb-4">
             <PickupOffersPanel 
               pickup={pickup} 
               onOfferAccepted={onRefresh} 
@@ -309,7 +309,7 @@ export function LivePickupTrackerCard({
         )}
 
         {showTrack && (
-          <div className="px-6 pb-6">
+          <div className="px-4 pb-4">
             <TrackPickupPanel 
               pickupSummary={pickup} 
               onCompleted={onRefresh} 
@@ -319,7 +319,7 @@ export function LivePickupTrackerCard({
         
         {/* Completed/Cancelled State Empty Area */}
         {(pickup.status === "COMPLETED" || pickup.status === "CANCELLED") && (
-          <div className="px-6 pb-6">
+          <div className="px-4 pb-4">
             <div className="h-10 rounded-lg bg-neutral-50 border border-neutral-100 flex items-center justify-center">
               <p className="text-[11px] text-neutral-500 font-medium">
                 {pickup.status === "COMPLETED" ? t("card.statusMessage.completed") : t("card.statusMessage.cancelled")}
@@ -330,7 +330,7 @@ export function LivePickupTrackerCard({
       </div>
 
       {/* Footer Actions */}
-      <div className="bg-neutral-50/50 px-6 py-4 border-t border-neutral-100 flex flex-col sm:flex-row justify-end items-center gap-4">
+      <div className="bg-[#F1F5F9] px-4 py-3 border-t border-[#E2E8F0] flex flex-col sm:flex-row justify-end items-center gap-4">
         <div className="shrink-0 w-full sm:w-auto flex flex-col items-end gap-2 relative">
           {pickup.status === "PENDING" && (
             <div className="flex items-center gap-2">
