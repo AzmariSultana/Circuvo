@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { getGovernmentCollectors, type GovernmentCollectorData, type GovernmentDataVisibility } from "@/lib/api/government";
+import { getGovernmentCollectors, type GovernmentCollectorData } from "@/lib/api/government";
+import { AuthApiError } from "@/lib/api/auth";
 import { Card } from "@/components/Card";
-import { Truck, Search, ArrowLeft } from "lucide-react";
+import { Truck, Search, ArrowLeft, ShieldOff } from "lucide-react";
 import Link from "next/link";
 import { VEHICLE_TYPE_LABELS, type VehicleType } from "@/lib/vehicleType";
 
@@ -14,31 +15,51 @@ function vehicleTypeLabel(vehicleType?: string): string {
 
 export default function GovernmentCollectorsPage() {
   const [collectors, setCollectors] = useState<GovernmentCollectorData[]>([]);
-  const [visibility, setVisibility] = useState<GovernmentDataVisibility | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isDisabled, setIsDisabled] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
 
   useEffect(() => {
     getGovernmentCollectors()
-      .then(data => {
-        setCollectors(data.collectors);
-        setVisibility(data.visibility);
+      .then((data) => setCollectors(data.collectors))
+      .catch((err) => {
+        if (err instanceof AuthApiError && err.code === "COLLECTOR_DETAILS_DISABLED") {
+          setIsDisabled(true);
+        }
       })
-      .catch(() => {})
       .finally(() => setIsLoading(false));
   }, []);
 
   const filteredCollectors = collectors.filter(c =>
-    (c.name?.toLowerCase().includes(searchTerm.toLowerCase()) ?? false) ||
-    (c.assignedArea?.toLowerCase().includes(searchTerm.toLowerCase()) ?? false) ||
+    c.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    c.assignedArea.toLowerCase().includes(searchTerm.toLowerCase()) ||
     c.id.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  const columnCount = (visibility?.showCollectorPersonalDetails ? 4 : 0) /* Collector, Contact, Vehicle & License, Service Area */ +
-    (visibility?.showCompletedPickups ? 1 : 0) +
-    (visibility?.showCurrentStock ? 1 : 0) +
-    (visibility?.handoversEnabled ? 1 : 0) +
-    (visibility?.showCollectorStatus ? 1 : 0);
+  if (isDisabled) {
+    return (
+      <div className="flex flex-col gap-4 animate-slide-up bg-[#F8FAFC] -m-4 md:-m-6 p-4 md:p-5 min-h-[calc(100vh-4rem)] font-sans">
+        <div className="flex items-center gap-2 bg-white p-4 rounded-md border border-[#E2E8F0] shadow-sm">
+          <Link href="/government" className="text-[#64748B] hover:text-[#0F172A] transition-colors">
+            <ArrowLeft size={16} />
+          </Link>
+          <h1 className="text-lg font-bold text-[#0F172A] flex items-center gap-2">
+            <Truck size={20} className="text-[#2563EB]" />
+            Collectors Directory
+          </h1>
+        </div>
+        <Card className="p-10 bg-white border border-[#E2E8F0] shadow-sm rounded-md flex flex-col items-center text-center gap-3">
+          <div className="p-3 rounded-full bg-[#F1F5F9] text-[#64748B]">
+            <ShieldOff size={22} />
+          </div>
+          <h3 className="text-base font-bold text-[#0F172A]">Collector details are currently unavailable</h3>
+          <p className="text-sm text-[#64748B] max-w-md">
+            The admin has turned off collector details for government accounts. Contact your platform admin if you need access restored.
+          </p>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-4 animate-slide-up bg-[#F8FAFC] -m-4 md:-m-6 p-4 md:p-5 min-h-[calc(100vh-4rem)] font-sans">
@@ -80,91 +101,67 @@ export default function GovernmentCollectorsPage() {
             <table className="w-full text-left border-collapse whitespace-nowrap">
               <thead>
                 <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0]">
-                  {visibility?.showCollectorPersonalDetails && (
-                    <>
-                      <th className="p-3 text-[10px] font-bold text-[#64748B] uppercase tracking-wider">Collector</th>
-                      <th className="p-3 text-[10px] font-bold text-[#64748B] uppercase tracking-wider">Contact</th>
-                      <th className="p-3 text-[10px] font-bold text-[#64748B] uppercase tracking-wider">Vehicle &amp; License</th>
-                      <th className="p-3 text-[10px] font-bold text-[#64748B] uppercase tracking-wider">Service Area</th>
-                    </>
-                  )}
-                  {visibility?.showCompletedPickups && (
-                    <th className="p-3 text-[10px] font-bold text-[#64748B] uppercase tracking-wider text-right">Pickups</th>
-                  )}
-                  {visibility?.showCurrentStock && (
-                    <th className="p-3 text-[10px] font-bold text-[#64748B] uppercase tracking-wider text-right">Stock</th>
-                  )}
-                  {visibility?.handoversEnabled && (
-                    <th className="p-3 text-[10px] font-bold text-[#64748B] uppercase tracking-wider text-right">Handovers<br/><span className="text-[9px] font-normal lowercase">(Pending/Accepted)</span></th>
-                  )}
-                  {visibility?.showCollectorStatus && (
-                    <th className="p-3 text-[10px] font-bold text-[#64748B] uppercase tracking-wider text-center">Status</th>
-                  )}
+                  <th className="p-3 text-[10px] font-bold text-[#64748B] uppercase tracking-wider">Collector</th>
+                  <th className="p-3 text-[10px] font-bold text-[#64748B] uppercase tracking-wider">Contact</th>
+                  <th className="p-3 text-[10px] font-bold text-[#64748B] uppercase tracking-wider">Vehicle &amp; License</th>
+                  <th className="p-3 text-[10px] font-bold text-[#64748B] uppercase tracking-wider">Service Area</th>
+                  <th className="p-3 text-[10px] font-bold text-[#64748B] uppercase tracking-wider text-right">Pickups</th>
+                  <th className="p-3 text-[10px] font-bold text-[#64748B] uppercase tracking-wider text-right">Stock</th>
+                  <th className="p-3 text-[10px] font-bold text-[#64748B] uppercase tracking-wider text-right">Handovers<br/><span className="text-[9px] font-normal lowercase">(Pending/Accepted)</span></th>
+                  <th className="p-3 text-[10px] font-bold text-[#64748B] uppercase tracking-wider text-center">Status</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E2E8F0]">
                 {filteredCollectors.length > 0 ? (
                   filteredCollectors.map(collector => (
                     <tr key={collector.id} className="hover:bg-[#F8FAFC] transition-colors">
-                      {visibility?.showCollectorPersonalDetails && (
-                        <>
-                          <td className="p-3">
-                            <div className="text-[13px] font-bold text-[#0F172A]">{collector.name ?? "—"}</div>
-                            <div className="text-[11px] text-[#64748B] mt-0.5">NID: {collector.nidNumber ?? "—"}</div>
-                          </td>
-                          <td className="p-3">
-                            <div className="text-[12px] text-[#334155]">{collector.email ?? "—"}</div>
-                            <div className="text-[11px] text-[#64748B] mt-0.5">{collector.phone ?? "—"}</div>
-                          </td>
-                          <td className="p-3">
-                            <div className="text-[12px] text-[#334155]">{vehicleTypeLabel(collector.vehicleType)}</div>
-                            <div className="text-[11px] text-[#64748B] mt-0.5">{collector.vehicleNumber ?? "—"}</div>
-                            <div className="text-[11px] text-[#64748B] mt-0.5">Lic: {collector.licenseNumber ?? "—"}</div>
-                          </td>
-                          <td className="p-3 max-w-[200px]">
-                            <span className="text-[12px] font-medium text-[#334155] bg-[#F1F5F9] px-2 py-1 rounded-sm border border-[#E2E8F0] inline-block max-w-full truncate" title={collector.assignedArea}>
-                              {collector.assignedArea}
-                            </span>
-                            <div className="text-[11px] text-[#64748B] mt-0.5">
-                              {collector.cityCorporation ?? "—"}
-                              {collector.serviceAreaRadiusKm != null && ` · ${collector.serviceAreaRadiusKm} km radius`}
-                            </div>
-                          </td>
-                        </>
-                      )}
-                      {visibility?.showCompletedPickups && (
-                        <td className="p-3 text-right">
-                          <span className="text-[13px] font-bold text-[#0F172A]">{collector.totalCompletedPickups}</span>
-                        </td>
-                      )}
-                      {visibility?.showCurrentStock && (
-                        <td className="p-3 text-right">
-                          <span className="text-[13px] font-bold text-[#EA580C]">{collector.currentStock?.toFixed(1)} kg</span>
-                        </td>
-                      )}
-                      {visibility?.handoversEnabled && (
-                        <td className="p-3 text-right">
-                          <span className="text-[12px] font-bold text-[#475569]">
-                            <span className="text-[#DC2626]" title="Pending">{collector.pendingHandovers}</span> / <span className="text-[#059669]" title="Accepted">{collector.acceptedHandovers}</span>
-                          </span>
-                        </td>
-                      )}
-                      {visibility?.showCollectorStatus && (
-                        <td className="p-3 text-center">
-                          <span className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide ${
-                            collector.status === 'Active'
-                              ? 'bg-[#ECFDF5] text-[#059669] border border-[#A7F3D0]'
-                              : 'bg-[#FEF2F2] text-[#DC2626] border border-[#FECACA]'
-                          }`}>
-                            {collector.status}
-                          </span>
-                        </td>
-                      )}
+                      <td className="p-3">
+                        <div className="text-[13px] font-bold text-[#0F172A]">{collector.name}</div>
+                        <div className="text-[11px] text-[#64748B] mt-0.5">NID: {collector.nidNumber}</div>
+                      </td>
+                      <td className="p-3">
+                        <div className="text-[12px] text-[#334155]">{collector.email}</div>
+                        <div className="text-[11px] text-[#64748B] mt-0.5">{collector.phone}</div>
+                      </td>
+                      <td className="p-3">
+                        <div className="text-[12px] text-[#334155]">{vehicleTypeLabel(collector.vehicleType)}</div>
+                        <div className="text-[11px] text-[#64748B] mt-0.5">{collector.vehicleNumber}</div>
+                        <div className="text-[11px] text-[#64748B] mt-0.5">Lic: {collector.licenseNumber}</div>
+                      </td>
+                      <td className="p-3 max-w-[200px]">
+                        <span className="text-[12px] font-medium text-[#334155] bg-[#F1F5F9] px-2 py-1 rounded-sm border border-[#E2E8F0] inline-block max-w-full truncate" title={collector.assignedArea}>
+                          {collector.assignedArea}
+                        </span>
+                        <div className="text-[11px] text-[#64748B] mt-0.5">
+                          {collector.cityCorporation ?? "—"}
+                          {collector.serviceAreaRadiusKm != null && ` · ${collector.serviceAreaRadiusKm} km radius`}
+                        </div>
+                      </td>
+                      <td className="p-3 text-right">
+                        <span className="text-[13px] font-bold text-[#0F172A]">{collector.totalCompletedPickups}</span>
+                      </td>
+                      <td className="p-3 text-right">
+                        <span className="text-[13px] font-bold text-[#EA580C]">{collector.currentStock.toFixed(1)} kg</span>
+                      </td>
+                      <td className="p-3 text-right">
+                        <span className="text-[12px] font-bold text-[#475569]">
+                          <span className="text-[#DC2626]" title="Pending">{collector.pendingHandovers}</span> / <span className="text-[#059669]" title="Accepted">{collector.acceptedHandovers}</span>
+                        </span>
+                      </td>
+                      <td className="p-3 text-center">
+                        <span className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide ${
+                          collector.status === 'Active'
+                            ? 'bg-[#ECFDF5] text-[#059669] border border-[#A7F3D0]'
+                            : 'bg-[#FEF2F2] text-[#DC2626] border border-[#FECACA]'
+                        }`}>
+                          {collector.status}
+                        </span>
+                      </td>
                     </tr>
                   ))
                 ) : (
                   <tr>
-                    <td colSpan={columnCount} className="p-8 text-center text-[#64748B] text-[13px]">
+                    <td colSpan={8} className="p-8 text-center text-[#64748B] text-[13px]">
                       No collectors found matching your search.
                     </td>
                   </tr>

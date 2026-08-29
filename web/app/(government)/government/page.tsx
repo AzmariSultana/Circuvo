@@ -163,16 +163,18 @@ export default function GovernmentDashboard() {
             color="blue"
             description="Total registered household accounts"
           />
-          <StatCard 
-            title="Collectors" 
-            value={overview.totalCollectors.toLocaleString()} 
-            icon={Truck} 
-            color="slate"
-            description="Active personnel"
-            href="/government/collectors"
-            linkLabel="View Details →"
-          />
-          <StatCard 
+          {overview.showCollectorDetails && (
+            <StatCard
+              title="Collectors"
+              value={(overview.totalCollectors ?? 0).toLocaleString()}
+              icon={Truck}
+              color="slate"
+              description="Active personnel"
+              href="/government/collectors"
+              linkLabel="View Details →"
+            />
+          )}
+          <StatCard
             title="Waste (kg)" 
             value={overview.completedPickups > 0 ? overview.totalWasteCollected.toLocaleString() : "No data available"}
             icon={Scale} 
@@ -280,14 +282,16 @@ export default function GovernmentDashboard() {
             icon={CheckCircle}
             desc="Completed pickups per home"
           />
-          <CompactInsightCard 
-            title="Collector Rating"
-            value={overview.averageCollectorRating > 0 ? overview.averageCollectorRating.toFixed(1) : "No data available"}
-            unit={overview.averageCollectorRating > 0 ? "/ 5.0" : ""}
-            icon={Award}
-            desc="Average post-pickup feedback"
-          />
-          <CompactInsightCard 
+          {overview.showCollectorDetails && (
+            <CompactInsightCard
+              title="Collector Rating"
+              value={(overview.averageCollectorRating ?? 0) > 0 ? overview.averageCollectorRating!.toFixed(1) : "No data available"}
+              unit={(overview.averageCollectorRating ?? 0) > 0 ? "/ 5.0" : ""}
+              icon={Award}
+              desc="Average post-pickup feedback"
+            />
+          )}
+          <CompactInsightCard
             title="Avg. Weight"
             value={overview.completedPickups > 0 ? averageCollectionWeight.toFixed(1) : "No data available"}
             unit={overview.completedPickups > 0 ? "kg" : ""}

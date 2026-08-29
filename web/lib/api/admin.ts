@@ -323,11 +323,7 @@ export function resetGovernmentAccountPassword(id: string, password: string): Pr
 // controlling which collector fields they can see on the government
 // collector directory and handover history.
 export interface DataSharingSettings {
-  showCollectorPersonalDetails: boolean;
-  showCompletedPickups: boolean;
-  showCurrentStock: boolean;
-  handoversEnabled: boolean;
-  showCollectorStatus: boolean;
+  showCollectorDetails: boolean;
   showWasteAnalysisReport: boolean;
   updatedAt: string;
 }

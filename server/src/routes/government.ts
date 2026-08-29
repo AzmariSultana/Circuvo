@@ -18,6 +18,8 @@ governmentRouter.get(
     const collectorFilter = cityCorporation ? { cityCorporation } : {};
     const pickupFilter = cityCorporation ? { assignedCollector: { cityCorporation } } : {};
 
+    const { showCollectorDetails } = await getDataSharingSettings();
+
     const thirtyDaysAgo = new Date();
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 
@@ -125,7 +127,6 @@ governmentRouter.get(
 
     sendData(res, 200, {
       totalHouseholds,
-      totalCollectors,
       activePickups,
       completedPickups,
       totalPendingPickups,
@@ -134,12 +135,13 @@ governmentRouter.get(
       pickupCompletionRate,
       totalWasteCollected,
       averagePickupsPerHousehold,
-      averageCollectorRating,
       recentPickupRequests,
       newUsersLast7Days,
       activeHouseholds,
       totalGreenPointsIssued,
-      averageCompletionHours: avgCompletionHours
+      averageCompletionHours: avgCompletionHours,
+      showCollectorDetails,
+      ...(showCollectorDetails && { totalCollectors, averageCollectorRating }),
     });
   }),
 );
@@ -334,9 +336,14 @@ governmentRouter.get(
 governmentRouter.get(
   "/collectors",
   asyncHandler(async (req: Request, res: Response) => {
+    const { showCollectorDetails } = await getDataSharingSettings();
+    if (!showCollectorDetails) {
+      sendError(res, 403, "COLLECTOR_DETAILS_DISABLED", "Collector details are currently disabled by the admin.");
+      return;
+    }
+
     const cityCorporation = req.user?.cityCorporation;
     const collectorFilter = cityCorporation ? { cityCorporation } : {};
-    const visibility = await getDataSharingSettings();
 
     const collectors = await prisma.user.findMany({
       where: {
@@ -366,34 +373,24 @@ governmentRouter.get(
 
       return {
         id: c.id,
-        ...(visibility.showCollectorPersonalDetails && {
-          name: c.fullName,
-          email: c.email,
-          phone: c.phone || 'N/A',
-          nidNumber: c.collectorProfile?.nidNumber || 'N/A',
-          vehicleType: c.collectorProfile?.vehicleType,
-          vehicleNumber: c.collectorProfile?.vehicleNumber || 'N/A',
-          licenseNumber: c.collectorProfile?.licenseNumber || 'N/A',
-          cityCorporation: c.cityCorporation,
-          assignedArea: c.collectorProfile?.serviceArea || 'Unassigned',
-          serviceAreaRadiusKm: c.collectorProfile?.serviceAreaRadiusKm ?? null,
-        }),
-        ...(visibility.showCompletedPickups && { totalCompletedPickups: c.pickupRequestsAssigned.length }),
-        ...(visibility.showCurrentStock && { currentStock }),
-        ...(visibility.handoversEnabled && { pendingHandovers, acceptedHandovers }),
-        ...(visibility.showCollectorStatus && { status: c.isBanned ? 'Inactive' : 'Active' }),
+        name: c.fullName,
+        email: c.email,
+        phone: c.phone || 'N/A',
+        nidNumber: c.collectorProfile?.nidNumber || 'N/A',
+        vehicleType: c.collectorProfile?.vehicleType,
+        vehicleNumber: c.collectorProfile?.vehicleNumber || 'N/A',
+        licenseNumber: c.collectorProfile?.licenseNumber || 'N/A',
+        cityCorporation: c.cityCorporation,
+        assignedArea: c.collectorProfile?.serviceArea || 'Unassigned',
+        serviceAreaRadiusKm: c.collectorProfile?.serviceAreaRadiusKm ?? null,
+        totalCompletedPickups: c.pickupRequestsAssigned.length,
+        currentStock,
+        pendingHandovers,
+        acceptedHandovers,
+        status: c.isBanned ? 'Inactive' : 'Active',
       };
     });
 
-    sendData(res, 200, {
-      collectors: formattedCollectors,
-      visibility: {
-        showCollectorPersonalDetails: visibility.showCollectorPersonalDetails,
-        showCompletedPickups: visibility.showCompletedPickups,
-        showCurrentStock: visibility.showCurrentStock,
-        handoversEnabled: visibility.handoversEnabled,
-        showCollectorStatus: visibility.showCollectorStatus,
-      },
-    });
+    sendData(res, 200, { collectors: formattedCollectors });
   }),
 );

@@ -115,14 +115,16 @@ handoversRouter.get(
       return;
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const whereClause: any = {};
-    if (role === "COLLECTOR") {
-      whereClause.collectorId = req.user!.id;
-    } else if (role === "GOVERNMENT") {
-      // Government sees pending requests first, or all history
-      // Client can pass query params, but default to all
+    const { showCollectorDetails } = await getDataSharingSettings();
+
+    // Government's whole view of collector handovers is gated together with
+    // every other collector-identifying surface — see GovernmentDataSharingSettings.
+    if (role === "GOVERNMENT" && !showCollectorDetails) {
+      sendError(res, 403, "COLLECTOR_DETAILS_DISABLED", "Collector details are currently disabled by the admin.");
+      return;
     }
+
+    const whereClause = role === "COLLECTOR" ? { collectorId: req.user!.id } : {};
 
     const handovers = await prisma.handoverRequest.findMany({
       where: whereClause,
@@ -143,21 +145,7 @@ handoversRouter.get(
       }
     });
 
-    const visibility = await getDataSharingSettings();
-
-    // Apply the same admin-controlled field visibility used on the
-    // government collectors directory, so this list can't be used to see
-    // collector details the admin has turned off there.
-    if (role === "GOVERNMENT") {
-      for (const h of handovers as any[]) {
-        if (!visibility.showCollectorPersonalDetails) h.collector.fullName = null;
-        if (!visibility.showCollectorPersonalDetails && h.collector.collectorProfile) {
-          h.collector.collectorProfile.serviceArea = null;
-        }
-      }
-    }
-
-    sendData(res, 200, { handovers, handoversEnabled: visibility.handoversEnabled });
+    sendData(res, 200, { handovers, handoversEnabled: showCollectorDetails });
   }),
 );
 
@@ -170,8 +158,8 @@ handoversRouter.post(
   asyncHandler(async (req: Request, res: Response) => {
     const collectorId = req.user!.id;
 
-    const { handoversEnabled } = await getDataSharingSettings();
-    if (!handoversEnabled) {
+    const { showCollectorDetails } = await getDataSharingSettings();
+    if (!showCollectorDetails) {
       sendError(res, 403, "HANDOVERS_DISABLED", "Handover requests are currently disabled.");
       return;
     }
@@ -236,8 +224,8 @@ handoversRouter.post(
   asyncHandler(async (req: Request, res: Response) => {
     const { id } = req.params;
 
-    const { handoversEnabled } = await getDataSharingSettings();
-    if (!handoversEnabled) {
+    const { showCollectorDetails } = await getDataSharingSettings();
+    if (!showCollectorDetails) {
       sendError(res, 403, "HANDOVERS_DISABLED", "Handovers are currently disabled.");
       return;
     }
@@ -282,8 +270,8 @@ handoversRouter.post(
     const { id } = req.params;
     const { reason } = req.body;
 
-    const { handoversEnabled } = await getDataSharingSettings();
-    if (!handoversEnabled) {
+    const { showCollectorDetails } = await getDataSharingSettings();
+    if (!showCollectorDetails) {
       sendError(res, 403, "HANDOVERS_DISABLED", "Handovers are currently disabled.");
       return;
     }

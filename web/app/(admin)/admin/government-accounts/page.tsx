@@ -27,25 +27,16 @@ type DataSharingField = Exclude<keyof DataSharingSettings, "updatedAt">;
 
 const DATA_SHARING_FIELDS: { key: DataSharingField; label: string; description: string }[] = [
   {
-    key: "showCollectorPersonalDetails",
-    label: "Collector personal details",
+    key: "showCollectorDetails",
+    label: "Collector Details",
     description:
-      "Name, email, phone, NID, vehicle type/number, driving license, city corporation, and service area (area, address, radius).",
+      "Everything collector-related shown to government accounts: personal details (name, email, phone, NID, vehicle, license, city corporation, service area), current stock on hand, active/inactive status, completed pickups, the total collector count and average rating, and the handover workflow. Off is a full feature switch, not just a display toggle — collectors can't submit a handover request and government can't accept or reject one, in addition to hiding every collector-related field and stat.",
   },
-  { key: "showCompletedPickups", label: "Completed pickups", description: "Total number of completed pickups." },
-  { key: "showCurrentStock", label: "Current stock on hand", description: "Weight currently held before handover, in kg." },
-  {
-    key: "handoversEnabled",
-    label: "Handover",
-    description:
-      "A full feature switch, not just a display toggle — while off, collectors can't submit a handover request and government can't accept or reject one. Also hides handover counts from the collector directory.",
-  },
-  { key: "showCollectorStatus", label: "Active/Inactive status", description: "Whether the collector account is banned." },
   {
     key: "showWasteAnalysisReport",
     label: "Waste Analysis Report",
     description:
-      "The government \"Waste analysis\" page as a whole — category breakdown and sustainability report (recyclables, completed/processing/cancelled pickups, green points), scoped to their own city corporation. Off hides the page's data entirely; supersedes the old per-collector \"total waste collected\" column.",
+      "The government \"Waste analysis\" page as a whole — category breakdown and sustainability report (recyclables, completed/processing/cancelled pickups, green points), scoped to their own city corporation. Off hides the page's data entirely. Independent of Collector Details since it's city-wide waste statistics, not tied to any individual collector.",
   },
 ];
 
@@ -87,7 +78,7 @@ function DataSharingSettingsCard() {
         <div>
           <h3 className="text-lg font-bold text-neutral-900">Data Shared with Government Accounts</h3>
           <p className="text-body-sm text-neutral-500 mt-0.5">
-            Control which collector fields appear on the government collector directory and handover history.
+            Control what collector and waste-analysis data government accounts can see.
             Applies to every government/city corporation account.
           </p>
         </div>

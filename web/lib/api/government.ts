@@ -2,7 +2,6 @@ import { authFetch } from "./auth";
 
 export interface GovernmentOverview {
   totalHouseholds: number;
-  totalCollectors: number;
   activePickups: number;
   completedPickups: number;
   totalPendingPickups: number;
@@ -11,12 +10,15 @@ export interface GovernmentOverview {
   pickupCompletionRate: number;
   totalWasteCollected: number;
   averagePickupsPerHousehold: number;
-  averageCollectorRating: number;
   recentPickupRequests: number;
   newUsersLast7Days: number;
   activeHouseholds: number;
   totalGreenPointsIssued: number;
   averageCompletionHours: number;
+  // Present only when the admin has Collector Details turned on.
+  showCollectorDetails: boolean;
+  totalCollectors?: number;
+  averageCollectorRating?: number;
 }
 
 export function getGovernmentOverview(): Promise<GovernmentOverview> {
@@ -82,42 +84,26 @@ export function getGovernmentInsights(): Promise<{ insights: string[] }> {
 
 export interface GovernmentCollectorData {
   id: string;
-  // All of the below are present together, or omitted together — gated by
-  // visibility.showCollectorPersonalDetails.
-  name?: string;
-  email?: string;
-  phone?: string;
-  nidNumber?: string;
+  name: string;
+  email: string;
+  phone: string;
+  nidNumber: string;
   vehicleType?: string;
-  vehicleNumber?: string;
-  licenseNumber?: string;
+  vehicleNumber: string;
+  licenseNumber: string;
   cityCorporation?: string | null;
-  assignedArea?: string;
-  serviceAreaRadiusKm?: number | null;
-  totalCompletedPickups?: number;
-  currentStock?: number;
-  pendingHandovers?: number;
-  acceptedHandovers?: number;
-  status?: string;
+  assignedArea: string;
+  serviceAreaRadiusKm: number | null;
+  totalCompletedPickups: number;
+  currentStock: number;
+  pendingHandovers: number;
+  acceptedHandovers: number;
+  status: string;
 }
 
-// Which collector fields the admin has allowed government/city corporation
-// accounts to see — fields the admin has turned off are omitted from each
-// row above, and the matching flag here is false so the UI can skip
-// rendering that column entirely instead of showing an empty cell.
-export interface GovernmentDataVisibility {
-  showCollectorPersonalDetails: boolean;
-  showCompletedPickups: boolean;
-  showCurrentStock: boolean;
-  handoversEnabled: boolean;
-  showCollectorStatus: boolean;
-}
-
-export function getGovernmentCollectors(): Promise<{
-  collectors: GovernmentCollectorData[];
-  visibility: GovernmentDataVisibility;
-}> {
-  return authFetch<{ collectors: GovernmentCollectorData[]; visibility: GovernmentDataVisibility }>(
-    "/government/collectors",
-  );
+// GET /government/collectors 403s with COLLECTOR_DETAILS_DISABLED when the
+// admin has Collector Details turned off — there's nothing partial to show,
+// so callers should catch that AuthApiError code rather than check a flag.
+export function getGovernmentCollectors(): Promise<{ collectors: GovernmentCollectorData[] }> {
+  return authFetch<{ collectors: GovernmentCollectorData[] }>("/government/collectors");
 }

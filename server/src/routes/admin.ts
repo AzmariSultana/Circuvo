@@ -910,17 +910,15 @@ adminRouter.delete(
   }),
 );
 
-// Controls which collector fields the GOVERNMENT role can see on the
-// government collector directory and handover history (a single policy
-// shared by every government account — see getDataSharingSettings /
-// government.ts / handovers.ts).
+// Controls what the GOVERNMENT role can see: showCollectorDetails gates
+// everything collector-related (personal details, stock, status, completed
+// pickups, total collector count/rating, and the handover workflow),
+// showWasteAnalysisReport separately gates the city-wide waste/sustainability
+// report. A single policy shared by every government account — see
+// getDataSharingSettings / government.ts / handovers.ts.
 const dataSharingSettingsSchema = z
   .object({
-    showCollectorPersonalDetails: z.boolean().optional(),
-    showCompletedPickups: z.boolean().optional(),
-    showCurrentStock: z.boolean().optional(),
-    handoversEnabled: z.boolean().optional(),
-    showCollectorStatus: z.boolean().optional(),
+    showCollectorDetails: z.boolean().optional(),
     showWasteAnalysisReport: z.boolean().optional(),
   })
   .strict();

@@ -67,7 +67,7 @@ export default function GovernmentReportsPage() {
     const rows = [
       ["Network Size", "Total Households", overview.totalHouseholds],
       ["Network Size", "Participating Households", overview.activeHouseholds],
-      ["Network Size", "Total Collectors", overview.totalCollectors],
+      ...(overview.showCollectorDetails ? [["Network Size", "Total Collectors", overview.totalCollectors ?? 0]] : []),
       ["Network Size", "New Users (7d)", overview.newUsersLast7Days],
       ["Operations", "Total Pickups Processed", overview.totalPickups],
       ["Operations", "Completed Pickups", overview.completedPickups],
@@ -77,7 +77,9 @@ export default function GovernmentReportsPage() {
       ["Operations", "Total Waste Recovered (kg)", overview.completedPickups > 0 ? overview.totalWasteCollected : "N/A"],
       ["Operations", "Avg. Pickups per Household", overview.completedPickups > 0 && overview.totalHouseholds > 0 ? overview.averagePickupsPerHousehold.toFixed(1) : "N/A"],
       ["Operations", "Pickup Completion Rate (%)", overview.totalPickups > 0 ? overview.pickupCompletionRate.toFixed(2) : "N/A"],
-      ["Quality & Safety", "Average Collector Rating", overview.averageCollectorRating > 0 ? overview.averageCollectorRating.toFixed(2) : "N/A"],
+      ...(overview.showCollectorDetails
+        ? [["Quality & Safety", "Average Collector Rating", (overview.averageCollectorRating ?? 0) > 0 ? overview.averageCollectorRating!.toFixed(2) : "N/A"]]
+        : []),
       ["Sustainability", "Verified Recycling Activities", metrics.verifiedRecyclingActivities],
       ["Sustainability", "Green Points Issued", overview.totalGreenPointsIssued],
       ["Monthly Snapshot", "Monthly Completed Pickups", reports.monthly.completedPickups],
@@ -165,7 +167,9 @@ export default function GovernmentReportsPage() {
             <ReportMetricRow label="Registered Households" value={overview.totalHouseholds.toLocaleString()} />
             <ReportMetricRow label="Participating Households" value={overview.activeHouseholds.toLocaleString()} highlightColor="blue" desc="Households with verified recycling activity" />
             <ReportMetricRow label="Pickup Requests" value={overview.recentPickupRequests.toLocaleString()} />
-            <ReportMetricRow label="Registered Collectors" value={overview.totalCollectors.toLocaleString()} />
+            {overview.showCollectorDetails && (
+              <ReportMetricRow label="Registered Collectors" value={(overview.totalCollectors ?? 0).toLocaleString()} />
+            )}
           </div>
         </Card>
 
@@ -202,7 +206,9 @@ export default function GovernmentReportsPage() {
           </div>
           <div className="flex flex-col">
             <ReportMetricRow label="Pickup Completion Rate" value={calculatedCompletionRate} highlightColor="blue" desc="Completed Requests ÷ Total Requests" />
-            <ReportMetricRow label="Average Collector Rating" value={overview.averageCollectorRating > 0 ? `${overview.averageCollectorRating.toFixed(2)} / 5.0` : "No data available"} />
+            {overview.showCollectorDetails && (
+              <ReportMetricRow label="Average Collector Rating" value={(overview.averageCollectorRating ?? 0) > 0 ? `${overview.averageCollectorRating!.toFixed(2)} / 5.0` : "No data available"} />
+            )}
           </div>
         </Card>
 

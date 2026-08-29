@@ -1,9 +1,9 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { authFetch, readCsrfToken } from "@/lib/api/auth";
+import { authFetch, readCsrfToken, AuthApiError } from "@/lib/api/auth";
 import { format } from "date-fns";
-import { Archive, CheckCircle, XCircle } from "lucide-react";
+import { Archive, CheckCircle, XCircle, ShieldOff } from "lucide-react";
 import { Card } from "@/components/Card";
 import { PageHeader } from "@/components/PageHeader";
 
@@ -52,7 +52,7 @@ function StatusBadge({ status }: { status: HandoverRequest["status"] }) {
 
 export default function GovernmentHandoversPage() {
   const [handovers, setHandovers] = useState<HandoverRequest[]>([]);
-  const [handoversEnabled, setHandoversEnabled] = useState(true);
+  const [isDisabled, setIsDisabled] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [acceptingId, setAcceptingId] = useState<string | null>(null);
   const [rejectingId, setRejectingId] = useState<string | null>(null);
@@ -71,11 +71,14 @@ export default function GovernmentHandoversPage() {
       const res = await authFetch<any>("/handovers");
       if (res) {
         setHandovers(res.handovers);
-        setHandoversEnabled(res.handoversEnabled ?? true);
       }
     } catch (error) {
-      console.error(error);
-      showToast("Failed to load handovers", "error");
+      if (error instanceof AuthApiError && error.code === "COLLECTOR_DETAILS_DISABLED") {
+        setIsDisabled(true);
+      } else {
+        console.error(error);
+        showToast("Failed to load handovers", "error");
+      }
     } finally {
       setIsLoading(false);
     }
@@ -139,19 +142,33 @@ export default function GovernmentHandoversPage() {
     );
   }
 
+  if (isDisabled) {
+    return (
+      <div className="space-y-4 animate-slide-up bg-[#F1F5F9] -m-4 md:-m-6 p-4 md:p-5 rounded-3xl min-h-[calc(100vh-4rem)]">
+        <PageHeader
+          title="Collector Handovers"
+          subtitle="Review and process waste handovers submitted by collectors."
+        />
+        <Card className="p-10 bg-white border border-[#E2E8F0] shadow-sm flex flex-col items-center text-center gap-3">
+          <div className="p-3 rounded-full bg-[#F1F5F9] text-[#64748B]">
+            <ShieldOff size={22} />
+          </div>
+          <h3 className="text-base font-bold text-[#0F172A]">Handovers are currently unavailable</h3>
+          <p className="text-sm text-[#64748B] max-w-md">
+            The admin has turned off collector details for government accounts, which also disables the handover
+            workflow. Contact your platform admin if you need access restored.
+          </p>
+        </Card>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-4 animate-slide-up bg-[#F1F5F9] -m-4 md:-m-6 p-4 md:p-5 rounded-3xl min-h-[calc(100vh-4rem)]">
       <PageHeader
         title="Collector Handovers"
         subtitle="Review and process waste handovers submitted by collectors."
       />
-
-      {!handoversEnabled && (
-        <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl text-amber-800 text-sm font-medium">
-          Handovers are currently disabled by the admin. Collectors can't submit new requests, and any pending
-          request below can't be accepted or rejected until this is turned back on.
-        </div>
-      )}
 
       <Card className="p-0 bg-white border border-[#E2E8F0] shadow-sm overflow-hidden flex flex-col">
         {handovers.length > 0 ? (
@@ -172,7 +189,6 @@ export default function GovernmentHandoversPage() {
                   <tr key={h.id} className="border-b border-[#F1F5F9] last:border-0 hover:bg-[#F8FAFC] transition-colors">
                     <td className="px-4 py-3 text-[#0F172A] font-medium">
                       {h.collector.fullName ?? "—"}
-                      <p className="text-xs text-[#64748B] font-normal mt-1">ID: {h.collector.id.slice(-6)}</p>
                     </td>
                     <td className="px-4 py-3 text-[#475569]">
                       <div className="text-[#0F172A] font-medium">{format(new Date(h.createdAt), "MMM d, yyyy")}</div>
@@ -204,7 +220,7 @@ export default function GovernmentHandoversPage() {
                       )}
                     </td>
                     <td className="px-4 py-3 text-right">
-                      {h.status === "PENDING" && handoversEnabled && (
+                      {h.status === "PENDING" && (
                         <div className="flex justify-end space-x-1">
                           <button
                             onClick={() => setAcceptingId(h.id)}
