@@ -72,12 +72,12 @@ export interface PickupRequestSummary {
   preferredCollectorIds: string[];
   isExclusiveToPreferred: boolean;
   photoUrls: string[];
-  aiConditionReport?: {
+  aiConditionReports?: {
     objectType: string | null;
     visualCondition: string | null;
     visibleDamage: string | null;
     aiSummary: string | null;
-  } | null;
+  }[];
   wasteDescription: string | null;
   bidAmountsPerKg: Record<string, number> | null;
   /** Whether the requesting collector already has an offer on this pickup. Only meaningful on collector-facing endpoints like /pickups/open. */
@@ -202,7 +202,7 @@ export interface CreatePickupRequestInput {
   longitude?: number;
   serviceArea?: string;
   preferredCollectorIds?: string[];
-  wasteAnalysisId?: string;
+  wasteAnalysisIds?: string[];
   photoUrls: string[];
   wasteDescription?: string;
 }

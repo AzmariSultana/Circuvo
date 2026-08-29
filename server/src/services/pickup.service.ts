@@ -45,13 +45,14 @@ export function toPickupSummary(pickup: any, currentCollectorId?: string) {
     hasPayment: pickup.payments ? pickup.payments.length > 0 : false,
     createdAt: pickup.createdAt,
     updatedAt: pickup.updatedAt,
-    photoUrls: pickup.wasteAnalysisReport?.photoUrls?.length ? pickup.wasteAnalysisReport.photoUrls : pickup.photoUrls || [],
-    aiConditionReport: pickup.wasteAnalysisReport ? {
-      objectType: pickup.wasteAnalysisReport.objectType,
-      visualCondition: pickup.wasteAnalysisReport.visualCondition,
-      visibleDamage: pickup.wasteAnalysisReport.visibleDamage,
-      aiSummary: pickup.wasteAnalysisReport.aiSummary,
-    } : null,
+    photoUrls: pickup.photoUrls?.length ? pickup.photoUrls : pickup.wasteAnalysisReports?.[0]?.photoUrls || [],
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    aiConditionReports: (pickup.wasteAnalysisReports || []).map((report: any) => ({
+      objectType: report.objectType,
+      visualCondition: report.visualCondition,
+      visibleDamage: report.visibleDamage,
+      aiSummary: report.aiSummary,
+    })),
     requester: pickup.requester
       ? {
           fullName: pickup.requester.fullName,

@@ -64,7 +64,7 @@ export function scanWastePhotos(
   photoUrls?: string[],
   description?: string,
   language?: string,
-): Promise<{ report: WasteAnalysisReport }> {
+): Promise<{ reports: WasteAnalysisReport[] }> {
   const formData = new FormData();
   if (files) {
     for (const file of files) {
@@ -82,7 +82,7 @@ export function scanWastePhotos(
   if (language) {
     formData.append("language", language);
   }
-  return authFetch<{ report: WasteAnalysisReport }>("/waste-analysis", {
+  return authFetch<{ reports: WasteAnalysisReport[] }>("/waste-analysis", {
     method: "POST",
     body: formData,
     headers: { "x-csrf-token": readCsrfToken() },

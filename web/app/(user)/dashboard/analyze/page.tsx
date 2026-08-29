@@ -26,9 +26,11 @@ export default function AnalyzeWastePage() {
   const handleProceed = async () => {
     setIsSubmitting(true);
     try {
-      // Empty array for files because WastePhotoUpload already uploads them and provides URLs
+      // Empty array for files because WastePhotoUpload already uploads them and provides URLs.
+      // Gemini may detect several distinct items in one photo — this simpler entry point only
+      // ever surfaces the first one (the main Vision AI page is where multi-item selection lives).
       const data = await scanWastePhotos([], photoUrls, wasteDescription);
-      setAnalysisReport(data.report);
+      setAnalysisReport(data.reports[0]);
     } catch (e) {
       console.error(e);
     } finally {

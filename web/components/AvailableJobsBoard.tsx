@@ -222,27 +222,36 @@ export function AvailableJobsBoard() {
                       </p>
                     ) : (
                       <>
-                        {job.aiConditionReport && (
+                        {job.aiConditionReports && job.aiConditionReports.length > 0 && (
                           <div className="bg-role-collector-50 border border-role-collector-500/20 rounded-md p-4 mb-3 shadow-sm">
                             <div className="flex items-center gap-2 mb-3">
                               <Icon icon={Sparkles} size="sm" className="text-role-collector-700" />
-                              <h3 className="text-[11px] font-bold text-role-collector-700 uppercase tracking-wide">{t("aiReport.title")}</h3>
+                              <h3 className="text-[11px] font-bold text-role-collector-700 uppercase tracking-wide">
+                                {t("aiReport.title")}
+                                {job.aiConditionReports.length > 1 ? ` (${t("aiReport.itemCount", { count: job.aiConditionReports.length })})` : ""}
+                              </h3>
                             </div>
-                            <div className="grid grid-cols-2 gap-3 mb-3">
-                              <div className="bg-white p-3 rounded-md border border-role-collector-500/20 shadow-sm">
-                                <p className="text-[10px] text-neutral-500 uppercase font-bold mb-1">{t("aiReport.visualCondition")}</p>
-                                <p className="text-[12px] font-bold text-neutral-900">{job.aiConditionReport.visualCondition || t("aiReport.unknown")}</p>
-                              </div>
-                              <div className="bg-white p-3 rounded-md border border-role-collector-500/20 shadow-sm">
-                                <p className="text-[10px] text-neutral-500 uppercase font-bold mb-1">{t("aiReport.visibleDamage")}</p>
-                                <p className="text-[12px] font-bold text-red-600 line-clamp-2">{job.aiConditionReport.visibleDamage || t("aiReport.noneVisible")}</p>
-                              </div>
+                            <div className="flex flex-col gap-3">
+                              {job.aiConditionReports.map((report, idx) => (
+                                <div key={idx} className="flex flex-col gap-3">
+                                  <div className="grid grid-cols-2 gap-3">
+                                    <div className="bg-white p-3 rounded-md border border-role-collector-500/20 shadow-sm">
+                                      <p className="text-[10px] text-neutral-500 uppercase font-bold mb-1">{t("aiReport.visualCondition")}</p>
+                                      <p className="text-[12px] font-bold text-neutral-900">{report.visualCondition || t("aiReport.unknown")}</p>
+                                    </div>
+                                    <div className="bg-white p-3 rounded-md border border-role-collector-500/20 shadow-sm">
+                                      <p className="text-[10px] text-neutral-500 uppercase font-bold mb-1">{t("aiReport.visibleDamage")}</p>
+                                      <p className="text-[12px] font-bold text-red-600 line-clamp-2">{report.visibleDamage || t("aiReport.noneVisible")}</p>
+                                    </div>
+                                  </div>
+                                  {report.aiSummary && (
+                                    <p className="text-[11px] font-medium text-neutral-600 leading-relaxed italic border-l-2 border-role-collector-500 pl-3">
+                                      &quot;{report.aiSummary}&quot;
+                                    </p>
+                                  )}
+                                </div>
+                              ))}
                             </div>
-                            {job.aiConditionReport.aiSummary && (
-                              <p className="text-[11px] font-medium text-neutral-600 leading-relaxed italic border-l-2 border-role-collector-500 pl-3">
-                                &quot;{job.aiConditionReport.aiSummary}&quot;
-                              </p>
-                            )}
                           </div>
                         )}
 

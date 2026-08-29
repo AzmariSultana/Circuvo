@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Camera, CheckCircle, XCircle, Info, UploadCloud, Trash2, ArrowRight, Sparkles, ScanLine, Tag, FileCheck, CircleAlert, Search } from "lucide-react";
+import { Camera, Check, CheckCircle, XCircle, Info, UploadCloud, Trash2, ArrowRight, Sparkles, ScanLine, Tag, FileCheck, CircleAlert, Search } from "lucide-react";
 import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
 import { Icon } from "@/components/Icon";
@@ -59,14 +59,22 @@ export default function WasteRecognitionView() {
 
   const [files, setFiles] = React.useState<File[]>([]);
   const [previewUrls, setPreviewUrls] = React.useState<string[]>([]);
-  
-  type Step = "upload" | "scanning" | "questions" | "estimating" | "result";
+
+  type Step = "upload" | "scanning" | "select" | "questions" | "estimating" | "result";
   const [step, setStep] = React.useState<Step>("upload");
   const [scanError, setScanError] = React.useState<string | null>(null);
   const [isMobileModalOpen, setIsMobileModalOpen] = React.useState(false);
-  
-  const [result, setResult] = React.useState<WasteAnalysisReport | null>(null);
-  const [userAnswers, setUserAnswers] = React.useState<Record<string, string>>({});
+
+  // Every item Gemini detected in the most recent scan (or a single past scan
+  // clicked from history). `selectedIds` tracks which of those the user wants
+  // to carry forward into pricing + pickup.
+  const [results, setResults] = React.useState<WasteAnalysisReport[]>([]);
+  const [selectedIds, setSelectedIds] = React.useState<Set<string>>(new Set());
+  // Answers are keyed by report id first, then by question text — two
+  // different items can ask the exact same literal question.
+  const [userAnswers, setUserAnswers] = React.useState<Record<string, Record<string, string>>>({});
+  const [estimateErrors, setEstimateErrors] = React.useState<Record<string, string>>({});
+  const [pendingEstimateIds, setPendingEstimateIds] = React.useState<Set<string>>(new Set());
 
   const [history, setHistory] = React.useState<WasteAnalysisReport[] | null>(null);
   const [historyError, setHistoryError] = React.useState<string | null>(null);
@@ -104,7 +112,7 @@ export default function WasteRecognitionView() {
     }
     setScanError(null);
     setFiles((prev) => [...prev, ...array]);
-    
+
     const newUrls = array.map((file) => URL.createObjectURL(file));
     setPreviewUrls((prev) => [...prev, ...newUrls]);
   }
@@ -117,25 +125,43 @@ export default function WasteRecognitionView() {
     });
   }
 
+  function resolveEstimateErrorMessage(err: unknown): string {
+    return resolveScanErrorKey(err) ? t(resolveScanErrorKey(err) as any) : t("errors.estimateValueFailed");
+  }
+
+  /** Fires the value estimate for an item that has no follow-up questions, without blocking the flow. */
+  function fireImmediateEstimate(reportId: string) {
+    setPendingEstimateIds((prev) => new Set(prev).add(reportId));
+    estimateWasteValue(reportId, {}, locale)
+      .then(({ report }) => {
+        setResults((prev) => prev.map((r) => (r.id === report.id ? report : r)));
+      })
+      .catch((err) => {
+        setEstimateErrors((prev) => ({ ...prev, [reportId]: resolveEstimateErrorMessage(err) }));
+      })
+      .finally(() => {
+        setPendingEstimateIds((prev) => {
+          const next = new Set(prev);
+          next.delete(reportId);
+          return next;
+        });
+      });
+  }
+
+  function onScanComplete(reports: WasteAnalysisReport[]) {
+    setResults(reports);
+    setSelectedIds(new Set(reports.map((r) => r.id)));
+    setStep("select");
+    loadHistory();
+  }
+
   async function handleStartScan() {
     if (files.length === 0) return;
     setStep("scanning");
     setScanError(null);
     try {
-      const { report } = await scanWastePhotos(files, undefined, undefined, locale);
-      setResult(report);
-      
-      if (report.additionalQuestions && report.additionalQuestions.length > 0) {
-        setStep("questions");
-        const initialAnswers: Record<string, string> = {};
-        report.additionalQuestions.forEach((q: string) => {
-          initialAnswers[q] = "";
-        });
-        setUserAnswers(initialAnswers);
-      } else {
-        setStep("result");
-      }
-      loadHistory();
+      const { reports } = await scanWastePhotos(files, undefined, undefined, locale);
+      onScanComplete(reports);
     } catch (err) {
       setStep("upload");
       setScanError(resolveScanErrorKey(err) ? t(resolveScanErrorKey(err) as any) : t("errors.analyzePhotosFailed"));
@@ -146,57 +172,117 @@ export default function WasteRecognitionView() {
     setStep("scanning");
     setScanError(null);
     scanWastePhotos([], urls, description || undefined, locale)
-      .then(({ report }) => {
-        setResult(report);
-        if (report.additionalQuestions && report.additionalQuestions.length > 0) {
-          setStep("questions");
-          const initialAnswers: Record<string, string> = {};
-          report.additionalQuestions.forEach((q: string) => {
-            initialAnswers[q] = "";
-          });
-          setUserAnswers(initialAnswers);
-        } else {
-          setStep("result");
-        }
-        loadHistory();
-      })
+      .then(({ reports }) => onScanComplete(reports))
       .catch((err) => {
         setStep("upload");
         setScanError(resolveScanErrorKey(err) ? t(resolveScanErrorKey(err) as any) : t("errors.analyzePhotosFailed"));
       });
   }
 
+  function toggleSelected(id: string) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  function handleConfirmSelection() {
+    const selected = results.filter((r) => selectedIds.has(r.id));
+    const needsQuestions = selected.filter((r) => (r.additionalQuestions?.length ?? 0) > 0);
+    const noQuestions = selected.filter((r) => (r.additionalQuestions?.length ?? 0) === 0);
+
+    const initialAnswers: Record<string, Record<string, string>> = {};
+    needsQuestions.forEach((r) => {
+      initialAnswers[r.id] = {};
+      r.additionalQuestions!.forEach((q) => {
+        initialAnswers[r.id][q] = "";
+      });
+    });
+    setUserAnswers(initialAnswers);
+    setEstimateErrors({});
+    setScanError(null);
+
+    noQuestions.forEach((r) => fireImmediateEstimate(r.id));
+
+    if (needsQuestions.length > 0) {
+      setStep("questions");
+    } else {
+      setStep("result");
+    }
+  }
+
   async function handleAnswerSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!result) return;
-    
-    const unanswered = result.additionalQuestions?.find(q => !userAnswers[q]?.trim());
-    if (unanswered) {
-      setScanError(t("errors.answerAllQuestions"));
-      return;
+
+    const reportIds = Object.keys(userAnswers);
+    for (const reportId of reportIds) {
+      const report = results.find((r) => r.id === reportId);
+      const unanswered = report?.additionalQuestions?.find((q) => !userAnswers[reportId]?.[q]?.trim());
+      if (unanswered) {
+        setScanError(t("errors.answerAllQuestions"));
+        return;
+      }
     }
 
     setStep("estimating");
     setScanError(null);
-    try {
-      const { report } = await estimateWasteValue(result.id, userAnswers, locale);
-      setResult(report);
-      setStep("result");
-      loadHistory();
-    } catch (err) {
-      setStep("questions");
-      setScanError(resolveScanErrorKey(err) ? t(resolveScanErrorKey(err) as any) : t("errors.estimateValueFailed"));
-    }
+
+    const settled = await Promise.allSettled(
+      reportIds.map((reportId) => estimateWasteValue(reportId, userAnswers[reportId], locale)),
+    );
+
+    const newErrors: Record<string, string> = {};
+    setResults((prev) =>
+      prev.map((r) => {
+        const idx = reportIds.indexOf(r.id);
+        if (idx === -1) return r;
+        const outcome = settled[idx];
+        if (outcome.status === "fulfilled") return outcome.value.report;
+        newErrors[r.id] = resolveEstimateErrorMessage(outcome.reason);
+        return r;
+      }),
+    );
+    setEstimateErrors((prev) => ({ ...prev, ...newErrors }));
+    setStep("result");
+    loadHistory();
+  }
+
+  function handleRetryEstimate(reportId: string) {
+    setEstimateErrors((prev) => {
+      const next = { ...prev };
+      delete next[reportId];
+      return next;
+    });
+    setPendingEstimateIds((prev) => new Set(prev).add(reportId));
+    estimateWasteValue(reportId, userAnswers[reportId] || {}, locale)
+      .then(({ report }) => {
+        setResults((prev) => prev.map((r) => (r.id === report.id ? report : r)));
+      })
+      .catch((err) => {
+        setEstimateErrors((prev) => ({ ...prev, [reportId]: resolveEstimateErrorMessage(err) }));
+      })
+      .finally(() => {
+        setPendingEstimateIds((prev) => {
+          const next = new Set(prev);
+          next.delete(reportId);
+          return next;
+        });
+      });
   }
 
   function handleTryAnother() {
-    setResult(null);
+    setResults([]);
+    setSelectedIds(new Set());
+    setUserAnswers({});
+    setEstimateErrors({});
+    setPendingEstimateIds(new Set());
     setScanError(null);
     setStep("upload");
     previewUrls.forEach((url) => URL.revokeObjectURL(url));
     setFiles([]);
     setPreviewUrls([]);
-    setUserAnswers({});
   }
 
   if (isLoading) {
@@ -209,7 +295,16 @@ export default function WasteRecognitionView() {
 
   if (!user) return null;
 
-  const isResultStep = step === "result" && Boolean(result);
+  const selectedResults = results.filter((r) => selectedIds.has(r.id));
+  const isResultStep = step === "result" && selectedResults.length > 0;
+
+  const pricedResults = selectedResults.filter(
+    (r) => r.estimatedValueMin !== null && r.estimatedValueMax !== null,
+  );
+  const totalEstimatedValueMin = pricedResults.reduce((sum, r) => sum + (r.estimatedValueMin ?? 0), 0);
+  const totalEstimatedValueMax = pricedResults.reduce((sum, r) => sum + (r.estimatedValueMax ?? 0), 0);
+
+  const requestablePickupIds = selectedResults.filter((r) => !r.pickupRequestId).map((r) => r.id);
 
   return (
     <>
@@ -296,7 +391,7 @@ export default function WasteRecognitionView() {
                       <div className="flex justify-between items-center mb-6">
                         <h3 className="text-lg font-bold text-neutral-800">{t("upload.selectedPhotos")}</h3>
                         {files.length < 4 && step === "upload" && (
-                          <button 
+                          <button
                             onClick={() => fileInputRef.current?.click()}
                             className="text-sm font-semibold text-primary-600 hover:text-primary-700 transition-colors flex items-center gap-1"
                           >
@@ -331,7 +426,7 @@ export default function WasteRecognitionView() {
                           </div>
                         ))}
                         {files.length < 4 && step === "upload" && (
-                          <div 
+                          <div
                             onClick={() => fileInputRef.current?.click()}
                             className="flex flex-col items-center justify-center rounded-md border-2 border-dashed border-neutral-300 bg-neutral-50 text-neutral-500 aspect-[4/3] cursor-pointer hover:bg-neutral-100 hover:border-primary-300 hover:text-primary-600 transition-colors"
                           >
@@ -340,7 +435,7 @@ export default function WasteRecognitionView() {
                           </div>
                         )}
                       </div>
-                      
+
                       {step === "scanning" && (
                         <div className="absolute inset-0 z-10 flex items-center justify-center bg-neutral-900/10 rounded-md">
                           <div className="flex flex-col items-center gap-6 bg-white/95 backdrop-blur-md rounded-md shadow-sm border border-neutral-200 px-10 py-8 mx-4">
@@ -360,11 +455,11 @@ export default function WasteRecognitionView() {
                       )}
                     </div>
                   )}
-                  
+
                   {scanError && (
                     <div className="mt-6"><ErrorBanner>{scanError}</ErrorBanner></div>
                   )}
-                  
+
                   {step === "upload" && files.length > 0 && (
                     <div className="mt-8 flex justify-end">
                       <Button onClick={handleStartScan} className="px-8 text-lg h-12 group">
@@ -375,62 +470,149 @@ export default function WasteRecognitionView() {
                 </div>
               )}
 
-              {(step === "questions" || step === "estimating") && result && (
-                <div className="flex-1 flex flex-col">
-                  <div className="mb-6 pb-6 border-b border-neutral-200 flex items-center gap-4">
-                    <div className="w-16 h-16 rounded-xl overflow-hidden bg-neutral-100 flex-shrink-0 shadow-sm border border-neutral-200">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={result.photoUrls[0]} alt="Item" className="w-full h-full object-cover" />
-                    </div>
-                    <div>
-                      <p className="text-sm font-semibold text-primary-600 uppercase tracking-wider mb-1">{t("questions.detectedObject")}</p>
-                      <h3 className="text-xl font-bold text-neutral-900">{result.objectType || (result.suggestedCategory ? tCats(`${result.suggestedCategory}.label` as any) : t("questions.unknown"))}</h3>
-                    </div>
+              {step === "select" && (
+                <div className="flex-1 flex flex-col p-8">
+                  <div className="mb-6">
+                    <h3 className="text-lg font-bold text-neutral-900">{t("select.title")}</h3>
+                    <p className="text-sm text-neutral-500 mt-1">{t("select.subtitle", { count: results.length })}</p>
                   </div>
 
-                  <div className="flex-1 flex flex-col">
-                    <h3 className="text-lg font-bold mb-4 text-neutral-900">{t("questions.fewQuickQuestions")}</h3>
-                    
-                    <form onSubmit={handleAnswerSubmit} className="flex-1 flex flex-col relative">
-                      <div className="flex-1 space-y-6">
-                        {result.additionalQuestions?.map((q, idx) => (
-                          <div key={idx} className="space-y-2">
-                            <label className="block text-sm font-semibold text-neutral-900">{q}</label>
-                            <input
-                              type="text"
-                              required
-                              value={userAnswers[q] || ""}
-                              onChange={(e) => setUserAnswers(prev => ({ ...prev, [q]: e.target.value }))}
-                              className="w-full border border-neutral-300 rounded-xl px-4 py-3 bg-neutral-50 focus:bg-white focus:ring-2 focus:ring-primary-500 outline-none transition-all"
-                              placeholder={t("questions.typeAnswerPlaceholder")}
-                              disabled={step === "estimating"}
-                            />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 flex-1 content-start">
+                    {results.map((item) => {
+                      const isSelected = selectedIds.has(item.id);
+                      return (
+                        <div
+                          key={item.id}
+                          onClick={() => toggleSelected(item.id)}
+                          className={`relative flex gap-3 p-4 rounded-md border-2 cursor-pointer transition-all ${
+                            isSelected ? "border-primary-500 bg-primary-50/40" : "border-neutral-200 bg-white hover:border-neutral-300"
+                          }`}
+                        >
+                          <div className="w-16 h-16 rounded-md overflow-hidden bg-neutral-100 flex-shrink-0 border border-neutral-200">
+                            {item.photoUrls[0] && (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img src={item.photoUrls[0]} alt={item.objectType || ""} className="w-full h-full object-cover" />
+                            )}
                           </div>
-                        ))}
-                      </div>
-                      
-                      {scanError && (
-                        <div className="mt-6"><ErrorBanner>{scanError}</ErrorBanner></div>
-                      )}
-
-                      <div className="mt-8 flex justify-end">
-                        <Button type="submit" disabled={step === "estimating"} className="px-8">
-                          {step === "estimating" ? t("questions.processing") : t("questions.generateFinalReport")}
-                        </Button>
-                      </div>
-
-                      {step === "estimating" && (
-                        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-white/80 backdrop-blur-md rounded-md">
-                          <div className="h-12 w-12 border-4 border-primary-200 border-t-primary-600 rounded-full animate-spin mb-4" />
-                          <p className="font-medium text-neutral-800">{t("questions.calculatingValue")}</p>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-start justify-between gap-2">
+                              <p className="font-bold text-neutral-900 text-sm truncate">
+                                {item.objectType || t("questions.unknown")}
+                              </p>
+                              <div
+                                className={`w-5 h-5 rounded border-2 flex items-center justify-center flex-shrink-0 transition-colors ${
+                                  isSelected ? "bg-primary-600 border-primary-600" : "border-neutral-300 bg-white"
+                                }`}
+                              >
+                                {isSelected && <Check className="w-3.5 h-3.5 text-white" strokeWidth={3} />}
+                              </div>
+                            </div>
+                            {item.suggestedCategory && (
+                              <span className="inline-block mt-1 text-[10px] font-bold text-primary-600 bg-primary-50 border border-primary-100 px-1.5 py-0.5 rounded uppercase tracking-wide">
+                                {tCats(`${item.suggestedCategory}.label` as any)}
+                              </span>
+                            )}
+                            <p className="text-xs text-neutral-500 mt-1 truncate">{item.visualCondition}</p>
+                            {item.needsAdminReview && (
+                              <p className="mt-1 text-[11px] font-semibold text-amber-600 flex items-center gap-1">
+                                <CircleAlert className="w-3 h-3 flex-shrink-0" /> {t("select.needsReview")}
+                              </p>
+                            )}
+                          </div>
                         </div>
-                      )}
-                    </form>
+                      );
+                    })}
+                  </div>
+
+                  {scanError && (
+                    <div className="mt-6"><ErrorBanner>{scanError}</ErrorBanner></div>
+                  )}
+
+                  <div className="mt-8 flex justify-end">
+                    <Button
+                      onClick={handleConfirmSelection}
+                      disabled={selectedIds.size === 0}
+                      className="px-8 text-lg h-12 group"
+                    >
+                      {t("select.continueWithSelected", { count: selectedIds.size })}
+                      <ArrowRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />
+                    </Button>
                   </div>
                 </div>
               )}
 
-              {step === "result" && result && (
+              {(step === "questions" || step === "estimating") && (
+                <div className="flex-1 flex flex-col">
+                  <div className="mb-6 pb-4 border-b border-neutral-200">
+                    <h3 className="text-lg font-bold text-neutral-900">{t("questions.fewQuickQuestions")}</h3>
+                    <p className="text-sm text-neutral-500 mt-1">
+                      {t("select.itemsNeedingInfo", { count: Object.keys(userAnswers).length })}
+                    </p>
+                  </div>
+
+                  <form onSubmit={handleAnswerSubmit} className="flex-1 flex flex-col relative">
+                    <div className="flex-1 space-y-6">
+                      {Object.keys(userAnswers).map((reportId) => {
+                        const item = results.find((r) => r.id === reportId);
+                        if (!item) return null;
+                        return (
+                          <div key={reportId} className="border border-neutral-200 rounded-md p-4">
+                            <div className="flex items-center gap-3 mb-4">
+                              <div className="w-12 h-12 rounded-md overflow-hidden bg-neutral-100 flex-shrink-0 border border-neutral-200">
+                                {item.photoUrls[0] && (
+                                  // eslint-disable-next-line @next/next/no-img-element
+                                  <img src={item.photoUrls[0]} alt={item.objectType || ""} className="w-full h-full object-cover" />
+                                )}
+                              </div>
+                              <h4 className="font-bold text-neutral-900">{item.objectType || t("questions.unknown")}</h4>
+                            </div>
+                            <div className="space-y-4">
+                              {item.additionalQuestions?.map((q, idx) => (
+                                <div key={idx} className="space-y-2">
+                                  <label className="block text-sm font-semibold text-neutral-900">{q}</label>
+                                  <input
+                                    type="text"
+                                    required
+                                    value={userAnswers[reportId]?.[q] || ""}
+                                    onChange={(e) =>
+                                      setUserAnswers((prev) => ({
+                                        ...prev,
+                                        [reportId]: { ...prev[reportId], [q]: e.target.value },
+                                      }))
+                                    }
+                                    className="w-full border border-neutral-300 rounded-xl px-4 py-3 bg-neutral-50 focus:bg-white focus:ring-2 focus:ring-primary-500 outline-none transition-all"
+                                    placeholder={t("questions.typeAnswerPlaceholder")}
+                                    disabled={step === "estimating"}
+                                  />
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {scanError && (
+                      <div className="mt-6"><ErrorBanner>{scanError}</ErrorBanner></div>
+                    )}
+
+                    <div className="mt-8 flex justify-end">
+                      <Button type="submit" disabled={step === "estimating"} className="px-8">
+                        {step === "estimating" ? t("questions.processing") : t("questions.generateFinalReport")}
+                      </Button>
+                    </div>
+
+                    {step === "estimating" && (
+                      <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-white/80 backdrop-blur-md rounded-md">
+                        <div className="h-12 w-12 border-4 border-primary-200 border-t-primary-600 rounded-full animate-spin mb-4" />
+                        <p className="font-medium text-neutral-800">{t("questions.calculatingValue")}</p>
+                      </div>
+                    )}
+                  </form>
+                </div>
+              )}
+
+              {step === "result" && selectedResults.length > 0 && (
                 <div className="flex flex-col sm:flex-row sm:items-center gap-4 animate-in fade-in duration-500">
                   <div className={`w-12 h-12 shrink-0 rounded-full flex items-center justify-center ${files.length > 0 ? "bg-green-100 text-green-600" : "bg-blue-100 text-blue-600"}`}>
                     {files.length > 0 ? <CheckCircle className="w-6 h-6" /> : <Search className="w-6 h-6" />}
@@ -447,9 +629,9 @@ export default function WasteRecognitionView() {
                     <Button variant="secondary" onClick={handleTryAnother} className="bg-neutral-100 hover:bg-neutral-200">
                       {files.length > 0 ? t("result.scanAnotherItem") : t("result.backToScanner")}
                     </Button>
-                    {!result.pickupRequestId && (
+                    {requestablePickupIds.length > 0 && (
                       <Button
-                        onClick={() => router.push(`/dashboard/pickups/new?analysisId=${result.id}`)}
+                        onClick={() => router.push(`/dashboard/pickups/new?analysisIds=${requestablePickupIds.join(",")}`)}
                         className="group"
                       >
                         {t("result.createSmartPickup")} <ArrowRight className="ml-2 w-4 h-4 group-hover:translate-x-1 transition-transform" />
@@ -462,9 +644,22 @@ export default function WasteRecognitionView() {
           </div>
 
           <div className={`${isResultStep ? "lg:col-span-12" : "lg:col-span-5"} flex flex-col gap-4`}>
-            {result && (step === "questions" || step === "estimating" || step === "result") && (
-              <Card className="bg-white rounded-md shadow-sm border border-neutral-200 overflow-hidden relative">
-                
+            {step === "result" && pricedResults.length > 1 && (
+              <Card className="bg-primary-600 text-white rounded-md shadow-sm p-4 md:p-5">
+                <p className="text-xs font-semibold uppercase tracking-wider opacity-90 mb-1">{t("result.totalEstimatedValue")}</p>
+                <div className="flex items-baseline gap-1 flex-wrap">
+                  <span className="text-3xl font-bold">৳{totalEstimatedValueMin}</span>
+                  <span className="mx-1 opacity-80">–</span>
+                  <span className="text-3xl font-bold">৳{totalEstimatedValueMax}</span>
+                </div>
+                <p className="text-xs opacity-80 mt-1">{t("result.acrossItems", { count: pricedResults.length })}</p>
+              </Card>
+            )}
+
+            {selectedResults.length > 0 && (step === "questions" || step === "estimating" || step === "result") && (
+              selectedResults.map((result) => (
+              <Card key={result.id} className="bg-white rounded-md shadow-sm border border-neutral-200 overflow-hidden relative">
+
                 <div className="bg-primary-600 px-4 py-3 flex justify-between items-center text-white">
                   <span className="font-semibold uppercase tracking-wider text-xs opacity-90">{t("report.analysisReport")}</span>
                   <span className="bg-white/20 px-2 py-1 rounded text-[10px] font-bold backdrop-blur-sm flex items-center gap-1.5">
@@ -472,7 +667,7 @@ export default function WasteRecognitionView() {
                     {t("report.matchPercentage", { percent: Math.round(result.confidence * 100) })}
                   </span>
                 </div>
-                
+
                 <div className="p-4 md:p-5">
                   <div className="mb-4">
                     <h3 className="text-lg font-bold text-neutral-900 mb-1">{result.objectType || (result.suggestedCategory ? tCats(`${result.suggestedCategory}.label` as any) : t("questions.unknown"))}</h3>
@@ -492,38 +687,52 @@ export default function WasteRecognitionView() {
                         </div>
                       </div>
 
-                      {(step === "result" || step === "estimating" || step === "questions") && (
-                        <div className="space-y-4">
-                          <div className={`p-4 rounded-md border flex items-start gap-4 ${result.isRecyclable ? "bg-green-50/50 border-green-100" : "bg-red-50/50 border-red-100"}`}>
-                            <div className={`p-2 rounded-md shrink-0 ${result.isRecyclable ? "bg-green-100 text-green-600" : "bg-red-100 text-red-600"}`}>
-                              {result.isRecyclable ? <CheckCircle className="w-6 h-6" /> : <XCircle className="w-6 h-6" />}
-                            </div>
-                            <div>
-                              <h4 className="font-bold text-neutral-900 mb-1 text-sm">
-                                {result.recyclabilityLevel
-                                  ? t(`report.recyclabilityLevels.${recyclabilityLevelKeys[result.recyclabilityLevel] ?? "unknown"}` as any)
-                                  : (result.isRecyclable ? t("report.recyclable") : t("report.notRecyclable"))}
-                              </h4>
-                              {result.recyclabilityReason && (
-                                <p className="text-xs text-neutral-600 leading-relaxed">{result.recyclabilityReason}</p>
-                              )}
-                            </div>
+                      <div className="space-y-4">
+                        <div className={`p-4 rounded-md border flex items-start gap-4 ${result.isRecyclable ? "bg-green-50/50 border-green-100" : "bg-red-50/50 border-red-100"}`}>
+                          <div className={`p-2 rounded-md shrink-0 ${result.isRecyclable ? "bg-green-100 text-green-600" : "bg-red-100 text-red-600"}`}>
+                            {result.isRecyclable ? <CheckCircle className="w-6 h-6" /> : <XCircle className="w-6 h-6" />}
                           </div>
-
-                          {result.preparationTip && (
-                            <div className="bg-blue-50/50 p-5 rounded-md border border-blue-100">
-                              <span className="text-xs font-bold text-blue-800 uppercase tracking-wider mb-2 block">{t("report.preparationTip")}</span>
-                              <p className="text-sm text-blue-900 leading-relaxed">
-                                {result.preparationTip}
-                              </p>
-                            </div>
-                          )}
+                          <div>
+                            <h4 className="font-bold text-neutral-900 mb-1 text-sm">
+                              {result.recyclabilityLevel
+                                ? t(`report.recyclabilityLevels.${recyclabilityLevelKeys[result.recyclabilityLevel] ?? "unknown"}` as any)
+                                : (result.isRecyclable ? t("report.recyclable") : t("report.notRecyclable"))}
+                            </h4>
+                            {result.recyclabilityReason && (
+                              <p className="text-xs text-neutral-600 leading-relaxed">{result.recyclabilityReason}</p>
+                            )}
+                          </div>
                         </div>
-                      )}
+
+                        {result.preparationTip && (
+                          <div className="bg-blue-50/50 p-5 rounded-md border border-blue-100">
+                            <span className="text-xs font-bold text-blue-800 uppercase tracking-wider mb-2 block">{t("report.preparationTip")}</span>
+                            <p className="text-sm text-blue-900 leading-relaxed">
+                              {result.preparationTip}
+                            </p>
+                          </div>
+                        )}
+                      </div>
                     </div>
 
                     {step === "result" && (
                       <div className={isResultStep ? "mt-6 lg:mt-0" : ""}>
+                        {pendingEstimateIds.has(result.id) && (
+                          <div className="mb-6 flex items-center gap-3 bg-neutral-50 border border-neutral-200 rounded-md p-4">
+                            <div className="h-5 w-5 border-2 border-neutral-300 border-t-primary-600 rounded-full animate-spin" />
+                            <p className="text-sm text-neutral-600">{t("questions.calculatingValue")}</p>
+                          </div>
+                        )}
+
+                        {estimateErrors[result.id] && (
+                          <div className="mb-6 bg-red-50/50 border border-red-100 rounded-md p-4 flex items-center justify-between gap-3">
+                            <p className="text-sm text-red-700">{estimateErrors[result.id]}</p>
+                            <Button variant="secondary" className="shrink-0 bg-white" onClick={() => handleRetryEstimate(result.id)}>
+                              {t("result.retryEstimate")}
+                            </Button>
+                          </div>
+                        )}
+
                         {(result.estimatedValueBasis || result.estimatedScrapValue !== null) && (
                           <div className="mb-6">
                             <p className="text-xs font-semibold text-neutral-500 uppercase tracking-wider mb-3">{t("report.valuationOptions")}</p>
@@ -609,6 +818,7 @@ export default function WasteRecognitionView() {
 
                 </div>
               </Card>
+              ))
             )}
 
             {step === "scanning" && (
@@ -635,7 +845,7 @@ export default function WasteRecognitionView() {
                 <div className="flex items-center justify-between mb-4">
                   <h2 className="text-lg font-bold text-neutral-900">{t("recentScans.title")}</h2>
                 </div>
-                
+
                 {historyError && <ErrorBanner className="mb-4">{historyError}</ErrorBanner>}
 
                 {!history && !historyError && (
@@ -654,16 +864,17 @@ export default function WasteRecognitionView() {
                 {history && history.length > 0 && (
                   <ul className="flex flex-col gap-4">
                     {history.slice(0, 5).map((scan) => (
-                      <li 
-                        key={scan.id} 
+                      <li
+                        key={scan.id}
                         onClick={() => {
-                          setResult(scan);
+                          setResults([scan]);
+                          setSelectedIds(new Set([scan.id]));
                           setStep("result");
                           window.scrollTo({ top: 0, behavior: 'smooth' });
                         }}
                         className="flex items-center gap-4 p-4 rounded-md bg-neutral-50 hover:bg-white hover:shadow-sm border border-transparent hover:border-neutral-200 transition-all cursor-pointer group"
                       >
-                        <div 
+                        <div
                           className="w-14 h-14 min-w-[3.5rem] rounded-md overflow-hidden bg-neutral-200 flex-shrink-0 shadow-inner relative flex items-center justify-center"
                           style={{ width: 56, height: 56 }}
                         >
@@ -703,9 +914,9 @@ export default function WasteRecognitionView() {
       </div>
       </PageContainer>
       <MobileUploadModal
-        isOpen={isMobileModalOpen} 
-        onClose={() => setIsMobileModalOpen(false)} 
-        onComplete={handleMobileUploadComplete} 
+        isOpen={isMobileModalOpen}
+        onClose={() => setIsMobileModalOpen(false)}
+        onComplete={handleMobileUploadComplete}
       />
     </>
   );

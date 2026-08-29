@@ -229,6 +229,7 @@
       },
       "aiReport": {
         "title": "এআই অবস্থার রিপোর্ট",
+        "itemCount": "{count}টি আইটেম",
         "visualCondition": "চাক্ষুষ অবস্থা",
         "unknown": "অজানা",
         "visibleDamage": "দৃশ্যমান ক্ষতি",
@@ -864,15 +865,22 @@
     },
     "upload": {
       "uploadPhotos": "ছবি আপলোড করুন",
-      "uploadInstructions": "বিভিন্ন দিক থেকে আইটেমটির ৪টি পরিষ্কার ছবি যুক্ত করুন।",
+      "uploadInstructions": "সর্বোচ্চ ৪টি পরিষ্কার ছবি যুক্ত করুন — এআই দৃশ্যে থাকা প্রতিটি রিসাইক্লেবল আইটেম শনাক্ত করবে।",
       "browseFiles": "ফাইল ব্রাউজ করুন",
       "takePhoto": "ছবি তুলুন",
       "uploadViaPhone": "ফোনের মাধ্যমে আপলোড করুন",
       "selectedPhotos": "নির্বাচিত ছবি",
       "addMore": "আরও যোগ করুন",
       "aiAnalyzing": "এআই বিশ্লেষণ করছে...",
-      "detectingDetails": "বস্তু, অবস্থা এবং ক্ষতি শনাক্ত করা হচ্ছে।",
+      "detectingDetails": "প্রতিটি আইটেম, অবস্থা এবং ক্ষতি শনাক্ত করা হচ্ছে।",
       "runAnalysis": "বিশ্লেষণ শুরু করুন"
+    },
+    "select": {
+      "title": "পিকআপের জন্য আইটেম নির্বাচন করুন",
+      "subtitle": "আপনার ছবিতে আমরা {count, plural, one {#টি আইটেম} other {#টি আইটেম}} খুঁজে পেয়েছি। কোনগুলো পিকআপ করাতে চান তা বেছে নিন।",
+      "continueWithSelected": "{count, plural, one {#টি আইটেম} other {#টি আইটেম}} নিয়ে এগিয়ে যান",
+      "needsReview": "অ্যাডমিন পর্যালোচনা প্রয়োজন",
+      "itemsNeedingInfo": "{count, plural, one {#টি আইটেমের} other {#টি আইটেমের}} জন্য কয়েকটি দ্রুত প্রশ্ন"
     },
     "questions": {
       "detectedObject": "শনাক্তকৃত বস্তু",
@@ -890,7 +898,11 @@
       "createSmartPickup": "স্মার্ট পিকআপ তৈরি করুন",
       "pastAnalysis": "পূর্ববর্তী বিশ্লেষণ",
       "pastAnalysisDesc": "আপনি একটি আগে সংরক্ষিত রিপোর্ট দেখছেন।",
-      "backToScanner": "স্ক্যানারে ফিরে যান"
+      "backToScanner": "স্ক্যানারে ফিরে যান",
+      "totalEstimatedValue": "মোট আনুমানিক মূল্য",
+      "acrossItems": "{count, plural, one {#টি মূল্যায়িত আইটেম} other {#টি মূল্যায়িত আইটেম}} জুড়ে",
+      "estimateFailed": "এই আইটেমের মূল্য অনুমান করা যায়নি।",
+      "retryEstimate": "আবার চেষ্টা করুন"
     },
     "report": {
       "analysisReport": "বিশ্লেষণ রিপোর্ট",
@@ -1440,6 +1452,7 @@
     },
     "aiReport": {
       "title": "এআই অবস্থার রিপোর্ট",
+      "itemCount": "{count}টি আইটেম",
       "visualCondition": "চাক্ষুষ অবস্থা",
       "unknown": "অজানা",
       "visibleDamage": "দৃশ্যমান ক্ষতি",
@@ -2021,6 +2034,7 @@
   "activeJobTracker": {
     "aiReport": {
       "title": "এআই অবস্থার রিপোর্ট",
+      "itemCount": "{count}টি আইটেম",
       "visualCondition": "চাক্ষুষ অবস্থা",
       "unknown": "অজানা",
       "visibleDamage": "দৃশ্যমান ক্ষতি",

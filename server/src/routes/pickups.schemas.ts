@@ -56,7 +56,14 @@ export const createPickupRequestSchema = z
         message: "Duplicate collector selections are not allowed",
       })
       .optional(),
-    wasteAnalysisId: z.string().cuid().optional(),
+    wasteAnalysisIds: z
+      .array(z.string().cuid())
+      .min(1)
+      .max(8)
+      .refine((ids) => new Set(ids).size === ids.length, {
+        message: "Duplicate scan ids are not allowed",
+      })
+      .optional(),
     photoUrls: z
       .array(z.string())
       .min(1, "At least one photo is required")

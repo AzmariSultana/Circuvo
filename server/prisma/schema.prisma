@@ -207,7 +207,6 @@ model PickupRequest {
   serviceArea             String?
   photoUrls               String[]                 @default([])
   wasteDescription        String?
-  wasteAnalysisId         String?                  @unique
   // Set when a collector stops an in-progress pickup instead of completing it;
   // cleared once they resume (advance status forward again). Null means "not
   // currently stopped" — gates the household's Cancel/Report actions.
@@ -219,7 +218,7 @@ model PickupRequest {
   payments                Payment[]
   assignedCollector       User?                    @relation("AssignedCollector", fields: [assignedCollectorId], references: [id])
   requester               User                     @relation("PickupRequester", fields: [requesterId], references: [id])
-  wasteAnalysisReport     WasteAnalysisReport?     @relation("PickupWasteAnalysis", fields: [wasteAnalysisId], references: [id])
+  wasteAnalysisReports    WasteAnalysisReport[]    @relation("PickupWasteAnalysis")
   items                   PickupRequestItem[]
   trackingEvents          PickupTrackingEvent[]
   rating                  Rating?
@@ -397,11 +396,13 @@ model WasteAnalysisReport {
   userAnswers                  Json?
   visibleDamage                String?
   visualCondition              String?
-  pickupRequest                PickupRequest?            @relation("PickupWasteAnalysis")
+  pickupRequestId              String?
+  pickupRequest                PickupRequest?            @relation("PickupWasteAnalysis", fields: [pickupRequestId], references: [id])
   requester                    User                      @relation("WasteAnalysisRequester", fields: [requesterId], references: [id], onDelete: Cascade)
   reviewedByAdmin              User?                     @relation("WasteAnalysisReviewer", fields: [reviewedByAdminId], references: [id])
 
   @@index([reviewStatus])
+  @@index([pickupRequestId])
 }
 
 model GreenPointsTransaction {

@@ -220,27 +220,36 @@ export function PickupCard({
                   </div>
                 )}
 
-                {pickup.aiConditionReport && (
+                {pickup.aiConditionReports && pickup.aiConditionReports.length > 0 && (
                   <div className="mt-2 bg-primary-50/50 border border-primary-100 rounded-md p-4 shadow-sm">
                     <div className="flex items-center gap-2 mb-3">
                       <Icon icon={Sparkles} size="sm" className="text-primary-600 w-3.5 h-3.5" />
-                      <h3 className="text-[10px] font-bold text-primary-700 uppercase tracking-widest">{t('card.aiReport.title')}</h3>
+                      <h3 className="text-[10px] font-bold text-primary-700 uppercase tracking-widest">
+                        {t('card.aiReport.title')}
+                        {pickup.aiConditionReports.length > 1 ? ` (${t('card.aiReport.itemCount', { count: pickup.aiConditionReports.length })})` : ""}
+                      </h3>
                     </div>
-                    <div className="grid grid-cols-2 gap-3 mb-3">
-                      <div className="bg-white p-2.5 rounded border border-primary-50 shadow-sm">
-                        <p className="text-[9px] text-[#64748B] uppercase font-bold tracking-wider mb-1">{t('card.aiReport.visualCondition')}</p>
-                        <p className="text-[11px] font-bold text-[#0F172A]">{pickup.aiConditionReport.visualCondition || t('card.aiReport.unknown')}</p>
-                      </div>
-                      <div className="bg-white p-2.5 rounded border border-primary-50 shadow-sm">
-                        <p className="text-[9px] text-[#64748B] uppercase font-bold tracking-wider mb-1">{t('card.aiReport.visibleDamage')}</p>
-                        <p className="text-[11px] font-bold text-red-600 line-clamp-2">{pickup.aiConditionReport.visibleDamage || t('card.aiReport.noneVisible')}</p>
-                      </div>
+                    <div className="flex flex-col gap-3">
+                      {pickup.aiConditionReports.map((report, idx) => (
+                        <div key={idx} className="flex flex-col gap-3">
+                          <div className="grid grid-cols-2 gap-3">
+                            <div className="bg-white p-2.5 rounded border border-primary-50 shadow-sm">
+                              <p className="text-[9px] text-[#64748B] uppercase font-bold tracking-wider mb-1">{t('card.aiReport.visualCondition')}</p>
+                              <p className="text-[11px] font-bold text-[#0F172A]">{report.visualCondition || t('card.aiReport.unknown')}</p>
+                            </div>
+                            <div className="bg-white p-2.5 rounded border border-primary-50 shadow-sm">
+                              <p className="text-[9px] text-[#64748B] uppercase font-bold tracking-wider mb-1">{t('card.aiReport.visibleDamage')}</p>
+                              <p className="text-[11px] font-bold text-red-600 line-clamp-2">{report.visibleDamage || t('card.aiReport.noneVisible')}</p>
+                            </div>
+                          </div>
+                          {report.aiSummary && (
+                            <p className="text-[10px] text-[#475569] leading-relaxed italic border-l-2 border-primary-300 pl-2">
+                              &quot;{report.aiSummary}&quot;
+                            </p>
+                          )}
+                        </div>
+                      ))}
                     </div>
-                    {pickup.aiConditionReport.aiSummary && (
-                      <p className="text-[10px] text-[#475569] leading-relaxed italic border-l-2 border-primary-300 pl-2">
-                        &quot;{pickup.aiConditionReport.aiSummary}&quot;
-                      </p>
-                    )}
                   </div>
                 )}
               </div>

@@ -11,7 +11,7 @@ import { logger } from "../lib/logger";
 import { uploadImage, isCloudinaryConfigured } from "../lib/cloudinary";
 import { compressImage, detectImageSignature, isAllowedImageUpload } from "../lib/imageUtils";
 import {
-  analyzeWasteWithGemini,
+  analyzeMultipleWasteItemsWithGemini,
   estimateWasteValueWithGemini,
   isGeminiConfigured,
   GeminiApiError,
@@ -179,9 +179,9 @@ wasteAnalysisRouter.post(
       }
     }
 
-    let analysis;
+    let analyses;
     try {
-      analysis = await analyzeWasteWithGemini({
+      analyses = await analyzeMultipleWasteItemsWithGemini({
         description: description || null,
         images: geminiImages,
         categories: Object.values(WasteCategory),
@@ -200,7 +200,17 @@ wasteAnalysisRouter.post(
       }
       throw err;
     }
-    
+
+    if (analyses.length === 0) {
+      sendError(
+        res,
+        502,
+        "VISION_FAILED",
+        "We couldn't detect any items in the photos. Please try again with a clearer photo.",
+      );
+      return;
+    }
+
     const imageUrls: string[] = [...finalImageUrls];
     if (files && files.length > 0) {
       try {
@@ -215,33 +225,37 @@ wasteAnalysisRouter.post(
       }
     }
 
-    const log = await prisma.wasteAnalysisReport.create({
-      data: {
-        requesterId: req.user!.id,
-        photoUrls: imageUrls,
-        description: description || null,
-        
-        suggestedCategory: analysis.suggestedCategory,
-        objectType: analysis.objectType,
-        confidence: analysis.confidence,
-        
-        visualCondition: analysis.visualCondition,
-        visibleDamage: analysis.visibleDamage,
-        aiSummary: analysis.aiSummary,
-        
-        additionalQuestions: analysis.dynamicQuestions,
-        
-        isRecyclable: analysis.recyclabilityLevel === "Highly Recyclable" || analysis.recyclabilityLevel === "Recyclable" || analysis.recyclabilityLevel === "Partially Recyclable",
-        recyclabilityLevel: analysis.recyclabilityLevel,
-        recyclabilityReason: analysis.recyclabilityReason,
-        preparationTip: analysis.preparationTip,
+    const logs = await prisma.$transaction(
+      analyses.map((analysis) =>
+        prisma.wasteAnalysisReport.create({
+          data: {
+            requesterId: req.user!.id,
+            photoUrls: imageUrls,
+            description: description || null,
 
-        needsAdminReview: analysis.needsReview,
-        reviewReason: analysis.reviewReason,
-      },
-    });
+            suggestedCategory: analysis.suggestedCategory,
+            objectType: analysis.objectType,
+            confidence: analysis.confidence,
 
-    sendData(res, 201, { report: log });
+            visualCondition: analysis.visualCondition,
+            visibleDamage: analysis.visibleDamage,
+            aiSummary: analysis.aiSummary,
+
+            additionalQuestions: analysis.dynamicQuestions,
+
+            isRecyclable: analysis.recyclabilityLevel === "Highly Recyclable" || analysis.recyclabilityLevel === "Recyclable" || analysis.recyclabilityLevel === "Partially Recyclable",
+            recyclabilityLevel: analysis.recyclabilityLevel,
+            recyclabilityReason: analysis.recyclabilityReason,
+            preparationTip: analysis.preparationTip,
+
+            needsAdminReview: analysis.needsReview,
+            reviewReason: analysis.reviewReason,
+          },
+        }),
+      ),
+    );
+
+    sendData(res, 201, { reports: logs });
   }),
 );
 
