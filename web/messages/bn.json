@@ -2107,5 +2107,27 @@
     "EMERGENCY": "জরুরি অবস্থা",
     "ROUTE_SCHEDULING_ISSUE": "রুট বা সময়সূচী সমস্যা",
     "OTHER": "অন্যান্য"
+  },
+  "mobileUpload": {
+    "invalidSession": "এই আপলোড লিংকটি সঠিক নয়।",
+    "sessionInactive": "এই আপলোড সেশনটি আর সক্রিয় নেই।",
+    "maxPhotosError": "আপনি সর্বোচ্চ {max}টি ছবি আপলোড করতে পারবেন।",
+    "addOnePhoto": "অনুগ্রহ করে অন্তত একটি ছবি যোগ করুন।",
+    "submitFailed": "ছবি আপলোড করতে ব্যর্থ হয়েছে। আবার চেষ্টা করুন।",
+    "genericError": "কিছু একটা সমস্যা হয়েছে। আবার চেষ্টা করুন।",
+    "verifyingLink": "লিংক যাচাই করা হচ্ছে...",
+    "linkExpiredTitle": "লিংকের মেয়াদ শেষ",
+    "linkExpiredHint": "অনুগ্রহ করে আপনার কম্পিউটারে ফিরে গিয়ে একটি নতুন QR কোড তৈরি করুন।",
+    "uploadCompleteTitle": "আপলোড সম্পন্ন",
+    "uploadCompleteDescription": "আপনার ছবিগুলো সফলভাবে পাঠানো হয়েছে।",
+    "uploadCompleteHint": "আপনি এখন আপনার কম্পিউটারে ফিরে যেতে পারেন।",
+    "uploadPhotosTitle": "ছবি আপলোড করুন",
+    "uploadPhotosSubtitle": "আপনার জিনিসগুলোর স্পষ্ট ছবি তুলুন বা আপলোড করুন।",
+    "photosLeft": "{count}টি ছবি বাকি",
+    "tryAgain": "আবার চেষ্টা করুন",
+    "descriptionLabel": "বিবরণ (ঐচ্ছিক)",
+    "descriptionPlaceholder": "অতিরিক্ত কোনো তথ্য যোগ করুন...",
+    "sendToComputer": "কম্পিউটারে পাঠান",
+    "sending": "পাঠানো হচ্ছে..."
   }
 }

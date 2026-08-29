@@ -2108,5 +2108,27 @@
     "EMERGENCY": "Emergency",
     "ROUTE_SCHEDULING_ISSUE": "Route or scheduling issue",
     "OTHER": "Other"
+  },
+  "mobileUpload": {
+    "invalidSession": "This upload link is invalid.",
+    "sessionInactive": "This upload session is no longer active.",
+    "maxPhotosError": "You can upload at most {max} photos.",
+    "addOnePhoto": "Please add at least one photo.",
+    "submitFailed": "Failed to upload photos. Please try again.",
+    "genericError": "Something went wrong. Please try again.",
+    "verifyingLink": "Verifying link...",
+    "linkExpiredTitle": "Link Expired",
+    "linkExpiredHint": "Please go back to your computer and generate a new QR code.",
+    "uploadCompleteTitle": "Upload Complete",
+    "uploadCompleteDescription": "Your photos have been sent successfully.",
+    "uploadCompleteHint": "You can now return to your computer.",
+    "uploadPhotosTitle": "Upload Photos",
+    "uploadPhotosSubtitle": "Take or upload clear photos of your items.",
+    "photosLeft": "{count} photos left",
+    "tryAgain": "Try Again",
+    "descriptionLabel": "Description (Optional)",
+    "descriptionPlaceholder": "Add any extra details...",
+    "sendToComputer": "Send to Computer",
+    "sending": "Sending..."
   }
 }
