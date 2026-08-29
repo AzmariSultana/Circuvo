@@ -286,24 +286,6 @@ export default function WasteRecognitionView() {
                           />
                         </div>
 
-                        {/* Mobile: jump straight to the camera instead of the OS file picker */}
-                        <div className="relative inline-block w-full sm:hidden">
-                          <Button variant="secondary" className="w-full px-6 shadow-sm bg-white pointer-events-none">
-                            <Camera className="w-4 h-4" /> {t("upload.takePhoto")}
-                          </Button>
-                          <input
-                            type="file"
-                            accept="image/*"
-                            capture="environment"
-                            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
-                            onClick={(e) => e.stopPropagation()}
-                            onChange={(e) => {
-                              handleFilesSelected(e.target.files);
-                              e.target.value = "";
-                            }}
-                          />
-                        </div>
-
                         <Button variant="secondary" className="hidden sm:inline-flex px-6 shadow-sm bg-white" onClick={(e) => { e.stopPropagation(); setIsMobileModalOpen(true); }}>
                           {t("upload.uploadViaPhone")}
                         </Button>
