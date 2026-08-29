@@ -102,7 +102,7 @@ export default function UserDashboardPage() {
 
   if (isLoading) {
     return (
-      <PageContainer className="py-8 lg:py-10 max-w-6xl animate-pulse space-y-6">
+      <PageContainer className="py-8 lg:py-10 animate-pulse space-y-6">
         <div className="h-8 bg-neutral-200 rounded w-1/4 mb-8" />
         <div className="h-32 bg-neutral-200 rounded-2xl w-full" />
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -114,7 +114,8 @@ export default function UserDashboardPage() {
   }
 
   return (
-    <PageContainer className="flex flex-col gap-4 animate-slide-up bg-[#F8FAFC] -m-4 md:-m-6 p-4 md:p-5 min-h-[calc(100vh-4rem)] font-sans max-w-none">
+    <PageContainer>
+    <div className="flex flex-col gap-4 animate-slide-up bg-[#F8FAFC] -mx-4 md:-mx-6 lg:-mx-8 p-4 md:p-5 min-h-[calc(100vh-4rem)] font-sans">
       {/* 1. Header (Compact) */}
       <div className="flex justify-between items-end bg-white p-4 rounded-md border border-[#E2E8F0] shadow-sm mb-2">
         <div>
@@ -159,7 +160,7 @@ export default function UserDashboardPage() {
                 </div>
               </Link>
               
-              <Link href="/waste-analysis" className="p-4 flex flex-col items-start gap-3 hover:bg-[#F8FAFC] transition-colors group">
+              <Link href="/vision-ai" className="p-4 flex flex-col items-start gap-3 hover:bg-[#F8FAFC] transition-colors group">
                 <div className="flex h-10 w-10 items-center justify-center rounded-md bg-purple-50 text-purple-600 transition-transform duration-300 group-hover:scale-110 border border-purple-100">
                   <Camera className="w-5 h-5" />
                 </div>
@@ -261,6 +262,7 @@ export default function UserDashboardPage() {
 
         </div>
       </div>
+    </div>
     </PageContainer>
   );
 }

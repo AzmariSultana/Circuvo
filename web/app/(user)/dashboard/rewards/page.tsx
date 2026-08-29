@@ -264,7 +264,8 @@ export default function RewardsView() {
   };
 
   return (
-    <PageContainer className="flex flex-col gap-4 animate-slide-up bg-[#F8FAFC] -m-4 md:-m-6 p-4 md:p-5 min-h-[calc(100vh-4rem)] font-sans max-w-none">
+    <PageContainer>
+    <div className="flex flex-col gap-4 animate-slide-up bg-[#F8FAFC] -mx-4 md:-mx-6 lg:-mx-8 p-4 md:p-5 min-h-[calc(100vh-4rem)] font-sans">
       <div className="flex justify-between items-end bg-white p-4 rounded-md border border-[#E2E8F0] shadow-sm mb-2">
         <div>
           <h1 className="text-lg font-bold text-[#0F172A] tracking-tight">
@@ -601,6 +602,7 @@ export default function RewardsView() {
           setGiftClaimed(true);
         }} 
       />
+    </div>
     </PageContainer>
   );
 }

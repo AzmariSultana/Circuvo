@@ -13,7 +13,6 @@ import { getWasteScanById, type WasteAnalysisReport } from "@/lib/api/wasteAnaly
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { Input } from "@/components/Input";
 import { PageContainer } from "@/components/PageContainer";
-import { PageHeader } from "@/components/PageHeader";
 import { Select } from "@/components/Select";
 import { StepProgress } from "@/components/StepProgress";
 import { getVerifiedCollectors, type CollectorDirectoryEntry } from "@/lib/api/collectors";
@@ -471,15 +470,23 @@ export default function NewPickupRequestView() {
   }
 
   return (
-    <PageContainer className="py-8 lg:py-10 max-w-4xl">
-      <PageHeader
-        title={t("title")}
-        subtitle={t("subtitle")}
-      />
+    <PageContainer>
+    <div className="flex flex-col gap-4 animate-slide-up bg-[#F8FAFC] -mx-4 md:-mx-6 lg:-mx-8 p-4 md:p-5 min-h-[calc(100vh-4rem)] font-sans">
+      {/* Header (Compact) */}
+      <div className="flex justify-between items-end bg-white p-4 rounded-md border border-[#E2E8F0] shadow-sm mb-2">
+        <div>
+          <h1 className="text-lg font-bold text-[#0F172A] tracking-tight">
+            {t("title")}
+          </h1>
+          <p className="text-[11px] font-medium text-[#64748B] mt-1">
+            {t("subtitle")}
+          </p>
+        </div>
+      </div>
 
       {profileError && <ErrorBanner>{profileError}</ErrorBanner>}
 
-      <form onSubmit={(e) => { e.preventDefault(); void handleSubmitPickupRequest(); }} className="flex flex-col gap-6">
+      <form onSubmit={(e) => { e.preventDefault(); void handleSubmitPickupRequest(); }} className="flex flex-col gap-4">
 
       {isLoadingAnalysis && (
         <div className="flex justify-center py-8">
@@ -488,18 +495,18 @@ export default function NewPickupRequestView() {
       )}
 
       {!isLoadingAnalysis && (
-      <div className="flex flex-col gap-6 animate-slide-up">
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[3fr_2fr]">
-        <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-4">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[3fr_2fr]">
+        <div className="flex flex-col gap-4">
           {/* Section 1: Categories */}
-          <Card className="p-6 md:p-8 bg-white rounded-2xl shadow-sm border border-neutral-100 transition-all">
-            <div className="flex items-center gap-5 mb-8">
-              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-50 text-primary-600 shadow-inner">
+          <Card className="p-4 md:p-5 bg-white rounded-md shadow-sm border border-neutral-200 transition-all">
+            <div className="flex items-center gap-3 mb-4">
+              <div className="flex h-10 w-10 items-center justify-center rounded-md bg-primary-50 text-primary-600 border border-primary-100 shrink-0">
                 <Icon icon={Package} size="lg" />
               </div>
               <div>
-                <h2 className="font-heading text-h3 text-neutral-900">{t("whatAreYouSelling")}</h2>
-                <p className="mt-1 text-body-sm text-neutral-500">{t("whatAreYouSellingSub")}</p>
+                <h2 className="text-[13px] font-bold text-neutral-900">{t("whatAreYouSelling")}</h2>
+                <p className="mt-0.5 text-[11px] text-neutral-500">{t("whatAreYouSellingSub")}</p>
               </div>
             </div>
             <WasteCategorySelector
@@ -511,20 +518,20 @@ export default function NewPickupRequestView() {
           </Card>
 
           {analysisId ? (
-            <Card className="p-6 md:p-8 bg-white rounded-2xl shadow-sm border border-neutral-100 transition-all">
-              <div className="flex items-center gap-5 mb-8">
-                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-50 text-primary-600 shadow-inner">
+            <Card className="p-4 md:p-5 bg-white rounded-md shadow-sm border border-neutral-200 transition-all">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="flex h-10 w-10 items-center justify-center rounded-md bg-primary-50 text-primary-600 border border-primary-100 shrink-0">
                   <Icon icon={Camera} size="lg" />
                 </div>
                 <div>
-                  <h2 className="font-heading text-h3 text-neutral-900">{t("photosTitle")}</h2>
-                  <p className="mt-1 text-body-sm text-neutral-500">{t("smartPickupPhotosSub")}</p>
+                  <h2 className="text-[13px] font-bold text-neutral-900">{t("photosTitle")}</h2>
+                  <p className="mt-0.5 text-[11px] text-neutral-500">{t("smartPickupPhotosSub")}</p>
                 </div>
               </div>
               {photoUrls.length > 0 && (
                 <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide">
                   {photoUrls.map((url, i) => (
-                    <div key={i} className="w-24 h-24 flex-shrink-0 rounded-xl overflow-hidden border border-neutral-200">
+                    <div key={i} className="w-24 h-24 flex-shrink-0 rounded-md overflow-hidden border border-neutral-200">
                       <img
                         src={url.startsWith("http") ? url : `${publicEnv.NEXT_PUBLIC_API_URL.replace("/api/v1", "")}${url}`}
                         alt={t("aiPreview.wasteItemAlt")}
@@ -535,17 +542,17 @@ export default function NewPickupRequestView() {
                 </div>
               )}
               {analysisReport && (analysisReport.visualCondition || analysisReport.visibleDamage || analysisReport.aiSummary) && (
-                <div className="mt-6 bg-primary-50/50 border border-primary-100 rounded-2xl p-5 shadow-sm">
+                <div className="mt-6 bg-primary-50/50 border border-primary-100 rounded-md p-5 shadow-sm">
                   <div className="flex items-center gap-2 mb-3">
                     <Icon icon={Sparkles} size="sm" className="text-primary-600" />
                     <h3 className="text-xs font-semibold text-primary-700 uppercase tracking-wider">{t("aiPreview.title")}</h3>
                   </div>
                   <div className="grid grid-cols-2 gap-4 mb-4">
-                    <div className="bg-white p-3 rounded-xl border border-primary-50 shadow-sm">
+                    <div className="bg-white p-3 rounded-md border border-primary-50 shadow-sm">
                       <p className="text-[10px] text-neutral-500 uppercase font-semibold mb-1">{t("aiPreview.visualCondition")}</p>
                       <p className="text-sm font-medium text-neutral-900">{analysisReport.visualCondition || t("aiPreview.unknown")}</p>
                     </div>
-                    <div className="bg-white p-3 rounded-xl border border-primary-50 shadow-sm">
+                    <div className="bg-white p-3 rounded-md border border-primary-50 shadow-sm">
                       <p className="text-[10px] text-neutral-500 uppercase font-semibold mb-1">{t("aiPreview.visibleDamage")}</p>
                       <p className="text-sm font-medium text-red-600 line-clamp-2">{analysisReport.visibleDamage || t("aiPreview.noneVisible")}</p>
                     </div>
@@ -559,14 +566,14 @@ export default function NewPickupRequestView() {
               )}
             </Card>
           ) : (
-            <Card className="p-6 md:p-8 bg-white rounded-2xl shadow-sm border border-neutral-100 transition-all">
-              <div className="flex items-center gap-5 mb-8">
-                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-50 text-primary-600 shadow-inner">
+            <Card className="p-4 md:p-5 bg-white rounded-md shadow-sm border border-neutral-200 transition-all">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="flex h-10 w-10 items-center justify-center rounded-md bg-primary-50 text-primary-600 border border-primary-100 shrink-0">
                   <Icon icon={Camera} size="lg" />
                 </div>
                 <div>
-                  <h2 className="font-heading text-h3 text-neutral-900">{t("photosTitle")}</h2>
-                  <p className="mt-1 text-body-sm text-neutral-500">{t("photosSub")}</p>
+                  <h2 className="text-[13px] font-bold text-neutral-900">{t("photosTitle")}</h2>
+                  <p className="mt-0.5 text-[11px] text-neutral-500">{t("photosSub")}</p>
                 </div>
               </div>
               <WastePhotoUpload value={photoUrls} onChange={setPhotoUrls} disabled={isSubmitting} />
@@ -576,7 +583,7 @@ export default function NewPickupRequestView() {
               <div className="mt-8">
                 <label className="text-sm font-semibold tracking-wide text-neutral-700 mb-2.5 block uppercase">{t("descriptionLabel")}</label>
                 <textarea
-                  className="w-full rounded-2xl border border-neutral-200 bg-neutral-50/50 px-5 py-4 text-body text-neutral-900 placeholder:text-neutral-400 focus:border-primary-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-500/20 transition-all resize-none shadow-sm"
+                  className="w-full rounded-md border border-neutral-200 bg-neutral-50/50 px-5 py-4 text-body text-neutral-900 placeholder:text-neutral-400 focus:border-primary-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-500/20 transition-all resize-none shadow-sm"
                   rows={3}
                   placeholder={t("descriptionPlaceholder")}
                   value={wasteDescription}
@@ -590,16 +597,16 @@ export default function NewPickupRequestView() {
 
         </div>
 
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-4">
           {/* Section 2: Quantity & Time */}
-          <Card className="p-6 md:p-8 bg-white rounded-2xl shadow-sm border border-neutral-100 transition-all">
-              <div className="flex items-center gap-4 mb-8">
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary-50 text-primary-600 shadow-inner">
+          <Card className="p-4 md:p-5 bg-white rounded-md shadow-sm border border-neutral-200 transition-all">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="flex h-9 w-9 items-center justify-center rounded-md bg-primary-50 text-primary-600 border border-primary-100 shrink-0">
                   <Icon icon={Clock} size="md" />
                 </div>
                 <div>
-                  <h2 className="font-heading text-h3 text-neutral-900">{t("quantitiesAndTime")}</h2>
-                  <p className="mt-1 text-body-sm text-neutral-500">{t("quantitiesAndTimeSub")}</p>
+                  <h2 className="text-[13px] font-bold text-neutral-900">{t("quantitiesAndTime")}</h2>
+                  <p className="mt-0.5 text-[11px] text-neutral-500">{t("quantitiesAndTimeSub")}</p>
                 </div>
               </div>
               <div className="flex flex-col gap-4">
@@ -607,18 +614,18 @@ export default function NewPickupRequestView() {
                   <div className="flex justify-between items-end">
                     <p className="text-body-sm font-semibold text-neutral-900">{t("estimatedWeight")}</p>
                     {computedTotalWeight > 0 && (
-                      <span className="text-label font-semibold text-primary-600 bg-primary-50 px-2 py-0.5 rounded-full">
+                      <span className="text-label font-semibold text-primary-600 bg-primary-50 px-2 py-0.5 rounded">
                         {t("totalWeight", { weight: computedTotalWeight })}
                       </span>
                     )}
                   </div>
 
                   {categories.length === 0 ? (
-                    <div className="rounded-xl border border-dashed border-neutral-200 bg-neutral-50 p-4 text-center">
+                    <div className="rounded-md border border-dashed border-neutral-200 bg-neutral-50 p-4 text-center">
                       <p className="text-body-sm text-neutral-500">{t("selectMaterialsMsg")}</p>
                     </div>
                   ) : (
-                    <div className="flex flex-col gap-2 rounded-xl border border-neutral-100 bg-neutral-50/50 p-3">
+                    <div className="flex flex-col gap-2 rounded-md border border-neutral-200 bg-neutral-50/50 p-3">
                       {categories.map((cat) => (
                         <div key={cat} className="flex items-center justify-between gap-4">
                           <label className="text-body-sm font-medium text-neutral-700 capitalize">
@@ -654,7 +661,7 @@ export default function NewPickupRequestView() {
 
                 <div className="h-px w-full bg-neutral-100" />
 
-                <div className="grid grid-cols-1 gap-4 bg-neutral-50/50 border border-neutral-100 rounded-xl p-4">
+                <div className="grid grid-cols-1 gap-4 bg-neutral-50/50 border border-neutral-200 rounded-md p-4">
                   <DatePicker
                     label={t("pickupDate")}
                     min={earliestAvailableDateIso()}
@@ -666,13 +673,13 @@ export default function NewPickupRequestView() {
             </Card>
 
           {/* Section 3: Address */}
-          <Card className="p-6 md:p-8 bg-white rounded-2xl shadow-sm border border-neutral-100 transition-all">
-            <div className="flex items-center gap-4 mb-8">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary-50 text-primary-600 shadow-inner">
+          <Card className="p-4 md:p-5 bg-white rounded-md shadow-sm border border-neutral-200 transition-all">
+            <div className="flex items-center gap-3 mb-4">
+              <div className="flex h-9 w-9 items-center justify-center rounded-md bg-primary-50 text-primary-600 border border-primary-100 shrink-0">
                 <Icon icon={MapPin} size="md" />
               </div>
               <div>
-                <h2 className="font-heading text-h3 text-neutral-900 leading-tight">{t("pickupAddress")}</h2>
+                <h2 className="text-[13px] font-bold text-neutral-900 leading-tight">{t("pickupAddress")}</h2>
               </div>
             </div>
 
@@ -683,10 +690,10 @@ export default function NewPickupRequestView() {
                 disabled={Boolean(profile) && !profile?.placeId}
                 onClick={() => handleAddressModeChange("saved")}
                 className={cn(
-                  "flex items-center gap-4 w-full p-4 rounded-xl border text-left transition-all",
+                  "flex items-center gap-4 w-full p-4 rounded-md border text-left transition-all",
                   "focus-visible:outline-none focus-visible:shadow-focus",
                   Boolean(profile) && !profile?.placeId
-                    ? "opacity-50 cursor-not-allowed border-neutral-100 bg-neutral-50"
+                    ? "opacity-50 cursor-not-allowed border-neutral-200 bg-neutral-50"
                     : addressMode === "saved"
                     ? "border-primary-500 bg-primary-50/50 shadow-sm"
                     : "border-neutral-200 bg-white hover:border-primary-300 hover:bg-primary-50/20"
@@ -713,7 +720,7 @@ export default function NewPickupRequestView() {
                 type="button"
                 onClick={() => handleAddressModeChange("current")}
                 className={cn(
-                  "flex items-center gap-4 w-full p-4 rounded-xl border text-left transition-all",
+                  "flex items-center gap-4 w-full p-4 rounded-md border text-left transition-all",
                   "focus-visible:outline-none focus-visible:shadow-focus",
                   addressMode === "current"
                     ? "border-primary-500 bg-primary-50/50 shadow-sm"
@@ -741,7 +748,7 @@ export default function NewPickupRequestView() {
                 type="button"
                 onClick={() => handleAddressModeChange("custom")}
                 className={cn(
-                  "flex items-center gap-4 w-full p-4 rounded-xl border text-left transition-all",
+                  "flex items-center gap-4 w-full p-4 rounded-md border text-left transition-all",
                   "focus-visible:outline-none focus-visible:shadow-focus",
                   addressMode === "custom"
                     ? "border-primary-500 bg-primary-50/50 shadow-sm"
@@ -766,17 +773,17 @@ export default function NewPickupRequestView() {
             </div>
 
             {addressMode === "saved" && !profile && (
-              <div className="mt-4 pt-4 border-t border-neutral-100">
+              <div className="mt-4 pt-4 border-t border-neutral-200">
                 <p className="text-body-sm text-neutral-500">{t("loadingSavedAddress")}</p>
               </div>
             )}
             {addressMode === "saved" && profile && !profile.placeId && (
-              <div className="mt-4 pt-4 border-t border-neutral-100">
+              <div className="mt-4 pt-4 border-t border-neutral-200">
                 <p className="text-body-sm text-neutral-500">{t("noSavedAddress")}</p>
               </div>
             )}
             {addressMode === "current" && (
-              <div className="mt-4 pt-4 border-t border-neutral-100">
+              <div className="mt-4 pt-4 border-t border-neutral-200">
                 {currentLocationError && <ErrorBanner>{currentLocationError}</ErrorBanner>}
                 {!currentLocationPlace && (
                   <div className="flex flex-col items-start gap-2">
@@ -789,7 +796,7 @@ export default function NewPickupRequestView() {
               </div>
             )}
             {addressMode === "custom" && (
-              <div className="mt-4 pt-4 border-t border-neutral-100">
+              <div className="mt-4 pt-4 border-t border-neutral-200">
                 <AddressAutocomplete
                   label={t("addressLabel")}
                   placeholder={t("addressPlaceholder")}
@@ -807,8 +814,8 @@ export default function NewPickupRequestView() {
           </Card>
 
           {(deepLinkedCollectorIds.length > 0 || (resolvedLocation && localCollectors.length > 0)) && (
-            <Card className="p-6 md:p-8 bg-white rounded-2xl shadow-sm border border-neutral-100 transition-all">
-              <div className="p-4 bg-primary-50 rounded-xl border border-primary-100">
+            <Card className="p-4 md:p-5 bg-white rounded-md shadow-sm border border-neutral-200 transition-all">
+              <div className="p-4 bg-primary-50 rounded-md border border-primary-100">
                 <h3 className="font-semibold text-primary-900 mb-1">{t("requestSpecificCollector")}</h3>
                 <p className="text-body-sm text-primary-800 mb-4">{t("requestSpecificCollectorSub")}</p>
 
@@ -882,11 +889,11 @@ export default function NewPickupRequestView() {
 
       <SummaryPanel
         title={t("requestSummary")}
-        className="p-6 md:p-8 bg-white rounded-2xl shadow-sm border border-neutral-100 transition-all"
+        className="p-4 md:p-5 bg-white rounded-md shadow-sm border border-neutral-200 transition-all"
         footer={
         <div className="flex flex-col gap-3">
           {submitError && <ErrorBanner>{submitError}</ErrorBanner>}
-          <Button fullWidth disabled={!canSubmit} onClick={() => void handleSubmitPickupRequest()} className="rounded-full h-12 shadow-md hover:shadow-lg transition-all text-body font-bold">
+          <Button fullWidth disabled={!canSubmit} onClick={() => void handleSubmitPickupRequest()} className="h-12 transition-all text-body font-bold">
             {isSubmitting ? t("postingRequest") : t("postPickupRequest")}
           </Button>
         </div>
@@ -899,7 +906,7 @@ export default function NewPickupRequestView() {
               <div className="flex flex-col gap-2">
                 <div className="flex flex-wrap gap-2">
                   {categories.map((category) => (
-                    <span key={category} className="px-3 py-1 bg-neutral-100 rounded-full text-body-sm font-medium text-neutral-700">
+                    <span key={category} className="px-3 py-1 bg-neutral-100 rounded text-body-sm font-medium text-neutral-700">
                       {category}
                     </span>
                   ))}
@@ -924,6 +931,7 @@ export default function NewPickupRequestView() {
       </div>
       )}
       </form>
+    </div>
     </PageContainer>
   );
 }

@@ -7,6 +7,15 @@ const withNextIntl = createNextIntlPlugin(
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  async redirects() {
+    return [
+      {
+        source: "/waste-analysis",
+        destination: "/vision-ai",
+        permanent: true,
+      },
+    ];
+  },
   async rewrites() {
     return [
       {

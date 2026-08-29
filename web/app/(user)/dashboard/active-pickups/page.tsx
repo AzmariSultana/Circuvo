@@ -3,7 +3,6 @@
 import * as React from "react";
 import { ClipboardList, Activity } from "lucide-react";
 import { PageContainer } from "@/components/PageContainer";
-import { PageHeader } from "@/components/PageHeader";
 import { Card } from "@/components/Card";
 import { Button } from "@/components/Button";
 import { Icon } from "@/components/Icon";
@@ -81,20 +80,28 @@ export default function ActivePickupsPage() {
   }, [pickups]);
 
   return (
-    <PageContainer className="py-8 lg:py-10 max-w-6xl">
-      <PageHeader
-        title={t("title")}
-        subtitle={t("subtitle")}
-      />
+    <PageContainer>
+    <div className="flex flex-col gap-4 animate-slide-up bg-[#F8FAFC] -mx-4 md:-mx-6 lg:-mx-8 p-4 md:p-5 min-h-[calc(100vh-4rem)] font-sans">
+      {/* Header (Compact) */}
+      <div className="flex justify-between items-end bg-white p-4 rounded-md border border-[#E2E8F0] shadow-sm mb-2">
+        <div>
+          <h1 className="text-lg font-bold text-[#0F172A] tracking-tight">
+            {t("title")}
+          </h1>
+          <p className="text-[11px] font-medium text-[#64748B] mt-1">
+            {t("subtitle")}
+          </p>
+        </div>
+      </div>
 
       {isLoading ? (
-        <Card className="flex h-48 items-center justify-center rounded-xl bg-white shadow-sm border border-neutral-200">
-          <p className="text-sm font-medium text-neutral-400 animate-pulse">{t("loadingLiveData")}</p>
+        <Card className="flex h-48 items-center justify-center rounded-md bg-white shadow-sm border border-[#E2E8F0]">
+          <p className="text-[12px] font-bold text-neutral-400 animate-pulse">{t("loadingLiveData")}</p>
         </Card>
       ) : activePickups.length > 0 ? (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-4">
             {activePickups.map(pickup => (
-            <LivePickupTrackerCard 
+            <LivePickupTrackerCard
               key={pickup.id}
               pickup={pickup}
               onRate={(id) => setRatingModalPickupId(id)}
@@ -104,17 +111,17 @@ export default function ActivePickupsPage() {
           ))}
         </div>
       ) : (
-        <Card className="flex flex-col items-center justify-center p-12 text-center bg-neutral-50 border border-dashed border-neutral-300 shadow-none min-h-[300px]">
-          <div className="inline-flex h-20 w-20 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 mb-4">
+        <Card className="flex flex-col items-center justify-center p-10 text-center bg-white border border-dashed border-[#CBD5E1] rounded-md shadow-none min-h-[300px]">
+          <div className="inline-flex h-16 w-16 items-center justify-center rounded-md bg-primary-50 text-primary-600 border border-primary-100 mb-4">
             <Icon icon={ClipboardList} size="lg" aria-hidden />
           </div>
           <div>
-            <h3 className="text-lg font-bold text-neutral-900 mb-2">{t("emptyTitle")}</h3>
-            <p className="text-sm text-neutral-500 max-w-sm mx-auto">
+            <h3 className="text-[14px] font-bold text-[#0F172A] mb-2">{t("emptyTitle")}</h3>
+            <p className="text-[12px] text-[#64748B] max-w-sm mx-auto">
               {t("emptyDescription")}
             </p>
           </div>
-          <Button href="/dashboard/analyze" className="mt-6 px-8 bg-emerald-600 hover:bg-emerald-700 text-white">
+          <Button href="/dashboard/analyze" className="mt-6 px-6 bg-primary-600 hover:bg-primary-700 text-white">
             {t("requestPickup")}
           </Button>
         </Card>
@@ -142,6 +149,7 @@ export default function ActivePickupsPage() {
           }}
         />
       )}
+    </div>
     </PageContainer>
   );
 }
