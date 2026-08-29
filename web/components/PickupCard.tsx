@@ -178,7 +178,7 @@ export function PickupCard({
           <div className="flex flex-col gap-4 animate-fade-in-up">
             {renderProgressTimeline(pickup, t)}
             
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
               {/* Items */}
               <div className="flex flex-col gap-3 bg-[#F8FAFC] border border-[#E2E8F0] rounded-md p-3">
                 <div className="flex items-center justify-between gap-2">
@@ -247,14 +247,14 @@ export function PickupCard({
 
               {/* Details */}
               <div className="flex flex-col gap-3">
-                <div className="flex-1 flex items-center gap-4 bg-[#F8FAFC] border border-[#E2E8F0] rounded-md p-3">
+                <div className="flex items-center gap-4 bg-[#F8FAFC] border border-[#E2E8F0] rounded-md p-3">
                   <Icon icon={Calendar} size="sm" className="text-primary-600 shrink-0 w-4 h-4" />
                   <div>
                     <p className="text-[10px] font-bold text-[#64748B] uppercase tracking-widest mb-0.5">{t('card.details.timeWindow')}</p>
                     <p className="text-[12px] font-bold text-[#0F172A]">{formatPickupWindow(pickup.pickupDate)}</p>
                   </div>
                 </div>
-                <div className="flex-1 flex items-center gap-4 bg-[#F8FAFC] border border-[#E2E8F0] rounded-md p-3">
+                <div className="flex items-center gap-4 bg-[#F8FAFC] border border-[#E2E8F0] rounded-md p-3">
                   <Icon icon={MapPin} size="sm" className="text-primary-600 shrink-0 w-4 h-4" />
                   <div className="min-w-0">
                     <p className="text-[10px] font-bold text-[#64748B] uppercase tracking-widest mb-0.5">{t('card.details.address')}</p>

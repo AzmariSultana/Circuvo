@@ -311,8 +311,18 @@ export default function RewardsView() {
                     {membershipLevel === "PLATINUM" && <div className="flex items-center justify-center w-8 h-8 rounded-md bg-purple-200 text-purple-700 border border-purple-300"><Diamond className="w-4 h-4" /></div>}
                     <span className="text-[14px] font-bold text-[#0F172A]">{t("member", { level: membershipLevel.charAt(0) + membershipLevel.slice(1).toLowerCase() })}</span>
                   </div>
-                  <p className="mt-4 text-[10px] font-bold text-[#64748B] uppercase tracking-widest">{t("totalLifetimePoints")}</p>
-                  <p className="text-2xl font-data font-bold text-[#0F172A]">{totalPoints.toLocaleString()}</p>
+                  <div className="mt-4 flex items-center gap-6">
+                    <div>
+                      <p className="text-[10px] font-bold text-[#64748B] uppercase tracking-widest">{t("totalLifetimePoints")}</p>
+                      <p className="text-2xl font-data font-bold text-[#0F172A]">{totalPoints.toLocaleString()}</p>
+                    </div>
+                    <div className="pl-6 border-l border-[#E2E8F0]">
+                      <p className="text-[10px] font-bold text-[#64748B] uppercase tracking-widest">{t("availableBalance")}</p>
+                      <p className="text-2xl font-data font-bold text-primary-600">
+                        {balance.toLocaleString()} <span className="text-[12px] font-bold text-[#94A3B8]">{t("pts")}</span>
+                      </p>
+                    </div>
+                  </div>
                 </div>
 
                 <div className="w-full md:w-1/2 bg-white p-4 rounded-md shadow-sm border border-[#E2E8F0]">
@@ -445,24 +455,6 @@ export default function RewardsView() {
                 </div>
               </div>
             )}
-          </div>
-
-          <div className="relative overflow-hidden rounded-md bg-gradient-to-br from-primary-600 to-primary-800 p-6 shadow-sm border border-primary-500 text-center">
-            <div className="absolute -top-16 -left-16 h-32 w-32 rounded-full bg-white/10 blur-2xl" aria-hidden="true" />
-            <div className="absolute -bottom-16 -right-16 h-32 w-32 rounded-full bg-white/10 blur-2xl" aria-hidden="true" />
-            
-            <div className="relative z-10 flex flex-col items-center gap-3">
-              <div className="inline-flex h-12 w-12 items-center justify-center rounded-md bg-white/20 backdrop-blur-md shadow-inner border border-white/10">
-                <Icon icon={Gift} size="sm" className="text-white w-5 h-5" aria-hidden />
-              </div>
-              <div>
-                <p className="text-[10px] font-bold text-primary-100 uppercase tracking-widest mb-1">{t("availableBalance")}</p>
-                <div className="flex items-baseline justify-center gap-1.5">
-                  <p className="font-data text-3xl font-bold text-white leading-none">{balance.toLocaleString()}</p>
-                  <p className="font-data text-[12px] font-bold text-primary-200">{t("pts")}</p>
-                </div>
-              </div>
-            </div>
           </div>
 
           <div className="flex flex-col gap-4">

@@ -18,6 +18,8 @@ import {
   ListFilter
 } from "lucide-react";
 import { Button } from "./Button";
+import { Icon } from "./Icon";
+import { ReceiptModal } from "./ReceiptModal";
 import { jsPDF } from "jspdf";
 import "jspdf-autotable";
 import { useTranslations } from "next-intl";
@@ -25,13 +27,16 @@ import { useTranslations } from "next-intl";
 interface PaymentHistoryTableProps {
   payments: PaymentRecord[];
   type: "received" | "made";
+  variant?: "default" | "user";
 }
 
-export function PaymentHistoryTable({ payments, type }: PaymentHistoryTableProps) {
+export function PaymentHistoryTable({ payments, type, variant = "default" }: PaymentHistoryTableProps) {
+  const isUser = variant === "user";
   const t = useTranslations("paymentHistoryTable");
   const [searchQuery, setSearchQuery] = React.useState("");
   const [statusFilter, setStatusFilter] = React.useState<string>("ALL");
   const [methodFilter, setMethodFilter] = React.useState<string>("ALL");
+  const [receiptPickupId, setReceiptPickupId] = React.useState<string | null>(null);
 
   const handleDownloadReceipt = (payment: PaymentRecord) => {
     const doc = new jsPDF();
@@ -155,50 +160,87 @@ export function PaymentHistoryTable({ payments, type }: PaymentHistoryTableProps
       </div>
 
       {/* Filters & Search */}
-      <div className="bg-white border border-[#E2E8F0] rounded-md p-3 flex flex-col md:flex-row gap-3 items-center justify-between shadow-sm">
-        <div className="relative w-full md:max-w-md h-9">
-          <div className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
-            <Search className="w-3 h-3 text-[#94A3B8]" />
-          </div>
-          <input
-            type="text"
-            placeholder={t("filters.searchPlaceholder")}
-            className="w-full h-full pr-3 bg-white border border-[#E2E8F0] rounded text-[12px] font-medium text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus:ring-1 focus:ring-primary-500 focus:border-primary-500 transition-all"
-            style={{ paddingLeft: "2.25rem" }}
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
-        </div>
+      {isUser ? (
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3 bg-white p-3 rounded-md shadow-sm border border-[#E2E8F0] w-full">
+          <select
+            className="bg-[#F8FAFC] border border-[#E2E8F0] text-[12px] text-[#1E293B] font-bold uppercase tracking-wide rounded px-3 py-2 outline-none focus:border-primary-500 w-full sm:w-[180px] shrink-0"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+          >
+            <option value="ALL">{t("filters.statusAll")}</option>
+            <option value="COMPLETED">{t("filters.statusCompleted")}</option>
+            <option value="PENDING">{t("filters.statusPending")}</option>
+            <option value="FAILED">{t("filters.statusFailed")}</option>
+            <option value="CANCELLED">{t("filters.statusCancelled")}</option>
+          </select>
 
-        <div className="flex items-center gap-3 w-full md:w-auto overflow-x-auto pb-2 md:pb-0">
-          <div className="flex items-center gap-2 shrink-0 h-9">
-            <ListFilter className="w-3.5 h-3.5 text-[#94A3B8]" />
-            <select
-              className="h-full bg-white border border-[#E2E8F0] rounded px-3 text-[12px] font-medium text-[#0F172A] focus:outline-none focus:ring-1 focus:ring-primary-500 focus:border-primary-500 transition-all"
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-            >
-              <option value="ALL">{t("filters.statusAll")}</option>
-              <option value="COMPLETED">{t("filters.statusCompleted")}</option>
-              <option value="PENDING">{t("filters.statusPending")}</option>
-              <option value="FAILED">{t("filters.statusFailed")}</option>
-              <option value="CANCELLED">{t("filters.statusCancelled")}</option>
-            </select>
-          </div>
+          <select
+            className="bg-[#F8FAFC] border border-[#E2E8F0] text-[12px] text-[#1E293B] font-bold uppercase tracking-wide rounded px-3 py-2 outline-none focus:border-primary-500 w-full sm:w-[160px] shrink-0"
+            value={methodFilter}
+            onChange={(e) => setMethodFilter(e.target.value)}
+          >
+            <option value="ALL">{t("filters.methodAll")}</option>
+            <option value="SSLCOMMERZ">{t("filters.methodOnline")}</option>
+            <option value="COD">{t("filters.methodCod")}</option>
+          </select>
 
-          <div className="flex items-center gap-2 shrink-0 h-9">
-            <select
-              className="h-full bg-white border border-[#E2E8F0] rounded px-3 text-[12px] font-medium text-[#0F172A] focus:outline-none focus:ring-1 focus:ring-primary-500 focus:border-primary-500 transition-all"
-              value={methodFilter}
-              onChange={(e) => setMethodFilter(e.target.value)}
-            >
-              <option value="ALL">{t("filters.methodAll")}</option>
-              <option value="SSLCOMMERZ">{t("filters.methodOnline")}</option>
-              <option value="COD">{t("filters.methodCod")}</option>
-            </select>
+          <div className="relative w-full sm:w-[300px] sm:ml-auto shrink-0">
+            <Icon icon={Search} size="sm" className="absolute left-3 top-1/2 -translate-y-1/2 text-[#64748B]" />
+            <input
+              type="text"
+              placeholder={t("filters.searchPlaceholder")}
+              className="bg-[#F8FAFC] border border-[#E2E8F0] text-[12px] text-[#1E293B] font-medium rounded pl-10 pr-3 py-2 outline-none focus:border-primary-500 w-full placeholder:text-[#94A3B8]"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
           </div>
         </div>
-      </div>
+      ) : (
+        <div className="bg-white border border-[#E2E8F0] rounded-md p-3 flex flex-col md:flex-row gap-3 items-center justify-between shadow-sm">
+          <div className="relative w-full md:max-w-md h-9">
+            <div className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
+              <Search className="w-3 h-3 text-[#94A3B8]" />
+            </div>
+            <input
+              type="text"
+              placeholder={t("filters.searchPlaceholder")}
+              className="w-full h-full pr-3 bg-white border border-[#E2E8F0] rounded text-[12px] font-medium text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus:ring-1 focus:ring-primary-500 focus:border-primary-500 transition-all"
+              style={{ paddingLeft: "2.25rem" }}
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          </div>
+
+          <div className="flex items-center gap-3 w-full md:w-auto overflow-x-auto pb-2 md:pb-0">
+            <div className="flex items-center gap-2 shrink-0 h-9">
+              <ListFilter className="w-3.5 h-3.5 text-[#94A3B8]" />
+              <select
+                className="h-full bg-white border border-[#E2E8F0] rounded px-3 text-[12px] font-medium text-[#0F172A] focus:outline-none focus:ring-1 focus:ring-primary-500 focus:border-primary-500 transition-all"
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+              >
+                <option value="ALL">{t("filters.statusAll")}</option>
+                <option value="COMPLETED">{t("filters.statusCompleted")}</option>
+                <option value="PENDING">{t("filters.statusPending")}</option>
+                <option value="FAILED">{t("filters.statusFailed")}</option>
+                <option value="CANCELLED">{t("filters.statusCancelled")}</option>
+              </select>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0 h-9">
+              <select
+                className="h-full bg-white border border-[#E2E8F0] rounded px-3 text-[12px] font-medium text-[#0F172A] focus:outline-none focus:ring-1 focus:ring-primary-500 focus:border-primary-500 transition-all"
+                value={methodFilter}
+                onChange={(e) => setMethodFilter(e.target.value)}
+              >
+                <option value="ALL">{t("filters.methodAll")}</option>
+                <option value="SSLCOMMERZ">{t("filters.methodOnline")}</option>
+                <option value="COD">{t("filters.methodCod")}</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Cards List */}
       {filteredPayments.length === 0 ? (
@@ -293,30 +335,49 @@ export function PaymentHistoryTable({ payments, type }: PaymentHistoryTableProps
                 </div>
 
                 <div className="flex gap-2 mt-auto pt-1">
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    className="flex-1 flex justify-center items-center gap-2 text-[11px]"
-                    onClick={() => handleDownloadReceipt(payment)}
-                    disabled={isPending}
-                  >
-                    <FileText size={14} />
-                    {isPending ? t("card.notAvailable") : t("card.receiptButton")}
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="flex-1 flex justify-center items-center bg-[#F8FAFC] hover:bg-[#F1F5F9] border border-[#E2E8F0] hover:border-[#CBD5E1] text-[11px]"
-                    onClick={() => handleDownloadReceipt(payment)}
-                    disabled={isPending}
-                  >
-                    {t("card.viewDetails")}
-                  </Button>
+                  {isUser ? (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      className="flex-1 flex justify-center items-center gap-2 text-[11px]"
+                      onClick={() => setReceiptPickupId(payment.pickupId)}
+                      disabled={isPending || !payment.pickupId}
+                    >
+                      <FileText size={14} />
+                      {isPending ? t("card.notAvailable") : t("card.receiptButton")}
+                    </Button>
+                  ) : (
+                    <>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        className="flex-1 flex justify-center items-center gap-2 text-[11px]"
+                        onClick={() => handleDownloadReceipt(payment)}
+                        disabled={isPending}
+                      >
+                        <FileText size={14} />
+                        {isPending ? t("card.notAvailable") : t("card.receiptButton")}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="flex-1 flex justify-center items-center bg-[#F8FAFC] hover:bg-[#F1F5F9] border border-[#E2E8F0] hover:border-[#CBD5E1] text-[11px]"
+                        onClick={() => handleDownloadReceipt(payment)}
+                        disabled={isPending}
+                      >
+                        {t("card.viewDetails")}
+                      </Button>
+                    </>
+                  )}
                 </div>
               </div>
             );
           })}
         </div>
+      )}
+
+      {isUser && receiptPickupId && (
+        <ReceiptModal pickupId={receiptPickupId} onClose={() => setReceiptPickupId(null)} />
       )}
     </div>
   );

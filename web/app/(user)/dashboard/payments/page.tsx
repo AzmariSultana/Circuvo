@@ -77,7 +77,7 @@ export default function CustomerPaymentHistoryPage() {
           <PaymentHistorySkeleton />
         ) : (
           <>
-            <PaymentHistoryTable payments={payments} type="received" />
+            <PaymentHistoryTable payments={payments} type="received" variant="user" />
             {hasMore && (
               <div className="flex justify-center">
                 <LoadMoreButton hasMore={hasMore} isLoading={isLoadingMore} onClick={loadMore} />
