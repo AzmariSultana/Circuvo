@@ -585,7 +585,7 @@ function ActiveJobCard({
   const resolvePhotoUrl = (url: string) =>
     url.startsWith("http") ? url : `${publicEnv.NEXT_PUBLIC_API_URL.replace("/api/v1", "")}${url}`;
 
-  const photosAndAiReport = (job.photoUrls.length > 0 || (job.aiConditionReports && job.aiConditionReports.length > 0) || job.wasteDescription) && (
+  const photosAndAiReport = (job.photoUrls.length > 0 || job.aiConditionReport || job.wasteDescription) && (
     <div className="flex flex-col gap-3">
       {job.photoUrls.length > 0 && (
         <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
@@ -600,39 +600,30 @@ function ActiveJobCard({
           ))}
         </div>
       )}
-      {job.aiConditionReports && job.aiConditionReports.length > 0 && (
+      {job.aiConditionReport && (
         <div className="bg-role-collector-50 border border-role-collector-500/20 rounded-md p-4 shadow-sm">
           <div className="flex items-center gap-2 mb-3">
             <Icon icon={Sparkles} size="sm" className="text-role-collector-700" />
-            <h3 className="text-[11px] font-bold text-role-collector-700 uppercase tracking-wide">
-              {t("aiReport.title")}
-              {job.aiConditionReports.length > 1 ? ` (${t("aiReport.itemCount", { count: job.aiConditionReports.length })})` : ""}
-            </h3>
+            <h3 className="text-[11px] font-bold text-role-collector-700 uppercase tracking-wide">{t("aiReport.title")}</h3>
           </div>
-          <div className="flex flex-col gap-3">
-            {job.aiConditionReports.map((report, idx) => (
-              <div key={idx} className="flex flex-col gap-3">
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="bg-white p-3 rounded-md border border-role-collector-500/20 shadow-sm">
-                    <p className="text-[10px] text-neutral-500 uppercase font-bold mb-1">{t("aiReport.visualCondition")}</p>
-                    <p className="text-[12px] font-bold text-neutral-900">{report.visualCondition || t("aiReport.unknown")}</p>
-                  </div>
-                  <div className="bg-white p-3 rounded-md border border-role-collector-500/20 shadow-sm">
-                    <p className="text-[10px] text-neutral-500 uppercase font-bold mb-1">{t("aiReport.visibleDamage")}</p>
-                    <p className="text-[12px] font-bold text-red-600 line-clamp-2">{report.visibleDamage || t("aiReport.noneVisible")}</p>
-                  </div>
-                </div>
-                {report.aiSummary && (
-                  <p className="text-[11px] font-medium text-neutral-600 leading-relaxed italic border-l-2 border-role-collector-500 pl-3">
-                    &quot;{report.aiSummary}&quot;
-                  </p>
-                )}
-              </div>
-            ))}
+          <div className="grid grid-cols-2 gap-3 mb-3">
+            <div className="bg-white p-3 rounded-md border border-role-collector-500/20 shadow-sm">
+              <p className="text-[10px] text-neutral-500 uppercase font-bold mb-1">{t("aiReport.visualCondition")}</p>
+              <p className="text-[12px] font-bold text-neutral-900">{job.aiConditionReport.visualCondition || t("aiReport.unknown")}</p>
+            </div>
+            <div className="bg-white p-3 rounded-md border border-role-collector-500/20 shadow-sm">
+              <p className="text-[10px] text-neutral-500 uppercase font-bold mb-1">{t("aiReport.visibleDamage")}</p>
+              <p className="text-[12px] font-bold text-red-600 line-clamp-2">{job.aiConditionReport.visibleDamage || t("aiReport.noneVisible")}</p>
+            </div>
           </div>
+          {job.aiConditionReport.aiSummary && (
+            <p className="text-[11px] font-medium text-neutral-600 leading-relaxed italic border-l-2 border-role-collector-500 pl-3">
+              &quot;{job.aiConditionReport.aiSummary}&quot;
+            </p>
+          )}
         </div>
       )}
-      {(!job.aiConditionReports || job.aiConditionReports.length === 0) && job.wasteDescription && (
+      {!job.aiConditionReport && job.wasteDescription && (
         <div className="bg-[#F8FAFC] p-3 rounded-md border border-[#E2E8F0]">
           <p className="text-[11px] font-bold text-neutral-900 mb-1">{t("aiReport.descriptionNotes")}</p>
           <p className="text-[12px] font-medium text-neutral-700">{job.wasteDescription}</p>

@@ -229,7 +229,6 @@
       },
       "aiReport": {
         "title": "AI Condition Report",
-        "itemCount": "{count} items",
         "visualCondition": "Visual Condition",
         "unknown": "Unknown",
         "visibleDamage": "Visible Damage",
@@ -482,7 +481,6 @@
     "title": "New Pickup Request",
     "subtitle": "Schedule a new smart pickup",
     "loadingAnalysis": "Loading analysis...",
-    "analysisLoadError": "{count, plural, one {# scan} other {# scans}} from your AI analysis failed to load. You can still fill in the details below manually.",
     "whatAreYouSelling": "What are you selling?",
     "whatAreYouSellingSub": "Select every category that applies to this pickup.",
     "quantitiesAndTime": "Quantities & Date",
@@ -866,22 +864,15 @@
     },
     "upload": {
       "uploadPhotos": "Upload Photos",
-      "uploadInstructions": "Add up to 4 clear photos — AI will detect every recyclable item in view.",
+      "uploadInstructions": "Add up to 4 clear photos of the item from different angles.",
       "browseFiles": "Browse Files",
       "takePhoto": "Take Photo",
       "uploadViaPhone": "Upload via Phone",
       "selectedPhotos": "Selected Photos",
       "addMore": "Add More",
       "aiAnalyzing": "AI is analyzing...",
-      "detectingDetails": "Detecting every item, condition, and damage.",
+      "detectingDetails": "Detecting object, condition, and damage.",
       "runAnalysis": "Run Analysis"
-    },
-    "select": {
-      "title": "Select items for pickup",
-      "subtitle": "We found {count, plural, one {# item} other {# items}} in your photos. Choose which ones you'd like picked up.",
-      "continueWithSelected": "Continue with {count, plural, one {# item} other {# items}}",
-      "needsReview": "Needs admin review",
-      "itemsNeedingInfo": "A few quick questions for {count, plural, one {# item} other {# items}}"
     },
     "questions": {
       "detectedObject": "Detected Object",
@@ -899,11 +890,7 @@
       "createSmartPickup": "Create Smart Pickup",
       "pastAnalysis": "Past Analysis",
       "pastAnalysisDesc": "You are viewing a previously saved report.",
-      "backToScanner": "Back to Scanner",
-      "totalEstimatedValue": "Total Estimated Value",
-      "acrossItems": "Across {count, plural, one {# priced item} other {# priced items}}",
-      "estimateFailed": "Couldn't estimate this item's value.",
-      "retryEstimate": "Retry"
+      "backToScanner": "Back to Scanner"
     },
     "report": {
       "analysisReport": "Analysis Report",
@@ -1454,7 +1441,6 @@
     },
     "aiReport": {
       "title": "AI Condition Report",
-      "itemCount": "{count} items",
       "visualCondition": "Visual Condition",
       "unknown": "Unknown",
       "visibleDamage": "Visible Damage",
@@ -2036,7 +2022,6 @@
   "activeJobTracker": {
     "aiReport": {
       "title": "AI Condition Report",
-      "itemCount": "{count} items",
       "visualCondition": "Visual Condition",
       "unknown": "Unknown",
       "visibleDamage": "Visible Damage",

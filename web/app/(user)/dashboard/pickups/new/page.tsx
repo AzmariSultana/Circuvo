@@ -97,13 +97,7 @@ export default function NewPickupRequestView() {
     });
     return map;
   }, [preferredCollectorNamesParam, deepLinkedCollectorIds]);
-  const analysisIdParam = searchParams.get("analysisId");
-  const analysisIdsParam = searchParams.get("analysisIds");
-  const analysisIds = React.useMemo(() => {
-    if (analysisIdsParam) return analysisIdsParam.split(",").filter(Boolean);
-    if (analysisIdParam) return [analysisIdParam];
-    return [];
-  }, [analysisIdParam, analysisIdsParam]);
+  const analysisId = searchParams.get("analysisId");
 
   const MAX_PREFERRED_COLLECTORS = 5;
 
@@ -111,9 +105,8 @@ export default function NewPickupRequestView() {
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [submitError, setSubmitError] = React.useState<string | null>(null);
 
-  const [analysisReports, setAnalysisReports] = React.useState<WasteAnalysisReport[]>([]);
-  const [isLoadingAnalysis, setIsLoadingAnalysis] = React.useState(analysisIds.length > 0);
-  const [analysisLoadError, setAnalysisLoadError] = React.useState<string | null>(null);
+  const [analysisReport, setAnalysisReport] = React.useState<WasteAnalysisReport | null>(null);
+  const [isLoadingAnalysis, setIsLoadingAnalysis] = React.useState(!!analysisId);
 
   const [categories, setCategories] = React.useState<WasteCategory[]>([]);
   const [estimatedTotalWeight, setEstimatedTotalWeight] = React.useState<number | "">("");
@@ -182,50 +175,24 @@ export default function NewPickupRequestView() {
 
   React.useEffect(() => {
     let cancelled = false;
-    if (analysisIds.length > 0) {
-      Promise.allSettled(analysisIds.map((id) => getWasteScanById(id).then((r) => r.scan)))
-        .then((settled) => {
+    if (analysisId) {
+      getWasteScanById(analysisId)
+        .then(({ scan }) => {
           if (cancelled) return;
-          const scans = settled
-            .filter((r): r is PromiseFulfilledResult<WasteAnalysisReport> => r.status === "fulfilled")
-            .map((r) => r.value);
-          const failedCount = settled.length - scans.length;
-          if (failedCount > 0) {
-            settled
-              .filter((r): r is PromiseRejectedResult => r.status === "rejected")
-              .forEach((r) => console.error("Failed to load waste analysis report", r.reason));
-            setAnalysisLoadError(t("analysisLoadError", { count: failedCount }));
+          setAnalysisReport(scan);
+          if (scan.suggestedCategory) {
+            setCategories([scan.suggestedCategory]);
+            setCategoryQuantities({
+              [scan.suggestedCategory]: { value: "1", unit: "kg" }
+            });
           }
-          if (scans.length === 0) return;
-          setAnalysisReports(scans);
-
-          // Group the detected items by category (a pickup request's quantity UI is
-          // per-category, not per-item) and default each group's quantity to a piece
-          // count — the user confirms the real weight/quantity before submitting.
-          const categoriesInOrder: WasteCategory[] = [];
-          const countByCategory: Record<string, number> = {};
-          for (const scan of scans) {
-            if (!scan.suggestedCategory) continue;
-            if (!countByCategory[scan.suggestedCategory]) {
-              countByCategory[scan.suggestedCategory] = 0;
-              categoriesInOrder.push(scan.suggestedCategory);
-            }
-            countByCategory[scan.suggestedCategory] += 1;
+          if (scan.photoUrls && scan.photoUrls.length > 0) {
+            setPhotoUrls(scan.photoUrls);
           }
-          if (categoriesInOrder.length > 0) {
-            setCategories(categoriesInOrder);
-            setCategoryQuantities(
-              categoriesInOrder.reduce((acc, category) => {
-                acc[category] = { value: String(countByCategory[category]), unit: "pieces" };
-                return acc;
-              }, {} as Record<string, { value: string; unit: string }>),
-            );
-          }
-
-          const mergedPhotoUrls = Array.from(new Set(scans.flatMap((scan) => scan.photoUrls || []))).slice(0, 4);
-          if (mergedPhotoUrls.length > 0) {
-            setPhotoUrls(mergedPhotoUrls);
-          }
+        })
+        .catch((err) => {
+          console.error("Failed to load waste analysis report", err);
+          // Non-fatal, just log and continue
         })
         .finally(() => {
           if (!cancelled) {
@@ -236,7 +203,7 @@ export default function NewPickupRequestView() {
     return () => {
       cancelled = true;
     };
-  }, [analysisIds]);
+  }, [analysisId]);
 
   React.useEffect(() => {
     if (!addressModeTouched && profile && !profile.placeId) {
@@ -489,7 +456,7 @@ export default function NewPickupRequestView() {
         latitude: resolvedLocation?.latitude,
         longitude: resolvedLocation?.longitude,
         ...(selectedCollectorIds.length > 0 ? { preferredCollectorIds: selectedCollectorIds } : {}),
-        wasteAnalysisIds: analysisIds.length > 0 ? analysisIds : undefined,
+        wasteAnalysisId: analysisId ?? undefined,
         photoUrls,
         wasteDescription: wasteDescription.trim() ? wasteDescription.trim() : undefined,
       };
@@ -518,7 +485,6 @@ export default function NewPickupRequestView() {
       </div>
 
       {profileError && <ErrorBanner>{profileError}</ErrorBanner>}
-      {analysisLoadError && <ErrorBanner>{analysisLoadError}</ErrorBanner>}
 
       <form onSubmit={(e) => { e.preventDefault(); void handleSubmitPickupRequest(); }} className="flex flex-col gap-4">
 
@@ -551,7 +517,7 @@ export default function NewPickupRequestView() {
             />
           </Card>
 
-          {analysisIds.length > 0 ? (
+          {analysisId ? (
             <Card className="p-4 md:p-5 bg-white rounded-md shadow-sm border border-neutral-200 transition-all">
               <div className="flex items-center gap-3 mb-4">
                 <div className="flex h-10 w-10 items-center justify-center rounded-md bg-primary-50 text-primary-600 border border-primary-100 shrink-0">
@@ -575,35 +541,27 @@ export default function NewPickupRequestView() {
                   ))}
                 </div>
               )}
-              {analysisReports.length > 0 && (
-                <div className="mt-6 flex flex-col gap-3">
-                  {analysisReports.map((report) => (
-                    (report.visualCondition || report.visibleDamage || report.aiSummary) && (
-                      <div key={report.id} className="bg-primary-50/50 border border-primary-100 rounded-md p-5 shadow-sm">
-                        <div className="flex items-center gap-2 mb-3">
-                          <Icon icon={Sparkles} size="sm" className="text-primary-600" />
-                          <h3 className="text-xs font-semibold text-primary-700 uppercase tracking-wider">
-                            {report.objectType ? `${t("aiPreview.title")} — ${report.objectType}` : t("aiPreview.title")}
-                          </h3>
-                        </div>
-                        <div className="grid grid-cols-2 gap-4 mb-4">
-                          <div className="bg-white p-3 rounded-md border border-primary-50 shadow-sm">
-                            <p className="text-[10px] text-neutral-500 uppercase font-semibold mb-1">{t("aiPreview.visualCondition")}</p>
-                            <p className="text-sm font-medium text-neutral-900">{report.visualCondition || t("aiPreview.unknown")}</p>
-                          </div>
-                          <div className="bg-white p-3 rounded-md border border-primary-50 shadow-sm">
-                            <p className="text-[10px] text-neutral-500 uppercase font-semibold mb-1">{t("aiPreview.visibleDamage")}</p>
-                            <p className="text-sm font-medium text-red-600 line-clamp-2">{report.visibleDamage || t("aiPreview.noneVisible")}</p>
-                          </div>
-                        </div>
-                        {report.aiSummary && (
-                          <p className="text-xs text-neutral-600 leading-relaxed italic border-l-2 border-primary-300 pl-3">
-                            &quot;{report.aiSummary}&quot;
-                          </p>
-                        )}
-                      </div>
-                    )
-                  ))}
+              {analysisReport && (analysisReport.visualCondition || analysisReport.visibleDamage || analysisReport.aiSummary) && (
+                <div className="mt-6 bg-primary-50/50 border border-primary-100 rounded-md p-5 shadow-sm">
+                  <div className="flex items-center gap-2 mb-3">
+                    <Icon icon={Sparkles} size="sm" className="text-primary-600" />
+                    <h3 className="text-xs font-semibold text-primary-700 uppercase tracking-wider">{t("aiPreview.title")}</h3>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4 mb-4">
+                    <div className="bg-white p-3 rounded-md border border-primary-50 shadow-sm">
+                      <p className="text-[10px] text-neutral-500 uppercase font-semibold mb-1">{t("aiPreview.visualCondition")}</p>
+                      <p className="text-sm font-medium text-neutral-900">{analysisReport.visualCondition || t("aiPreview.unknown")}</p>
+                    </div>
+                    <div className="bg-white p-3 rounded-md border border-primary-50 shadow-sm">
+                      <p className="text-[10px] text-neutral-500 uppercase font-semibold mb-1">{t("aiPreview.visibleDamage")}</p>
+                      <p className="text-sm font-medium text-red-600 line-clamp-2">{analysisReport.visibleDamage || t("aiPreview.noneVisible")}</p>
+                    </div>
+                  </div>
+                  {analysisReport.aiSummary && (
+                    <p className="text-xs text-neutral-600 leading-relaxed italic border-l-2 border-primary-300 pl-3">
+                      &quot;{analysisReport.aiSummary}&quot;
+                    </p>
+                  )}
                 </div>
               )}
             </Card>

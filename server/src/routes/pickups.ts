@@ -46,23 +46,7 @@ pickupsRouter.post(
       sendError(res, 400, "VALIDATION_ERROR", parsed.error.issues[0]?.message ?? "Invalid input");
       return;
     }
-    const { items, pickupDate, placeId, formattedAddress, latitude, longitude, serviceArea, preferredCollectorIds, wasteAnalysisIds, photoUrls, wasteDescription } = parsed.data;
-
-    if (wasteAnalysisIds) {
-      const ownedReports = await prisma.wasteAnalysisReport.findMany({
-        where: { id: { in: wasteAnalysisIds }, requesterId: req.user!.id, pickupRequestId: null },
-        select: { id: true },
-      });
-      if (ownedReports.length !== wasteAnalysisIds.length) {
-        sendError(
-          res,
-          400,
-          "VALIDATION_ERROR",
-          "One or more selected scans could not be found or have already been used in another pickup request.",
-        );
-        return;
-      }
-    }
+    const { items, pickupDate, placeId, formattedAddress, latitude, longitude, serviceArea, preferredCollectorIds, wasteAnalysisId, photoUrls, wasteDescription } = parsed.data;
 
     if (preferredCollectorIds) {
       const approvedCount = await prisma.collectorProfile.count({
@@ -175,9 +159,7 @@ pickupsRouter.post(
           ? { connect: preferredCollectorIds.map((id) => ({ id })) }
           : undefined,
         isExclusiveToPreferred: !!preferredCollectorIds?.length,
-        wasteAnalysisReports: wasteAnalysisIds
-          ? { connect: wasteAnalysisIds.map((id) => ({ id })) }
-          : undefined,
+        wasteAnalysisId,
         photoUrls: photoUrls || [],
         wasteDescription,
         weightRecord: {
@@ -187,12 +169,12 @@ pickupsRouter.post(
           },
         },
       },
-      include: { items: true, weightRecord: true, offers: { where: { status: OfferStatus.ACCEPTED } }, preferredCollectors: { select: { id: true } }, wasteAnalysisReports: { select: { photoUrls: true, objectType: true, visualCondition: true, visibleDamage: true, aiSummary: true, needsAdminReview: true, reviewStatus: true } } },
+      include: { items: true, weightRecord: true, offers: { where: { status: OfferStatus.ACCEPTED } }, preferredCollectors: { select: { id: true } }, wasteAnalysisReport: { select: { photoUrls: true, objectType: true, visualCondition: true, visibleDamage: true, aiSummary: true, needsAdminReview: true, reviewStatus: true } } },
     });
 
-    const isHeldForAdminReview = pickup.wasteAnalysisReports.some(
-      (report) => report.needsAdminReview && report.reviewStatus !== WasteAnalysisReviewStatus.REVIEWED,
-    );
+    const isHeldForAdminReview =
+      !!pickup.wasteAnalysisReport?.needsAdminReview &&
+      pickup.wasteAnalysisReport.reviewStatus !== WasteAnalysisReviewStatus.REVIEWED;
 
     if (isHeldForAdminReview) {
       // AI flagged this one for admin approval — don't tip off collectors before it's cleared.
@@ -230,7 +212,7 @@ pickupsRouter.get(
       where: { requesterId: req.user!.id },
       orderBy: { createdAt: "desc" },
       ...paginationArgs(query),
-      include: { items: true, offers: { where: { status: OfferStatus.ACCEPTED } }, rating: true, weightRecord: true, requester: { select: { fullName: true, phone: true, avatarUrl: true } }, assignedCollector: { select: { fullName: true, avatarUrl: true, phone: true, email: true, collectorProfile: { select: { vehicleType: true } } } }, payments: { where: { status: "COMPLETED" }, select: { id: true } }, wasteAnalysisReports: { select: { photoUrls: true, objectType: true, visualCondition: true, visibleDamage: true, aiSummary: true } }, stopEvents: { orderBy: { createdAt: "desc" }, take: 1 } },
+      include: { items: true, offers: { where: { status: OfferStatus.ACCEPTED } }, rating: true, weightRecord: true, requester: { select: { fullName: true, phone: true, avatarUrl: true } }, assignedCollector: { select: { fullName: true, avatarUrl: true, phone: true, email: true, collectorProfile: { select: { vehicleType: true } } } }, payments: { where: { status: "COMPLETED" }, select: { id: true } }, wasteAnalysisReport: { select: { photoUrls: true, objectType: true, visualCondition: true, visibleDamage: true, aiSummary: true } }, stopEvents: { orderBy: { createdAt: "desc" }, take: 1 } },
     });
     const { items, nextCursor } = paginateResults(pickups, query.limit);
 
@@ -304,16 +286,15 @@ pickupsRouter.get(
             ]
           },
           {
-            wasteAnalysisReports: {
-              none: {
-                needsAdminReview: true,
-                reviewStatus: { not: WasteAnalysisReviewStatus.REVIEWED },
-              },
-            },
+            OR: [
+              { wasteAnalysisId: null },
+              { wasteAnalysisReport: { needsAdminReview: false } },
+              { wasteAnalysisReport: { reviewStatus: WasteAnalysisReviewStatus.REVIEWED } }
+            ]
           }
         ]
       },
-      include: { items: true, offers: { where: { OR: [{ status: OfferStatus.ACCEPTED }, { collectorId: req.user!.id }] } }, weightRecord: true, requester: { select: { fullName: true, phone: true, avatarUrl: true } }, preferredCollectors: { select: { id: true } }, wasteAnalysisReports: { select: { photoUrls: true, objectType: true, visualCondition: true, visibleDamage: true, aiSummary: true } } },
+      include: { items: true, offers: { where: { OR: [{ status: OfferStatus.ACCEPTED }, { collectorId: req.user!.id }] } }, weightRecord: true, requester: { select: { fullName: true, phone: true, avatarUrl: true } }, preferredCollectors: { select: { id: true } }, wasteAnalysisReport: { select: { photoUrls: true, objectType: true, visualCondition: true, visibleDamage: true, aiSummary: true } } },
     });
 
     logger.debug(`[GET /open] Found ${pickups.length} PENDING pickups for collector ${req.user!.id}`);
@@ -374,7 +355,7 @@ pickupsRouter.get(
       },
       orderBy: { createdAt: "desc" },
       ...paginationArgs(query),
-      include: { items: true, offers: { where: { status: OfferStatus.ACCEPTED } }, weightRecord: true, requester: { select: { fullName: true, phone: true, avatarUrl: true } }, wasteAnalysisReports: { select: { photoUrls: true, objectType: true, visualCondition: true, visibleDamage: true, aiSummary: true } } },
+      include: { items: true, offers: { where: { status: OfferStatus.ACCEPTED } }, weightRecord: true, requester: { select: { fullName: true, phone: true, avatarUrl: true } }, wasteAnalysisReport: { select: { photoUrls: true, objectType: true, visualCondition: true, visibleDamage: true, aiSummary: true } } },
     });
     const { items, nextCursor } = paginateResults(pickups, query.limit);
 
@@ -395,7 +376,7 @@ pickupsRouter.get(
       },
       orderBy: { createdAt: "desc" },
       ...paginationArgs(query),
-      include: { items: true, offers: { where: { status: OfferStatus.ACCEPTED } }, rating: true, weightRecord: true, requester: { select: { fullName: true, phone: true, avatarUrl: true } }, payments: { where: { status: "COMPLETED" }, select: { id: true } }, wasteAnalysisReports: { select: { photoUrls: true, objectType: true, visualCondition: true, visibleDamage: true, aiSummary: true } } },
+      include: { items: true, offers: { where: { status: OfferStatus.ACCEPTED } }, rating: true, weightRecord: true, requester: { select: { fullName: true, phone: true, avatarUrl: true } }, payments: { where: { status: "COMPLETED" }, select: { id: true } }, wasteAnalysisReport: { select: { photoUrls: true, objectType: true, visualCondition: true, visibleDamage: true, aiSummary: true } } },
     });
     const { items, nextCursor } = paginateResults(pickups, query.limit);
 
@@ -504,7 +485,7 @@ pickupsRouter.post(
         prisma.pickupRequest.update({
           where: { id },
           data: { status: PickupStatus.CANCELLED },
-          include: { items: true, offers: { where: { status: OfferStatus.ACCEPTED } }, wasteAnalysisReports: { select: { photoUrls: true, objectType: true, visualCondition: true, visibleDamage: true, aiSummary: true } } },
+          include: { items: true, offers: { where: { status: OfferStatus.ACCEPTED } }, wasteAnalysisReport: { select: { photoUrls: true, objectType: true, visualCondition: true, visibleDamage: true, aiSummary: true } } },
         }),
         prisma.pickupTrackingEvent.create({
           data: { pickupRequestId: id, status: PickupStatus.CANCELLED },
@@ -548,7 +529,7 @@ pickupsRouter.post(
       prisma.pickupRequest.update({
         where: { id },
         data: { status: PickupStatus.CANCELLED },
-        include: { items: true, offers: { where: { status: OfferStatus.ACCEPTED } }, wasteAnalysisReports: { select: { photoUrls: true, objectType: true, visualCondition: true, visibleDamage: true, aiSummary: true } } },
+        include: { items: true, offers: { where: { status: OfferStatus.ACCEPTED } }, wasteAnalysisReport: { select: { photoUrls: true, objectType: true, visualCondition: true, visibleDamage: true, aiSummary: true } } },
       }),
       prisma.pickupTrackingEvent.create({
         data: { pickupRequestId: id, status: PickupStatus.CANCELLED },
@@ -647,7 +628,7 @@ pickupsRouter.post(
       prisma.pickupRequest.update({
         where: { id },
         data: { status: PickupStatus.ASSIGNED, stoppedAt: new Date() },
-        include: { items: true, offers: { where: { status: OfferStatus.ACCEPTED } }, wasteAnalysisReports: { select: { photoUrls: true, objectType: true, visualCondition: true, visibleDamage: true, aiSummary: true } } },
+        include: { items: true, offers: { where: { status: OfferStatus.ACCEPTED } }, wasteAnalysisReport: { select: { photoUrls: true, objectType: true, visualCondition: true, visibleDamage: true, aiSummary: true } } },
       }),
       prisma.pickupTrackingEvent.create({
         data: { pickupRequestId: id, status: PickupStatus.ASSIGNED },
@@ -724,7 +705,7 @@ pickupsRouter.post(
     const updatedPickup = await prisma.pickupRequest.update({
       where: { id },
       data: { pickupDate: parsed.data.pickupDate },
-      include: { items: true, offers: { where: { status: OfferStatus.ACCEPTED } }, wasteAnalysisReports: { select: { photoUrls: true, objectType: true, visualCondition: true, visibleDamage: true, aiSummary: true } } },
+      include: { items: true, offers: { where: { status: OfferStatus.ACCEPTED } }, wasteAnalysisReport: { select: { photoUrls: true, objectType: true, visualCondition: true, visibleDamage: true, aiSummary: true } } },
     });
 
     sendData(res, 200, { pickup: toPickupSummary(updatedPickup) });

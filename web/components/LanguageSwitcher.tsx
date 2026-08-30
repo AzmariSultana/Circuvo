@@ -35,12 +35,12 @@ export function LanguageSwitcher({ className }: { className?: string }) {
   return (
     <button
       onClick={toggleLanguage}
-      className={cn("flex items-center gap-1.5 rounded-full px-2 sm:px-3 py-1.5 text-sm font-medium transition-colors hover:bg-black/5 dark:hover:bg-white/10", className || "text-neutral-600 hover:text-neutral-900")}
+      className={cn("flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition-colors hover:bg-black/5 dark:hover:bg-white/10", className || "text-neutral-600 hover:text-neutral-900")}
       title="Switch Language"
       aria-label="Switch Language"
     >
       <Globe size={16} />
-      <span className="hidden sm:inline">{currentLocale === "bn" ? "বাংলা" : "EN"}</span>
+      <span>{currentLocale === "bn" ? "বাংলা" : "EN"}</span>
     </button>
   );
 }
