@@ -13,6 +13,7 @@ import { useChat } from "@/features/chat/hooks";
 import { useT } from "@/i18n/I18nProvider";
 import { useFormat } from "@/i18n/useFormat";
 import { errorMessage } from "@/lib/errors";
+import { useKeyboardVisible } from "@/lib/useKeyboardVisible";
 import { RoleAccentProvider, useTheme } from "@/theme/ThemeProvider";
 import { fonts, hitTarget, radius, space } from "@/theme/tokens";
 import { useLocalizedFont } from "@/theme/useLocalizedFont";
@@ -27,6 +28,7 @@ function Conversation() {
   const { colors, accent } = useTheme();
   const insets = useSafeAreaInsets();
   const headerHeight = useHeaderHeight();
+  const keyboardUp = useKeyboardVisible();
   const { messages, isPending, error, send } = useChat(userId);
   const [draft, setDraft] = useState("");
 
@@ -86,7 +88,11 @@ function Conversation() {
       <View
         style={[
           styles.composer,
-          { borderTopColor: colors.rule, backgroundColor: colors.surface, paddingBottom: Math.max(insets.bottom, space.sm) },
+          {
+            borderTopColor: colors.rule,
+            backgroundColor: colors.surface,
+            paddingBottom: keyboardUp ? space.sm : Math.max(insets.bottom, space.sm),
+          },
         ]}
       >
         <TextInput

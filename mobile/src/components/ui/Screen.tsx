@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { KeyboardAvoidingView, Platform, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets, type Edge } from "react-native-safe-area-context";
 
+import { useKeyboardVisible } from "@/lib/useKeyboardVisible";
 import { useTheme } from "@/theme/ThemeProvider";
 import { space } from "@/theme/tokens";
 
@@ -30,6 +31,7 @@ export function Screen({
 }: ScreenProps) {
   const { colors, accent } = useTheme();
   const insets = useSafeAreaInsets();
+  const keyboardUp = useKeyboardVisible();
 
   const body = scroll ? (
     <ScrollView
@@ -52,7 +54,7 @@ export function Screen({
       {body}
       {footer && (
         // Footers sit on the screen edge, so they clear the home indicator themselves.
-        <View style={[styles.footer, { borderTopColor: colors.rule, backgroundColor: colors.bg, paddingBottom: Math.max(insets.bottom, space.md) }]}>
+        <View style={[styles.footer, { borderTopColor: colors.rule, backgroundColor: colors.bg, paddingBottom: keyboardUp ? space.md : Math.max(insets.bottom, space.md) }]}>
           {footer}
         </View>
       )}
