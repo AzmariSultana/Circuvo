@@ -84,6 +84,9 @@ npx expo-doctor
 | Request a pickup: materials + kg, 1–4 photos, saved or GPS address, day | Open jobs board with per-kilo offers |
 | Pickup detail: offers, live collector distance, weight confirmation, rating, cancel | Pause a job with a reason, call / directions |
 | Rewards ledger, notifications, account | Collection history, verification status, account |
+| Vision AI: photo → questions → value, advice, one tap to a prefilled request | Pay households by cash or SSLCommerz from collection history |
+| Collector directory (rating / nearest, vehicle filter); pick up to 5 preferred collectors | Payment history |
+| Invite friends: referral code, share sheet, milestones; payments received | |
 
 Admin and government accounts sign in and are pointed to the web dashboard.
 

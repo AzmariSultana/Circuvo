@@ -281,8 +281,9 @@ Each milestone is one commit (or a small series) and leaves the app runnable.
 
 ### Status (2026-10-26)
 
-M0–M5 are done. Verified on the Expo web preview against both the local API (auth, CORS, error envelopes) and the mock API (every household and collector screen, both themes, the full offer → trip → weigh → confirm → rate loop). Not yet run on a physical Android/iOS device: native cookie persistence, the native CSRF path, WebSocket auth and GPS broadcasting still need that check (§12.1, §12.2, §12.7).
-| Phase 2 | Breadth | Vision AI scan, collector directory + preferred collectors, referrals, payments (COD + SSLCommerz via `expo-web-browser`), complaints, chat, route planner, stock, Bangla (reuse `web/messages/bn.json`), push notifications (needs server device-token endpoint), Google OAuth |
+M0–M5 and P2a are done; P2a was verified the same way, in mock mode. Verified on the Expo web preview against both the local API (auth, CORS, error envelopes) and the mock API (every household and collector screen, both themes, the full offer → trip → weigh → confirm → rate loop). Not yet run on a physical Android/iOS device: native cookie persistence, the native CSRF path, WebSocket auth and GPS broadcasting still need that check (§12.1, §12.2, §12.7).
+| **P2a** | Breadth, first batch | Vision AI scan (photo → follow-up questions → value and advice → prefilled pickup request), verified collector directory with preferred collectors on requests, referrals with share sheet and invite links, payments (collector pays by cash or SSLCommerz in an in-app browser; shared payment history) |
+| P2b | Breadth, remaining | Complaints, chat, route planner, stock, Bangla (reuse `web/messages/bn.json`), push notifications (needs server device-token endpoint), Google OAuth |
 
 ---
 
@@ -301,3 +302,4 @@ M0–M5 are done. Verified on the Expo web preview against both the local API (a
 11. **Collector job reads.** Collectors can't `GET /pickups/:id` for a pickup they aren't assigned to, so job detail reads from the open-jobs and assigned lists (`features/jobs/hooks.ts#useJob`).
 12. **Testing without accounts.** Sign-up emails a verification code, and the dev database may be shared. `EXPO_PUBLIC_MOCK_API=1` swaps in an in-memory API and socket (`src/api/mock`) that mirrors the server's routes and status rules. It is gated on `__DEV__`, so release builds can't enable it.
 13. **Dev tooling quirks seen on SDK 58.** Hot reload can re-evaluate `lib/env.ts` without inlined `EXPO_PUBLIC_*` values (a full reload fixes it), and typed routes may need a dev-server restart after adding nested route folders.
+14. **Online payments return to the web.** SSLCommerz redirects to the web app's payment page (`getRedirectUrl` in `server/src/routes/payments.ts`), so the app opens checkout in an in-app browser and refreshes payment state when it closes. A deep-link return URL would need a server change.
