@@ -4,7 +4,10 @@
   "version": "0.1.0",
   "main": "dist/index.js",
   "scripts": {
+    "postinstall": "prisma generate",
+    "predev": "prisma generate",
     "dev": "tsx watch src/index.ts",
+    "prebuild": "prisma generate",
     "build": "tsc -p tsconfig.build.json",
     "start": "NODE_OPTIONS='--max-old-space-size=400' node dist/index.js",
     "lint": "eslint src --ext .ts",
