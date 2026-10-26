@@ -2,6 +2,7 @@ import type { RequestOptions } from "../client";
 import { ApiError } from "../errors";
 import type { PickupDetail, PickupStatus, PickupSummary } from "../pickups";
 import type { AuthUser } from "../types";
+import type { UserProfile } from "../users";
 
 import { distanceKm } from "@/lib/geo";
 
@@ -84,6 +85,27 @@ const routes: [string, string, Handler][] = [
   ["POST", "/auth/reset-password", () => ({ success: true })],
 
   ["GET", "/users/me", () => ({ user: db.profiles[currentUser().id] })],
+  ["PATCH", "/users/me", ({ body }) => {
+    const user = currentUser();
+    const changes = body as Partial<UserProfile>;
+    db.profiles[user.id] = { ...db.profiles[user.id], ...changes };
+    const emailChanged = changes.email !== undefined && changes.email !== user.email;
+    db.users[user.id] = {
+      ...user,
+      ...(changes.fullName !== undefined && { fullName: changes.fullName }),
+      ...(changes.phone !== undefined && { phone: changes.phone }),
+      ...(changes.formattedAddress != null && { formattedAddress: changes.formattedAddress }),
+      ...(emailChanged && { email: changes.email!, isEmailVerified: false }),
+    };
+    return { user: db.profiles[user.id] };
+  }],
+  ["POST", "/users/me/avatar", ({ body }) => {
+    const user = currentUser();
+    const [avatarUrl] = uploadedUrls(body as FormData, "avatar");
+    db.profiles[user.id] = { ...db.profiles[user.id], avatarUrl };
+    db.users[user.id] = { ...user, avatarUrl };
+    return { user: db.profiles[user.id] };
+  }],
 
   ["GET", "/pickups", ({ query }) => {
     const user = currentUser();
@@ -452,9 +474,9 @@ function findScan(id: string) {
 }
 
 /** Echo picked files back as object URLs, standing in for Cloudinary ids. */
-function uploadedUrls(form: FormData): string[] {
+function uploadedUrls(form: FormData, field = "photos"): string[] {
   return form
-    .getAll("photos")
+    .getAll(field)
     .map((file) => (typeof Blob !== "undefined" && file instanceof Blob ? URL.createObjectURL(file) : String((file as unknown as { uri: string }).uri)));
 }
 

@@ -71,6 +71,7 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
         <Stack.Protected guard={destination === "user" || destination === "collector"}>
           <Stack.Screen name="notifications" options={{ presentation: "modal" }} />
           <Stack.Screen name="payments" options={{ ...pushedHeader, title: t.payments.title }} />
+          <Stack.Screen name="profile" options={{ ...pushedHeader, title: t.profile.title }} />
           <Stack.Screen name="complaints" />
           <Stack.Screen name="chat/[userId]" />
         </Stack.Protected>

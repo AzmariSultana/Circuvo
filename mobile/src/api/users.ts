@@ -1,4 +1,4 @@
-import { request } from "./client";
+import { appendFile, request, type UploadFile } from "./client";
 import type { AccountType, Role, VehicleType } from "./types";
 
 export type VerificationStatus = "PENDING" | "APPROVED" | "REJECTED";
@@ -29,3 +29,24 @@ export interface UserProfile {
 }
 
 export const getMyProfile = () => request<{ user: UserProfile }>("/users/me");
+
+export interface UpdateProfileInput {
+  fullName?: string;
+  email?: string;
+  phone?: string | null;
+  /** Address fields travel together; the server trusts them as sent. */
+  placeId?: string;
+  formattedAddress?: string;
+  latitude?: number;
+  longitude?: number;
+}
+
+export const updateMyProfile = (input: UpdateProfileInput) =>
+  request<{ user: UserProfile }>("/users/me", { method: "PATCH", body: input });
+
+/** Server limit: one image, 2 MB. */
+export async function uploadAvatar(file: UploadFile): Promise<UserProfile> {
+  const form = new FormData();
+  await appendFile(form, "avatar", file);
+  return (await request<{ user: UserProfile }>("/users/me/avatar", { method: "POST", body: form })).user;
+}
