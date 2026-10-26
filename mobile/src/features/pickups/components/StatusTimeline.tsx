@@ -16,8 +16,9 @@ export function StatusTimeline({ status }: { status: PickupStatus }) {
   return (
     <View accessibilityRole="list">
       {PROGRESS_STEPS.map((step, index) => {
-        const done = index < current || status === "COMPLETED";
-        const active = index === current && status !== "COMPLETED";
+        // Reached stages are ticked; the next one is highlighted as what's coming.
+        const done = index <= current;
+        const active = index === current + 1;
         const last = index === PROGRESS_STEPS.length - 1;
         const dotColor = done || active ? accent.fill : colors.ruleStrong;
 
@@ -26,7 +27,7 @@ export function StatusTimeline({ status }: { status: PickupStatus }) {
             key={step.status}
             style={styles.step}
             accessible
-            accessibilityLabel={`${step.label}${done ? ", done" : active ? ", current" : ""}`}
+            accessibilityLabel={`${step.label}${done ? ", done" : active ? ", next" : ""}`}
           >
             <View style={styles.rail}>
               <View

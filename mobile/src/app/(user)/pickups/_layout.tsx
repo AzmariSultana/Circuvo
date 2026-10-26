@@ -1,7 +1,11 @@
 import { Stack } from "expo-router";
 
+import { BackButton } from "@/components/BackButton";
 import { useTheme } from "@/theme/ThemeProvider";
 import { fonts } from "@/theme/tokens";
+
+// Keeps the list beneath a detail screen opened from another tab, so back always works.
+export const unstable_settings = { anchor: "index" };
 
 export default function PickupsLayout() {
   const { colors } = useTheme();
@@ -17,7 +21,7 @@ export default function PickupsLayout() {
       }}
     >
       <Stack.Screen name="index" options={{ headerShown: false }} />
-      <Stack.Screen name="[id]" options={{ title: "Pickup" }} />
+      <Stack.Screen name="[id]" options={{ title: "Pickup", headerLeft: () => <BackButton fallback="/pickups" /> }} />
     </Stack>
   );
 }

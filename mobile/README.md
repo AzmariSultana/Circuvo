@@ -26,6 +26,7 @@ cp .env.example .env
 | `EXPO_PUBLIC_API_URL` | API base URL including `/api/v1` |
 | `EXPO_PUBLIC_APP_ORIGIN` | An origin listed in the server's `CLIENT_ORIGIN`. Native requests send it as `Origin` to pass the server's CSRF check |
 | `EXPO_PUBLIC_CLOUDINARY_CLOUD_NAME` | Same value as the web's `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME`; used to render avatars and photos |
+| `EXPO_PUBLIC_MOCK_API` | `1` runs the app against an in-memory mock API (dev builds only) — see below |
 
 Which host to put in `EXPO_PUBLIC_API_URL`:
 
@@ -54,6 +55,19 @@ npm run ios        # open on the iOS simulator (macOS)
 npm run web        # browser preview at http://localhost:8081
 ```
 
+After changing `.env`, restart the dev server (`npm start -- --clear`). Values are inlined at build time.
+
+## Mock mode (no backend needed)
+
+Set `EXPO_PUBLIC_MOCK_API="1"` in `.env` and restart. The API and Socket.IO are replaced by an in-memory fake (`src/api/mock/`) seeded with a household, a verified collector, pickups in every state, offers, rewards and notifications. Nothing touches the database.
+
+| Sign in as | Email | Password |
+|---|---|---|
+| Household | `household@demo.test` | anything |
+| Collector | `collector@demo.test` | anything |
+
+Both accounts share one in-memory state, so you can run the whole loop in one session: accept an offer as the household, sign out, start the trip, arrive and weigh as the collector, then sign back in as the household to confirm the weights and rate. Reloading the page resets everything. Mock mode is ignored in release builds.
+
 ## Checks
 
 ```bash
@@ -62,12 +76,23 @@ npx expo lint
 npx expo-doctor
 ```
 
+## What's in the app
+
+| Household | Collector |
+|---|---|
+| Home: green points, tier progress, pickups in progress | Today: current job as a one-action stepper (start trip → arrived → weigh), GPS shared while en route |
+| Request a pickup: materials + kg, 1–4 photos, saved or GPS address, day | Open jobs board with per-kilo offers |
+| Pickup detail: offers, live collector distance, weight confirmation, rating, cancel | Pause a job with a reason, call / directions |
+| Rewards ledger, notifications, account | Collection history, verification status, account |
+
+Admin and government accounts sign in and are pointed to the web dashboard.
+
 ## Project layout
 
 ```
 src/
   app/              Expo Router screens (file-based routes)
-  api/              typed API client, one module per server router
+  api/              typed API client, one module per server router; mock/ for mock mode
   features/         TanStack Query hooks and domain components
   components/ui/    design-system primitives
   lib/              env, session, socket, formatting helpers

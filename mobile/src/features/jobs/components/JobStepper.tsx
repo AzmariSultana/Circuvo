@@ -9,7 +9,7 @@ const STAGES: { label: string; reachedAt: PickupStatus[] }[] = [
   { label: "Travel", reachedAt: ["EN_ROUTE", "ARRIVED", "VERIFYING_WEIGHTS", "COMPLETED"] },
   { label: "Arrive", reachedAt: ["ARRIVED", "VERIFYING_WEIGHTS", "COMPLETED"] },
   { label: "Weigh", reachedAt: ["VERIFYING_WEIGHTS", "COMPLETED"] },
-  { label: "Confirmed", reachedAt: ["COMPLETED"] },
+  { label: "Done", reachedAt: ["COMPLETED"] },
 ];
 
 /** Horizontal segmented progress for the collector's current job. */

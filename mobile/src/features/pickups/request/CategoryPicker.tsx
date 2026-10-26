@@ -96,5 +96,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.md,
     minHeight: 44,
   },
-  qtyInput: { flex: 1, fontFamily: fonts.monoBold, fontSize: 16, paddingVertical: space.sm },
+  // minWidth 0 lets the input shrink on web, where inputs have an intrinsic width.
+  qtyInput: { flex: 1, minWidth: 0, fontFamily: fonts.monoBold, fontSize: 16, paddingVertical: space.sm },
 });

@@ -277,7 +277,11 @@ Each milestone is one commit (or a small series) and leaves the app runnable.
 | **M2** | API layer & authentication | `client.ts` (envelope, refresh, CSRF), auth API, `AuthProvider`, login/signup/verify/forgot screens, role routing, web-only screen; sign-in works against local server |
 | **M3** | Household core | Home, pickups list/detail, offers + accept, cancel, new pickup (photos + GPS + date), rewards, notifications, account |
 | **M4** | Collector core | Today stepper with sockets + GPS broadcast, jobs board, offer submission, history, account |
-| **M5** | Polish & docs | Empty/error states, accessibility pass, dark-mode pass, README complete |
+| **M5** | Polish & docs | Empty/error states, accessibility pass, dark-mode pass, README complete, dev-only mock API for backend-free testing |
+
+### Status (2026-10-26)
+
+M0–M5 are done. Verified on the Expo web preview against both the local API (auth, CORS, error envelopes) and the mock API (every household and collector screen, both themes, the full offer → trip → weigh → confirm → rate loop). Not yet run on a physical Android/iOS device: native cookie persistence, the native CSRF path, WebSocket auth and GPS broadcasting still need that check (§12.1, §12.2, §12.7).
 | Phase 2 | Breadth | Vision AI scan, collector directory + preferred collectors, referrals, payments (COD + SSLCommerz via `expo-web-browser`), complaints, chat, route planner, stock, Bangla (reuse `web/messages/bn.json`), push notifications (needs server device-token endpoint), Google OAuth |
 
 ---
@@ -294,3 +298,6 @@ Each milestone is one commit (or a small series) and leaves the app runnable.
 8. **Push notifications** need a server endpoint to store Expo push tokens — out of scope while the server stays untouched; in-app notifications + socket `notification:received` cover M3.
 9. **i18n** — English first; strings live in one module per feature so Bangla can be added by porting `web/messages/bn.json`.
 10. Server dev mode skips rate limits; production rate limits are keyed by IP and shared with web traffic.
+11. **Collector job reads.** Collectors can't `GET /pickups/:id` for a pickup they aren't assigned to, so job detail reads from the open-jobs and assigned lists (`features/jobs/hooks.ts#useJob`).
+12. **Testing without accounts.** Sign-up emails a verification code, and the dev database may be shared. `EXPO_PUBLIC_MOCK_API=1` swaps in an in-memory API and socket (`src/api/mock`) that mirrors the server's routes and status rules. It is gated on `__DEV__`, so release builds can't enable it.
+13. **Dev tooling quirks seen on SDK 58.** Hot reload can re-evaluate `lib/env.ts` without inlined `EXPO_PUBLIC_*` values (a full reload fixes it), and typed routes may need a dev-server restart after adding nested route folders.
