@@ -1,6 +1,6 @@
 import type { LucideIcon } from "lucide-react-native";
 import { useEffect, useState } from "react";
-import { AccessibilityInfo, ActivityIndicator, Animated, StyleSheet, View, type DimensionValue } from "react-native";
+import { AccessibilityInfo, ActivityIndicator, Animated, Platform, StyleSheet, View, type DimensionValue } from "react-native";
 
 import { useT } from "@/i18n/I18nProvider";
 import { useTheme } from "@/theme/ThemeProvider";
@@ -64,6 +64,9 @@ export function LoadingState() {
   );
 }
 
+// The web build has no native animated module; it falls back to JS animation with a warning.
+const NATIVE_DRIVER = Platform.OS !== "web";
+
 /** Placeholder block sized to the final layout; pulses unless reduced motion is on. */
 export function Skeleton({ height, width = "100%" }: { height: number; width?: DimensionValue }) {
   const { colors } = useTheme();
@@ -75,8 +78,8 @@ export function Skeleton({ height, width = "100%" }: { height: number; width?: D
       if (reduced) return;
       loop = Animated.loop(
         Animated.sequence([
-          Animated.timing(opacity, { toValue: 1, duration: 700, useNativeDriver: true }),
-          Animated.timing(opacity, { toValue: 0.6, duration: 700, useNativeDriver: true }),
+          Animated.timing(opacity, { toValue: 1, duration: 700, useNativeDriver: NATIVE_DRIVER }),
+          Animated.timing(opacity, { toValue: 0.6, duration: 700, useNativeDriver: NATIVE_DRIVER }),
         ]),
       );
       loop.start();
