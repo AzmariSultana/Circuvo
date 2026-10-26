@@ -84,7 +84,7 @@ Rules:
 
 ```
 mobile/
-├── app/                          # Expo Router
+├── src/app/                      # Expo Router (SDK 58 keeps routes under src/)
 │   ├── _layout.tsx               # providers, fonts, splash, auth gate
 │   ├── index.tsx                 # role-based redirect
 │   ├── (auth)/                   # welcome, login, signup, verify-email, forgot-password
@@ -109,12 +109,11 @@ mobile/
 │   ├── lib/                      # env, session, socket, format, storage
 │   └── theme/                    # tokens, ThemeProvider, typography
 ├── assets/
-├── app.config.ts                 # env-driven Expo config
-├── metro.config.js               # isolate from monorepo root node_modules
+├── app.config.ts                 # Expo config
 └── .env.example
 ```
 
-`mobile/` is deliberately **not** added to the root `workspaces` — the web pins React 18 and Next; Expo needs its own React version. Metro is configured to resolve only from `mobile/node_modules`.
+`mobile/` is deliberately **not** added to the root `workspaces` — the web pins React 18 and Next; Expo needs its own React version. Every mobile dependency is installed in `mobile/node_modules`, so Metro's default resolution never falls through to the root packages.
 
 ---
 

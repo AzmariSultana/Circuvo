@@ -1,0 +1,86 @@
+import type { ReactNode } from "react";
+import { KeyboardAvoidingView, Platform, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { SafeAreaView, type Edge } from "react-native-safe-area-context";
+
+import { useTheme } from "@/theme/ThemeProvider";
+import { space } from "@/theme/tokens";
+
+export interface ScreenProps {
+  children: ReactNode;
+  /** Scrollable content (default). Pass false when the screen owns a FlatList. */
+  scroll?: boolean;
+  /** Rendered pinned to the bottom, above the safe area — for primary CTAs. */
+  footer?: ReactNode;
+  refreshing?: boolean;
+  onRefresh?: () => void;
+  edges?: Edge[];
+  keyboard?: boolean;
+}
+
+const MAX_CONTENT_WIDTH = 640;
+
+export function Screen({
+  children,
+  scroll = true,
+  footer,
+  refreshing = false,
+  onRefresh,
+  edges = ["top"],
+  keyboard = false,
+}: ScreenProps) {
+  const { colors, accent } = useTheme();
+
+  const body = scroll ? (
+    <ScrollView
+      contentContainerStyle={styles.content}
+      keyboardShouldPersistTaps="handled"
+      refreshControl={
+        onRefresh ? (
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={accent.fill} colors={[accent.fill]} />
+        ) : undefined
+      }
+    >
+      {children}
+    </ScrollView>
+  ) : (
+    <View style={styles.fill}>{children}</View>
+  );
+
+  const inner = (
+    <>
+      {body}
+      {footer && <View style={[styles.footer, { borderTopColor: colors.rule, backgroundColor: colors.bg }]}>{footer}</View>}
+    </>
+  );
+
+  return (
+    <SafeAreaView edges={edges} style={[styles.fill, { backgroundColor: colors.bg }]}>
+      {keyboard ? (
+        <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+          {inner}
+        </KeyboardAvoidingView>
+      ) : (
+        inner
+      )}
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  content: {
+    padding: space.lg,
+    paddingBottom: space.xxxl,
+    gap: space.lg,
+    width: "100%",
+    maxWidth: MAX_CONTENT_WIDTH,
+    alignSelf: "center",
+  },
+  footer: {
+    paddingHorizontal: space.lg,
+    paddingTop: space.md,
+    paddingBottom: space.md,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    gap: space.sm,
+  },
+});
