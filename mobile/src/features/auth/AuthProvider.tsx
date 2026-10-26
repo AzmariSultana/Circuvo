@@ -5,6 +5,7 @@ import { onUnauthorized } from "@/api/client";
 import type { AuthUser } from "@/api/types";
 import { clearCsrfToken, loadCsrfToken } from "@/lib/csrf";
 import { queryClient } from "@/lib/queryClient";
+import { disconnectSocket } from "@/lib/socket";
 
 export type SessionStatus = "restoring" | "signedIn" | "signedOut";
 
@@ -32,6 +33,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const clearSession = useCallback(async () => {
     applyUser(null);
+    disconnectSocket();
     queryClient.clear();
     await clearCsrfToken();
   }, [applyUser]);

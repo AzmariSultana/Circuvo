@@ -44,10 +44,15 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
 
         <Stack.Protected guard={destination === "user"}>
           <Stack.Screen name="(user)" />
+          <Stack.Screen name="request" options={{ presentation: "modal" }} />
         </Stack.Protected>
 
         <Stack.Protected guard={destination === "collector"}>
           <Stack.Screen name="collector" />
+        </Stack.Protected>
+
+        <Stack.Protected guard={destination === "user" || destination === "collector"}>
+          <Stack.Screen name="notifications" options={{ presentation: "modal" }} />
         </Stack.Protected>
 
         <Stack.Protected guard={destination === "webOnly"}>

@@ -29,9 +29,11 @@ export function RoleTabs({ items, onPrimary }: RoleTabsProps) {
         />
       )}
     >
-      {items.map((item) => (
-        <Tabs.Screen key={item.name} name={item.name} options={{ title: item.label }} />
-      ))}
+      {items
+        .filter((item) => !item.primary)
+        .map((item) => (
+          <Tabs.Screen key={item.name} name={item.name} options={{ title: item.label }} />
+        ))}
     </Tabs>
   );
 }

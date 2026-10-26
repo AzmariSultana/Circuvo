@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react-native";
-import { useEffect, useRef } from "react";
+import { useEffect, useState } from "react";
 import { AccessibilityInfo, ActivityIndicator, Animated, StyleSheet, View, type DimensionValue } from "react-native";
 
 import { useTheme } from "@/theme/ThemeProvider";
@@ -64,7 +64,7 @@ export function LoadingState() {
 /** Placeholder block sized to the final layout; pulses unless reduced motion is on. */
 export function Skeleton({ height, width = "100%" }: { height: number; width?: DimensionValue }) {
   const { colors } = useTheme();
-  const opacity = useRef(new Animated.Value(0.6)).current;
+  const [opacity] = useState(() => new Animated.Value(0.6));
 
   useEffect(() => {
     let loop: Animated.CompositeAnimation | undefined;

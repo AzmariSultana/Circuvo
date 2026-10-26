@@ -1,12 +1,109 @@
-import { Screen, ScreenHeader, Text } from "@/components/ui";
+import { router } from "expo-router";
+import { Bell, CalendarClock, Plus } from "lucide-react-native";
+import { StyleSheet, View } from "react-native";
+
+import { Button, Card, ErrorState, IconButton, Screen, Skeleton, Text } from "@/components/ui";
 import { useAuth } from "@/features/auth/AuthProvider";
+import { useHasUnread } from "@/features/notifications/hooks";
+import { PickupRow } from "@/features/pickups/components/PickupRow";
+import { usePickupReminder, usePickups } from "@/features/pickups/hooks";
+import { ACTIVE_STATUSES } from "@/features/pickups/meta";
+import { PointsCard } from "@/features/rewards/PointsCard";
+import { errorMessage } from "@/lib/errors";
+import { useTheme } from "@/theme/ThemeProvider";
+import { iconStroke, space } from "@/theme/tokens";
+
+function greeting(): string {
+  const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hour12: false, timeZone: "Asia/Dhaka" }).format(new Date()));
+  if (hour < 12) return "Good morning";
+  if (hour < 17) return "Good afternoon";
+  return "Good evening";
+}
 
 export default function Home() {
   const { user } = useAuth();
+  const { accent } = useTheme();
+  const hasUnread = useHasUnread();
+  const pickups = usePickups();
+  const reminder = usePickupReminder();
+
+  const active = pickups.data?.pages.flatMap((p) => p.items).filter((p) => ACTIVE_STATUSES.includes(p.status)) ?? [];
+
   return (
-    <Screen>
-      <ScreenHeader eyebrow="Household" title={`Hi, ${user?.fullName.split(" ")[0] ?? ""}`} />
-      <Text tone="muted">Your pickups will appear here.</Text>
+    <Screen
+      refreshing={pickups.isRefetching}
+      onRefresh={() => {
+        void pickups.refetch();
+        void reminder.refetch();
+      }}
+    >
+      <View style={styles.header}>
+        <View style={styles.headerText}>
+          <Text variant="label" tone="muted">
+            {greeting()}
+          </Text>
+          <Text variant="h1" accessibilityRole="header">
+            {user?.fullName.split(" ")[0]}
+          </Text>
+        </View>
+        <IconButton
+          icon={Bell}
+          label={hasUnread ? "Notifications, unread" : "Notifications"}
+          badge={hasUnread}
+          onPress={() => router.push("/notifications")}
+        />
+      </View>
+
+      <PointsCard onPress={() => router.push("/rewards")} />
+
+      {reminder.data?.isDue && reminder.data.message && (
+        <Card style={styles.reminder}>
+          <CalendarClock size={22} color={accent.text} strokeWidth={iconStroke} aria-hidden />
+          <Text variant="small" style={styles.reminderText}>
+            {reminder.data.message}
+          </Text>
+        </Card>
+      )}
+
+      <View style={styles.sectionHeader}>
+        <Text variant="h2">In progress</Text>
+        {active.length > 0 && (
+          <Text variant="data" tone="muted">
+            {active.length}
+          </Text>
+        )}
+      </View>
+
+      {pickups.isPending ? (
+        <Skeleton height={104} />
+      ) : pickups.error ? (
+        <ErrorState message={errorMessage(pickups.error)} onRetry={() => void pickups.refetch()} />
+      ) : active.length === 0 ? (
+        <Card style={styles.empty}>
+          <Text variant="bodyStrong">Nothing scheduled</Text>
+          <Text variant="small" tone="muted">
+            Gather your recyclables, take a photo, and collectors nearby will send you offers.
+          </Text>
+          <Button label="Request a pickup" icon={Plus} onPress={() => router.push("/request")} />
+        </Card>
+      ) : (
+        active.map((pickup) => (
+          <PickupRow
+            key={pickup.id}
+            pickup={pickup}
+            onPress={() => router.push({ pathname: "/pickups/[id]", params: { id: pickup.id } })}
+          />
+        ))
+      )}
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  headerText: { gap: space.xs },
+  reminder: { flexDirection: "row", alignItems: "center", gap: space.md },
+  reminderText: { flex: 1 },
+  sectionHeader: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", marginTop: space.sm },
+  empty: { gap: space.md },
+});

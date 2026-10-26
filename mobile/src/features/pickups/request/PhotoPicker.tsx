@@ -1,0 +1,119 @@
+import { Image } from "expo-image";
+import * as ImagePicker from "expo-image-picker";
+import { Camera, ImagePlus, X } from "lucide-react-native";
+import { Platform, Pressable, StyleSheet, View } from "react-native";
+
+import type { UploadFile } from "@/api/client";
+import { Text } from "@/components/ui";
+import { useTheme } from "@/theme/ThemeProvider";
+import { iconStroke, radius, space } from "@/theme/tokens";
+
+export const MAX_PHOTOS = 4;
+
+const PICKER_OPTIONS: ImagePicker.ImagePickerOptions = {
+  mediaTypes: ["images"],
+  // The server caps uploads at 5 MB each; 0.6 keeps phone photos well under that.
+  quality: 0.6,
+};
+
+function toUploadFile(asset: ImagePicker.ImagePickerAsset, index: number): UploadFile {
+  return {
+    uri: asset.uri,
+    name: asset.fileName ?? `waste-${Date.now()}-${index}.jpg`,
+    type: asset.mimeType ?? "image/jpeg",
+  };
+}
+
+export function PhotoPicker({
+  value,
+  onChange,
+  onError,
+}: {
+  value: UploadFile[];
+  onChange: (next: UploadFile[]) => void;
+  onError: (message: string) => void;
+}) {
+  const { colors, accent } = useTheme();
+  const remaining = MAX_PHOTOS - value.length;
+
+  async function pick(source: "camera" | "library") {
+    const permission =
+      source === "camera"
+        ? await ImagePicker.requestCameraPermissionsAsync()
+        : await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) {
+      onError(`Allow ${source === "camera" ? "camera" : "photo library"} access in Settings to add photos.`);
+      return;
+    }
+
+    const result =
+      source === "camera"
+        ? await ImagePicker.launchCameraAsync(PICKER_OPTIONS)
+        : await ImagePicker.launchImageLibraryAsync({ ...PICKER_OPTIONS, allowsMultipleSelection: true, selectionLimit: remaining });
+    if (result.canceled) return;
+    onChange([...value, ...result.assets.map(toUploadFile)].slice(0, MAX_PHOTOS));
+  }
+
+  const actions = [
+    // Browsers can't open the camera directly; the library picker offers it on phones.
+    ...(Platform.OS === "web" ? [] : [{ key: "camera" as const, label: "Take photo", icon: Camera }]),
+    { key: "library" as const, label: "Choose", icon: ImagePlus },
+  ];
+
+  return (
+    <View style={styles.row}>
+      {value.map((file, index) => (
+        <View key={file.uri} style={styles.thumb}>
+          <Image source={file.uri} style={styles.image} contentFit="cover" accessibilityLabel={`Photo ${index + 1}`} />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Remove photo ${index + 1}`}
+            hitSlop={10}
+            onPress={() => onChange(value.filter((_, i) => i !== index))}
+            style={[styles.remove, { backgroundColor: colors.ink }]}
+          >
+            <X size={14} color={colors.bg} strokeWidth={2.5} aria-hidden />
+          </Pressable>
+        </View>
+      ))}
+      {remaining > 0 &&
+        actions.map(({ key, label, icon: Icon }) => (
+          <Pressable
+            key={key}
+            accessibilityRole="button"
+            accessibilityLabel={label}
+            onPress={() => void pick(key)}
+            style={({ pressed }) => [
+              styles.thumb,
+              styles.add,
+              { borderColor: accent.fill, backgroundColor: pressed ? accent.soft : colors.surface },
+            ]}
+          >
+            <Icon size={24} color={accent.text} strokeWidth={iconStroke} aria-hidden />
+            <Text variant="small" tone="accent">
+              {label}
+            </Text>
+          </Pressable>
+        ))}
+    </View>
+  );
+}
+
+const SIZE = 92;
+
+const styles = StyleSheet.create({
+  row: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
+  thumb: { width: SIZE, height: SIZE, borderRadius: radius.md },
+  image: { width: SIZE, height: SIZE, borderRadius: radius.md },
+  remove: {
+    position: "absolute",
+    top: 6,
+    right: 6,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  add: { borderWidth: 1.5, borderStyle: "dashed", alignItems: "center", justifyContent: "center", gap: space.xs },
+});

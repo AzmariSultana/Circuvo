@@ -1,0 +1,80 @@
+import { StyleSheet, View } from "react-native";
+
+import type { PickupOffer } from "@/api/pickups";
+import { Avatar } from "@/components/Avatar";
+import { Button, Card, LedgerRow, Text } from "@/components/ui";
+import { formatBdt, formatRelative } from "@/lib/format";
+import { space } from "@/theme/tokens";
+
+import { CATEGORY_BY_VALUE, VEHICLE_LABELS } from "../meta";
+
+interface OfferCardProps {
+  offer: PickupOffer;
+  onAccept: () => void;
+  accepting: boolean;
+  disabled: boolean;
+}
+
+/** A collector's bid: per-kg rates per category and the estimated total. */
+export function OfferCard({ offer, onAccept, accepting, disabled }: OfferCardProps) {
+  const rates = Object.entries(offer.bidAmountsPerKg ?? {});
+
+  return (
+    <Card style={styles.card}>
+      <View style={styles.header}>
+        <Avatar name={offer.collector.fullName} uri={offer.collector.avatarUrl} />
+        <View style={styles.who}>
+          <Text variant="bodyStrong">{offer.collector.fullName}</Text>
+          <Text variant="small" tone="muted">
+            {[offer.collector.vehicleType && VEHICLE_LABELS[offer.collector.vehicleType], formatRelative(offer.createdAt)]
+              .filter(Boolean)
+              .join(" · ")}
+          </Text>
+        </View>
+        <View style={styles.total}>
+          <Text variant="label" tone="muted">
+            Est.
+          </Text>
+          <Text variant="figure" style={styles.totalFigure}>
+            {formatBdt(offer.bidAmount)}
+          </Text>
+        </View>
+      </View>
+
+      {rates.length > 0 && (
+        <View style={styles.rates}>
+          {rates.map(([category, rate]) => (
+            <LedgerRow
+              key={category}
+              label={CATEGORY_BY_VALUE[category as keyof typeof CATEGORY_BY_VALUE]?.label ?? category}
+              value={`${formatBdt(rate)}/kg`}
+            />
+          ))}
+        </View>
+      )}
+
+      {offer.message && (
+        <Text variant="small" tone="muted">
+          “{offer.message}”
+        </Text>
+      )}
+
+      {offer.status === "PENDING" ? (
+        <Button label="Accept offer" haptic loading={accepting} disabled={disabled} onPress={onAccept} />
+      ) : (
+        <Text variant="smallStrong" tone={offer.status === "ACCEPTED" ? "success" : "faint"}>
+          {offer.status === "ACCEPTED" ? "Accepted" : "Not selected"}
+        </Text>
+      )}
+    </Card>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: { gap: space.md },
+  header: { flexDirection: "row", alignItems: "center", gap: space.md },
+  who: { flex: 1, gap: 2 },
+  total: { alignItems: "flex-end" },
+  totalFigure: { fontSize: 22, lineHeight: 26 },
+  rates: { gap: 2 },
+});
