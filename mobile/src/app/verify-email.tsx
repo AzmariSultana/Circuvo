@@ -6,11 +6,13 @@ import { resendVerificationEmail, verifyEmail } from "@/api/auth";
 import { Button, ErrorState, Field, Screen, Text } from "@/components/ui";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { verifySchema } from "@/features/auth/schemas";
+import { useT } from "@/i18n/I18nProvider";
 import { errorMessage, fieldErrors } from "@/lib/errors";
 import { useTheme } from "@/theme/ThemeProvider";
 import { fonts, iconStroke, radius, space } from "@/theme/tokens";
 
 export default function VerifyEmail() {
+  const t = useT();
   const { user, setUser, signOut } = useAuth();
   const { accent } = useTheme();
   const [code, setCode] = useState("");
@@ -19,7 +21,7 @@ export default function VerifyEmail() {
   const [busy, setBusy] = useState<"verify" | "resend" | null>(null);
 
   async function verify() {
-    const invalid = fieldErrors(verifySchema, { code });
+    const invalid = fieldErrors(verifySchema(t), { code });
     if (invalid) return setError(invalid.code ?? null);
     setBusy("verify");
     setError(null);
@@ -37,7 +39,7 @@ export default function VerifyEmail() {
     setError(null);
     try {
       await resendVerificationEmail();
-      setNotice("A new code is on its way.");
+      setNotice(t.auth.resent);
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -50,8 +52,8 @@ export default function VerifyEmail() {
       keyboard
       footer={
         <>
-          <Button label="Verify email" size="lg" haptic loading={busy === "verify"} onPress={verify} />
-          <Button label="Use a different account" variant="ghost" onPress={() => void signOut()} />
+          <Button label={t.auth.verify} size="lg" haptic loading={busy === "verify"} onPress={verify} />
+          <Button label={t.auth.differentAccount} variant="ghost" onPress={() => void signOut()} />
         </>
       }
     >
@@ -60,15 +62,15 @@ export default function VerifyEmail() {
       </View>
       <View style={styles.header}>
         <Text variant="h1" accessibilityRole="header">
-          Verify your email
+          {t.auth.verifyTitle}
         </Text>
-        <Text tone="muted">We sent a 6-digit code to {user?.email}. It expires in 15 minutes.</Text>
+        <Text tone="muted">{t.auth.verifyIntro(user?.email ?? "")}</Text>
       </View>
 
       {error && <ErrorState message={error} />}
 
       <Field
-        label="Verification code"
+        label={t.auth.verificationCode}
         value={code}
         onChangeText={(value) => setCode(value.replace(/\D/g, ""))}
         keyboardType="number-pad"
@@ -80,7 +82,7 @@ export default function VerifyEmail() {
       />
 
       <Button
-        label={notice ?? "Resend code"}
+        label={notice ?? t.auth.resend}
         variant="secondary"
         fullWidth={false}
         loading={busy === "resend"}

@@ -1,6 +1,7 @@
 import { Stack } from "expo-router";
 
 import { BackButton } from "@/components/BackButton";
+import { useT } from "@/i18n/I18nProvider";
 import { useTheme } from "@/theme/ThemeProvider";
 import { fonts } from "@/theme/tokens";
 
@@ -9,6 +10,7 @@ export const unstable_settings = { anchor: "index" };
 
 export default function JobsLayout() {
   const { colors } = useTheme();
+  const t = useT();
   return (
     <Stack
       screenOptions={{
@@ -21,7 +23,7 @@ export default function JobsLayout() {
       }}
     >
       <Stack.Screen name="index" options={{ headerShown: false }} />
-      <Stack.Screen name="[id]" options={{ title: "Job", headerLeft: () => <BackButton fallback="/collector/jobs" /> }} />
+      <Stack.Screen name="[id]" options={{ title: t.jobs.detailTitle, headerLeft: () => <BackButton fallback="/collector/jobs" /> }} />
     </Stack>
   );
 }

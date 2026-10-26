@@ -6,15 +6,12 @@ import type { SelectableRole } from "@/api/types";
 import { Button, ErrorState, Field, Screen, Segmented, Text } from "@/components/ui";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { signupSchema } from "@/features/auth/schemas";
+import { useT } from "@/i18n/I18nProvider";
 import { errorMessage, fieldErrors } from "@/lib/errors";
 import { space } from "@/theme/tokens";
 
-const ROLE_COPY: Record<SelectableRole, string> = {
-  USER: "Sell recyclables from home and earn green points.",
-  COLLECTOR: "Bid on pickups near you. Your profile is verified before you can take jobs.",
-};
-
 export default function Signup() {
+  const t = useT();
   const { signUp } = useAuth();
   // Invite links are /signup?ref=CODE (see app/referrals.tsx).
   const { ref } = useLocalSearchParams<{ ref?: string }>();
@@ -33,7 +30,7 @@ export default function Signup() {
   const update = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }));
 
   async function submit() {
-    const invalid = fieldErrors(signupSchema, form);
+    const invalid = fieldErrors(signupSchema(t), form);
     setErrors(invalid ?? {});
     if (invalid) return;
 
@@ -59,28 +56,28 @@ export default function Signup() {
     <Screen
       edges={[]}
       keyboard
-      footer={<Button label="Create account" size="lg" haptic loading={submitting} onPress={submit} />}
+      footer={<Button label={t.auth.createAccount} size="lg" haptic loading={submitting} onPress={submit} />}
     >
       <View style={styles.header}>
         <Text variant="h1" accessibilityRole="header">
-          Join Circuvo
+          {t.auth.join}
         </Text>
-        <Text tone="muted">{ROLE_COPY[form.role]}</Text>
+        <Text tone="muted">{form.role === "USER" ? t.auth.householdPitch : t.auth.collectorPitch}</Text>
       </View>
 
       <Segmented
         value={form.role}
         onChange={(role) => update({ role })}
         options={[
-          { value: "USER", label: "Household" },
-          { value: "COLLECTOR", label: "Collector" },
+          { value: "USER", label: t.common.household },
+          { value: "COLLECTOR", label: t.common.collector },
         ]}
       />
 
       {submitError && <ErrorState message={submitError} />}
 
       <Field
-        label="Full name"
+        label={t.auth.fullName}
         value={form.fullName}
         onChangeText={(fullName) => update({ fullName })}
         error={errors.fullName}
@@ -88,7 +85,7 @@ export default function Signup() {
         textContentType="name"
       />
       <Field
-        label="Email"
+        label={t.auth.email}
         value={form.email}
         onChangeText={(email) => update({ email })}
         error={errors.email}
@@ -98,28 +95,28 @@ export default function Signup() {
         keyboardType="email-address"
       />
       <Field
-        label={form.role === "COLLECTOR" ? "Phone" : "Phone (optional)"}
+        label={form.role === "COLLECTOR" ? t.auth.phone : t.auth.phoneOptional}
         value={form.phone}
         onChangeText={(phone) => update({ phone })}
         error={errors.phone}
         autoComplete="tel"
         textContentType="telephoneNumber"
         keyboardType="phone-pad"
-        hint="Households and collectors use it to coordinate pickups."
+        hint={t.auth.phoneHint}
       />
       <Field
-        label="Password"
+        label={t.auth.password}
         value={form.password}
         onChangeText={(password) => update({ password })}
         error={errors.password}
         secureTextEntry
         autoComplete="new-password"
         textContentType="newPassword"
-        hint="At least 8 characters."
+        hint={t.auth.passwordHint}
       />
       {form.role === "USER" && (
         <Field
-          label="Referral code (optional)"
+          label={t.auth.referralOptional}
           value={form.referralCode}
           onChangeText={(referralCode) => update({ referralCode })}
           autoCapitalize="characters"

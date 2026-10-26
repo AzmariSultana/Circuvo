@@ -10,13 +10,15 @@ import { PhotoPicker } from "@/features/pickups/request/PhotoPicker";
 import { useEstimateScan, useRecentScans, useRunScan } from "@/features/scan/hooks";
 import { ScanReport } from "@/features/scan/ScanReport";
 import { errorMessage } from "@/lib/errors";
-import { formatRelative } from "@/lib/format";
+import { useT } from "@/i18n/I18nProvider";
+import { useFormat } from "@/i18n/useFormat";
 import { useTheme } from "@/theme/ThemeProvider";
 import { iconStroke, space } from "@/theme/tokens";
 
 /** Vision AI: photograph an item, answer any follow-ups, get value and recycling advice. */
 export default function Scan() {
   const { accent } = useTheme();
+  const t = useT();
   const run = useRunScan();
   const estimate = useEstimateScan();
   const recent = useRecentScans();
@@ -58,18 +60,18 @@ export default function Scan() {
   }
 
   const footer = !report ? (
-    <Button label="Analyse" size="lg" haptic disabled={photos.length === 0} loading={run.isPending} onPress={analyse} />
+    <Button label={t.scan.analyse} size="lg" haptic disabled={photos.length === 0} loading={run.isPending} onPress={analyse} />
   ) : awaitingAnswers ? (
-    <Button label="Get my estimate" size="lg" disabled={!allAnswered} loading={estimate.isPending} onPress={submitAnswers} />
+    <Button label={t.scan.estimate} size="lg" disabled={!allAnswered} loading={estimate.isPending} onPress={submitAnswers} />
   ) : (
     <>
       <Button
-        label="Request a pickup for this"
+        label={t.scan.requestPickup}
         size="lg"
         haptic
         onPress={() => router.replace({ pathname: "/request", params: { analysisId: report.id } })}
       />
-      <Button label="Scan something else" variant="ghost" onPress={reset} />
+      <Button label={t.scan.again} variant="ghost" onPress={reset} />
     </>
   );
 
@@ -80,13 +82,13 @@ export default function Scan() {
         <View style={styles.header}>
           <View style={styles.headerText}>
             <Text variant="label" tone="accent">
-              Vision AI
+              {t.scan.eyebrow}
             </Text>
             <Text variant="h1" accessibilityRole="header">
-              {report ? (awaitingAnswers ? "A few questions" : "Here's what we found") : "What is it worth?"}
+              {report ? (awaitingAnswers ? t.scan.questionsTitle : t.scan.resultTitle) : t.scan.title}
             </Text>
           </View>
-          <IconButton icon={X} label="Close" onPress={() => router.back()} />
+          <IconButton icon={X} label={t.common.close} onPress={() => router.back()} />
         </View>
 
         {error && <ErrorState message={error} />}
@@ -94,15 +96,14 @@ export default function Scan() {
         {!report && (
           <>
             <Text tone="muted">
-              Photograph an item or a pile. We&apos;ll identify the material, tell you how to prepare it and estimate its scrap
-              value.
+              {t.scan.intro}
             </Text>
             <PhotoPicker value={photos} onChange={setPhotos} onError={setError} />
             <Field
-              label="Anything we should know? (optional)"
+              label={t.scan.describe}
               value={description}
               onChangeText={setDescription}
-              placeholder="e.g. old laptop, doesn't power on"
+              placeholder={t.scan.describePlaceholder}
               multiline
               maxLength={500}
             />
@@ -110,7 +111,7 @@ export default function Scan() {
               <Card style={styles.scanning} accessibilityLiveRegion="polite">
                 <ActivityIndicator color={accent.fill} />
                 <Text variant="small" tone="muted">
-                  Analysing your photos — this takes a few seconds.
+                  {t.scan.analysing}
                 </Text>
               </Card>
             )}
@@ -120,7 +121,7 @@ export default function Scan() {
 
         {report && awaitingAnswers && (
           <View style={styles.questions}>
-            <Text tone="muted">Answer these so we can price it accurately.</Text>
+            <Text tone="muted">{t.scan.questionsIntro}</Text>
             {questions.map((question) => (
               <Field
                 key={question}
@@ -140,22 +141,24 @@ export default function Scan() {
 
 function RecentScans({ scans, onOpen }: { scans: WasteAnalysisReport[]; onOpen: (report: WasteAnalysisReport) => void }) {
   const { accent } = useTheme();
+  const t = useT();
+  const format = useFormat();
   if (scans.length === 0) return null;
   return (
     <View style={styles.recent}>
-      <Text variant="h3">Recent scans</Text>
+      <Text variant="h3">{t.scan.recent}</Text>
       {scans.map((scan) => (
-        <Card key={scan.id} onPress={() => onOpen(scan)} accessibilityLabel={`Open scan: ${scan.objectType ?? "item"}`} style={styles.recentRow}>
+        <Card key={scan.id} onPress={() => onOpen(scan)} accessibilityLabel={t.scan.open(scan.objectType ?? t.scan.unidentified)} style={styles.recentRow}>
           <ScanSearch size={20} color={accent.text} strokeWidth={iconStroke} aria-hidden />
           <View style={styles.recentText}>
             <Text variant="smallStrong" numberOfLines={1}>
-              {scan.objectType ?? "Unidentified item"}
+              {scan.objectType ?? t.scan.unidentified}
             </Text>
             <Text variant="small" tone="faint">
-              {formatRelative(scan.createdAt)}
+              {format.relative(scan.createdAt)}
             </Text>
           </View>
-          <Stamp label={scan.isRecyclable ? "Recyclable" : "No"} tone={scan.isRecyclable ? "success" : "neutral"} />
+          <Stamp label={scan.isRecyclable ? t.scan.recyclable : t.scan.no} tone={scan.isRecyclable ? "success" : "neutral"} />
         </Card>
       ))}
     </View>

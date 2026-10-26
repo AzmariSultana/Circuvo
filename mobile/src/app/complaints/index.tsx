@@ -8,27 +8,29 @@ import { Button, Card, EmptyState, ErrorState, Screen, Skeleton, Stamp, Text, ty
 import { useAuth } from "@/features/auth/AuthProvider";
 import { useComplaints } from "@/features/complaints/hooks";
 import { errorMessage } from "@/lib/errors";
-import { formatDate } from "@/lib/format";
+import { useT } from "@/i18n/I18nProvider";
+import { useFormat } from "@/i18n/useFormat";
 import { resolveImageUrl } from "@/lib/media";
 import { useTheme } from "@/theme/ThemeProvider";
 import { radius, space } from "@/theme/tokens";
 
-const STATUS: Record<ComplaintStatus, { label: string; tone: StampTone }> = {
-  OPEN: { label: "Open", tone: "warning" },
-  IN_REVIEW: { label: "In review", tone: "info" },
-  RESOLVED: { label: "Resolved", tone: "success" },
-  DISMISSED: { label: "Dismissed", tone: "neutral" },
+const STATUS_TONE: Record<ComplaintStatus, StampTone> = {
+  OPEN: "warning",
+  IN_REVIEW: "info",
+  RESOLVED: "success",
+  DISMISSED: "neutral",
 };
 
 export default function Complaints() {
   const { accent } = useTheme();
+  const t = useT();
   const { data, isPending, error, refetch, isRefetching } = useComplaints();
 
   return (
     <Screen
       scroll={false}
       edges={[]}
-      footer={<Button label="Report a problem" icon={Plus} onPress={() => router.push("/complaints/new")} />}
+      footer={<Button label={t.complaints.new} icon={Plus} onPress={() => router.push("/complaints/new")} />}
     >
       <FlatList
         data={data ?? []}
@@ -37,7 +39,7 @@ export default function Complaints() {
         ListHeaderComponent={
           <View style={styles.header}>
             <Text variant="small" tone="muted">
-              Complaints you raised, and any raised about you. Our team reviews each one.
+              {t.complaints.intro}
             </Text>
             {error && <ErrorState message={errorMessage(error)} onRetry={() => void refetch()} />}
             {isPending && <Skeleton height={140} />}
@@ -47,7 +49,7 @@ export default function Complaints() {
         renderItem={({ item }) => <ComplaintCard complaint={item} />}
         ListEmptyComponent={
           isPending || error ? undefined : (
-            <EmptyState icon={MessageSquareWarning} title="No complaints" body="If something goes wrong with a pickup, report it here." />
+            <EmptyState icon={MessageSquareWarning} title={t.complaints.emptyTitle} body={t.complaints.emptyBody} />
           )
         }
         refreshControl={
@@ -61,16 +63,21 @@ export default function Complaints() {
 function ComplaintCard({ complaint }: { complaint: Complaint }) {
   const { user } = useAuth();
   const { colors } = useTheme();
-  const status = STATUS[complaint.status];
+  const t = useT();
+  const format = useFormat();
   const aboutMe = complaint.againstUserId === user?.id;
 
   return (
     <Card style={styles.card}>
       <View style={styles.cardTop}>
         <Text variant="label" tone={aboutMe ? "danger" : "muted"}>
-          {aboutMe ? `From ${complaint.complainant?.fullName ?? "a user"}` : complaint.againstUser ? `About ${complaint.againstUser.fullName}` : "Your report"}
+          {aboutMe
+            ? t.complaints.from(complaint.complainant?.fullName ?? t.complaints.someone)
+            : complaint.againstUser
+              ? t.complaints.about(complaint.againstUser.fullName)
+              : t.complaints.yours}
         </Text>
-        <Stamp label={status.label} tone={status.tone} />
+        <Stamp label={t.complaints.status[complaint.status]} tone={STATUS_TONE[complaint.status]} />
       </View>
       <Text variant="body">{complaint.description}</Text>
       {complaint.photos.length > 0 && (
@@ -81,18 +88,18 @@ function ComplaintCard({ complaint }: { complaint: Complaint }) {
               source={resolveImageUrl(photo)}
               style={styles.photo}
               contentFit="cover"
-              accessibilityLabel={`Complaint photo ${index + 1}`}
+              accessibilityLabel={t.complaints.photo(index + 1)}
             />
           ))}
         </View>
       )}
       <Text variant="small" tone="faint">
-        {formatDate(complaint.createdAt)}
+        {format.date(complaint.createdAt)}
         {complaint.pickupRequest?.pickupFormattedAddress ? ` · ${complaint.pickupRequest.pickupFormattedAddress}` : ""}
       </Text>
       {complaint.resolutionNotes && (
         <View style={[styles.resolution, { borderLeftColor: colors.success }]}>
-          <Text variant="smallStrong">Resolution</Text>
+          <Text variant="smallStrong">{t.complaints.resolution}</Text>
           <Text variant="small" tone="muted">
             {complaint.resolutionNotes}
           </Text>

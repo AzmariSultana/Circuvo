@@ -2,6 +2,7 @@ import { useState, type ComponentRef, type Ref } from "react";
 import { StyleSheet, TextInput, View, type TextInputProps } from "react-native";
 
 import { useTheme } from "@/theme/ThemeProvider";
+import { useLocalizedFont } from "@/theme/useLocalizedFont";
 import { fonts, hitTarget, radius, space } from "@/theme/tokens";
 
 import { Text } from "./Text";
@@ -16,6 +17,7 @@ export interface FieldProps extends TextInputProps {
 /** Labelled text input. `ref` is forwarded as a regular prop (React 19). */
 export function Field({ label, error, hint, style, onFocus, onBlur, ...rest }: FieldProps) {
   const { colors, accent } = useTheme();
+  const font = useLocalizedFont();
   const [focused, setFocused] = useState(false);
   const borderColor = error ? colors.danger : focused ? accent.fill : colors.ruleStrong;
 
@@ -39,7 +41,7 @@ export function Field({ label, error, hint, style, onFocus, onBlur, ...rest }: F
         }}
         style={[
           styles.input,
-          { borderColor, color: colors.ink, backgroundColor: colors.surface, borderWidth: focused ? 2 : 1 },
+          { borderColor, color: colors.ink, backgroundColor: colors.surface, borderWidth: focused ? 2 : 1, fontFamily: font(fonts.body) },
           style,
         ]}
         {...rest}

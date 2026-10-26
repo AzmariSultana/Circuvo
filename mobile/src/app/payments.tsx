@@ -6,29 +6,24 @@ import { Card, EmptyState, ErrorState, Screen, Skeleton, Stamp, Text, type Stamp
 import { useAuth } from "@/features/auth/AuthProvider";
 import { usePayments } from "@/features/payments/hooks";
 import { errorMessage } from "@/lib/errors";
-import { formatBdt, formatDate } from "@/lib/format";
+import { useT } from "@/i18n/I18nProvider";
+import { useFormat } from "@/i18n/useFormat";
+import { formatBdt } from "@/lib/format";
 import { RoleAccentProvider, useTheme } from "@/theme/ThemeProvider";
 import { space } from "@/theme/tokens";
 
-const STATUS: Record<PaymentRecord["status"], { label: string; tone: StampTone }> = {
-  COMPLETED: { label: "Paid", tone: "success" },
-  PENDING: { label: "Pending", tone: "warning" },
-  FAILED: { label: "Failed", tone: "danger" },
-  CANCELLED: { label: "Cancelled", tone: "neutral" },
-};
-
-const METHOD: Record<PaymentRecord["paymentMethod"], string> = {
-  CASH: "Cash",
-  COD: "Cash",
-  CARD: "Card",
-  MOBILE_BANKING: "Mobile banking",
-  SSLCOMMERZ: "Online",
-  NOT_SELECTED: "—",
+const STATUS_TONE: Record<PaymentRecord["status"], StampTone> = {
+  COMPLETED: "success",
+  PENDING: "warning",
+  FAILED: "danger",
+  CANCELLED: "neutral",
 };
 
 function PaymentsList() {
   const { user } = useAuth();
   const { accent } = useTheme();
+  const t = useT();
+  const format = useFormat();
   const payments = usePayments();
   const items = payments.data?.pages.flatMap((page) => page.items) ?? [];
   const isCollector = user?.role === "COLLECTOR";
@@ -45,7 +40,7 @@ function PaymentsList() {
             {items.length > 0 && (
               <Card tone="accent">
                 <Text variant="label" tone="accent">
-                  {isCollector ? "Total paid out" : "Total received"}
+                  {isCollector ? t.payments.totalPaid : t.payments.totalReceived}
                 </Text>
                 <Text variant="figure">{formatBdt(total)}</Text>
               </Card>
@@ -56,18 +51,17 @@ function PaymentsList() {
         }
         ItemSeparatorComponent={() => <View style={styles.separator} />}
         renderItem={({ item }) => {
-          const status = STATUS[item.status];
           return (
             <Card style={styles.row}>
               <View style={styles.rowText}>
                 <Text variant="bodyStrong">{isCollector ? item.customer.fullName : item.payer.fullName}</Text>
                 <Text variant="small" tone="faint">
-                  {formatDate(item.createdAt)} · {METHOD[item.paymentMethod]}
+                  {format.date(item.createdAt)} · {t.payments.methods[item.paymentMethod]}
                 </Text>
               </View>
               <View style={styles.rowAmount}>
                 <Text variant="data">{formatBdt(item.amount)}</Text>
-                <Stamp label={status.label} tone={status.tone} />
+                <Stamp label={t.payments.status[item.status]} tone={STATUS_TONE[item.status]} />
               </View>
             </Card>
           );
@@ -76,8 +70,8 @@ function PaymentsList() {
           payments.isPending || payments.error ? undefined : (
             <EmptyState
               icon={Banknote}
-              title="No payments yet"
-              body={isCollector ? "Pay households from your collection history." : "Payments from collectors for completed pickups appear here."}
+              title={t.payments.emptyTitle}
+              body={isCollector ? t.payments.emptyCollector : t.payments.emptyHousehold}
             />
           )
         }

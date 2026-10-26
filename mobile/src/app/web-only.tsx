@@ -4,22 +4,28 @@ import { StyleSheet, View } from "react-native";
 
 import { Button, Screen, Text } from "@/components/ui";
 import { useAuth } from "@/features/auth/AuthProvider";
+import { useT } from "@/i18n/I18nProvider";
 import { env } from "@/lib/env";
 import { useTheme } from "@/theme/ThemeProvider";
 import { iconStroke, radius, space } from "@/theme/tokens";
 
 /** Admin and government accounts use the desktop dashboards (MOBILE_APP_PLAN.md §0). */
 export default function WebOnly() {
+  const t = useT();
   const { user, signOut } = useAuth();
   const { accent } = useTheme();
-  const path = user?.role === "GOVERNMENT" ? "/government" : "/admin";
+  const government = user?.role === "GOVERNMENT";
 
   return (
     <Screen
       footer={
         <>
-          <Button label="Open the web dashboard" size="lg" onPress={() => void WebBrowser.openBrowserAsync(`${env.appOrigin}${path}`)} />
-          <Button label="Sign out" variant="ghost" onPress={() => void signOut()} />
+          <Button
+            label={t.auth.openDashboard}
+            size="lg"
+            onPress={() => void WebBrowser.openBrowserAsync(`${env.appOrigin}${government ? "/government" : "/admin"}`)}
+          />
+          <Button label={t.auth.signOut} variant="ghost" onPress={() => void signOut()} />
         </>
       }
     >
@@ -27,12 +33,9 @@ export default function WebOnly() {
         <Monitor size={28} color={accent.text} strokeWidth={iconStroke} aria-hidden />
       </View>
       <Text variant="h1" accessibilityRole="header">
-        This account works on the web
+        {t.auth.webOnlyTitle}
       </Text>
-      <Text tone="muted">
-        {user?.fullName}, {user?.role === "GOVERNMENT" ? "government" : "admin"} tools are built for larger screens. Sign
-        in on a computer to continue.
-      </Text>
+      <Text tone="muted">{t.auth.webOnlyBody(user?.fullName ?? "", government)}</Text>
     </Screen>
   );
 }

@@ -11,6 +11,7 @@ import { VerificationBanner } from "@/features/jobs/components/VerificationBanne
 import { PickupRow } from "@/features/pickups/components/PickupRow";
 import { summarizeCategories } from "@/features/pickups/meta";
 import { useActiveRoute, useStartRoute, useSuggestedRoute } from "@/features/route/hooks";
+import { useT } from "@/i18n/I18nProvider";
 import { errorMessage } from "@/lib/errors";
 import { formatDistance } from "@/lib/geo";
 import { useTheme } from "@/theme/ThemeProvider";
@@ -18,6 +19,7 @@ import { radius, space } from "@/theme/tokens";
 
 /** Plans today's assigned stops into an efficient order, then starts the route. */
 export default function RoutePlanner() {
+  const t = useT();
   const active = useActiveRoute();
   const suggested = useSuggestedRoute(active.isSuccess && active.data === null);
   const refreshing = active.isRefetching || suggested.isRefetching;
@@ -38,8 +40,8 @@ export default function RoutePlanner() {
     body = (
       <EmptyState
         icon={MapPinOff}
-        title="Set your service area first"
-        body="Routes start from your service area. Add it to your collector profile on the web dashboard."
+        title={t.route.noOrigin}
+        body={t.route.noOriginBody}
       />
     );
   } else if (suggested.error) {
@@ -50,7 +52,7 @@ export default function RoutePlanner() {
 
   return (
     <Screen refreshing={refreshing} onRefresh={refresh}>
-      <ScreenHeader eyebrow="Today" title="Route" />
+      <ScreenHeader eyebrow={t.route.eyebrow} title={t.route.title} />
       <VerificationBanner />
       {body}
     </Screen>
@@ -59,6 +61,7 @@ export default function RoutePlanner() {
 
 function SuggestedRouteView({ route }: { route: SuggestedRoute }) {
   const { colors } = useTheme();
+  const t = useT();
   const start = useStartRoute();
   const [excluded, setExcluded] = useState<Set<string>>(new Set());
 
@@ -78,17 +81,17 @@ function SuggestedRouteView({ route }: { route: SuggestedRoute }) {
   return (
     <View style={styles.section}>
       {route.stops.length === 0 ? (
-        <EmptyState icon={RouteIcon} title="No stops today" body="Pickups assigned to you for today will be planned into a route here." />
+        <EmptyState icon={RouteIcon} title={t.route.noStops} body={t.route.noStopsBody} />
       ) : (
         <>
           <Card tone="accent" style={styles.summary}>
-            <Summary label="Stops" value={String(included.length)} />
-            <Summary label="Distance" value={formatDistance(totalKm)} />
-            <Summary label="Drive time" value={`${Math.round(totalMinutes)} min`} />
+            <Summary label={t.route.stops} value={String(included.length)} />
+            <Summary label={t.route.distance} value={formatDistance(totalKm)} />
+            <Summary label={t.route.driveTime} value={t.common.minutes(Math.round(totalMinutes))} />
           </Card>
 
           <Text variant="small" tone="muted">
-            Suggested order from your service area. Untick a stop to leave it out.
+            {t.route.intro}
           </Text>
 
           <View style={[styles.rail, { borderLeftColor: colors.ruleStrong }]}>
@@ -97,7 +100,7 @@ function SuggestedRouteView({ route }: { route: SuggestedRoute }) {
                 key={stop.pickup.id}
                 index={index + 1}
                 pickup={stop.pickup}
-                detail={`${formatDistance(stop.distanceFromPrevKm)} · ${Math.round(stop.etaMinutes)} min`}
+                detail={`${formatDistance(stop.distanceFromPrevKm)} · ${t.common.minutes(Math.round(stop.etaMinutes))}`}
                 included={!excluded.has(stop.pickup.id)}
                 onToggle={() => toggle(stop.pickup.id)}
               />
@@ -106,7 +109,7 @@ function SuggestedRouteView({ route }: { route: SuggestedRoute }) {
 
           {start.error && <ErrorState message={errorMessage(start.error)} />}
           <Button
-            label={`Start route with ${included.length} stop${included.length === 1 ? "" : "s"}`}
+            label={t.route.start(included.length)}
             size="lg"
             haptic
             disabled={included.length === 0}
@@ -116,20 +119,21 @@ function SuggestedRouteView({ route }: { route: SuggestedRoute }) {
         </>
       )}
 
-      <PickupList title="Open requests along the way" pickups={route.nearbyOpenPickups} stamp={{ label: "Open", tone: "warning" }} />
-      <PickupList title="Coming up" pickups={route.upcomingPickups} />
+      <PickupList title={t.route.nearby} pickups={route.nearbyOpenPickups} stamp={{ label: t.jobs.open, tone: "warning" }} />
+      <PickupList title={t.route.upcoming} pickups={route.upcomingPickups} />
     </View>
   );
 }
 
 function ActiveRouteView({ route }: { route: ActiveRoute }) {
+  const t = useT();
   const remaining = route.stops.filter((stop) => stop.status === "QUEUED").length;
   return (
     <View style={styles.section}>
       <Card tone="accent" style={styles.summary}>
-        <Summary label="Remaining" value={String(remaining)} />
-        <Summary label="Visited" value={String(route.stops.filter((s) => s.status === "VISITED").length)} />
-        <Summary label="Skipped" value={String(route.stops.filter((s) => s.status === "SKIPPED").length)} />
+        <Summary label={t.route.remaining} value={String(remaining)} />
+        <Summary label={t.route.visited} value={String(route.stops.filter((s) => s.status === "VISITED").length)} />
+        <Summary label={t.route.skipped} value={String(route.stops.filter((s) => s.status === "SKIPPED").length)} />
       </Card>
       {route.stops.map((stop) => (
         <Card key={stop.pickup.id} style={styles.activeStop}>
@@ -138,19 +142,19 @@ function ActiveRouteView({ route }: { route: ActiveRoute }) {
           </Text>
           <View style={styles.stopText}>
             <Text variant="bodyStrong" numberOfLines={1}>
-              {stop.pickup.requester?.fullName ?? "Household"}
+              {stop.pickup.requester?.fullName ?? t.common.household}
             </Text>
             <Text variant="small" tone="muted" numberOfLines={1}>
               {stop.pickup.pickupFormattedAddress}
             </Text>
           </View>
           <Stamp
-            label={stop.status === "QUEUED" ? "Queued" : stop.status === "VISITED" ? "Visited" : "Skipped"}
+            label={stop.status === "QUEUED" ? t.route.queued : stop.status === "VISITED" ? t.route.visited : t.route.skipped}
             tone={stop.status === "VISITED" ? "success" : stop.status === "SKIPPED" ? "neutral" : "accent"}
           />
         </Card>
       ))}
-      {remaining > 0 && <Button label="Go to current stop" size="lg" onPress={() => router.navigate("/collector")} />}
+      {remaining > 0 && <Button label={t.route.goToStop} size="lg" onPress={() => router.navigate("/collector")} />}
     </View>
   );
 }
@@ -169,11 +173,13 @@ function StopRow({
   onToggle: () => void;
 }) {
   const { colors, accent } = useTheme();
+  const t = useT();
+  const name = pickup.requester?.fullName ?? t.common.household;
   return (
     <Pressable
       accessibilityRole="checkbox"
       accessibilityState={{ checked: included }}
-      accessibilityLabel={`Stop ${index}: ${pickup.requester?.fullName ?? "Household"}, ${detail}`}
+      accessibilityLabel={t.route.stopLabel(index, name, detail)}
       onPress={onToggle}
       style={[styles.stop, { opacity: included ? 1 : 0.5 }]}
     >
@@ -185,10 +191,10 @@ function StopRow({
       <View style={[styles.stopCard, { backgroundColor: colors.surface, borderColor: colors.rule }]}>
         <View style={styles.stopText}>
           <Text variant="bodyStrong" numberOfLines={1}>
-            {pickup.requester?.fullName ?? "Household"}
+            {name}
           </Text>
           <Text variant="small" tone="muted" numberOfLines={1}>
-            {summarizeCategories(pickup.items)} · {pickup.pickupFormattedAddress}
+            {summarizeCategories(pickup.items, t)} · {pickup.pickupFormattedAddress}
           </Text>
           <Text variant="data" tone="faint">
             {detail}

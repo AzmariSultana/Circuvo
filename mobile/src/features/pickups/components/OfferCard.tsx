@@ -3,10 +3,12 @@ import { StyleSheet, View } from "react-native";
 import type { PickupOffer } from "@/api/pickups";
 import { Avatar } from "@/components/Avatar";
 import { Button, Card, LedgerRow, Text } from "@/components/ui";
-import { formatBdt, formatRelative } from "@/lib/format";
+import { useT } from "@/i18n/I18nProvider";
+import { useFormat } from "@/i18n/useFormat";
+import { formatBdt } from "@/lib/format";
 import { space } from "@/theme/tokens";
 
-import { CATEGORY_BY_VALUE, VEHICLE_LABELS } from "../meta";
+import { categoryLabel } from "../meta";
 
 interface OfferCardProps {
   offer: PickupOffer;
@@ -17,6 +19,8 @@ interface OfferCardProps {
 
 /** A collector's bid: per-kg rates per category and the estimated total. */
 export function OfferCard({ offer, onAccept, accepting, disabled }: OfferCardProps) {
+  const t = useT();
+  const format = useFormat();
   const rates = Object.entries(offer.bidAmountsPerKg ?? {});
 
   return (
@@ -26,14 +30,14 @@ export function OfferCard({ offer, onAccept, accepting, disabled }: OfferCardPro
         <View style={styles.who}>
           <Text variant="bodyStrong">{offer.collector.fullName}</Text>
           <Text variant="small" tone="muted">
-            {[offer.collector.vehicleType && VEHICLE_LABELS[offer.collector.vehicleType], formatRelative(offer.createdAt)]
+            {[offer.collector.vehicleType && t.vehicles[offer.collector.vehicleType], format.relative(offer.createdAt)]
               .filter(Boolean)
               .join(" · ")}
           </Text>
         </View>
         <View style={styles.total}>
           <Text variant="label" tone="muted">
-            Est.
+            {t.pickups.estimate}
           </Text>
           <Text variant="figure" style={styles.totalFigure}>
             {formatBdt(offer.bidAmount)}
@@ -46,8 +50,8 @@ export function OfferCard({ offer, onAccept, accepting, disabled }: OfferCardPro
           {rates.map(([category, rate]) => (
             <LedgerRow
               key={category}
-              label={CATEGORY_BY_VALUE[category as keyof typeof CATEGORY_BY_VALUE]?.label ?? category}
-              value={`${formatBdt(rate)}/kg`}
+              label={categoryLabel(category, t)}
+              value={t.common.perKg(formatBdt(rate))}
             />
           ))}
         </View>
@@ -60,10 +64,10 @@ export function OfferCard({ offer, onAccept, accepting, disabled }: OfferCardPro
       )}
 
       {offer.status === "PENDING" ? (
-        <Button label="Accept offer" haptic loading={accepting} disabled={disabled} onPress={onAccept} />
+        <Button label={t.pickups.acceptOffer} haptic loading={accepting} disabled={disabled} onPress={onAccept} />
       ) : (
         <Text variant="smallStrong" tone={offer.status === "ACCEPTED" ? "success" : "faint"}>
-          {offer.status === "ACCEPTED" ? "Accepted" : "Not selected"}
+          {offer.status === "ACCEPTED" ? t.pickups.offerAccepted : t.pickups.offerNotSelected}
         </Text>
       )}
     </Card>

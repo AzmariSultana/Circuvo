@@ -7,13 +7,16 @@ import { EmptyState, ErrorState, IconButton, Rule, Screen, Skeleton, Text } from
 import { useAuth } from "@/features/auth/AuthProvider";
 import { useMarkAllRead, useMarkRead, useNotifications } from "@/features/notifications/hooks";
 import { errorMessage } from "@/lib/errors";
-import { formatRelative } from "@/lib/format";
+import { useT } from "@/i18n/I18nProvider";
+import { useFormat } from "@/i18n/useFormat";
 import { RoleAccentProvider, useTheme } from "@/theme/ThemeProvider";
 import { space } from "@/theme/tokens";
 
 function NotificationsList() {
   const { user } = useAuth();
   const { colors, accent } = useTheme();
+  const t = useT();
+  const format = useFormat();
   const notifications = useNotifications();
   const markRead = useMarkRead();
   const markAll = useMarkAllRead();
@@ -42,10 +45,10 @@ function NotificationsList() {
           <View style={styles.header}>
             <View style={styles.titleRow}>
               <Text variant="h1" accessibilityRole="header" style={styles.title}>
-                Notifications
+                {t.notifications.title}
               </Text>
-              {hasUnread && <IconButton icon={CheckCheck} label="Mark all as read" onPress={() => markAll.mutate()} />}
-              <IconButton icon={X} label="Close" onPress={() => router.back()} />
+              {hasUnread && <IconButton icon={CheckCheck} label={t.notifications.markAll} onPress={() => markAll.mutate()} />}
+              <IconButton icon={X} label={t.common.close} onPress={() => router.back()} />
             </View>
             {notifications.error && (
               <ErrorState message={errorMessage(notifications.error)} onRetry={() => void notifications.refetch()} />
@@ -57,7 +60,7 @@ function NotificationsList() {
         renderItem={({ item }) => (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`${item.isRead ? "" : "Unread. "}${item.title}. ${item.message}`}
+            accessibilityLabel={`${item.isRead ? "" : `${t.notifications.unread} `}${item.title}. ${item.message}`}
             onPress={() => open(item)}
             style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surfaceSunken }]}
           >
@@ -68,14 +71,14 @@ function NotificationsList() {
                 {item.message}
               </Text>
               <Text variant="small" tone="faint">
-                {formatRelative(item.createdAt)}
+                {format.relative(item.createdAt)}
               </Text>
             </View>
           </Pressable>
         )}
         ListEmptyComponent={
           notifications.isPending || notifications.error ? undefined : (
-            <EmptyState icon={Bell} title="All caught up" body="Offers, pickup updates and reminders show up here." />
+            <EmptyState icon={Bell} title={t.notifications.emptyTitle} body={t.notifications.emptyBody} />
           )
         }
         onEndReachedThreshold={0.4}

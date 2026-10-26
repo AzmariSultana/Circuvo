@@ -9,14 +9,18 @@ import { BackButton } from "@/components/BackButton";
 import { EmptyState, ErrorState, LoadingState, Text } from "@/components/ui";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { useChat } from "@/features/chat/hooks";
+import { useT } from "@/i18n/I18nProvider";
+import { useFormat } from "@/i18n/useFormat";
 import { errorMessage } from "@/lib/errors";
 import { RoleAccentProvider, useTheme } from "@/theme/ThemeProvider";
 import { fonts, hitTarget, radius, space } from "@/theme/tokens";
+import { useLocalizedFont } from "@/theme/useLocalizedFont";
 
-const TIME = new Intl.DateTimeFormat("en-GB", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Dhaka" });
 const MAX_LENGTH = 1000;
 
 function Conversation() {
+  const t = useT();
+  const font = useLocalizedFont();
   const { userId, name } = useLocalSearchParams<{ userId: string; name?: string }>();
   const { user } = useAuth();
   const { colors, accent } = useTheme();
@@ -43,7 +47,7 @@ function Conversation() {
       <Stack.Screen
         options={{
           headerShown: true,
-          title: name ?? "Chat",
+          title: name ?? t.chat.title,
           headerShadowVisible: false,
           headerStyle: { backgroundColor: colors.bg },
           headerTintColor: colors.ink,
@@ -65,7 +69,7 @@ function Conversation() {
           contentContainerStyle={styles.list}
           renderItem={({ item }) => <Bubble message={item} mine={item.senderId === user?.id} />}
           ListEmptyComponent={
-            <EmptyState icon={MessagesSquare} title="Say hello" body="Messages are open while your pickup is in progress." />
+            <EmptyState icon={MessagesSquare} title={t.chat.emptyTitle} body={t.chat.emptyBody} />
           }
         />
       )}
@@ -85,16 +89,16 @@ function Conversation() {
         <TextInput
           value={draft}
           onChangeText={setDraft}
-          placeholder="Message"
+          placeholder={t.chat.placeholder}
           placeholderTextColor={colors.inkFaint}
-          accessibilityLabel="Message"
+          accessibilityLabel={t.chat.placeholder}
           multiline
           maxLength={MAX_LENGTH}
-          style={[styles.input, { color: colors.ink, backgroundColor: colors.bg, borderColor: colors.rule }]}
+          style={[styles.input, { color: colors.ink, backgroundColor: colors.bg, borderColor: colors.rule, fontFamily: font(fonts.body) }]}
         />
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Send"
+          accessibilityLabel={t.chat.send}
           accessibilityState={{ disabled: !trimmed, busy: send.isPending }}
           disabled={!trimmed || send.isPending}
           onPress={submit}
@@ -109,6 +113,7 @@ function Conversation() {
 
 function Bubble({ message, mine }: { message: ChatMessage; mine: boolean }) {
   const { colors, accent } = useTheme();
+  const format = useFormat();
   return (
     <View style={[styles.bubbleRow, mine && styles.bubbleRowMine]}>
       <View
@@ -123,7 +128,7 @@ function Bubble({ message, mine }: { message: ChatMessage; mine: boolean }) {
           {message.content}
         </Text>
         <Text variant="small" style={[styles.time, { color: mine ? colors.onAccent : colors.inkFaint }]}>
-          {TIME.format(new Date(message.createdAt))}
+          {format.time(message.createdAt)}
         </Text>
       </View>
     </View>

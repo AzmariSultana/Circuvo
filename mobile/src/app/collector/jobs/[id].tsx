@@ -7,14 +7,17 @@ import { Button, Card, ErrorState, LedgerRow, LoadingState, Screen, Stamp, Text 
 import { ActiveJobCard } from "@/features/jobs/components/ActiveJobCard";
 import { OfferForm } from "@/features/jobs/components/OfferForm";
 import { useIgnoreJob, useJob } from "@/features/jobs/hooks";
-import { CATEGORY_BY_VALUE, describeWeight, summarizeCategories } from "@/features/pickups/meta";
+import { categoryLabel, describeWeight, summarizeCategories } from "@/features/pickups/meta";
+import { useT } from "@/i18n/I18nProvider";
+import { useFormat } from "@/i18n/useFormat";
 import { confirm } from "@/lib/confirm";
 import { errorMessage } from "@/lib/errors";
-import { formatShortDate } from "@/lib/format";
 import { resolveImageUrl } from "@/lib/media";
 import { radius, space } from "@/theme/tokens";
 
 export default function JobDetail() {
+  const t = useT();
+  const format = useFormat();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { job, isAssigned, isPending, error } = useJob(id);
   const ignore = useIgnoreJob();
@@ -23,7 +26,7 @@ export default function JobDetail() {
   if (!job) {
     return (
       <Screen edges={[]}>
-        <ErrorState message={error ? errorMessage(error) : "This job is no longer available."} onRetry={() => router.back()} />
+        <ErrorState message={error ? errorMessage(error) : t.jobs.gone} onRetry={() => router.back()} />
       </Screen>
     );
   }
@@ -37,13 +40,14 @@ export default function JobDetail() {
   }
 
   const photos = job.photoUrls.map((url) => resolveImageUrl(url)).filter((url): url is string => url !== null);
-  const weight = describeWeight(job.items, job.estimatedMinKg, job.estimatedMaxKg);
+  const weight = describeWeight(job.items, job.estimatedMinKg, job.estimatedMaxKg, t);
 
   async function onIgnore() {
     const ok = await confirm({
-      title: "Hide this job?",
-      message: "It won't appear on your board again.",
-      confirmLabel: "Hide",
+      title: t.jobs.hideTitle,
+      message: t.jobs.hideBody,
+      confirmLabel: t.jobs.hide,
+      cancelLabel: t.common.cancel,
       destructive: true,
     });
     if (ok) ignore.mutate(id, { onSuccess: () => router.back() });
@@ -52,27 +56,29 @@ export default function JobDetail() {
   return (
     <Screen edges={[]} keyboard>
       <View style={styles.title}>
-        <Stamp label={job.hasSubmittedOffer ? "Offer sent" : "Open"} tone={job.hasSubmittedOffer ? "accent" : "warning"} />
-        <Text variant="h1">{summarizeCategories(job.items, 3)}</Text>
+        <Stamp label={job.hasSubmittedOffer ? t.jobs.offerSent : t.jobs.open} tone={job.hasSubmittedOffer ? "accent" : "warning"} />
+        <Text variant="h1">{summarizeCategories(job.items, t, 3)}</Text>
         <Text tone="muted">{job.pickupFormattedAddress}</Text>
       </View>
 
       {photos.length > 0 && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.photos}>
           {photos.map((uri, index) => (
-            <Image key={uri} source={uri} style={styles.photo} contentFit="cover" accessibilityLabel={`Photo ${index + 1}`} />
+            <Image key={uri} source={uri} style={styles.photo} contentFit="cover" accessibilityLabel={t.common.photo(index + 1)} />
           ))}
         </ScrollView>
       )}
 
       <Card style={styles.details}>
-        <LedgerRow label="Pickup day" value={formatShortDate(job.pickupDate)} />
-        {weight && <LedgerRow label="Household estimate" value={weight} />}
+        <LedgerRow label={t.jobs.pickupDay} value={format.shortDate(job.pickupDate)} />
+        {weight && <LedgerRow label={t.jobs.estimate} value={weight} />}
         {job.items.map((item) => (
           <LedgerRow
             key={item.id}
-            label={CATEGORY_BY_VALUE[item.category]?.label ?? item.category}
-            value={item.quantity ? `${item.quantity} ${item.quantityUnit ?? ""}`.trim() : "—"}
+            label={categoryLabel(item.category, t)}
+            value={
+              item.quantity ? (item.quantityUnit === "kg" ? format.kg(item.quantity) : `${item.quantity} ${item.quantityUnit ?? ""}`.trim()) : "—"
+            }
           />
         ))}
         {job.wasteDescription && (
@@ -84,9 +90,9 @@ export default function JobDetail() {
 
       {job.hasSubmittedOffer ? (
         <Card tone="accent">
-          <Text variant="bodyStrong">Offer sent</Text>
+          <Text variant="bodyStrong">{t.jobs.offerSent}</Text>
           <Text variant="small" tone="muted">
-            You&apos;ll be notified if the household accepts it.
+            {t.jobs.offerSentBody}
           </Text>
         </Card>
       ) : (
@@ -94,7 +100,7 @@ export default function JobDetail() {
       )}
 
       {ignore.error && <ErrorState message={errorMessage(ignore.error)} />}
-      <Button label="Not interested" variant="ghost" icon={EyeOff} loading={ignore.isPending} onPress={() => void onIgnore()} />
+      <Button label={t.jobs.notInterested} variant="ghost" icon={EyeOff} loading={ignore.isPending} onPress={() => void onIgnore()} />
     </Screen>
   );
 }

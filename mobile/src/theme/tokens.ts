@@ -138,6 +138,18 @@ export const fonts = {
   monoBold: "IBMPlexMono_600SemiBold",
 } as const;
 
+/**
+ * Latin brand families have no Bengali glyphs. In Bangla, text switches to Noto Sans
+ * Bengali (the web app's Bangla font) at the matching weight; figures stay monospaced.
+ */
+export const bengaliFonts: Record<string, string> = {
+  [fonts.heading]: "NotoSansBengali_700Bold",
+  [fonts.headingSemi]: "NotoSansBengali_600SemiBold",
+  [fonts.body]: "NotoSansBengali_400Regular",
+  [fonts.bodyMedium]: "NotoSansBengali_500Medium",
+  [fonts.bodySemi]: "NotoSansBengali_600SemiBold",
+};
+
 export const typeScale = {
   display: { fontFamily: fonts.heading, fontSize: 34, lineHeight: 40, letterSpacing: -0.8 },
   h1: { fontFamily: fonts.heading, fontSize: 26, lineHeight: 32, letterSpacing: -0.5 },

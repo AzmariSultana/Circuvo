@@ -1,14 +1,13 @@
 import { Pressable, ScrollView, StyleSheet } from "react-native";
 
 import { Text } from "@/components/ui";
+import { useT } from "@/i18n/I18nProvider";
+import { useFormat } from "@/i18n/useFormat";
 import { useTheme } from "@/theme/ThemeProvider";
 import { radius, space } from "@/theme/tokens";
 
 const DAYS_AHEAD = 10;
 const DHAKA_DATE = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka" }); // yyyy-mm-dd
-const WEEKDAY = new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: "Asia/Dhaka" });
-const DAY = new Intl.DateTimeFormat("en-GB", { day: "numeric", timeZone: "Asia/Dhaka" });
-const MONTH = new Intl.DateTimeFormat("en-GB", { month: "short", timeZone: "Asia/Dhaka" });
 
 /** Calendar days (yyyy-mm-dd, Dhaka) from today forward. */
 function upcomingDays(): string[] {
@@ -23,19 +22,23 @@ export function toPickupDate(day: string): string {
 
 export function DatePicker({ value, onChange }: { value: string | null; onChange: (day: string) => void }) {
   const { colors, accent } = useTheme();
+  const t = useT();
+  const format = useFormat();
 
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
       {upcomingDays().map((day, index) => {
         const date = new Date(`${day}T12:00:00+06:00`);
         const selected = day === value;
-        const weekday = index === 0 ? "Today" : index === 1 ? "Tmrw" : WEEKDAY.format(date);
+        const weekday = index === 0 ? t.time.today : index === 1 ? t.time.tomorrow : format.datePart(date, "weekday");
+        const dayOfMonth = String(Number(format.datePart(date, "day")));
+        const month = format.datePart(date, "month");
         return (
           <Pressable
             key={day}
             accessibilityRole="radio"
             accessibilityState={{ checked: selected }}
-            accessibilityLabel={`${weekday} ${DAY.format(date)} ${MONTH.format(date)}`}
+            accessibilityLabel={`${weekday} ${dayOfMonth} ${month}`}
             onPress={() => onChange(day)}
             style={[
               styles.chip,
@@ -46,10 +49,10 @@ export function DatePicker({ value, onChange }: { value: string | null; onChange
               {weekday}
             </Text>
             <Text variant="figure" style={[styles.day, { color: selected ? colors.onAccent : colors.ink }]}>
-              {DAY.format(date)}
+              {dayOfMonth}
             </Text>
             <Text variant="small" style={{ color: selected ? colors.onAccent : colors.inkMuted }}>
-              {MONTH.format(date)}
+              {month}
             </Text>
           </Pressable>
         );

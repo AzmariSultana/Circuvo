@@ -3,6 +3,7 @@ import { StyleSheet, View } from "react-native";
 
 import type { PickupStatus } from "@/api/pickups";
 import { Text } from "@/components/ui";
+import { useT } from "@/i18n/I18nProvider";
 import { useTheme } from "@/theme/ThemeProvider";
 import { space } from "@/theme/tokens";
 
@@ -11,7 +12,8 @@ import { PROGRESS_STEPS } from "../meta";
 /** Vertical progress rail. Cancelled pickups don't render it. */
 export function StatusTimeline({ status }: { status: PickupStatus }) {
   const { colors, accent } = useTheme();
-  const current = PROGRESS_STEPS.findIndex((step) => step.status === status);
+  const t = useT();
+  const current = PROGRESS_STEPS.findIndex((step) => step === status);
 
   return (
     <View accessibilityRole="list">
@@ -24,10 +26,10 @@ export function StatusTimeline({ status }: { status: PickupStatus }) {
 
         return (
           <View
-            key={step.status}
+            key={step}
             style={styles.step}
             accessible
-            accessibilityLabel={`${step.label}${done ? ", done" : active ? ", next" : ""}`}
+            accessibilityLabel={`${t.progress[step]}${done ? `, ${t.progress.done}` : active ? `, ${t.progress.next}` : ""}`}
           >
             <View style={styles.rail}>
               <View
@@ -45,7 +47,7 @@ export function StatusTimeline({ status }: { status: PickupStatus }) {
               tone={done || active ? "ink" : "faint"}
               style={styles.label}
             >
-              {step.label}
+              {t.progress[step]}
             </Text>
           </View>
         );

@@ -1,20 +1,22 @@
 import { Star } from "lucide-react-native";
 import { Pressable, StyleSheet, View } from "react-native";
 
+import { useT } from "@/i18n/I18nProvider";
 import { useTheme } from "@/theme/ThemeProvider";
 import { hitTarget } from "@/theme/tokens";
 
 export function RatingInput({ value, onChange }: { value: number; onChange: (score: number) => void }) {
   const { colors, accent } = useTheme();
+  const t = useT();
   return (
-    <View style={styles.row} accessibilityRole="adjustable" accessibilityLabel={`Rating, ${value} of 5`}>
+    <View style={styles.row} accessibilityRole="adjustable" accessibilityLabel={t.pickups.rating(value)}>
       {[1, 2, 3, 4, 5].map((score) => {
         const filled = score <= value;
         return (
           <Pressable
             key={score}
             accessibilityRole="button"
-            accessibilityLabel={`${score} star${score > 1 ? "s" : ""}`}
+            accessibilityLabel={t.pickups.stars(score)}
             accessibilityState={{ selected: filled }}
             onPress={() => onChange(score)}
             style={styles.star}

@@ -2,6 +2,7 @@ import type { LucideIcon } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { AccessibilityInfo, ActivityIndicator, Animated, StyleSheet, View, type DimensionValue } from "react-native";
 
+import { useT } from "@/i18n/I18nProvider";
 import { useTheme } from "@/theme/ThemeProvider";
 import { iconStroke, radius, space } from "@/theme/tokens";
 
@@ -42,21 +43,23 @@ export function EmptyState({
 
 export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
   const { colors } = useTheme();
+  const t = useT();
   return (
     <View style={[styles.error, { backgroundColor: colors.dangerSoft }]} accessibilityRole="alert">
       <Text variant="smallStrong" tone="danger">
         {message}
       </Text>
-      {onRetry && <Button label="Try again" variant="secondary" onPress={onRetry} fullWidth={false} />}
+      {onRetry && <Button label={t.common.tryAgain} variant="secondary" onPress={onRetry} fullWidth={false} />}
     </View>
   );
 }
 
 export function LoadingState() {
   const { accent } = useTheme();
+  const t = useT();
   return (
     <View style={styles.loading}>
-      <ActivityIndicator color={accent.fill} accessibilityLabel="Loading" />
+      <ActivityIndicator color={accent.fill} accessibilityLabel={t.common.loading} />
     </View>
   );
 }

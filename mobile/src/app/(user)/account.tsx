@@ -3,14 +3,21 @@ import { BadgeCheck, Banknote, Gift, MessageSquareWarning } from "lucide-react-n
 
 import { MenuRow } from "@/components/MenuRow";
 import { AccountScreen } from "@/features/profile/AccountScreen";
+import { useT } from "@/i18n/I18nProvider";
 
 export default function UserAccount() {
+  const t = useT();
   return (
     <AccountScreen>
-      <MenuRow icon={Banknote} label="Payments" hint="Money received for your pickups" onPress={() => router.push("/payments")} />
-      <MenuRow icon={Gift} label="Invite friends" hint="Your referral code and rewards" onPress={() => router.push("/referrals")} />
-      <MenuRow icon={MessageSquareWarning} label="Complaints" hint="Report a problem with a pickup" onPress={() => router.push("/complaints")} />
-      <MenuRow icon={BadgeCheck} label="Collectors" hint="Browse verified collectors near you" onPress={() => router.push("/collectors")} />
+      <MenuRow icon={Banknote} label={t.account.payments} hint={t.account.paymentsHousehold} onPress={() => router.push("/payments")} />
+      <MenuRow icon={Gift} label={t.account.invite} hint={t.account.inviteHint} onPress={() => router.push("/referrals")} />
+      <MenuRow
+        icon={MessageSquareWarning}
+        label={t.account.complaints}
+        hint={t.account.complaintsHint}
+        onPress={() => router.push("/complaints")}
+      />
+      <MenuRow icon={BadgeCheck} label={t.account.collectors} hint={t.account.collectorsHint} onPress={() => router.push("/collectors")} />
     </AccountScreen>
   );
 }

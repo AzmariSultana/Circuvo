@@ -9,12 +9,14 @@ import { VerificationBanner } from "@/features/jobs/components/VerificationBanne
 import { useAssignedJobs } from "@/features/jobs/hooks";
 import { useHasUnread } from "@/features/notifications/hooks";
 import { PickupRow } from "@/features/pickups/components/PickupRow";
+import { useT } from "@/i18n/I18nProvider";
 import { errorMessage } from "@/lib/errors";
 import { space } from "@/theme/tokens";
 
 const IN_MOTION = ["EN_ROUTE", "ARRIVED", "VERIFYING_WEIGHTS"];
 
 export default function Today() {
+  const t = useT();
   const { user } = useAuth();
   const hasUnread = useHasUnread();
   const { data: jobs, isPending, error, refetch, isRefetching } = useAssignedJobs();
@@ -29,15 +31,15 @@ export default function Today() {
       <View style={styles.header}>
         <View style={styles.headerText}>
           <Text variant="label" tone="muted">
-            Collector
+            {t.collector.eyebrow}
           </Text>
           <Text variant="h1" accessibilityRole="header">
-            {user?.fullName.split(" ")[0]}&apos;s route
+            {t.collector.route(user?.fullName.split(" ")[0] ?? "")}
           </Text>
         </View>
         <IconButton
           icon={Bell}
-          label={hasUnread ? "Notifications, unread" : "Notifications"}
+          label={hasUnread ? t.common.notificationsUnread : t.common.notifications}
           badge={hasUnread}
           onPress={() => router.push("/notifications")}
         />
@@ -52,9 +54,9 @@ export default function Today() {
       ) : !current ? (
         <EmptyState
           icon={Inbox}
-          title="No jobs assigned"
-          body="Send offers on open pickups. When a household accepts, the job lands here."
-          actionLabel="Browse open jobs"
+          title={t.collector.noJobs}
+          body={t.collector.noJobsBody}
+          actionLabel={t.collector.browseJobs}
           onAction={() => router.push("/collector/jobs")}
         />
       ) : (
@@ -64,7 +66,7 @@ export default function Today() {
       {upcoming.length > 0 && (
         <>
           <Text variant="h2" style={styles.sectionTitle}>
-            Up next
+            {t.collector.upNext}
           </Text>
           {upcoming.map((job) => (
             <PickupRow

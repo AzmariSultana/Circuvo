@@ -10,10 +10,11 @@ import { useAuth } from "@/features/auth/AuthProvider";
 import { useCreateComplaint } from "@/features/complaints/hooks";
 import { useAssignedJobs, useJobHistory } from "@/features/jobs/hooks";
 import { usePickups } from "@/features/pickups/hooks";
-import { PICKUP_STATUS, summarizeCategories } from "@/features/pickups/meta";
+import { summarizeCategories } from "@/features/pickups/meta";
 import { PhotoPicker } from "@/features/pickups/request/PhotoPicker";
 import { errorMessage } from "@/lib/errors";
-import { formatShortDate } from "@/lib/format";
+import { useT } from "@/i18n/I18nProvider";
+import { useFormat } from "@/i18n/useFormat";
 import { useTheme } from "@/theme/ThemeProvider";
 import { radius, space } from "@/theme/tokens";
 
@@ -37,6 +38,8 @@ function useMyRecentPickups(): { pickups: PickupSummary[]; isPending: boolean } 
 }
 
 export default function NewComplaint() {
+  const t = useT();
+  const format = useFormat();
   const { pickupId: preselected } = useLocalSearchParams<{ pickupId?: string }>();
   const { user } = useAuth();
   const { colors, accent } = useTheme();
@@ -73,15 +76,15 @@ export default function NewComplaint() {
     <Screen
       edges={[]}
       keyboard
-      footer={<Button label="Submit complaint" size="lg" disabled={!valid} loading={create.isPending} onPress={submit} />}
+      footer={<Button label={t.complaints.submit} size="lg" disabled={!valid} loading={create.isPending} onPress={submit} />}
     >
       {error && <ErrorState message={error} />}
 
-      <Text variant="h3">Which pickup?</Text>
+      <Text variant="h3">{t.complaints.whichPickup}</Text>
       <View accessibilityRole="radiogroup" style={styles.options}>
         {pickups.length === 0 && (
           <Text variant="small" tone="muted">
-            You have no pickups to report on yet.
+            {t.complaints.noPickups}
           </Text>
         )}
         {pickups.map((p) => {
@@ -95,9 +98,9 @@ export default function NewComplaint() {
               style={[styles.option, { borderColor: selected ? accent.fill : colors.rule, backgroundColor: selected ? accent.soft : colors.surface }]}
             >
               <View style={styles.optionText}>
-                <Text variant="smallStrong">{summarizeCategories(p.items)}</Text>
+                <Text variant="smallStrong">{summarizeCategories(p.items, t)}</Text>
                 <Text variant="small" tone="muted">
-                  {formatShortDate(p.pickupDate)} · {PICKUP_STATUS[p.status].label}
+                  {format.shortDate(p.pickupDate)} · {t.pickupStatus[p.status]}
                 </Text>
               </View>
               <View style={[styles.radio, { borderColor: selected ? accent.fill : colors.ruleStrong }]}>
@@ -110,21 +113,21 @@ export default function NewComplaint() {
 
       {otherParty && otherParty.name && (
         <Text variant="small" tone="muted">
-          This complaint will be about {otherParty.name}.
+          {t.complaints.aboutParty(otherParty.name)}
         </Text>
       )}
 
       <Field
-        label="What happened?"
+        label={t.complaints.whatHappened}
         value={description}
         onChangeText={setDescription}
         multiline
         maxLength={MAX_LENGTH}
         style={styles.description}
-        hint={`${trimmed.length}/${MAX_LENGTH} · at least ${MIN_LENGTH} characters`}
+        hint={t.complaints.counter(trimmed.length, MAX_LENGTH, MIN_LENGTH)}
       />
 
-      <Text variant="h3">Photos (optional)</Text>
+      <Text variant="h3">{t.complaints.photos}</Text>
       {/* Complaint photos are capped at 2 MB each server-side. */}
       <PhotoPicker value={photos} onChange={setPhotos} onError={setError} max={MAX_COMPLAINT_PHOTOS} quality={0.4} />
     </Screen>

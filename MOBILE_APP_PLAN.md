@@ -281,9 +281,19 @@ Each milestone is one commit (or a small series) and leaves the app runnable.
 
 ### Status (2026-10-26)
 
-M0–M5 and P2a are done; P2a was verified the same way, in mock mode. Verified on the Expo web preview against both the local API (auth, CORS, error envelopes) and the mock API (every household and collector screen, both themes, the full offer → trip → weigh → confirm → rate loop). Not yet run on a physical Android/iOS device: native cookie persistence, the native CSRF path, WebSocket auth and GPS broadcasting still need that check (§12.1, §12.2, §12.7).
+M0–M5, P2a and P2b are done; Phase 2 was verified the same way, in mock mode, in English and Bangla. Verified on the Expo web preview against both the local API (auth, CORS, error envelopes) and the mock API (every household and collector screen, both themes, the full offer → trip → weigh → confirm → rate loop). Not yet run on a physical Android/iOS device: native cookie persistence, the native CSRF path, WebSocket auth and GPS broadcasting still need that check (§12.1, §12.2, §12.7).
 | **P2a** | Breadth, first batch | Vision AI scan (photo → follow-up questions → value and advice → prefilled pickup request), verified collector directory with preferred collectors on requests, referrals with share sheet and invite links, payments (collector pays by cash or SSLCommerz in an in-app browser; shared payment history) |
-| P2b | Breadth, remaining | Complaints, chat, route planner, stock, Bangla (reuse `web/messages/bn.json`), push notifications (needs server device-token endpoint), Google OAuth |
+| **P2b** | Breadth, second batch | Complaints (list + report with photos), household ↔ collector chat over Socket.IO, collector route planner (new Route tab), stock and handovers, full Bangla UI with a language switch |
+| P3 | Remaining | Push notifications (needs a server device-token endpoint), Google OAuth, physical-device QA |
+
+### Internationalisation
+
+- `src/i18n/en.ts` is the source of truth; `bn.ts` is typed against its shape, so a missing Bangla key fails `tsc`. Key terms match `web/messages/bn.json`.
+- Components read strings with `useT()` and dates with `useFormat()`. Nothing translated is read from module state, because the React Compiler memoizes on inputs and would otherwise keep stale text after a language switch.
+- Bangla text uses Noto Sans Bengali (the web's Bangla font) with extra line height; figures keep IBM Plex Mono and Latin digits (`bn-BD-u-nu-latn`), so weights and prices stay legible.
+- The choice is stored per device (SecureStore, or localStorage on web) and defaults to the device language.
+- Vision AI requests pass the active language, so the model answers in Bangla too.
+- API error messages and other server-generated text (notifications, AI output in English mode) arrive as the server writes them.
 
 ---
 

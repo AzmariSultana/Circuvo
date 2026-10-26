@@ -5,10 +5,12 @@ import { StyleSheet, View, type TextInput } from "react-native";
 import { Button, ErrorState, Field, Screen, Text } from "@/components/ui";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { loginSchema } from "@/features/auth/schemas";
+import { useT } from "@/i18n/I18nProvider";
 import { errorMessage, fieldErrors } from "@/lib/errors";
 import { space } from "@/theme/tokens";
 
 export default function Login() {
+  const t = useT();
   const { signIn } = useAuth();
   const passwordRef = useRef<ComponentRef<typeof TextInput>>(null);
   const [form, setForm] = useState({ identifier: "", password: "" });
@@ -17,7 +19,7 @@ export default function Login() {
   const [submitting, setSubmitting] = useState(false);
 
   async function submit() {
-    const invalid = fieldErrors(loginSchema, form);
+    const invalid = fieldErrors(loginSchema(t), form);
     setErrors(invalid ?? {});
     if (invalid) return;
 
@@ -33,22 +35,18 @@ export default function Login() {
   }
 
   return (
-    <Screen
-      edges={[]}
-      keyboard
-      footer={<Button label="Sign in" size="lg" haptic loading={submitting} onPress={submit} />}
-    >
+    <Screen edges={[]} keyboard footer={<Button label={t.auth.signIn} size="lg" haptic loading={submitting} onPress={submit} />}>
       <View style={styles.header}>
         <Text variant="h1" accessibilityRole="header">
-          Welcome back
+          {t.auth.welcomeBack}
         </Text>
-        <Text tone="muted">Sign in with the email or phone number on your account.</Text>
+        <Text tone="muted">{t.auth.signInHint}</Text>
       </View>
 
       {submitError && <ErrorState message={submitError} />}
 
       <Field
-        label="Email or phone"
+        label={t.auth.emailOrPhone}
         value={form.identifier}
         onChangeText={(identifier) => setForm((f) => ({ ...f, identifier }))}
         error={errors.identifier}
@@ -62,7 +60,7 @@ export default function Login() {
       />
       <Field
         ref={passwordRef}
-        label="Password"
+        label={t.auth.password}
         value={form.password}
         onChangeText={(password) => setForm((f) => ({ ...f, password }))}
         error={errors.password}
@@ -75,7 +73,7 @@ export default function Login() {
 
       <Link href="/forgot-password" style={styles.link}>
         <Text variant="smallStrong" tone="accent">
-          Forgot your password?
+          {t.auth.forgot}
         </Text>
       </Link>
     </Screen>

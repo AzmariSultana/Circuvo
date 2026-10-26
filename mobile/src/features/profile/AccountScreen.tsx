@@ -3,15 +3,19 @@ import { useState, type ReactNode } from "react";
 import { Alert, Platform, StyleSheet, View } from "react-native";
 
 import { Avatar } from "@/components/Avatar";
-import { Button, Card, ErrorState, LedgerRow, Screen, ScreenHeader, Stamp, Text } from "@/components/ui";
+import { Button, Card, ErrorState, LedgerRow, Screen, ScreenHeader, Segmented, Stamp, Text } from "@/components/ui";
 import { useAuth } from "@/features/auth/AuthProvider";
+import { useI18n } from "@/i18n/I18nProvider";
+import { LOCALES } from "@/i18n/locale";
+import { useFormat } from "@/i18n/useFormat";
 import { errorMessage } from "@/lib/errors";
-import { formatDate } from "@/lib/format";
 import { space } from "@/theme/tokens";
 
 /** Shared account screen; each role passes its own extra sections. */
 export function AccountScreen({ children }: { children?: ReactNode }) {
   const { user, signOut } = useAuth();
+  const { t, locale, setLocale } = useI18n();
+  const format = useFormat();
   const [error, setError] = useState<string | null>(null);
   const [signingOut, setSigningOut] = useState(false);
 
@@ -30,15 +34,15 @@ export function AccountScreen({ children }: { children?: ReactNode }) {
 
   function confirmSignOut() {
     if (Platform.OS === "web") return void doSignOut();
-    Alert.alert("Sign out?", "You'll need your password to sign back in.", [
-      { text: "Cancel", style: "cancel" },
-      { text: "Sign out", style: "destructive", onPress: () => void doSignOut() },
+    Alert.alert(t.account.signOutTitle, t.account.signOutBody, [
+      { text: t.common.cancel, style: "cancel" },
+      { text: t.auth.signOut, style: "destructive", onPress: () => void doSignOut() },
     ]);
   }
 
   return (
     <Screen>
-      <ScreenHeader eyebrow="Account" title="Profile" />
+      <ScreenHeader eyebrow={t.account.eyebrow} title={t.account.title} />
 
       <Card>
         <View style={styles.identity}>
@@ -55,14 +59,29 @@ export function AccountScreen({ children }: { children?: ReactNode }) {
       {children}
 
       <Card style={styles.ledger}>
-        <LedgerRow label="Phone" value={user.phone ?? "—"} />
-        <LedgerRow label="Member since" value={formatDate(user.createdAt)} />
-        <LedgerRow label="Email" value={<Stamp label={user.isEmailVerified ? "Verified" : "Unverified"} tone={user.isEmailVerified ? "success" : "warning"} />} />
+        <LedgerRow label={t.account.phone} value={user.phone ?? "—"} />
+        <LedgerRow label={t.account.memberSince} value={format.date(user.createdAt)} />
+        <LedgerRow
+          label={t.account.email}
+          value={
+            <Stamp
+              label={user.isEmailVerified ? t.account.verified : t.account.unverified}
+              tone={user.isEmailVerified ? "success" : "warning"}
+            />
+          }
+        />
       </Card>
+
+      <View style={styles.language}>
+        <Text variant="label" tone="muted">
+          {t.language.title}
+        </Text>
+        <Segmented value={locale} onChange={setLocale} options={LOCALES} />
+      </View>
 
       {error && <ErrorState message={error} />}
 
-      <Button label="Sign out" variant="danger" icon={LogOut} loading={signingOut} onPress={confirmSignOut} />
+      <Button label={t.auth.signOut} variant="danger" icon={LogOut} loading={signingOut} onPress={confirmSignOut} />
     </Screen>
   );
 }
@@ -71,4 +90,5 @@ const styles = StyleSheet.create({
   identity: { flexDirection: "row", alignItems: "center", gap: space.lg },
   identityText: { flex: 1, gap: 2 },
   ledger: { gap: space.xs },
+  language: { gap: space.sm },
 });

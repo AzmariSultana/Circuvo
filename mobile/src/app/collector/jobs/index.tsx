@@ -6,12 +6,14 @@ import { EmptyState, ErrorState, Screen, ScreenHeader, Skeleton } from "@/compon
 import { useIsVerifiedCollector, VerificationBanner } from "@/features/jobs/components/VerificationBanner";
 import { useOpenJobs } from "@/features/jobs/hooks";
 import { PickupRow } from "@/features/pickups/components/PickupRow";
+import { useT } from "@/i18n/I18nProvider";
 import { errorMessage } from "@/lib/errors";
 import { useTheme } from "@/theme/ThemeProvider";
 import { space } from "@/theme/tokens";
 
 export default function JobsBoard() {
   const { accent } = useTheme();
+  const t = useT();
   const verified = useIsVerifiedCollector();
   const { data, isPending, error, refetch, isRefetching } = useOpenJobs(verified === true);
   const loading = verified === undefined || (verified && isPending);
@@ -24,7 +26,7 @@ export default function JobsBoard() {
         contentContainerStyle={styles.list}
         ListHeaderComponent={
           <View style={styles.header}>
-            <ScreenHeader eyebrow="Near your service area" title="Open jobs" />
+            <ScreenHeader eyebrow={t.jobs.eyebrow} title={t.jobs.title} />
             <VerificationBanner />
             {error && <ErrorState message={errorMessage(error)} onRetry={() => void refetch()} />}
             {loading && [0, 1, 2].map((i) => <Skeleton key={i} height={104} />)}
@@ -34,13 +36,13 @@ export default function JobsBoard() {
         renderItem={({ item }) => (
           <PickupRow
             pickup={item}
-            stamp={item.hasSubmittedOffer ? { label: "Offer sent", tone: "accent" } : { label: "Open", tone: "warning" }}
+            stamp={item.hasSubmittedOffer ? { label: t.jobs.offerSent, tone: "accent" } : { label: t.jobs.open, tone: "warning" }}
             onPress={() => router.push({ pathname: "/collector/jobs/[id]", params: { id: item.id } })}
           />
         )}
         ListEmptyComponent={
           loading || error || !verified ? undefined : (
-            <EmptyState icon={Inbox} title="No open jobs right now" body="New requests near you appear here automatically." />
+            <EmptyState icon={Inbox} title={t.jobs.emptyTitle} body={t.jobs.emptyBody} />
           )
         }
         refreshControl={

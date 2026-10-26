@@ -7,20 +7,22 @@ import { Button, Card, EmptyState, ErrorState, LedgerRow, LoadingState, Rule, Sc
 import { queryKeys } from "@/features/queryKeys";
 import { confirm } from "@/lib/confirm";
 import { errorMessage } from "@/lib/errors";
-import { formatDate, formatKg } from "@/lib/format";
+import { useT } from "@/i18n/I18nProvider";
+import { useFormat } from "@/i18n/useFormat";
 import { RoleAccentProvider } from "@/theme/ThemeProvider";
 import { space } from "@/theme/tokens";
 
-const HANDOVER_STATUS: Record<Handover["status"], { label: string; tone: StampTone }> = {
-  PENDING: { label: "Pending", tone: "warning" },
-  ACCEPTED: { label: "Accepted", tone: "success" },
-  REJECTED: { label: "Rejected", tone: "danger" },
+const HANDOVER_TONE: Record<Handover["status"], StampTone> = {
+  PENDING: "warning",
+  ACCEPTED: "success",
+  REJECTED: "danger",
 };
-
-const titleCase = (material: string) => material.charAt(0) + material.slice(1).toLowerCase();
 
 /** What the collector is holding, and handing it over to the city corporation. */
 function StockScreen() {
+  const t = useT();
+  const format = useFormat();
+  const material = (name: string) => t.stock.materials[name] ?? name.charAt(0) + name.slice(1).toLowerCase();
   const queryClient = useQueryClient();
   const stock = useQuery({ queryKey: queryKeys.stock, queryFn: getStock });
   const handovers = useQuery({ queryKey: queryKeys.handovers, queryFn: listHandovers });
@@ -47,9 +49,10 @@ function StockScreen() {
 
   async function onHandOver() {
     const ok = await confirm({
-      title: "Hand over all stock?",
-      message: `${formatKg(summary.totalCurrentStock)} will be sent to the city corporation for review.`,
-      confirmLabel: "Hand over",
+      title: t.stock.confirmTitle,
+      message: t.stock.confirmBody(format.kg(summary.totalCurrentStock)),
+      confirmLabel: t.stock.confirm,
+      cancelLabel: t.common.cancel,
     });
     if (ok) handover.mutate();
   }
@@ -65,50 +68,50 @@ function StockScreen() {
     >
       <Card tone="accent" style={styles.hero}>
         <Text variant="label" tone="accent">
-          In stock now
+          {t.stock.now}
         </Text>
         <Text variant="figure" style={styles.heroFigure}>
-          {formatKg(summary.totalCurrentStock)}
+          {format.kg(summary.totalCurrentStock)}
         </Text>
         <View style={styles.heroRow}>
           <Text variant="small" tone="muted">
-            Today {formatKg(summary.todayCollection)}
+            {t.stock.today(format.kg(summary.todayCollection))}
           </Text>
           <Text variant="small" tone="muted">
-            This week {formatKg(summary.thisWeekCollection)}
+            {t.stock.week(format.kg(summary.thisWeekCollection))}
           </Text>
         </View>
       </Card>
 
       <Card style={styles.lines}>
         <Text variant="label" tone="muted">
-          By material
+          {t.stock.byMaterial}
         </Text>
         {lines.length === 0 ? (
           <Text variant="small" tone="muted">
-            Nothing in stock. Completed pickups add their weighed materials here.
+            {t.stock.empty}
           </Text>
         ) : (
-          lines.map((line) => <LedgerRow key={line.id} label={titleCase(line.material)} value={formatKg(line.weightKg)} />)
+          lines.map((line) => <LedgerRow key={line.id} label={material(line.material)} value={format.kg(line.weightKg)} />)
         )}
       </Card>
 
       {hasPendingHandover && (
         <Card style={styles.lines}>
-          <Text variant="bodyStrong">Handover pending</Text>
+          <Text variant="bodyStrong">{t.stock.pending}</Text>
           <Text variant="small" tone="muted">
-            {formatKg(summary.pendingHandoverWeight)} is awaiting review. You can request another once it&apos;s decided.
+            {t.stock.pendingBody(format.kg(summary.pendingHandoverWeight))}
           </Text>
         </Card>
       )}
       {!enabled && (
         <Text variant="small" tone="muted">
-          Handovers are switched off for your city corporation right now.
+          {t.stock.disabled}
         </Text>
       )}
       {handover.error && <ErrorState message={errorMessage(handover.error)} />}
       <Button
-        label="Request handover"
+        label={t.stock.request}
         icon={Truck}
         size="lg"
         disabled={!canHandOver}
@@ -117,22 +120,21 @@ function StockScreen() {
       />
 
       <Text variant="h2" style={styles.heading}>
-        Handover history
+        {t.stock.history}
       </Text>
       {handovers.data && handovers.data.handovers.length === 0 ? (
-        <EmptyState icon={Archive} title="No handovers yet" body="Requests you send to the city corporation appear here." />
+        <EmptyState icon={Archive} title={t.stock.emptyTitle} body={t.stock.emptyBody} />
       ) : (
         <Card padded={false}>
           {handovers.data?.handovers.map((item, index) => {
-            const status = HANDOVER_STATUS[item.status];
             return (
               <View key={item.id}>
                 {index > 0 && <Rule spacing={0} />}
                 <View style={styles.handover}>
                   <View style={styles.handoverText}>
-                    <Text variant="smallStrong">{formatKg(item.totalWeightKg)}</Text>
+                    <Text variant="smallStrong">{format.kg(item.totalWeightKg)}</Text>
                     <Text variant="small" tone="faint">
-                      {formatDate(item.createdAt)} · {item.materials.map((m) => titleCase(m.material)).join(", ")}
+                      {format.date(item.createdAt)} · {item.materials.map((m) => material(m.material)).join(", ")}
                     </Text>
                     {item.rejectionReason && (
                       <Text variant="small" tone="danger">
@@ -140,7 +142,7 @@ function StockScreen() {
                       </Text>
                     )}
                   </View>
-                  <Stamp label={status.label} tone={status.tone} />
+                  <Stamp label={t.stock.status[item.status]} tone={HANDOVER_TONE[item.status]} />
                 </View>
               </View>
             );

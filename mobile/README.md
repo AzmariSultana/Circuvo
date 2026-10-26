@@ -86,7 +86,11 @@ npx expo-doctor
 | Rewards ledger, notifications, account | Collection history, verification status, account |
 | Vision AI: photo → questions → value, advice, one tap to a prefilled request | Pay households by cash or SSLCommerz from collection history |
 | Collector directory (rating / nearest, vehicle filter); pick up to 5 preferred collectors | Payment history |
-| Invite friends: referral code, share sheet, milestones; payments received | |
+| Invite friends: referral code, share sheet, milestones; payments received | Route planner: today's stops in order, start a route |
+| Chat with the assigned collector | Chat with the household; stock and handovers to the city |
+| Complaints | Complaints |
+
+The whole app is available in English and বাংলা — switch on the welcome screen or under Account → Language. It defaults to the device language.
 
 Admin and government accounts sign in and are pointed to the web dashboard.
 
@@ -97,6 +101,7 @@ src/
   app/              Expo Router screens (file-based routes)
   api/              typed API client, one module per server router; mock/ for mock mode
   features/         TanStack Query hooks and domain components
+  i18n/             en/bn dictionaries, I18nProvider, useFormat
   components/ui/    design-system primitives
   lib/              env, session, socket, formatting helpers
   theme/            tokens, fonts, ThemeProvider

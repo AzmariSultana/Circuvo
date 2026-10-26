@@ -4,13 +4,17 @@ import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View } from "r
 import { EmptyState, ErrorState, Rule, Screen, ScreenHeader, Skeleton, Text } from "@/components/ui";
 import { PointsCard } from "@/features/rewards/PointsCard";
 import { useRewardsBalance, useRewardsHistory } from "@/features/rewards/hooks";
+import { useT } from "@/i18n/I18nProvider";
+import { useFormat } from "@/i18n/useFormat";
 import { errorMessage } from "@/lib/errors";
-import { formatDate, formatPoints } from "@/lib/format";
+import { formatPoints } from "@/lib/format";
 import { useTheme } from "@/theme/ThemeProvider";
 import { space } from "@/theme/tokens";
 
 export default function Rewards() {
   const { colors, accent } = useTheme();
+  const t = useT();
+  const format = useFormat();
   const balance = useRewardsBalance();
   const history = useRewardsHistory();
   const items = history.data?.pages.flatMap((page) => page.items) ?? [];
@@ -23,10 +27,10 @@ export default function Rewards() {
         contentContainerStyle={styles.list}
         ListHeaderComponent={
           <View style={styles.header}>
-            <ScreenHeader eyebrow="Green rewards" title="Rewards" />
+            <ScreenHeader eyebrow={t.rewards.eyebrow} title={t.rewards.title} />
             <PointsCard />
             <Text variant="h2" style={styles.heading}>
-              Points ledger
+              {t.rewards.ledger}
             </Text>
             {history.error && <ErrorState message={errorMessage(history.error)} onRetry={() => void history.refetch()} />}
             {history.isPending && <Skeleton height={160} />}
@@ -42,7 +46,7 @@ export default function Rewards() {
                   {item.description}
                 </Text>
                 <Text variant="small" tone="faint">
-                  {formatDate(item.createdAt)}
+                  {format.date(item.createdAt)}
                 </Text>
               </View>
               <Text variant="data" style={{ color: earned ? accent.text : colors.danger }}>
@@ -54,7 +58,7 @@ export default function Rewards() {
         }}
         ListEmptyComponent={
           history.isPending || history.error ? undefined : (
-            <EmptyState icon={Sprout} title="No points yet" body="Complete your first pickup to start earning green points." />
+            <EmptyState icon={Sprout} title={t.rewards.emptyTitle} body={t.rewards.emptyBody} />
           )
         }
         onEndReachedThreshold={0.4}

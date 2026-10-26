@@ -7,6 +7,7 @@ import { EmptyState, ErrorState, Screen, ScreenHeader, Segmented, Skeleton } fro
 import { PickupRow } from "@/features/pickups/components/PickupRow";
 import { usePickups } from "@/features/pickups/hooks";
 import { ACTIVE_STATUSES } from "@/features/pickups/meta";
+import { useT } from "@/i18n/I18nProvider";
 import { errorMessage } from "@/lib/errors";
 import { useTheme } from "@/theme/ThemeProvider";
 import { space } from "@/theme/tokens";
@@ -15,6 +16,7 @@ type Filter = "active" | "history";
 
 export default function Pickups() {
   const { accent } = useTheme();
+  const t = useT();
   const [filter, setFilter] = useState<Filter>("active");
   const { data, isPending, error, refetch, isRefetching, fetchNextPage, hasNextPage, isFetchingNextPage } = usePickups();
 
@@ -25,13 +27,13 @@ export default function Pickups() {
 
   const header = (
     <View style={styles.header}>
-      <ScreenHeader eyebrow="Your pickups" title="Pickups" />
+      <ScreenHeader eyebrow={t.pickups.eyebrow} title={t.pickups.title} />
       <Segmented
         value={filter}
         onChange={setFilter}
         options={[
-          { value: "active", label: "Active" },
-          { value: "history", label: "History" },
+          { value: "active", label: t.pickups.active },
+          { value: "history", label: t.pickups.history },
         ]}
       />
       {error && <ErrorState message={errorMessage(error)} onRetry={() => void refetch()} />}
@@ -54,9 +56,9 @@ export default function Pickups() {
           isPending || error ? undefined : (
             <EmptyState
               icon={ClipboardList}
-              title={filter === "active" ? "No active pickups" : "No past pickups yet"}
-              body={filter === "active" ? "Requests waiting for offers or a collector show up here." : "Completed and cancelled pickups are kept here."}
-              actionLabel={filter === "active" ? "Request a pickup" : undefined}
+              title={filter === "active" ? t.pickups.emptyActive : t.pickups.emptyHistory}
+              body={filter === "active" ? t.pickups.emptyActiveBody : t.pickups.emptyHistoryBody}
+              actionLabel={filter === "active" ? t.tabs.request : undefined}
               onAction={() => router.push("/request")}
             />
           )

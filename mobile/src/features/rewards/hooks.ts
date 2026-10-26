@@ -21,11 +21,11 @@ export function useRewardsHistory() {
  * Lifetime-points thresholds per tier. Mirrors server/src/lib/rewards.ts —
  * update both together.
  */
-export const MEMBERSHIP_TIERS: { level: MembershipLevel; label: string; minPoints: number }[] = [
-  { level: "BRONZE", label: "Bronze", minPoints: 0 },
-  { level: "SILVER", label: "Silver", minPoints: 501 },
-  { level: "GOLD", label: "Gold", minPoints: 1501 },
-  { level: "PLATINUM", label: "Platinum", minPoints: 3000 },
+export const MEMBERSHIP_TIERS: { level: MembershipLevel; minPoints: number }[] = [
+  { level: "BRONZE", minPoints: 0 },
+  { level: "SILVER", minPoints: 501 },
+  { level: "GOLD", minPoints: 1501 },
+  { level: "PLATINUM", minPoints: 3000 },
 ];
 
 export function nextTier(totalPoints: number) {

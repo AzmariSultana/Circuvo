@@ -6,16 +6,18 @@ import type { PickupDetail } from "@/api/pickups";
 import { Avatar } from "@/components/Avatar";
 import { Button, Card, Text } from "@/components/ui";
 import { ChatButton } from "@/features/chat/ChatButton";
-import { formatRelative } from "@/lib/format";
+import { useT } from "@/i18n/I18nProvider";
+import { useFormat } from "@/i18n/useFormat";
 import { distanceKm, formatDistance, openDirections, type LatLng } from "@/lib/geo";
 import type { LocationPayload } from "@/lib/socket";
 import { space } from "@/theme/tokens";
 
 import { usePickupRoom, usePickupTracking } from "../hooks";
-import { VEHICLE_LABELS } from "../meta";
 
 /** Collector identity plus live distance, fed by REST on load and socket updates after. */
 export function TrackingCard({ pickup }: { pickup: PickupDetail }) {
+  const t = useT();
+  const format = useFormat();
   const live = pickup.status === "EN_ROUTE" || pickup.status === "ARRIVED";
   const tracking = usePickupTracking(pickup.id, live);
   const [liveLocation, setLiveLocation] = useState<(LatLng & { updatedAt: string }) | null>(null);
@@ -38,12 +40,12 @@ export function TrackingCard({ pickup }: { pickup: PickupDetail }) {
         <Avatar name={collector.fullName} uri={collector.avatarUrl} size={48} />
         <View style={styles.who}>
           <Text variant="label" tone="muted">
-            Your collector
+            {t.pickups.yourCollector}
           </Text>
           <Text variant="bodyStrong">{collector.fullName}</Text>
           {collector.vehicleType && (
             <Text variant="small" tone="muted">
-              {VEHICLE_LABELS[collector.vehicleType]}
+              {t.vehicles[collector.vehicleType]}
             </Text>
           )}
         </View>
@@ -53,7 +55,7 @@ export function TrackingCard({ pickup }: { pickup: PickupDetail }) {
         <View style={styles.distance} accessibilityLiveRegion="polite">
           <Text variant="figure">{distance != null ? formatDistance(distance) : "—"}</Text>
           <Text variant="small" tone="muted">
-            {location ? `away · updated ${formatRelative(location.updatedAt)}` : "Waiting for the collector's location"}
+            {location ? t.pickups.away(format.relative(location.updatedAt)) : t.pickups.waitingLocation}
           </Text>
         </View>
       )}
@@ -63,7 +65,7 @@ export function TrackingCard({ pickup }: { pickup: PickupDetail }) {
         {collector.phone && (
           <View style={styles.action}>
             <Button
-              label="Call"
+              label={t.common.call}
               variant="secondary"
               icon={Phone}
               onPress={() => void Linking.openURL(`tel:${collector.phone}`)}
@@ -72,7 +74,7 @@ export function TrackingCard({ pickup }: { pickup: PickupDetail }) {
         )}
         {location && (
           <View style={styles.action}>
-            <Button label="View on map" variant="secondary" icon={Navigation} onPress={() => openDirections(location, collector.fullName)} />
+            <Button label={t.pickups.viewOnMap} variant="secondary" icon={Navigation} onPress={() => openDirections(location, collector.fullName)} />
           </View>
         )}
       </View>

@@ -9,8 +9,8 @@ import { Avatar } from "@/components/Avatar";
 import { Button, EmptyState, ErrorState, IconButton, Screen, Segmented, Skeleton, Text } from "@/components/ui";
 import { useCollectors } from "@/features/collectors/hooks";
 import { MAX_PREFERRED, preferredCollectors, usePreferredCollectors } from "@/features/collectors/selection";
-import { VEHICLE_LABELS } from "@/features/pickups/meta";
 import { useProfile } from "@/features/profile/hooks";
+import { useT } from "@/i18n/I18nProvider";
 import { errorMessage } from "@/lib/errors";
 import { formatDistance } from "@/lib/geo";
 import { useTheme } from "@/theme/ThemeProvider";
@@ -20,6 +20,7 @@ type Sort = "rating" | "nearest";
 
 /** Verified collector directory. Picking collectors here sends the next pickup request to them first. */
 export default function Collectors() {
+  const t = useT();
   const { from } = useLocalSearchParams<{ from?: string }>();
   const { data: profile } = useProfile();
   const selected = usePreferredCollectors();
@@ -44,7 +45,7 @@ export default function Collectors() {
   const footer =
     selected.length > 0 ? (
       <Button
-        label={from === "request" ? `Use ${selected.length} selected` : `Request a pickup from ${selected.length}`}
+        label={from === "request" ? t.collectors.useSelected(selected.length) : t.collectors.requestFrom(selected.length)}
         size="lg"
         haptic
         onPress={from === "request" ? done : () => router.replace("/request")}
@@ -64,23 +65,23 @@ export default function Collectors() {
               <View style={styles.titleRow}>
                 <View style={styles.titleText}>
                   <Text variant="label" tone="accent">
-                    Verified collectors
+                    {t.collectors.eyebrow}
                   </Text>
                   <Text variant="h1" accessibilityRole="header">
-                    Collectors
+                    {t.collectors.title}
                   </Text>
                 </View>
-                <IconButton icon={X} label="Close" onPress={() => router.back()} />
+                <IconButton icon={X} label={t.common.close} onPress={() => router.back()} />
               </View>
               <Text variant="small" tone="muted">
-                Select up to {MAX_PREFERRED} to offer your next pickup to them first.
+                {t.collectors.intro(MAX_PREFERRED)}
               </Text>
               <Segmented
                 value={sort}
                 onChange={setSort}
                 options={[
-                  { value: "rating", label: "Top rated" },
-                  { value: "nearest", label: canSortByDistance ? "Nearest" : "Nearest (add address)" },
+                  { value: "rating", label: t.collectors.topRated },
+                  { value: "nearest", label: canSortByDistance ? t.collectors.nearest : t.collectors.nearestNeedsAddress },
                 ]}
               />
               <VehicleFilter value={vehicle} onChange={setVehicle} />
@@ -99,7 +100,7 @@ export default function Collectors() {
           )}
           ListEmptyComponent={
             isPending || error ? undefined : (
-              <EmptyState icon={Users} title="No collectors match" body="Try another vehicle type." />
+              <EmptyState icon={Users} title={t.collectors.emptyTitle} body={t.collectors.emptyBody} />
             )
           }
         />
@@ -110,9 +111,10 @@ export default function Collectors() {
 
 function VehicleFilter({ value, onChange }: { value: VehicleType | undefined; onChange: (v: VehicleType | undefined) => void }) {
   const { colors, accent } = useTheme();
+  const t = useT();
   const options: { value: VehicleType | undefined; label: string }[] = [
-    { value: undefined, label: "Any vehicle" },
-    ...(Object.keys(VEHICLE_LABELS) as VehicleType[]).map((v) => ({ value: v, label: VEHICLE_LABELS[v] })),
+    { value: undefined, label: t.collectors.anyVehicle },
+    ...(Object.keys(t.vehicles) as VehicleType[]).map((v) => ({ value: v, label: t.vehicles[v] })),
   ];
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
@@ -148,7 +150,8 @@ function CollectorRow({
   onToggle: () => void;
 }) {
   const { colors, accent } = useTheme();
-  const meta = [VEHICLE_LABELS[collector.vehicleType], collector.serviceArea].filter(Boolean).join(" · ");
+  const t = useT();
+  const meta = [t.vehicles[collector.vehicleType], collector.serviceArea].filter(Boolean).join(" · ");
 
   return (
     <Pressable
@@ -172,7 +175,7 @@ function CollectorRow({
         <View style={styles.rowMeta}>
           <Star size={14} color={accent.text} fill={accent.text} aria-hidden />
           <Text variant="data">
-            {collector.averageRating != null ? collector.averageRating.toFixed(1) : "New"}
+            {collector.averageRating != null ? collector.averageRating.toFixed(1) : t.collectors.newCollector}
             {collector.totalRatings > 0 ? ` (${collector.totalRatings})` : ""}
           </Text>
           {collector.distanceKm != null && (

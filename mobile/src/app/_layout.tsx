@@ -7,6 +7,7 @@ import { useEffect } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { AuthProvider, sessionDestination, useAuth } from "@/features/auth/AuthProvider";
+import { I18nProvider, useT } from "@/i18n/I18nProvider";
 import { bindAppFocus, queryClient } from "@/lib/queryClient";
 import { fontAssets } from "@/theme/fonts";
 import { ThemeProvider, useTheme } from "@/theme/ThemeProvider";
@@ -17,6 +18,7 @@ void SplashScreen.preventAutoHideAsync();
 function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
   const { colors, scheme } = useTheme();
   const { status, user } = useAuth();
+  const t = useT();
   const ready = fontsReady && status !== "restoring";
   const destination = sessionDestination(status, user);
 
@@ -58,17 +60,17 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
           <Stack.Screen name="request" options={{ presentation: "modal" }} />
           <Stack.Screen name="scan" options={{ presentation: "modal" }} />
           <Stack.Screen name="collectors" options={{ presentation: "modal" }} />
-          <Stack.Screen name="referrals" options={{ ...pushedHeader, title: "Invite friends" }} />
+          <Stack.Screen name="referrals" options={{ ...pushedHeader, title: t.referrals.title }} />
         </Stack.Protected>
 
         <Stack.Protected guard={destination === "collector"}>
           <Stack.Screen name="collector" />
-          <Stack.Screen name="stock" options={{ ...pushedHeader, title: "Stock" }} />
+          <Stack.Screen name="stock" options={{ ...pushedHeader, title: t.stock.title }} />
         </Stack.Protected>
 
         <Stack.Protected guard={destination === "user" || destination === "collector"}>
           <Stack.Screen name="notifications" options={{ presentation: "modal" }} />
-          <Stack.Screen name="payments" options={{ ...pushedHeader, title: "Payments" }} />
+          <Stack.Screen name="payments" options={{ ...pushedHeader, title: t.payments.title }} />
           <Stack.Screen name="complaints" />
           <Stack.Screen name="chat/[userId]" />
         </Stack.Protected>
@@ -87,11 +89,13 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>
-        <ThemeProvider>
-          <AuthProvider>
-            <RootNavigator fontsReady={fontsLoaded || fontError !== null} />
-          </AuthProvider>
-        </ThemeProvider>
+        <I18nProvider>
+          <ThemeProvider>
+            <AuthProvider>
+              <RootNavigator fontsReady={fontsLoaded || fontError !== null} />
+            </AuthProvider>
+          </ThemeProvider>
+        </I18nProvider>
       </QueryClientProvider>
     </SafeAreaProvider>
   );

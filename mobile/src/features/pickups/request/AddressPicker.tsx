@@ -5,6 +5,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 
 import { Field, Text } from "@/components/ui";
 import { useProfile } from "@/features/profile/hooks";
+import { useT } from "@/i18n/I18nProvider";
 import { useTheme } from "@/theme/ThemeProvider";
 import { iconStroke, radius, space } from "@/theme/tokens";
 
@@ -29,6 +30,7 @@ function formatGeocode(place: Location.LocationGeocodedAddress): string {
  * (MOBILE_APP_PLAN.md §12.5).
  */
 export function AddressPicker({ onChange, onError }: { onChange: (address: PickupAddress | null) => void; onError: (message: string) => void }) {
+  const t = useT();
   const { data: profile, isPending } = useProfile();
   const hasSaved = profile?.placeId != null && profile.latitude != null && profile.longitude != null && profile.formattedAddress != null;
 
@@ -60,7 +62,7 @@ export function AddressPicker({ onChange, onError }: { onChange: (address: Picku
     try {
       const permission = await Location.requestForegroundPermissionsAsync();
       if (!permission.granted) {
-        onError("Allow location access to use your current position.");
+        onError(t.request.locationDenied);
         return;
       }
       const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
@@ -70,7 +72,7 @@ export function AddressPicker({ onChange, onError }: { onChange: (address: Picku
       const [place] = await Location.reverseGeocodeAsync({ latitude, longitude }).catch(() => []);
       if (place) setLabel(formatGeocode(place));
     } catch {
-      onError("Couldn't get your location. Check that location services are on.");
+      onError(t.request.locationFailed);
     } finally {
       setLocating(false);
     }
@@ -83,7 +85,7 @@ export function AddressPicker({ onChange, onError }: { onChange: (address: Picku
       {hasSaved && (
         <Option
           icon={House}
-          title="Saved address"
+          title={t.request.savedAddress}
           body={profile?.formattedAddress ?? ""}
           selected={activeMode === "saved"}
           onPress={() => setMode("saved")}
@@ -91,18 +93,18 @@ export function AddressPicker({ onChange, onError }: { onChange: (address: Picku
       )}
       <Option
         icon={LocateFixed}
-        title="Current location"
-        body={coords ? `${coords.latitude.toFixed(5)}, ${coords.longitude.toFixed(5)}` : "Use this phone's GPS"}
+        title={t.request.currentLocation}
+        body={coords ? `${coords.latitude.toFixed(5)}, ${coords.longitude.toFixed(5)}` : t.request.useGps}
         selected={activeMode === "current"}
         loading={locating}
         onPress={() => void locate()}
       />
       {activeMode === "current" && coords && (
         <Field
-          label="Address or landmark"
+          label={t.request.landmark}
           value={label}
           onChangeText={setLabel}
-          hint="Help the collector find you, e.g. house number and road."
+          hint={t.request.landmarkHint}
         />
       )}
     </View>

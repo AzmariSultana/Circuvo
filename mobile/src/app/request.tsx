@@ -15,6 +15,7 @@ import { CategoryPicker, type CategorySelection } from "@/features/pickups/reque
 import { DatePicker, toPickupDate } from "@/features/pickups/request/DatePicker";
 import { MAX_PHOTOS, PhotoPicker } from "@/features/pickups/request/PhotoPicker";
 import { useScan } from "@/features/scan/hooks";
+import { useT } from "@/i18n/I18nProvider";
 import { errorMessage } from "@/lib/errors";
 import { resolveImageUrl } from "@/lib/media";
 import { useTheme } from "@/theme/ThemeProvider";
@@ -43,6 +44,7 @@ function Section({ number, title, hint, children }: { number: string; title: str
 }
 
 export default function RequestPickup() {
+  const t = useT();
   const { accent } = useTheme();
   const { analysisId } = useLocalSearchParams<{ analysisId?: string }>();
   const scan = useScan(analysisId);
@@ -67,10 +69,10 @@ export default function RequestPickup() {
 
   const selected = Object.keys(categories) as WasteCategory[];
   const missing = [
-    selected.length === 0 && "a category",
-    photos.length + scanPhotos.length === 0 && "a photo",
-    !address && "an address",
-    !day && "a date",
+    selected.length === 0 && t.request.missingCategory,
+    photos.length + scanPhotos.length === 0 && t.request.missingPhoto,
+    !address && t.request.missingAddress,
+    !day && t.request.missingDate,
   ].filter(Boolean);
 
   async function submit() {
@@ -111,11 +113,11 @@ export default function RequestPickup() {
           <>
             {missing.length > 0 && (
               <Text variant="small" tone="muted" align="center">
-                Add {missing.join(", ")} to continue
+                {t.request.missing(missing.join(", "))}
               </Text>
             )}
             <Button
-              label="Request pickup"
+              label={t.request.submit}
               size="lg"
               haptic
               disabled={missing.length > 0}
@@ -128,34 +130,38 @@ export default function RequestPickup() {
         <View style={styles.header}>
           <View style={styles.headerText}>
             <Text variant="label" tone="accent">
-              New pickup
+              {t.request.eyebrow}
             </Text>
             <Text variant="h1" accessibilityRole="header">
-              What are you recycling?
+              {t.request.title}
             </Text>
           </View>
-          <IconButton icon={X} label="Close" onPress={() => router.back()} />
+          <IconButton icon={X} label={t.common.close} onPress={() => router.back()} />
         </View>
 
         {error && <ErrorState message={error} />}
 
         {!analysisId && (
-          <Card onPress={() => router.push("/scan")} style={styles.scanPrompt} accessibilityLabel="Not sure what it is? Scan it with Vision AI">
+          <Card
+            onPress={() => router.push("/scan")}
+            style={styles.scanPrompt}
+            accessibilityLabel={`${t.request.scanPrompt} ${t.request.scanPromptBody}`}
+          >
             <ScanSearch size={22} color={accent.text} strokeWidth={iconStroke} aria-hidden />
             <View style={styles.headerText}>
-              <Text variant="smallStrong">Not sure what it is?</Text>
+              <Text variant="smallStrong">{t.request.scanPrompt}</Text>
               <Text variant="small" tone="muted">
-                Scan it with Vision AI for the category and an estimated value.
+                {t.request.scanPromptBody}
               </Text>
             </View>
           </Card>
         )}
 
-        <Section number="01" title="Materials" hint="Pick everything you have. Weight is optional — collectors confirm it on a scale.">
+        <Section number="01" title={t.request.materials} hint={t.request.materialsHint}>
           <CategoryPicker value={categories} onChange={setCategories} />
         </Section>
 
-        <Section number="02" title="Photos" hint={`Up to ${MAX_PHOTOS}. Clear photos get better offers.`}>
+        <Section number="02" title={t.request.photos} hint={t.request.photosHint(MAX_PHOTOS)}>
           {scanPhotos.length > 0 && (
             <View style={styles.scanPhotos}>
               {scanPhotos.map((url, index) => (
@@ -164,34 +170,30 @@ export default function RequestPickup() {
                   source={resolveImageUrl(url)}
                   style={styles.scanPhoto}
                   contentFit="cover"
-                  accessibilityLabel={`Scan photo ${index + 1}`}
+                  accessibilityLabel={t.request.scanPhoto(index + 1)}
                 />
               ))}
               <Text variant="small" tone="muted" style={styles.headerText}>
-                From your Vision AI scan
+                {t.request.fromScan}
               </Text>
             </View>
           )}
           <PhotoPicker value={photos} onChange={setPhotos} onError={setError} max={MAX_PHOTOS - scanPhotos.length} />
         </Section>
 
-        <Section number="03" title="Pickup address">
+        <Section number="03" title={t.request.address}>
           <AddressPicker onChange={setAddress} onError={setError} />
         </Section>
 
-        <Section number="04" title="Pickup day">
+        <Section number="04" title={t.request.day}>
           <DatePicker value={day} onChange={setDay} />
         </Section>
 
-        <Section number="05" title="Notes" hint="Optional — gate code, floor, best time to call.">
-          <Field label="Notes for the collector" value={notes} onChangeText={setNotes} multiline maxLength={500} style={styles.notes} />
+        <Section number="05" title={t.request.notes} hint={t.request.notesHint}>
+          <Field label={t.request.notesLabel} value={notes} onChangeText={setNotes} multiline maxLength={500} style={styles.notes} />
         </Section>
 
-        <Section
-          number="06"
-          title="Preferred collectors"
-          hint={`Optional — offer it to up to ${MAX_PREFERRED} collectors you trust first. Otherwise everyone nearby sees it.`}
-        >
+        <Section number="06" title={t.request.preferred} hint={t.request.preferredHint(MAX_PREFERRED)}>
           {preferred.length > 0 && (
             <View style={styles.chips}>
               {preferred.map((collector) => (
@@ -200,7 +202,7 @@ export default function RequestPickup() {
             </View>
           )}
           <Button
-            label={preferred.length > 0 ? "Change collectors" : "Choose collectors"}
+            label={preferred.length > 0 ? t.request.changeCollectors : t.request.chooseCollectors}
             variant="secondary"
             icon={BadgeCheck}
             onPress={() => router.push({ pathname: "/collectors", params: { from: "request" } })}

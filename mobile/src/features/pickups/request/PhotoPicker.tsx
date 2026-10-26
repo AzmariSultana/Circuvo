@@ -5,6 +5,7 @@ import { Platform, Pressable, StyleSheet, View } from "react-native";
 
 import type { UploadFile } from "@/api/client";
 import { Text } from "@/components/ui";
+import { useT } from "@/i18n/I18nProvider";
 import { useTheme } from "@/theme/ThemeProvider";
 import { iconStroke, radius, space } from "@/theme/tokens";
 
@@ -37,6 +38,7 @@ export function PhotoPicker({
   quality?: number;
 }) {
   const { colors, accent } = useTheme();
+  const t = useT();
   const remaining = max - value.length;
 
   async function pick(source: "camera" | "library") {
@@ -46,7 +48,7 @@ export function PhotoPicker({
         ? await ImagePicker.requestCameraPermissionsAsync()
         : await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) {
-      onError(`Allow ${source === "camera" ? "camera" : "photo library"} access in Settings to add photos.`);
+      onError(t.request.photoPermission(source === "camera"));
       return;
     }
 
@@ -60,18 +62,18 @@ export function PhotoPicker({
 
   const actions = [
     // Browsers can't open the camera directly; the library picker offers it on phones.
-    ...(Platform.OS === "web" ? [] : [{ key: "camera" as const, label: "Take photo", icon: Camera }]),
-    { key: "library" as const, label: "Choose", icon: ImagePlus },
+    ...(Platform.OS === "web" ? [] : [{ key: "camera" as const, label: t.request.takePhoto, icon: Camera }]),
+    { key: "library" as const, label: t.request.choosePhoto, icon: ImagePlus },
   ];
 
   return (
     <View style={styles.row}>
       {value.map((file, index) => (
         <View key={file.uri} style={styles.thumb}>
-          <Image source={file.uri} style={styles.image} contentFit="cover" accessibilityLabel={`Photo ${index + 1}`} />
+          <Image source={file.uri} style={styles.image} contentFit="cover" accessibilityLabel={t.common.photo(index + 1)} />
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`Remove photo ${index + 1}`}
+            accessibilityLabel={t.common.removePhoto(index + 1)}
             hitSlop={10}
             onPress={() => onChange(value.filter((_, i) => i !== index))}
             style={[styles.remove, { backgroundColor: colors.ink }]}

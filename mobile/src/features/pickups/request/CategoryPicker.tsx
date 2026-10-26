@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, TextInput, View } from "react-native";
 
 import type { WasteCategory } from "@/api/pickups";
 import { Text } from "@/components/ui";
+import { useT } from "@/i18n/I18nProvider";
 import { useTheme } from "@/theme/ThemeProvider";
 import { fonts, iconStroke, radius, space } from "@/theme/tokens";
 
@@ -13,6 +14,7 @@ export type CategorySelection = Partial<Record<WasteCategory, string>>;
 
 export function CategoryPicker({ value, onChange }: { value: CategorySelection; onChange: (next: CategorySelection) => void }) {
   const { colors, accent } = useTheme();
+  const t = useT();
 
   function toggle(category: WasteCategory) {
     const next = { ...value };
@@ -23,7 +25,8 @@ export function CategoryPicker({ value, onChange }: { value: CategorySelection; 
 
   return (
     <View style={styles.grid}>
-      {WASTE_CATEGORIES.map(({ value: category, label, hint, icon: Icon }) => {
+      {WASTE_CATEGORIES.map(({ value: category, icon: Icon }) => {
+        const { label, hint } = t.categories[category];
         const selected = category in value;
         return (
           <View
@@ -67,11 +70,11 @@ export function CategoryPicker({ value, onChange }: { value: CategorySelection; 
                   keyboardType="decimal-pad"
                   placeholder="0"
                   placeholderTextColor={colors.inkFaint}
-                  accessibilityLabel={`${label} estimated kilograms`}
+                  accessibilityLabel={t.request.estimatedKg(label)}
                   style={[styles.qtyInput, { color: colors.ink }]}
                 />
                 <Text variant="data" tone="muted">
-                  kg
+                  {t.common.kgUnit}
                 </Text>
               </View>
             )}

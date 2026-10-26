@@ -3,6 +3,7 @@ import { StyleSheet, View } from "react-native";
 
 import { Card, Text } from "@/components/ui";
 import { useProfile } from "@/features/profile/hooks";
+import { useT } from "@/i18n/I18nProvider";
 import { useTheme } from "@/theme/ThemeProvider";
 import { iconStroke, space } from "@/theme/tokens";
 
@@ -15,6 +16,7 @@ export function useIsVerifiedCollector(): boolean | undefined {
 
 export function VerificationBanner() {
   const { colors } = useTheme();
+  const t = useT();
   const { data } = useProfile();
   const profile = data?.collectorProfile;
   if (!data || profile?.verificationStatus === "APPROVED") return null;
@@ -25,12 +27,12 @@ export function VerificationBanner() {
       <ShieldAlert size={22} color={colors.warning} strokeWidth={iconStroke} aria-hidden />
       <View style={styles.text}>
         <Text variant="bodyStrong" style={{ color: colors.warning }}>
-          {rejected ? "Verification needs attention" : "Verification pending"}
+          {rejected ? t.collector.verificationAttention : t.collector.verificationPending}
         </Text>
         <Text variant="small" style={{ color: colors.warning }}>
           {rejected
-            ? (profile?.verificationRejectionReason ?? "Update your collector details on the web dashboard and resubmit.")
-            : "Complete your vehicle, licence and NID details on the web dashboard. You can take jobs once an admin approves them."}
+            ? (profile?.verificationRejectionReason ?? t.collector.verificationRejected)
+            : t.collector.verificationPendingBody}
         </Text>
       </View>
     </Card>

@@ -2,13 +2,12 @@ import { StyleSheet, View } from "react-native";
 
 import type { PickupSummary } from "@/api/pickups";
 import { Card, Stamp, Text, type StampTone } from "@/components/ui";
+import { useT } from "@/i18n/I18nProvider";
+import { useFormat } from "@/i18n/useFormat";
 import { useTheme } from "@/theme/ThemeProvider";
 import { radius, space } from "@/theme/tokens";
 
-import { describeWeight, PICKUP_STATUS, summarizeCategories } from "../meta";
-
-const DAY = new Intl.DateTimeFormat("en-GB", { day: "2-digit", timeZone: "Asia/Dhaka" });
-const MONTH = new Intl.DateTimeFormat("en-GB", { month: "short", timeZone: "Asia/Dhaka" });
+import { describeWeight, pickupStatus, summarizeCategories } from "../meta";
 
 interface PickupRowProps {
   pickup: PickupSummary;
@@ -20,24 +19,28 @@ interface PickupRowProps {
 /** Ledger-style row: date block, what's being collected, where, and its status stamp. */
 export function PickupRow({ pickup, onPress, stamp }: PickupRowProps) {
   const { colors } = useTheme();
+  const t = useT();
+  const format = useFormat();
   const date = new Date(pickup.pickupDate);
-  const status = stamp ?? PICKUP_STATUS[pickup.status];
-  const weight = describeWeight(pickup.items, pickup.estimatedMinKg, pickup.estimatedMaxKg);
-  const categories = summarizeCategories(pickup.items);
+  const day = format.datePart(date, "day");
+  const month = format.datePart(date, "month");
+  const status = stamp ?? pickupStatus(pickup.status, t);
+  const weight = describeWeight(pickup.items, pickup.estimatedMinKg, pickup.estimatedMaxKg, t);
+  const categories = summarizeCategories(pickup.items, t);
 
   return (
     <Card
       onPress={onPress}
       padded={false}
-      accessibilityLabel={`${categories}, ${status.label}, ${DAY.format(date)} ${MONTH.format(date)}`}
+      accessibilityLabel={`${categories}, ${status.label}, ${day} ${month}`}
     >
       <View style={styles.row}>
         <View style={[styles.date, { borderRightColor: colors.rule }]}>
           <Text variant="figure" style={styles.day}>
-            {DAY.format(date)}
+            {day}
           </Text>
           <Text variant="label" tone="muted">
-            {MONTH.format(date)}
+            {month}
           </Text>
         </View>
         <View style={styles.body}>

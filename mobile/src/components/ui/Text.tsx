@@ -1,7 +1,8 @@
 import { Text as RNText, type TextProps as RNTextProps } from "react-native";
 
+import { useI18n } from "@/i18n/I18nProvider";
 import { useTheme } from "@/theme/ThemeProvider";
-import { typeScale, type TypeVariant } from "@/theme/tokens";
+import { bengaliFonts, typeScale, type TypeVariant } from "@/theme/tokens";
 
 type Tone = "ink" | "muted" | "faint" | "accent" | "onAccent" | "danger" | "success";
 
@@ -11,8 +12,12 @@ export interface TextProps extends RNTextProps {
   align?: "left" | "center" | "right";
 }
 
+/** Bengali conjuncts and vowel signs need extra vertical room. */
+const BENGALI_LINE_HEIGHT = 1.18;
+
 export function Text({ variant = "body", tone = "ink", align, style, ...rest }: TextProps) {
   const { colors, accent } = useTheme();
+  const { locale } = useI18n();
   const color = {
     ink: colors.ink,
     muted: colors.inkMuted,
@@ -23,11 +28,13 @@ export function Text({ variant = "body", tone = "ink", align, style, ...rest }: 
     success: colors.success,
   }[tone];
 
+  const base = typeScale[variant];
+  const bengali = locale === "bn" ? bengaliFonts[base.fontFamily] : undefined;
+  const localized = bengali
+    ? { fontFamily: bengali, lineHeight: Math.round(base.lineHeight * BENGALI_LINE_HEIGHT), letterSpacing: 0 }
+    : undefined;
+
   return (
-    <RNText
-      maxFontSizeMultiplier={1.6}
-      {...rest}
-      style={[typeScale[variant], { color, textAlign: align }, style]}
-    />
+    <RNText maxFontSizeMultiplier={1.6} {...rest} style={[base, localized, { color, textAlign: align }, style]} />
   );
 }

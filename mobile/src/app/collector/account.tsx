@@ -2,20 +2,22 @@ import { router } from "expo-router";
 import { Archive, Banknote, MessageSquareWarning } from "lucide-react-native";
 import { StyleSheet } from "react-native";
 
+import type { VerificationStatus } from "@/api/users";
 import { MenuRow } from "@/components/MenuRow";
 import { Card, LedgerRow, Stamp, type StampTone } from "@/components/ui";
-import { VEHICLE_LABELS } from "@/features/pickups/meta";
 import { AccountScreen } from "@/features/profile/AccountScreen";
 import { useProfile } from "@/features/profile/hooks";
+import { useT } from "@/i18n/I18nProvider";
 import { space } from "@/theme/tokens";
 
-const VERIFICATION: Record<string, { label: string; tone: StampTone }> = {
-  APPROVED: { label: "Verified", tone: "success" },
-  PENDING: { label: "Pending", tone: "warning" },
-  REJECTED: { label: "Rejected", tone: "danger" },
+const VERIFICATION_TONE: Record<VerificationStatus, StampTone> = {
+  APPROVED: "success",
+  PENDING: "warning",
+  REJECTED: "danger",
 };
 
 export default function CollectorAccount() {
+  const t = useT();
   const { data } = useProfile();
   const profile = data?.collectorProfile;
 
@@ -23,19 +25,32 @@ export default function CollectorAccount() {
     <AccountScreen>
       {profile && (
         <Card style={styles.card}>
-          <LedgerRow label="Verification" value={<Stamp {...VERIFICATION[profile.verificationStatus]} />} />
           <LedgerRow
-            label="Rating"
-            value={profile.averageRating != null ? `${profile.averageRating.toFixed(1)} ★ (${profile.totalRatings})` : "No ratings yet"}
+            label={t.account.verification}
+            value={
+              <Stamp
+                label={t.account.verificationStatus[profile.verificationStatus]}
+                tone={VERIFICATION_TONE[profile.verificationStatus]}
+              />
+            }
           />
-          <LedgerRow label="Vehicle" value={VEHICLE_LABELS[profile.vehicleType]} mono={false} />
-          {profile.vehicleNumber ? <LedgerRow label="Vehicle no." value={profile.vehicleNumber} /> : null}
-          {profile.serviceArea ? <LedgerRow label="Service area" value={profile.serviceArea} mono={false} /> : null}
+          <LedgerRow
+            label={t.account.rating}
+            value={profile.averageRating != null ? `${profile.averageRating.toFixed(1)} ★ (${profile.totalRatings})` : t.account.noRatings}
+          />
+          <LedgerRow label={t.account.vehicle} value={t.vehicles[profile.vehicleType]} mono={false} />
+          {profile.vehicleNumber ? <LedgerRow label={t.account.vehicleNumber} value={profile.vehicleNumber} /> : null}
+          {profile.serviceArea ? <LedgerRow label={t.account.serviceArea} value={profile.serviceArea} mono={false} /> : null}
         </Card>
       )}
-      <MenuRow icon={Archive} label="Stock" hint="What you hold, and handovers to the city" onPress={() => router.push("/stock")} />
-      <MenuRow icon={Banknote} label="Payments" hint="What you have paid households" onPress={() => router.push("/payments")} />
-      <MenuRow icon={MessageSquareWarning} label="Complaints" hint="Report a problem with a pickup" onPress={() => router.push("/complaints")} />
+      <MenuRow icon={Archive} label={t.account.stock} hint={t.account.stockHint} onPress={() => router.push("/stock")} />
+      <MenuRow icon={Banknote} label={t.account.payments} hint={t.account.paymentsCollector} onPress={() => router.push("/payments")} />
+      <MenuRow
+        icon={MessageSquareWarning}
+        label={t.account.complaints}
+        hint={t.account.complaintsHint}
+        onPress={() => router.push("/complaints")}
+      />
     </AccountScreen>
   );
 }

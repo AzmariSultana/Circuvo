@@ -9,18 +9,22 @@ import { PickupRow } from "@/features/pickups/components/PickupRow";
 import { usePickupReminder, usePickups } from "@/features/pickups/hooks";
 import { ACTIVE_STATUSES } from "@/features/pickups/meta";
 import { PointsCard } from "@/features/rewards/PointsCard";
+import { useT } from "@/i18n/I18nProvider";
+import type { Dictionary } from "@/i18n/en";
 import { errorMessage } from "@/lib/errors";
+import { TIME_ZONE } from "@/lib/format";
 import { useTheme } from "@/theme/ThemeProvider";
 import { iconStroke, space } from "@/theme/tokens";
 
-function greeting(): string {
-  const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hour12: false, timeZone: "Asia/Dhaka" }).format(new Date()));
-  if (hour < 12) return "Good morning";
-  if (hour < 17) return "Good afternoon";
-  return "Good evening";
+function greeting(t: Dictionary): string {
+  const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hour12: false, timeZone: TIME_ZONE }).format(new Date()));
+  if (hour < 12) return t.time.morning;
+  if (hour < 17) return t.time.afternoon;
+  return t.time.evening;
 }
 
 export default function Home() {
+  const t = useT();
   const { user } = useAuth();
   const { accent } = useTheme();
   const hasUnread = useHasUnread();
@@ -40,7 +44,7 @@ export default function Home() {
       <View style={styles.header}>
         <View style={styles.headerText}>
           <Text variant="label" tone="muted">
-            {greeting()}
+            {greeting(t)}
           </Text>
           <Text variant="h1" accessibilityRole="header">
             {user?.fullName.split(" ")[0]}
@@ -48,7 +52,7 @@ export default function Home() {
         </View>
         <IconButton
           icon={Bell}
-          label={hasUnread ? "Notifications, unread" : "Notifications"}
+          label={hasUnread ? t.common.notificationsUnread : t.common.notifications}
           badge={hasUnread}
           onPress={() => router.push("/notifications")}
         />
@@ -57,8 +61,8 @@ export default function Home() {
       <PointsCard onPress={() => router.push("/rewards")} />
 
       <View style={styles.shortcuts}>
-        <Shortcut icon={ScanSearch} title="Vision AI" body="What is it worth?" onPress={() => router.push("/scan")} />
-        <Shortcut icon={BadgeCheck} title="Collectors" body="Pick who collects" onPress={() => router.push("/collectors")} />
+        <Shortcut icon={ScanSearch} title={t.home.visionTitle} body={t.home.visionBody} onPress={() => router.push("/scan")} />
+        <Shortcut icon={BadgeCheck} title={t.home.collectorsTitle} body={t.home.collectorsBody} onPress={() => router.push("/collectors")} />
       </View>
 
       {reminder.data?.isDue && reminder.data.message && (
@@ -71,7 +75,7 @@ export default function Home() {
       )}
 
       <View style={styles.sectionHeader}>
-        <Text variant="h2">In progress</Text>
+        <Text variant="h2">{t.home.inProgress}</Text>
         {active.length > 0 && (
           <Text variant="data" tone="muted">
             {active.length}
@@ -85,11 +89,11 @@ export default function Home() {
         <ErrorState message={errorMessage(pickups.error)} onRetry={() => void pickups.refetch()} />
       ) : active.length === 0 ? (
         <Card style={styles.empty}>
-          <Text variant="bodyStrong">Nothing scheduled</Text>
+          <Text variant="bodyStrong">{t.home.nothingScheduled}</Text>
           <Text variant="small" tone="muted">
-            Gather your recyclables, take a photo, and collectors nearby will send you offers.
+            {t.home.nothingScheduledBody}
           </Text>
-          <Button label="Request a pickup" icon={Plus} onPress={() => router.push("/request")} />
+          <Button label={t.tabs.request} icon={Plus} onPress={() => router.push("/request")} />
         </Card>
       ) : (
         active.map((pickup) => (

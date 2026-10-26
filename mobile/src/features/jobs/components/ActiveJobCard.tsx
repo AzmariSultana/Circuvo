@@ -6,8 +6,9 @@ import type { PickupSummary } from "@/api/pickups";
 import { Button, Card, ErrorState, Stamp, Text } from "@/components/ui";
 import { ChatButton } from "@/features/chat/ChatButton";
 import { usePickupRoom } from "@/features/pickups/hooks";
-import { CATEGORY_BY_VALUE, describeWeight, PICKUP_STATUS, summarizeCategories } from "@/features/pickups/meta";
-import { formatShortDate } from "@/lib/format";
+import { categoryLabel, describeWeight, pickupStatus, summarizeCategories } from "@/features/pickups/meta";
+import { useT } from "@/i18n/I18nProvider";
+import { useFormat } from "@/i18n/useFormat";
 import { openDirections } from "@/lib/geo";
 import type { PickupErrorPayload } from "@/lib/socket";
 import { useTheme } from "@/theme/ThemeProvider";
@@ -22,6 +23,8 @@ import { StopJobSheet } from "./StopJobSheet";
 /** The collector's current job: one big next action per stage, sized for outdoor use. */
 export function ActiveJobCard({ job }: { job: PickupSummary }) {
   const { colors, accent } = useTheme();
+  const t = useT();
+  const format = useFormat();
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [stopping, setStopping] = useState(false);
@@ -41,8 +44,8 @@ export function ActiveJobCard({ job }: { job: PickupSummary }) {
 
   const broadcast = useLocationBroadcast(job.id, job.status === "EN_ROUTE");
   const destination = job.latitude != null && job.longitude != null ? { lat: job.latitude, lng: job.longitude } : null;
-  const status = PICKUP_STATUS[job.status];
-  const weight = describeWeight(job.items, job.estimatedMinKg, job.estimatedMaxKg);
+  const status = pickupStatus(job.status, t);
+  const weight = describeWeight(job.items, job.estimatedMinKg, job.estimatedMaxKg, t);
 
   function send(action: () => void) {
     setError(null);
@@ -60,7 +63,7 @@ export function ActiveJobCard({ job }: { job: PickupSummary }) {
       <View style={styles.header}>
         <View style={styles.headerText}>
           <Stamp label={status.label} tone={status.tone} />
-          <Text variant="h2">{job.requester?.fullName ?? "Household"}</Text>
+          <Text variant="h2">{job.requester?.fullName ?? t.common.household}</Text>
           <Text variant="small" tone="muted">
             {job.pickupFormattedAddress}
           </Text>
@@ -70,9 +73,9 @@ export function ActiveJobCard({ job }: { job: PickupSummary }) {
       <JobStepper status={job.status} />
 
       <View style={[styles.slip, { borderColor: colors.rule }]}>
-        <Text variant="smallStrong">{summarizeCategories(job.items, 4)}</Text>
+        <Text variant="smallStrong">{summarizeCategories(job.items, t, 4)}</Text>
         <Text variant="data" tone="muted">
-          {[formatShortDate(job.pickupDate), weight].filter(Boolean).join(" · ")}
+          {[format.shortDate(job.pickupDate), weight].filter(Boolean).join(" · ")}
         </Text>
         {job.wasteDescription && (
           <Text variant="small" tone="muted">
@@ -86,21 +89,21 @@ export function ActiveJobCard({ job }: { job: PickupSummary }) {
           <Radio size={16} color={broadcast === "active" ? accent.text : colors.danger} strokeWidth={iconStroke} aria-hidden />
           <Text variant="small" tone={broadcast === "active" ? "accent" : "danger"}>
             {broadcast === "active"
-              ? "Sharing your location with the household"
+              ? t.collector.sharing
               : broadcast === "denied"
-                ? "Location permission denied — the household can't see you approach"
-                : "Starting location sharing…"}
+                ? t.collector.sharingDenied
+                : t.collector.sharingStarting}
           </Text>
         </View>
       )}
 
       {job.status === "ARRIVED" && (
         <View style={styles.weighIn}>
-          <Text variant="h3">Weigh each material</Text>
+          <Text variant="h3">{t.collector.weighTitle}</Text>
           {job.items.map((item) => (
             <View key={item.id} style={[styles.weightRow, { borderColor: colors.ruleStrong }]}>
               <Text variant="bodyStrong" style={styles.weightLabel}>
-                {CATEGORY_BY_VALUE[item.category]?.label ?? item.category}
+                {categoryLabel(item.category, t)}
               </Text>
               <TextInput
                 value={weights[item.category] ?? ""}
@@ -108,11 +111,11 @@ export function ActiveJobCard({ job }: { job: PickupSummary }) {
                 keyboardType="decimal-pad"
                 placeholder="0.0"
                 placeholderTextColor={colors.inkFaint}
-                accessibilityLabel={`${CATEGORY_BY_VALUE[item.category]?.label ?? item.category} weight in kilograms`}
+                accessibilityLabel={t.collector.weightLabel(categoryLabel(item.category, t))}
                 style={[styles.weightInput, { color: colors.ink }]}
               />
               <Text variant="data" tone="muted">
-                kg
+                {t.common.kgUnit}
               </Text>
             </View>
           ))}
@@ -120,20 +123,20 @@ export function ActiveJobCard({ job }: { job: PickupSummary }) {
       )}
 
       {job.status === "VERIFYING_WEIGHTS" && (
-        <Text tone="muted">Waiting for the household to confirm the weights. This updates automatically.</Text>
+        <Text tone="muted">{t.collector.waitingConfirm}</Text>
       )}
 
       {error && <ErrorState message={error} />}
 
       {job.status === "ASSIGNED" && (
-        <Button label="Start trip" size="lg" haptic loading={sending} onPress={() => send(() => emitStatus(job.id, "EN_ROUTE"))} />
+        <Button label={t.collector.startTrip} size="lg" haptic loading={sending} onPress={() => send(() => emitStatus(job.id, "EN_ROUTE"))} />
       )}
       {job.status === "EN_ROUTE" && (
-        <Button label="I've arrived" size="lg" haptic loading={sending} onPress={() => send(() => emitStatus(job.id, "ARRIVED"))} />
+        <Button label={t.collector.arrived} size="lg" haptic loading={sending} onPress={() => send(() => emitStatus(job.id, "ARRIVED"))} />
       )}
       {job.status === "ARRIVED" && (
         <Button
-          label="Submit weights"
+          label={t.collector.submitWeights}
           size="lg"
           haptic
           disabled={!weightsValid}
@@ -146,17 +149,17 @@ export function ActiveJobCard({ job }: { job: PickupSummary }) {
       <View style={styles.secondary}>
         {destination && (
           <View style={styles.secondaryItem}>
-            <Button label="Directions" variant="secondary" icon={Navigation} onPress={() => openDirections(destination, job.pickupFormattedAddress)} />
+            <Button label={t.common.directions} variant="secondary" icon={Navigation} onPress={() => openDirections(destination, job.pickupFormattedAddress)} />
           </View>
         )}
         {job.requester?.phone && (
           <View style={styles.secondaryItem}>
-            <Button label="Call" variant="secondary" icon={Phone} onPress={() => void Linking.openURL(`tel:${job.requester?.phone}`)} />
+            <Button label={t.common.call} variant="secondary" icon={Phone} onPress={() => void Linking.openURL(`tel:${job.requester?.phone}`)} />
           </View>
         )}
       </View>
       {job.status !== "VERIFYING_WEIGHTS" && (
-        <Button label="Pause this job" variant="ghost" icon={Pause} onPress={() => setStopping(true)} />
+        <Button label={t.collector.pause} variant="ghost" icon={Pause} onPress={() => setStopping(true)} />
       )}
     </Card>
   );

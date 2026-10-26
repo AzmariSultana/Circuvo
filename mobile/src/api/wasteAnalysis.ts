@@ -30,19 +30,20 @@ export interface WasteAnalysisReport {
   createdAt: string;
 }
 
-export async function scanWaste(files: UploadFile[], description?: string): Promise<WasteAnalysisReport> {
+/** `language` ("en" | "bn") sets the language of the model's answers. */
+export async function scanWaste(files: UploadFile[], language: string, description?: string): Promise<WasteAnalysisReport> {
   const form = new FormData();
   for (const file of files) await appendFile(form, "photos", file);
   if (description) form.append("description", description);
-  form.append("language", "en");
+  form.append("language", language);
   const { report } = await request<{ report: WasteAnalysisReport }>("/waste-analysis", { method: "POST", body: form });
   return report;
 }
 
-export async function estimateWaste(reportId: string, userAnswers: Record<string, string>): Promise<WasteAnalysisReport> {
+export async function estimateWaste(reportId: string, userAnswers: Record<string, string>, language: string): Promise<WasteAnalysisReport> {
   const { report } = await request<{ report: WasteAnalysisReport }>(`/waste-analysis/${encodeURIComponent(reportId)}/estimate`, {
     method: "POST",
-    body: { userAnswers, language: "en" },
+    body: { userAnswers, language },
   });
   return report;
 }

@@ -2,28 +2,30 @@ import { StyleSheet, View } from "react-native";
 
 import type { PickupStatus } from "@/api/pickups";
 import { Text } from "@/components/ui";
+import { useT } from "@/i18n/I18nProvider";
 import { useTheme } from "@/theme/ThemeProvider";
 import { radius, space } from "@/theme/tokens";
 
-const STAGES: { label: string; reachedAt: PickupStatus[] }[] = [
-  { label: "Travel", reachedAt: ["EN_ROUTE", "ARRIVED", "VERIFYING_WEIGHTS", "COMPLETED"] },
-  { label: "Arrive", reachedAt: ["ARRIVED", "VERIFYING_WEIGHTS", "COMPLETED"] },
-  { label: "Weigh", reachedAt: ["VERIFYING_WEIGHTS", "COMPLETED"] },
-  { label: "Done", reachedAt: ["COMPLETED"] },
+const STAGES: { key: "travel" | "arrive" | "weigh" | "done"; reachedAt: PickupStatus[] }[] = [
+  { key: "travel", reachedAt: ["EN_ROUTE", "ARRIVED", "VERIFYING_WEIGHTS", "COMPLETED"] },
+  { key: "arrive", reachedAt: ["ARRIVED", "VERIFYING_WEIGHTS", "COMPLETED"] },
+  { key: "weigh", reachedAt: ["VERIFYING_WEIGHTS", "COMPLETED"] },
+  { key: "done", reachedAt: ["COMPLETED"] },
 ];
 
 /** Horizontal segmented progress for the collector's current job. */
 export function JobStepper({ status }: { status: PickupStatus }) {
   const { colors, accent } = useTheme();
+  const t = useT();
   return (
-    <View style={styles.row} accessibilityRole="progressbar" accessibilityLabel={`Job progress: ${status.replace("_", " ").toLowerCase()}`}>
+    <View style={styles.row} accessibilityRole="progressbar" accessibilityLabel={`${t.collector.progress}: ${t.pickupStatus[status]}`}>
       {STAGES.map((stage) => {
         const reached = stage.reachedAt.includes(status);
         return (
-          <View key={stage.label} style={styles.stage}>
+          <View key={stage.key} style={styles.stage}>
             <View style={[styles.bar, { backgroundColor: reached ? accent.fill : colors.rule }]} />
             <Text variant="label" style={{ color: reached ? accent.text : colors.inkFaint }}>
-              {stage.label}
+              {t.collector.stages[stage.key]}
             </Text>
           </View>
         );

@@ -1,6 +1,7 @@
 import { StyleSheet, View } from "react-native";
 
 import { Card, Skeleton, Stamp, Text } from "@/components/ui";
+import { useT } from "@/i18n/I18nProvider";
 import { formatPoints } from "@/lib/format";
 import { useTheme } from "@/theme/ThemeProvider";
 import { radius, space } from "@/theme/tokens";
@@ -9,6 +10,7 @@ import { MEMBERSHIP_TIERS, nextTier, useRewardsBalance } from "./hooks";
 
 /** Balance, tier and progress to the next tier. */
 export function PointsCard({ onPress }: { onPress?: () => void }) {
+  const t = useT();
   const { colors, accent } = useTheme();
   const { data, isPending } = useRewardsBalance();
 
@@ -20,29 +22,27 @@ export function PointsCard({ onPress }: { onPress?: () => void }) {
     );
   }
 
-  const tier = MEMBERSHIP_TIERS.find((t) => t.level === data.membershipLevel) ?? MEMBERSHIP_TIERS[0];
+  const tier = MEMBERSHIP_TIERS.find((item) => item.level === data.membershipLevel) ?? MEMBERSHIP_TIERS[0];
   const next = nextTier(data.totalGreenPoints);
-  const progress = next
-    ? (data.totalGreenPoints - tier.minPoints) / Math.max(1, next.minPoints - tier.minPoints)
-    : 1;
+  const progress = next ? (data.totalGreenPoints - tier.minPoints) / Math.max(1, next.minPoints - tier.minPoints) : 1;
 
   return (
     <Card
       tone="accent"
       onPress={onPress}
-      accessibilityLabel={`${data.greenPointsBalance} green points, ${tier.label} tier`}
+      accessibilityLabel={t.points.summary(data.greenPointsBalance, t.tiers[tier.level])}
       style={styles.card}
     >
       <View style={styles.top}>
         <View>
           <Text variant="label" tone="accent">
-            Green points
+            {t.points.label}
           </Text>
           <Text variant="figure" style={styles.figure}>
             {formatPoints(data.greenPointsBalance)}
           </Text>
         </View>
-        <Stamp label={tier.label} tone="accent" />
+        <Stamp label={t.tiers[tier.level]} tone="accent" />
       </View>
 
       <View
@@ -53,9 +53,7 @@ export function PointsCard({ onPress }: { onPress?: () => void }) {
         <View style={[styles.fill, { width: `${Math.min(100, progress * 100)}%`, backgroundColor: accent.fill }]} />
       </View>
       <Text variant="small" tone="muted">
-        {next
-          ? `${formatPoints(next.minPoints - data.totalGreenPoints)} lifetime points to ${next.label}`
-          : "Top tier reached — Platinum gifts unlocked"}
+        {next ? t.points.toNext(formatPoints(next.minPoints - data.totalGreenPoints), t.tiers[next.level]) : t.points.topTier}
       </Text>
     </Card>
   );

@@ -7,22 +7,21 @@ import { Share, StyleSheet, View } from "react-native";
 import { getReferralDashboard } from "@/api/referrals";
 import { Button, Card, EmptyState, ErrorState, LedgerRow, LoadingState, Rule, Screen, Stamp, Text } from "@/components/ui";
 import { queryKeys } from "@/features/queryKeys";
+import { useT } from "@/i18n/I18nProvider";
+import { useFormat } from "@/i18n/useFormat";
 import { env } from "@/lib/env";
 import { errorMessage } from "@/lib/errors";
-import { formatDate, formatPoints } from "@/lib/format";
+import { formatPoints } from "@/lib/format";
 import { useTheme } from "@/theme/ThemeProvider";
 import { radius, space } from "@/theme/tokens";
 
-/** Successful-referral milestones — mirrors web/app/(user)/referrals/page.tsx. */
-const MILESTONES = [
-  { count: 10, reward: "100 green points" },
-  { count: 20, reward: "300 green points" },
-  { count: 30, reward: "Eco tote bag" },
-  { count: 50, reward: "Tree sapling" },
-];
+/** Successful-referral milestones — mirrors web/app/(user)/referrals/page.tsx; rewards are `t.referrals.milestoneRewards`. */
+const MILESTONES = [10, 20, 30, 50];
 
 export default function Referrals() {
   const { colors, accent } = useTheme();
+  const t = useT();
+  const format = useFormat();
   const { data, isPending, error, refetch, isRefetching } = useQuery({
     queryKey: queryKeys.referrals,
     queryFn: getReferralDashboard,
@@ -39,7 +38,7 @@ export default function Referrals() {
   }
 
   const link = `${env.appOrigin}/signup?ref=${encodeURIComponent(data.referralCode)}`;
-  const message = `Join me on Circuvo — sell your recyclables from home. Use my code ${data.referralCode} to get 50 green points: ${link}`;
+  const message = t.referrals.shareMessage(data.referralCode, link);
 
   async function copyCode() {
     await Clipboard.setStringAsync(data!.referralCode);
@@ -50,9 +49,9 @@ export default function Referrals() {
     <Screen edges={[]} refreshing={isRefetching} onRefresh={() => void refetch()}>
       <Card tone="accent" style={styles.hero}>
         <Gift size={28} color={accent.text} strokeWidth={1.75} aria-hidden />
-        <Text variant="h2">Invite neighbours, earn points</Text>
+        <Text variant="h2">{t.referrals.heroTitle}</Text>
         <Text variant="small" tone="muted">
-          Friends get 50 green points when they join. You earn when their first pickup of 5 kg or more is completed.
+          {t.referrals.heroBody}
         </Text>
         <View style={[styles.code, { borderColor: accent.fill, backgroundColor: colors.surface }]}>
           <Text variant="figure" selectable style={styles.codeText}>
@@ -61,34 +60,34 @@ export default function Referrals() {
         </View>
         <View style={styles.actions}>
           <View style={styles.action}>
-            <Button label={copied ? "Copied" : "Copy"} variant="secondary" icon={copied ? Check : Copy} onPress={() => void copyCode()} />
+            <Button label={copied ? t.referrals.copied : t.referrals.copy} variant="secondary" icon={copied ? Check : Copy} onPress={() => void copyCode()} />
           </View>
           <View style={styles.action}>
-            <Button label="Share" icon={Share2} onPress={() => void Share.share({ message, url: link })} />
+            <Button label={t.referrals.share} icon={Share2} onPress={() => void Share.share({ message, url: link })} />
           </View>
         </View>
       </Card>
 
       <Card style={styles.stats}>
-        <LedgerRow label="Friends invited" value={String(data.friendsInvited)} />
-        <LedgerRow label="Successful referrals" value={String(data.successfulReferrals)} />
-        <LedgerRow label="Points earned" value={formatPoints(data.referralPointsEarned)} />
+        <LedgerRow label={t.referrals.invited} value={String(data.friendsInvited)} />
+        <LedgerRow label={t.referrals.successful} value={String(data.successfulReferrals)} />
+        <LedgerRow label={t.referrals.earned} value={formatPoints(data.referralPointsEarned)} />
       </Card>
 
-      <Text variant="h2">Milestones</Text>
+      <Text variant="h2">{t.referrals.milestones}</Text>
       <Card padded={false}>
-        {MILESTONES.map((milestone, index) => {
-          const claimed = data.milestonesClaimed.includes(milestone.count);
-          const reached = data.successfulReferrals >= milestone.count;
-          const progress = Math.min(1, data.successfulReferrals / milestone.count);
+        {MILESTONES.map((count, index) => {
+          const claimed = data.milestonesClaimed.includes(count);
+          const reached = data.successfulReferrals >= count;
+          const progress = Math.min(1, data.successfulReferrals / count);
           return (
-            <View key={milestone.count}>
+            <View key={count}>
               {index > 0 && <Rule spacing={0} />}
               <View style={styles.milestone}>
                 <View style={styles.milestoneText}>
-                  <Text variant="bodyStrong">{milestone.reward}</Text>
+                  <Text variant="bodyStrong">{t.referrals.milestoneRewards[index]}</Text>
                   <Text variant="small" tone="muted">
-                    {milestone.count} successful referrals
+                    {t.referrals.milestoneTarget(count)}
                   </Text>
                   {!reached && (
                     <View style={[styles.track, { backgroundColor: colors.surfaceSunken }]}>
@@ -97,12 +96,12 @@ export default function Referrals() {
                   )}
                 </View>
                 {claimed ? (
-                  <Stamp label="Claimed" tone="success" />
+                  <Stamp label={t.referrals.claimed} tone="success" />
                 ) : reached ? (
-                  <Stamp label="Reached" tone="accent" />
+                  <Stamp label={t.referrals.reached} tone="accent" />
                 ) : (
                   <Text variant="data" tone="muted">
-                    {milestone.count - data.successfulReferrals} to go
+                    {t.referrals.toGo(count - data.successfulReferrals)}
                   </Text>
                 )}
               </View>
@@ -111,9 +110,9 @@ export default function Referrals() {
         })}
       </Card>
 
-      <Text variant="h2">Your invites</Text>
+      <Text variant="h2">{t.referrals.yourInvites}</Text>
       {data.history.length === 0 ? (
-        <EmptyState icon={Gift} title="No one yet" body="Share your code — friends who join show up here." />
+        <EmptyState icon={Gift} title={t.referrals.emptyTitle} body={t.referrals.emptyBody} />
       ) : (
         <Card padded={false}>
           {data.history.map((friend, index) => (
@@ -123,7 +122,7 @@ export default function Referrals() {
                 <View style={styles.milestoneText}>
                   <Text variant="smallStrong">{friend.friendName}</Text>
                   <Text variant="small" tone="faint">
-                    Joined {formatDate(friend.registrationDate)} · {friend.firstPickupStatus}
+                    {t.referrals.joined(format.date(friend.registrationDate), friend.firstPickupStatus)}
                   </Text>
                 </View>
                 <Text variant="data" tone="accent">

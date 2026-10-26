@@ -3,15 +3,18 @@ import { StyleSheet, View } from "react-native";
 
 import type { PickupDetail } from "@/api/pickups";
 import { Button, Card, ErrorState, LedgerRow, Rule, Text } from "@/components/ui";
-import { formatKg } from "@/lib/format";
+import { useT } from "@/i18n/I18nProvider";
+import { useFormat } from "@/i18n/useFormat";
 import type { PickupErrorPayload } from "@/lib/socket";
 import { space } from "@/theme/tokens";
 
 import { respondToWeights, usePickupRoom } from "../hooks";
-import { CATEGORY_BY_VALUE } from "../meta";
+import { categoryLabel } from "../meta";
 
 /** Shown while VERIFYING_WEIGHTS: the household confirms or disputes the collector's scale readings. */
 export function WeightsCard({ pickup }: { pickup: PickupDetail }) {
+  const t = useT();
+  const format = useFormat();
   const [pending, setPending] = useState<"accept" | "reject" | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -33,26 +36,26 @@ export function WeightsCard({ pickup }: { pickup: PickupDetail }) {
   return (
     <Card tone="accent" style={styles.card}>
       <View style={styles.heading}>
-        <Text variant="h3">Check the weights</Text>
+        <Text variant="h3">{t.pickups.checkWeights}</Text>
         <Text variant="small" tone="muted">
-          Your collector weighed each category. Confirm to complete the pickup and earn your points.
+          {t.pickups.checkWeightsBody}
         </Text>
       </View>
       <View>
         {pickup.items.map((item) => (
           <LedgerRow
             key={item.id}
-            label={CATEGORY_BY_VALUE[item.category]?.label ?? item.category}
-            value={item.exactWeightKg != null ? formatKg(item.exactWeightKg) : "—"}
+            label={categoryLabel(item.category, t)}
+            value={item.exactWeightKg != null ? format.kg(item.exactWeightKg) : "—"}
           />
         ))}
         <Rule spacing={space.sm} />
-        <LedgerRow label="Total" value={formatKg(total)} />
+        <LedgerRow label={t.pickups.total} value={format.kg(total)} />
       </View>
       {error && <ErrorState message={error} />}
-      <Button label="Weights are correct" haptic loading={pending === "accept"} disabled={pending !== null} onPress={() => respond(true)} />
+      <Button label={t.pickups.weightsCorrect} haptic loading={pending === "accept"} disabled={pending !== null} onPress={() => respond(true)} />
       <Button
-        label="Ask to re-weigh"
+        label={t.pickups.reweigh}
         variant="secondary"
         loading={pending === "reject"}
         disabled={pending !== null}

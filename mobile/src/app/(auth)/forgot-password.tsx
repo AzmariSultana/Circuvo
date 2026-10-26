@@ -5,10 +5,12 @@ import { Alert, Platform, StyleSheet, View } from "react-native";
 import { forgotPassword, resetPassword } from "@/api/auth";
 import { Button, ErrorState, Field, Screen, Text } from "@/components/ui";
 import { forgotSchema, resetSchema } from "@/features/auth/schemas";
+import { useT } from "@/i18n/I18nProvider";
 import { errorMessage, fieldErrors } from "@/lib/errors";
 import { space } from "@/theme/tokens";
 
 export default function ForgotPassword() {
+  const t = useT();
   const [step, setStep] = useState<"request" | "reset">("request");
   const [form, setForm] = useState({ email: "", code: "", newPassword: "" });
   const [errors, setErrors] = useState<Partial<Record<string, string>>>({});
@@ -18,7 +20,7 @@ export default function ForgotPassword() {
   const update = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }));
 
   async function submit() {
-    const schema = step === "request" ? forgotSchema : resetSchema;
+    const schema = step === "request" ? forgotSchema(t) : resetSchema(t);
     const invalid = fieldErrors(schema, form);
     setErrors(invalid ?? {});
     if (invalid) return;
@@ -34,7 +36,7 @@ export default function ForgotPassword() {
         await resetPassword({ email, code: form.code.trim(), newPassword: form.newPassword });
         const done = () => router.replace("/login");
         if (Platform.OS === "web") done();
-        else Alert.alert("Password updated", "Sign in with your new password.", [{ text: "OK", onPress: done }]);
+        else Alert.alert(t.auth.passwordUpdated, t.auth.signInWithNew, [{ text: "OK", onPress: done }]);
       }
     } catch (err) {
       setSubmitError(errorMessage(err));
@@ -49,7 +51,7 @@ export default function ForgotPassword() {
       keyboard
       footer={
         <Button
-          label={step === "request" ? "Send reset code" : "Set new password"}
+          label={step === "request" ? t.auth.sendCode : t.auth.setPassword}
           size="lg"
           loading={submitting}
           onPress={submit}
@@ -58,20 +60,16 @@ export default function ForgotPassword() {
     >
       <View style={styles.header}>
         <Text variant="h1" accessibilityRole="header">
-          {step === "request" ? "Reset password" : "Check your email"}
+          {step === "request" ? t.auth.resetTitle : t.auth.checkEmail}
         </Text>
-        <Text tone="muted">
-          {step === "request"
-            ? "We'll email you a 6-digit code."
-            : `Enter the code sent to ${form.email.trim()} and choose a new password.`}
-        </Text>
+        <Text tone="muted">{step === "request" ? t.auth.resetIntro : t.auth.resetCodeIntro(form.email.trim())}</Text>
       </View>
 
       {submitError && <ErrorState message={submitError} />}
 
       {step === "request" ? (
         <Field
-          label="Email"
+          label={t.auth.email}
           value={form.email}
           onChangeText={(email) => update({ email })}
           error={errors.email}
@@ -82,7 +80,7 @@ export default function ForgotPassword() {
       ) : (
         <>
           <Field
-            label="6-digit code"
+            label={t.auth.sixDigitCode}
             value={form.code}
             onChangeText={(code) => update({ code: code.replace(/\D/g, "") })}
             error={errors.code}
@@ -92,7 +90,7 @@ export default function ForgotPassword() {
             maxLength={6}
           />
           <Field
-            label="New password"
+            label={t.auth.newPassword}
             value={form.newPassword}
             onChangeText={(newPassword) => update({ newPassword })}
             error={errors.newPassword}
