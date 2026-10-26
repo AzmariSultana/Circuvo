@@ -1,0 +1,297 @@
+# Circuvo Mobile — Implementation Plan
+
+> Single source of truth for the Circuvo mobile app. Every implementation decision in `mobile/` traces back to a section here. When reality forces a change, update this file in the same commit.
+
+---
+
+## 0. Context: what exists today
+
+Circuvo is an npm-workspaces monorepo:
+
+| Package | Stack | Role |
+|---|---|---|
+| `web/` | Next.js 16 (App Router), React 18, Tailwind, next-intl (en/bn), socket.io-client, lucide-react | Household, collector, admin and government dashboards |
+| `server/` | Express 4, Prisma (Postgres/Neon), Socket.IO, Zod, Cloudinary, Gemini, SSLCommerz | REST API at `/api/v1/*` + realtime events |
+
+### Backend contract (reused verbatim by mobile)
+
+- **Envelope** — success `{ data: T }`, error `{ error: { code, message } }`, paginated `{ data: { items, nextCursor } }`.
+- **Auth** — JWT pair delivered as **httpOnly cookies** (`access_token` 15m, `refresh_token` 7d) plus a readable `csrf_token` cookie. `requireAuth` reads only the cookie (no `Authorization` header support).
+- **CSRF** — mutating routes run `requireCsrf`: passes if the `x-csrf-token` header equals the `csrf_token` cookie, **or** if the request `Origin` is in `CLIENT_ORIGIN`.
+- **Refresh** — `POST /auth/refresh` rotates the pair (reuse detection revokes the family). Web retries a 401 once after refresh, de-duplicating concurrent refreshes.
+- **Realtime** — Socket.IO authenticates from the handshake `Cookie` header. Collector status transitions (`EN_ROUTE`, `ARRIVED`), live GPS, weight submission/acceptance are **socket-only** events.
+- **Places** — the web calls Google Places directly with a browser key. The pickup endpoint trusts `formattedAddress + latitude + longitude` when present, so `placeId` can be any non-empty identifier.
+
+### Roles
+
+| Role | Mobile? | Rationale |
+|---|---|---|
+| `USER` (household) | **Yes** | Core consumer flow — request pickups on the go, photo capture, track collector |
+| `COLLECTOR` | **Yes** | Field worker — the phone *is* their tool (GPS, jobs, route, weights) |
+| `ADMIN`, `GOVERNMENT` | No (web-only) | Desk-bound, table-heavy analytics. Mobile signs them in and shows a "continue on web" screen |
+
+---
+
+## 1. Tech stack
+
+| Concern | Choice | Why |
+|---|---|---|
+| Framework | **React Native + Expo (latest SDK), TypeScript strict** | Same language and React mental model as `web/`; one codebase for Android, iOS and web preview; OTA updates and EAS builds |
+| Navigation | **Expo Router** (file-based) | Mirrors Next.js App Router conventions the team already uses — route groups, layouts, typed routes, deep links for free |
+| Server state | **TanStack Query v5** | Caching, retries, pull-to-refresh, infinite queries for the server's cursor pagination, focus/online refetch |
+| Client state | React Context (auth session) + local component state | Little true client state exists; no Redux/Zustand needed |
+| HTTP | Thin `fetch` wrapper (`src/api/client.ts`) | Ports `web/lib/api/auth.ts#authFetch` semantics 1:1 |
+| Secure storage | `expo-secure-store` | Persist the CSRF token on native |
+| Realtime | `socket.io-client` | Same events as web |
+| Media | `expo-image-picker`, `expo-image` | Camera/library capture, cached image rendering |
+| Location | `expo-location` | Current position for pickups and collector live tracking |
+| Fonts | `@expo-google-fonts/plus-jakarta-sans`, `inter`, `ibm-plex-mono` | Same families as the web brand |
+| Icons | `lucide-react-native` + `react-native-svg` | Same icon family as web (`lucide-react`) |
+| Haptics | `expo-haptics` | Tactile confirmation on primary actions |
+| Forms/validation | `zod` | Same validation library as both web and server |
+
+Rejected: **Flutter** (new language, no code sharing), **Capacitor wrapper of `web/`** (would require modifying the web app, poor native UX for camera/GPS), **bare React Native CLI** (loses Expo's managed tooling for no gain).
+
+---
+
+## 2. Architecture
+
+```
+┌──────────────────────── app/ (Expo Router screens) ────────────────────────┐
+│  thin: compose hooks + components, own layout only                         │
+└───────────────┬────────────────────────────────────────────┬───────────────┘
+                │                                            │
+     src/features/<domain>/                         src/components/ui/
+     hooks.ts  (TanStack Query hooks)               design-system primitives
+     components (domain widgets)                    (Text, Button, Card, Field…)
+                │                                            │
+     src/api/<domain>.ts  (typed endpoint fns)       src/theme/ (tokens)
+                │
+     src/api/client.ts  (fetch, envelope, 401→refresh→retry, CSRF)
+                │
+     src/lib/  (session store, socket, formatters, env)
+```
+
+Rules:
+1. Screens never call `fetch` — only feature hooks.
+2. API modules are pure and typed; types are ported from `web/lib/api/*` (not imported — `web/` stays untouched and has web-only deps).
+3. UI primitives read colors only from `useTheme()`; no raw hex outside `src/theme`.
+4. One query-key factory per feature so mutations invalidate precisely.
+
+---
+
+## 3. Folder structure
+
+```
+mobile/
+├── app/                          # Expo Router
+│   ├── _layout.tsx               # providers, fonts, splash, auth gate
+│   ├── index.tsx                 # role-based redirect
+│   ├── (auth)/                   # welcome, login, signup, verify-email, forgot-password
+│   ├── (user)/                   # household tabs
+│   │   ├── _layout.tsx           # bottom tabs
+│   │   ├── index.tsx             # Home
+│   │   ├── pickups/              # list, [id] detail, new
+│   │   ├── rewards.tsx
+│   │   └── account.tsx
+│   ├── (collector)/              # collector tabs
+│   │   ├── _layout.tsx
+│   │   ├── index.tsx             # Today (active job)
+│   │   ├── jobs/                 # open jobs board, [id] job + offer
+│   │   ├── history.tsx
+│   │   └── account.tsx
+│   ├── notifications.tsx         # shared modal
+│   └── web-only.tsx              # admin/government landing
+├── src/
+│   ├── api/                      # client.ts + one module per server router
+│   ├── features/                 # auth, pickups, offers, rewards, jobs, notifications, profile
+│   ├── components/ui/            # primitives
+│   ├── lib/                      # env, session, socket, format, storage
+│   └── theme/                    # tokens, ThemeProvider, typography
+├── assets/
+├── app.config.ts                 # env-driven Expo config
+├── metro.config.js               # isolate from monorepo root node_modules
+└── .env.example
+```
+
+`mobile/` is deliberately **not** added to the root `workspaces` — the web pins React 18 and Next; Expo needs its own React version. Metro is configured to resolve only from `mobile/node_modules`.
+
+---
+
+## 4. Navigation flow
+
+```
+App start
+  └─ restore session (GET /auth/me, refresh on 401)
+       ├─ no user ─────────────▶ (auth)/welcome ─▶ login | signup ─▶ verify-email
+       ├─ !isEmailVerified ────▶ (auth)/verify-email
+       ├─ USER ────────────────▶ (user) tabs: Home · Pickups · [＋ Request] · Rewards · Account
+       ├─ COLLECTOR ───────────▶ (collector) tabs: Today · Jobs · History · Account
+       └─ ADMIN / GOVERNMENT ──▶ web-only
+```
+
+Stack screens pushed over tabs: pickup detail, offers, tracking, new pickup (full-screen modal), job detail + offer sheet, notifications (modal), edit profile.
+
+Deep links (`circuvo://`): `pickups/{id}`, `jobs/{id}`, `notifications` — matches notification `relatedPickupRequestId`.
+
+---
+
+## 5. Screen list
+
+### Auth
+| Screen | API |
+|---|---|
+| Welcome | — |
+| Login (email or phone + password) | `POST /auth/login` |
+| Signup (role: household / collector) | `POST /auth/register` |
+| Verify email (6-digit code, resend) | `POST /auth/verify-email`, `/auth/resend-verification-email` |
+| Forgot / reset password | `POST /auth/forgot-password`, `/auth/reset-password` |
+
+### Household (`USER`)
+| Screen | API |
+|---|---|
+| Home — greeting, green points, active pickup card, smart reminder | `/rewards/balance`, `/pickups`, `/pickups/reminders/summary` |
+| Pickups — history list (infinite) with status filter | `GET /pickups` |
+| Pickup detail — timeline, items, photos, offers, cancel/reschedule, rate | `/pickups/:id`, `/pickups/:id/offers`, `/offers/:id/accept`, `/pickups/:id/cancel`, `/reschedule`, `/rate` |
+| Track — collector live location | `/pickups/:id/tracking` + socket `pickup:location`/`pickup:status` |
+| New pickup — categories + qty, photos (1–4), address (saved / current GPS), date | `/waste-photos`, `POST /pickups` |
+| Rewards — membership tier, balance, history | `/rewards/balance`, `/rewards/history` |
+| Notifications | `/notifications`, `PATCH /:id/read`, `/read-all` |
+| Account — profile, sign out | `/users/me`, `/auth/logout` |
+
+### Collector (`COLLECTOR`)
+| Screen | API |
+|---|---|
+| Today — current assigned job, status stepper (En route → Arrived → Weigh) | `/pickups/assigned`, socket `pickup:status-update`, `pickup:submit-weights`, `pickup:location-update` |
+| Jobs board — open pickups nearby | `GET /pickups/open`, socket `pickup:claimed` |
+| Job detail + make offer (per-kg bid per category) | `POST /offers`, `POST /pickups/:id/ignore` |
+| History | `/pickups/collector-history` |
+| Account — verification status, rating, profile | `/users/me` |
+
+---
+
+## 6. State management
+
+- **Server state** — TanStack Query. Keys: `['pickups', 'list']`, `['pickups', id]`, `['pickups', id, 'offers']`, `['rewards', 'balance']`, `['jobs', 'open']`, `['jobs', 'assigned']`, `['notifications']`. Cursor endpoints use `useInfiniteQuery` with `getNextPageParam: p => p.nextCursor`.
+- **Socket events** patch the cache (`queryClient.setQueryData`) or invalidate the affected key — never a parallel store.
+- **Session** — `AuthProvider` holds `user | null` and `status: 'restoring' | 'signedIn' | 'signedOut'`; the root layout gates routes on it.
+- **Refetch on focus** — `focusManager` wired to `AppState`; `onlineManager` to network state.
+
+---
+
+## 7. API integration strategy
+
+`src/api/client.ts` ports `authFetch`:
+
+1. Base URL from `EXPO_PUBLIC_API_URL` (dev default: `http://<dev-machine-LAN-IP>:4000/api/v1`; `localhost` only works on web/iOS simulator, `10.0.2.2` on Android emulator).
+2. `credentials: 'include'` — on native, React Native's networking layer keeps a persistent cookie jar (NSHTTPCookieStorage / OkHttp CookieJar), so the existing httpOnly-cookie session works **without backend changes**.
+3. Unwrap `{ data }`; throw `ApiError(status, code, message)` on `{ error }`.
+4. On 401 (except auth endpoints): single-flight `POST /auth/refresh`, then retry once.
+5. **CSRF** on mutating requests:
+   - Web build: read `csrf_token` from `document.cookie` (cookies are port-agnostic on `localhost`), send `x-csrf-token`.
+   - Native: send `x-csrf-token` from the `Set-Cookie` captured on login/refresh where the platform exposes it, and always send `Origin: EXPO_PUBLIC_APP_ORIGIN` (the web origin already in `CLIENT_ORIGIN`). This uses the server's existing cross-domain CSRF path; CSRF is a browser-ambient-credential attack and does not apply to a native client.
+6. Multipart uploads use RN `FormData` with `{ uri, name, type }` file parts.
+
+Socket: `io(API_ORIGIN, { withCredentials: true, transports: ['websocket'] })`; the RN WebSocket implementation attaches cookies from the shared jar. On `connect_error: UNAUTHENTICATED` → refresh → reconnect (same as web).
+
+### Recommended backend follow-up (not done here — server untouched)
+Accept `Authorization: Bearer` alongside the cookie in `requireAuth` and the socket handshake, and return tokens in the login body for clients that ask. That removes the reliance on the native cookie jar and the Origin path.
+
+---
+
+## 8. Authentication flow
+
+```
+Login ─▶ POST /auth/login ─▶ Set-Cookie (access, refresh, csrf)
+      ─▶ user in body ─▶ AuthProvider.signIn(user) ─▶ route by role
+Launch ─▶ GET /auth/me ─┬─ 200 ─▶ signedIn
+                        └─ 401 ─▶ POST /auth/refresh ─┬─ ok ─▶ retry /me
+                                                      └─ 401 ─▶ signedOut
+Any 401 mid-session ─▶ refresh once ─▶ retry, else signedOut + redirect to login
+Logout ─▶ POST /auth/logout (CSRF) ─▶ clear query cache + secure store ─▶ welcome
+```
+
+Google OAuth is deferred (needs a redirect URI registered for the app scheme); email/phone + password covers all roles.
+
+---
+
+## 9. Feature mapping (Web → Mobile)
+
+| Web route | Mobile | Notes |
+|---|---|---|
+| `/login`, `/signup`, `/verify-email`, `/forgot-password` | `(auth)/*` | Same endpoints, native keyboard types, autofill hints |
+| `/dashboard` | `(user)/index` | Condensed to the three things that matter on a phone |
+| `/dashboard/analyze`, `/dashboard/pickups/new` | `(user)/pickups/new` | Camera-first; GPS address instead of typed autocomplete |
+| `/dashboard/active-pickups`, `/dashboard/pickups` | `(user)/pickups` | One list, segmented Active / History |
+| Offers panel, Track panel | `(user)/pickups/[id]` (+ `/track`) | Offer accept with confirm sheet |
+| `/dashboard/rewards` | `(user)/rewards` | Read + history; gift/discount claim in phase 2 |
+| `/profile` | `(user)/account` | |
+| NotificationsPanel | `notifications` modal | |
+| `/collector` (ActiveJobTracker) | `(collector)/index` | Big stepper buttons for gloved/outdoor use |
+| `/collector/jobs` (AvailableJobsBoard) | `(collector)/jobs` | |
+| `/collector/collection-history` | `(collector)/history` | |
+| `/collector/profile` | `(collector)/account` | Read-only verification; editing in phase 2 |
+| `/vision-ai`, `/dashboard/collectors`, `/referrals`, `/dashboard/payments`, complaints, chat, `/collector/route`, `/collector/stock`, payments | Phase 2 | See roadmap |
+| `/admin/*`, `/government/*` | `web-only` | Out of scope |
+| Landing, about, solutions, feedback | — | Marketing; not app content |
+
+---
+
+## 10. UI/UX adaptations
+
+**Direction: "field ledger".** Circuvo is a scrap trade — weights, prices, points. The app leans into that: a warm paper background, deep forest ink, numbers set in IBM Plex Mono like a weigh-slip, hairline-ruled cards instead of floating drop-shadow tiles, and status shown as compact stamps. Brand green stays the action colour; collector screens swap the accent to the brand's collector blue so a phone handed between roles is never ambiguous.
+
+| Token | Light | Dark |
+|---|---|---|
+| `bg` | `#F5F4EE` paper | `#0B1512` |
+| `surface` | `#FFFFFF` | `#12201B` |
+| `ink` | `#0E2A20` | `#E8F0EC` |
+| `inkMuted` | `#4E5F57` | `#9DB0A7` |
+| `rule` (borders) | `#E1DED3` | `#22332C` |
+| `accent` (user) | `#00734D` text / `#00B87A` fill | `#36EAAD` |
+| `accent` (collector) | `#1E3A8A` text / `#2563EB` fill | `#7FA6F5` |
+| semantic | web `tokens.ts` success / warning / error / info | lightened variants |
+
+Typography: Plus Jakarta Sans (headings, 700/600), Inter (body, 16px base, 1.5 line-height), IBM Plex Mono (all figures: kg, ৳, points, dates in tables).
+
+Mobile-specific rules (from the UI/UX Pro Max checklist):
+- Touch targets ≥ 48dp; primary actions in the bottom thumb zone; sticky CTA bars respect safe-area insets.
+- Bottom tabs ≤ 5; the household centre tab is the "Request pickup" action.
+- Pressed feedback via opacity/background within ~100ms, no layout-shifting transforms; haptic on commit actions.
+- Lists: `FlatList`, pull-to-refresh, skeletons sized to the final layout, empty states that offer the next action.
+- Forms: visible labels, inline errors under fields, correct `keyboardType`/`textContentType`/`autoComplete`, `KeyboardAvoidingView`.
+- Destructive actions (cancel pickup, sign out) confirm via a bottom sheet / alert.
+- Dark mode from system setting; both themes contrast-checked (≥ 4.5:1 body text).
+- Respect reduced motion; all icon-only buttons have `accessibilityLabel`.
+- No emoji as icons — Lucide only, stroke 1.75 (same as web `iconStrokeWidth`).
+
+---
+
+## 11. Roadmap & milestones
+
+Each milestone is one commit (or a small series) and leaves the app runnable.
+
+| # | Milestone | Done when |
+|---|---|---|
+| **M0** | This plan | `MOBILE_APP_PLAN.md` committed |
+| **M1** | Scaffold & design system | Expo app in `mobile/`, Router, fonts, theme tokens (light/dark), UI primitives, metro isolation, README section; boots on web |
+| **M2** | API layer & authentication | `client.ts` (envelope, refresh, CSRF), auth API, `AuthProvider`, login/signup/verify/forgot screens, role routing, web-only screen; sign-in works against local server |
+| **M3** | Household core | Home, pickups list/detail, offers + accept, cancel, new pickup (photos + GPS + date), rewards, notifications, account |
+| **M4** | Collector core | Today stepper with sockets + GPS broadcast, jobs board, offer submission, history, account |
+| **M5** | Polish & docs | Empty/error states, accessibility pass, dark-mode pass, README complete |
+| Phase 2 | Breadth | Vision AI scan, collector directory + preferred collectors, referrals, payments (COD + SSLCommerz via `expo-web-browser`), complaints, chat, route planner, stock, Bangla (reuse `web/messages/bn.json`), push notifications (needs server device-token endpoint), Google OAuth |
+
+---
+
+## 12. Known challenges & assumptions
+
+1. **Cookie auth on native.** Relies on RN's shared cookie jar for HTTP and WebSocket. Works on current iOS/Android RN; the Bearer-token server change in §7 is the durable fix.
+2. **CSRF on native** uses the server's existing Origin allowlist path. `EXPO_PUBLIC_APP_ORIGIN` must be listed in the server's `CLIENT_ORIGIN`.
+3. **Local web preview** (`expo start --web`, `http://localhost:8081`) is cross-origin to the API — `http://localhost:8081` must be appended to `CLIENT_ORIGIN` in the (gitignored) `server/.env`. No server code changes.
+4. **Physical devices** can't reach `localhost`; set `EXPO_PUBLIC_API_URL` to the dev machine's LAN IP.
+5. **Places autocomplete** keys are HTTP-referrer restricted for the web. Mobile uses saved profile address or device GPS + `expo-location` reverse geocode (native), which the pickup endpoint accepts via `formattedAddress + latitude + longitude`. On web preview, reverse geocoding is unavailable, so a typed address label is used with GPS coordinates.
+6. **Maps.** `react-native-maps` needs per-platform keys and has no web support. M3 tracking shows collector distance/ETA, status and an "Open in Maps" handoff; an embedded map is phase 2.
+7. **Background location** for collectors (screen off) needs a dev build + OS permission review; M4 broadcasts while the app is foregrounded, same as the web tab.
+8. **Push notifications** need a server endpoint to store Expo push tokens — out of scope while the server stays untouched; in-app notifications + socket `notification:received` cover M3.
+9. **i18n** — English first; strings live in one module per feature so Bangla can be added by porting `web/messages/bn.json`.
+10. Server dev mode skips rate limits; production rate limits are keyed by IP and shared with web traffic.
