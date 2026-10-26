@@ -1,7 +1,11 @@
 import type { CollectorListing } from "../collectors";
+import type { Complaint } from "../complaints";
+import type { Handover, StockLine } from "../handovers";
+import type { ChatMessage } from "../messages";
 import type { AppNotification } from "../notifications";
 import type { PaymentRecord } from "../payments";
 import type { ReferralDashboard } from "../referrals";
+import type { ActiveRoute } from "../routes";
 import type { WasteAnalysisReport } from "../wasteAnalysis";
 import type { PickupItem, PickupOffer, PickupSummary, WasteCategory } from "../pickups";
 import type { PointsTransaction, RewardsBalance } from "../rewards";
@@ -378,3 +382,55 @@ export function newScanReport(id: string, photoUrls: string[], description: stri
     createdAt: new Date().toISOString(),
   };
 }
+
+export const complaints: Complaint[] = [
+  {
+    id: "cp-1",
+    complainantId: HOUSEHOLD_ID,
+    againstUserId: "mock-collector-2",
+    description: "The collector arrived two hours late and didn't call ahead.",
+    status: "RESOLVED",
+    resolutionNotes: "We've spoken to the collector about punctuality. Thanks for flagging it.",
+    resolvedAt: iso(-25),
+    photos: [],
+    createdAt: iso(-28),
+    complainant: { id: HOUSEHOLD_ID, fullName: users[HOUSEHOLD_ID].fullName },
+    againstUser: { id: "mock-collector-2", fullName: "Kamal Hossain" },
+    pickupRequest: { id: "pk-cancelled", status: "CANCELLED", pickupFormattedAddress: profiles[HOUSEHOLD_ID].formattedAddress! },
+  },
+];
+
+export const messages: ChatMessage[] = [
+  {
+    id: "msg-1",
+    senderId: COLLECTOR_ID,
+    receiverId: HOUSEHOLD_ID,
+    content: "Assalamu alaikum, I'll be there around 11. Is the 3rd floor right?",
+    isRead: false,
+    createdAt: iso(0, 9),
+  },
+];
+
+export const stockLines: StockLine[] = [
+  { id: "st-1", material: "PAPER", weightKg: 12.4 },
+  { id: "st-2", material: "GLASS", weightKg: 3.1 },
+  { id: "st-3", material: "PLASTIC", weightKg: 7.5 },
+  { id: "st-4", material: "METAL", weightKg: 3.2 },
+];
+
+export const handovers: Handover[] = [
+  {
+    id: "ho-1",
+    status: "ACCEPTED",
+    totalWeightKg: 48.6,
+    materials: [
+      { id: "ho-1-a", material: "PAPER", weightKg: 30 },
+      { id: "ho-1-b", material: "PLASTIC", weightKg: 18.6 },
+    ],
+    createdAt: iso(-14),
+    reviewedAt: iso(-12),
+  },
+];
+
+/** The collector's running route, if one was started this session. */
+export const activeRoute: { current: ActiveRoute | null } = { current: null };

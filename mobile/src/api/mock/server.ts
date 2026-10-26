@@ -331,7 +331,117 @@ const routes: [string, string, Handler][] = [
   ["POST", "/payments/initiate", () => {
     throw new ApiError(503, "MOCK_MODE", "Online checkout needs the real SSLCommerz sandbox. Record a cash payment in mock mode.");
   }],
+
+  ["GET", "/complaints", () => {
+    const user = currentUser();
+    return { complaints: db.complaints.filter((c) => c.complainantId === user.id || c.againstUserId === user.id) };
+  }],
+  ["POST", "/complaints", ({ body }) => {
+    const user = currentUser();
+    const form = body as FormData;
+    const pickup = findPickup(String(form.get("requestId")));
+    const description = String(form.get("description") ?? "").trim();
+    if (description.length < 10) throw new ApiError(400, "VALIDATION_ERROR", "Description must be at least 10 characters long");
+    const againstUserId = form.get("againstUserId") ? String(form.get("againstUserId")) : null;
+    const against = againstUserId ? (db.users[againstUserId] ?? db.collectorsDirectory.find((c) => c.id === againstUserId)) : null;
+    const complaint = {
+      id: `cp-${Date.now()}`,
+      complainantId: user.id,
+      againstUserId,
+      description,
+      status: "OPEN" as const,
+      resolutionNotes: null,
+      resolvedAt: null,
+      photos: uploadedUrls(form),
+      createdAt: new Date().toISOString(),
+      complainant: { id: user.id, fullName: user.fullName },
+      againstUser: against ? { id: againstUserId!, fullName: against.fullName } : null,
+      pickupRequest: { id: pickup.id, status: pickup.status, pickupFormattedAddress: pickup.pickupFormattedAddress },
+    };
+    db.complaints.unshift(complaint);
+    return { complaint };
+  }],
+
+  ["GET", "/messages/unread-senders", () => {
+    const user = currentUser();
+    return { senderIds: [...new Set(db.messages.filter((m) => m.receiverId === user.id && !m.isRead).map((m) => m.senderId))] };
+  }],
+  ["GET", "/messages/chat/:userId", ({ params }) => {
+    const user = currentUser();
+    return {
+      messages: db.messages.filter(
+        (m) => (m.senderId === user.id && m.receiverId === params.userId) || (m.senderId === params.userId && m.receiverId === user.id),
+      ),
+    };
+  }],
+  ["PATCH", "/messages/chat/:userId/read", ({ params }) => {
+    const user = currentUser();
+    db.messages.forEach((m) => {
+      if (m.senderId === params.userId && m.receiverId === user.id) m.isRead = true;
+    });
+    return { success: true };
+  }],
+
+  ["GET", "/routes/active", () => ({ routePlan: db.activeRoute.current })],
+  ["GET", "/routes/suggested", () => {
+    const user = currentUser();
+    const assigned = db.pickups.filter((p) => p.assignedCollectorId === user.id && ["ASSIGNED", "EN_ROUTE", "ARRIVED"].includes(p.status));
+    const origin = { lat: 23.7465, lng: 90.376 };
+    let previous = origin;
+    const stops = assigned.map((pickup, index) => {
+      const here = { lat: pickup.latitude ?? origin.lat, lng: pickup.longitude ?? origin.lng };
+      const km = Math.max(0.4, distanceKm(previous, here));
+      previous = here;
+      return { sequence: index + 1, distanceFromPrevKm: Number(km.toFixed(1)), etaMinutes: Math.round(km * 4 + 3), pickup };
+    });
+    return {
+      origin,
+      stops,
+      nearbyOpenPickups: db.pickups.filter((p) => p.status === "PENDING" && p.requesterId !== user.id),
+      upcomingPickups: [],
+    };
+  }],
+  ["POST", "/routes/start", ({ body }) => {
+    const ids = (body as { pickupRequestIds: string[] }).pickupRequestIds;
+    db.activeRoute.current = {
+      id: `rt-${Date.now()}`,
+      status: "ACTIVE",
+      startedAt: new Date().toISOString(),
+      stops: ids.map((id, index) => ({ sequence: index + 1, status: "QUEUED" as const, pickup: findPickup(id) })),
+    };
+    return { routePlanId: db.activeRoute.current.id, firstPickupRequestId: ids[0] ?? null };
+  }],
+
+  ["GET", "/handovers/stock", () => {
+    const pending = db.handovers.find((h) => h.status === "PENDING");
+    const total = db.stockLines.reduce((sum, line) => sum + line.weightKg, 0);
+    return {
+      stock: db.stockLines,
+      summary: { totalCurrentStock: total, todayCollection: 3.2, thisWeekCollection: total, pendingHandoverWeight: pending?.totalWeightKg ?? 0 },
+      hasPendingHandover: Boolean(pending),
+    };
+  }],
+  ["GET", "/handovers", () => ({ handovers: db.handovers, handoversEnabled: true })],
+  ["POST", "/handovers", () => {
+    if (db.handovers.some((h) => h.status === "PENDING")) throw new ApiError(400, "BAD_REQUEST", "You already have a pending handover request.");
+    if (db.stockLines.length === 0) throw new ApiError(400, "BAD_REQUEST", "You do not have any stock to hand over.");
+    const handover = {
+      id: `ho-${Date.now()}`,
+      status: "PENDING" as const,
+      totalWeightKg: Number(db.stockLines.reduce((sum, line) => sum + line.weightKg, 0).toFixed(1)),
+      materials: [...db.stockLines],
+      createdAt: new Date().toISOString(),
+    };
+    db.handovers.unshift(handover);
+    db.stockLines.splice(0);
+    return { handover };
+  }],
 ];
+
+/** The signed-in mock user's id, for the mock socket's sender identity. */
+export function mockSessionUserId(): string | null {
+  return sessionUserId;
+}
 
 function findScan(id: string) {
   const scan = db.wasteScans.find((s) => s.id === id);
