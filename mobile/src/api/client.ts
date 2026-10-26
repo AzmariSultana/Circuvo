@@ -1,3 +1,4 @@
+import { File } from "expo-file-system";
 import { Platform } from "react-native";
 
 import { captureCsrfToken, readCsrfToken } from "@/lib/csrf";
@@ -78,6 +79,8 @@ async function send<T>(path: string, options: RequestOptions, isRetry: boolean):
     });
   } catch (err) {
     if (err instanceof Error && err.name === "AbortError") throw err;
+    // The user only sees the generic message; keep the real cause in the Metro log.
+    if (__DEV__) console.warn(`[api] ${method} ${path} failed:`, err);
     throw new ApiError(0, "NETWORK_ERROR", "Can't reach Circuvo. Check your connection and try again.");
   }
 
@@ -142,6 +145,8 @@ export async function appendFile(form: FormData, field: string, file: UploadFile
     form.append(field, blob, file.name);
     return;
   }
-  // React Native's FormData accepts { uri, name, type } descriptors.
-  form.append(field, file as unknown as Blob);
+  // Expo's native fetch serializes parts that expose bytes(), name and type;
+  // React Native's { uri, name, type } descriptors are rejected.
+  const part = { name: file.name, type: file.type, bytes: () => new File(file.uri).bytes() };
+  form.append(field, part as unknown as Blob);
 }
