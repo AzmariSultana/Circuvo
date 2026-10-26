@@ -77,11 +77,12 @@ npx expo-doctor
 | Household | Collector |
 |---|---|
 | Home: green points, tier progress, pickups in progress | Today: current job as a one-action stepper (start trip → arrived → weigh), GPS shared while en route |
-| Request a pickup: materials + kg, 1–4 photos, saved or GPS address, day | Open jobs board with per-kilo offers |
-| Pickup detail: offers, live collector distance, weight confirmation, rating, cancel | Pause a job with a reason, call / directions |
+| Request a pickup: materials + kg, 1–4 photos, saved, GPS or typed address, day | Open jobs board with per-kilo offers |
+| Pickup detail: offers, live collector distance, weight confirmation, rating, cancel until the collector arrives | Pause a job with a reason, call / directions |
 | Rewards ledger, notifications, account | Collection history, verification status, account |
+| Profile: details, edit name / phone / email / photo / saved address | Profile: details, edit name / phone / email / photo |
 | Vision AI: photo → questions → value, advice, one tap to a prefilled request | Pay households by cash or SSLCommerz from collection history |
-| Collector directory (rating / nearest, vehicle filter); pick up to 5 preferred collectors | Payment history |
+| Collector directory (rating / nearest to the pickup's address, vehicle filter); pick up to 5 preferred collectors | Payment history |
 | Invite friends: referral code, share sheet, milestones; payments received | Route planner: today's stops in order, start a route |
 | Chat with the assigned collector | Chat with the household; stock and handovers to the city |
 | Complaints | Complaints |

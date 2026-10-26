@@ -220,7 +220,7 @@ Google OAuth is deferred (needs a redirect URI registered for the app scheme); e
 |---|---|---|
 | `/login`, `/signup`, `/verify-email`, `/forgot-password` | `(auth)/*` | Same endpoints, native keyboard types, autofill hints |
 | `/dashboard` | `(user)/index` | Condensed to the three things that matter on a phone |
-| `/dashboard/analyze`, `/dashboard/pickups/new` | `(user)/pickups/new` | Camera-first; GPS address instead of typed autocomplete |
+| `/dashboard/analyze`, `/dashboard/pickups/new` | `(user)/pickups/new` | Camera-first; saved, GPS or typed address (placed with the phone's geocoder) instead of Places autocomplete |
 | `/dashboard/active-pickups`, `/dashboard/pickups` | `(user)/pickups` | One list, segmented Active / History |
 | Offers panel, Track panel | `(user)/pickups/[id]` (+ `/track`) | Offer accept with confirm sheet |
 | `/dashboard/rewards` | `(user)/rewards` | Read + history; gift/discount claim in phase 2 |
@@ -303,7 +303,7 @@ M0–M5, P2a and P2b are done; Phase 2 was verified the same way, in mock mode, 
 2. **CSRF on native** uses the server's existing Origin allowlist path. `EXPO_PUBLIC_APP_ORIGIN` must be listed in the server's `CLIENT_ORIGIN`.
 3. **Local web preview** (`expo start --web`, `http://localhost:8081`) is cross-origin to the API — `http://localhost:8081` must be appended to `CLIENT_ORIGIN` in the (gitignored) `server/.env`. No server code changes.
 4. **Physical devices** can't reach `localhost`. Dev builds on a device or emulator rewrite a loopback `EXPO_PUBLIC_API_URL` to the dev machine from Expo's `hostUri` (`src/lib/env.ts`); release builds need a real host.
-5. **Places autocomplete** keys are HTTP-referrer restricted for the web. Mobile uses saved profile address or device GPS + `expo-location` reverse geocode (native), which the pickup endpoint accepts via `formattedAddress + latitude + longitude`. On web preview, reverse geocoding is unavailable, so a typed address label is used with GPS coordinates.
+5. **Places autocomplete** keys are HTTP-referrer restricted for the web. Mobile offers the saved profile address, device GPS + `expo-location` reverse geocode, or a typed address placed with `geocodeAsync` (native). The pickup and profile endpoints accept `formattedAddress + latitude + longitude` with a synthetic `geo:` placeId. Android's geocoder needs location permission even for typed addresses. Browsers have no geocoder: the web preview uses GPS coordinates with a typed label, and typed lookup says it's unavailable.
 6. **Maps.** `react-native-maps` needs per-platform keys and has no web support. M3 tracking shows collector distance/ETA, status and an "Open in Maps" handoff; an embedded map is phase 2.
 7. **Background location** for collectors (screen off) needs a dev build + OS permission review; M4 broadcasts while the app is foregrounded, same as the web tab.
 8. **Push notifications** need a server endpoint to store Expo push tokens — out of scope while the server stays untouched; in-app notifications + socket `notification:received` cover M3.
@@ -314,3 +314,5 @@ M0–M5, P2a and P2b are done; Phase 2 was verified the same way, in mock mode, 
 13. **Dev tooling quirks seen on SDK 58.** Hot reload can re-evaluate `lib/env.ts` without inlined `EXPO_PUBLIC_*` values (a full reload fixes it), and typed routes may need a dev-server restart after adding nested route folders.
 14. **Online payments return to the web.** SSLCommerz redirects to the web app's payment page (`getRedirectUrl` in `server/src/routes/payments.ts`), so the app opens checkout in an in-app browser and refreshes payment state when it closes. A deep-link return URL would need a server change.
 15. **Multipart uploads on native.** SDK 58 installs `expo/fetch` as the global `fetch`, and its FormData serializer only accepts strings, Blobs or parts with a `bytes()` method; React Native's `{ uri, name, type }` parts are rejected before the request is sent. `appendFile` (`src/api/client.ts`) appends `{ name, type, bytes }` backed by an `expo-file-system` `File`.
+16. **Avatar size.** The server rejects avatars over 2 MB, and phone photos are far larger, so the profile screen resizes the picked photo to 512 px with `expo-image-manipulator` before uploading (the server stores 512 px anyway).
+17. **Android text clipping.** Android rounds a shrink-wrapped label's measured width down to whole pixels; text that needs a fraction more loses its last word or letter (seen with Bangla labels). `Text` (`src/components/ui/Text.tsx`) appends a hair space on Android, which adds slack to the measurement and is never drawn.
