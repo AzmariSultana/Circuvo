@@ -1,9 +1,9 @@
 import * as Location from "expo-location";
-import { House, LocateFixed } from "lucide-react-native";
+import { House, LocateFixed, PenLine } from "lucide-react-native";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Platform, Pressable, StyleSheet, View } from "react-native";
 
-import { Field, Text } from "@/components/ui";
+import { Button, Field, Text } from "@/components/ui";
 import { useProfile } from "@/features/profile/hooks";
 import { useT } from "@/i18n/I18nProvider";
 import { useTheme } from "@/theme/ThemeProvider";
@@ -16,7 +16,9 @@ export interface PickupAddress {
   longitude: number;
 }
 
-type Mode = "saved" | "current";
+type Mode = "saved" | "current" | "typed";
+
+type Coords = { latitude: number; longitude: number };
 
 function formatGeocode(place: Location.LocationGeocodedAddress): string {
   return [place.name, place.street, place.district, place.city]
@@ -25,9 +27,10 @@ function formatGeocode(place: Location.LocationGeocodedAddress): string {
 }
 
 /**
- * Saved profile address or the device's GPS fix. The pickup endpoint trusts
- * formattedAddress + lat/lng, so GPS pickups use a synthetic `geo:` placeId
- * (MOBILE_APP_PLAN.md §12.5).
+ * Saved profile address, the device's GPS fix, or an address the household types.
+ * The server trusts formattedAddress + lat/lng, so GPS and typed addresses use a
+ * synthetic `geo:` placeId (MOBILE_APP_PLAN.md §12.5). Typed addresses are placed
+ * on the map with the phone's geocoder.
  */
 export function AddressPicker({ onChange, onError }: { onChange: (address: PickupAddress | null) => void; onError: (message: string) => void }) {
   const t = useT();
@@ -35,11 +38,15 @@ export function AddressPicker({ onChange, onError }: { onChange: (address: Picku
   const hasSaved = profile?.placeId != null && profile.latitude != null && profile.longitude != null && profile.formattedAddress != null;
 
   const [mode, setMode] = useState<Mode | null>(null);
-  const [coords, setCoords] = useState<{ latitude: number; longitude: number } | null>(null);
+  const [coords, setCoords] = useState<Coords | null>(null);
   const [label, setLabel] = useState("");
   const [locating, setLocating] = useState(false);
   const [lookupFailed, setLookupFailed] = useState(false);
   const autoLocated = useRef(false);
+  const [typed, setTyped] = useState("");
+  const [typedCoords, setTypedCoords] = useState<Coords | null>(null);
+  const [finding, setFinding] = useState(false);
+  const [findError, setFindError] = useState<string | null>(null);
 
   const activeMode: Mode = mode ?? (hasSaved ? "saved" : "current");
 
@@ -53,10 +60,12 @@ export function AddressPicker({ onChange, onError }: { onChange: (address: Picku
       });
     } else if (activeMode === "current" && coords && label.trim()) {
       onChange({ placeId: `geo:${coords.latitude},${coords.longitude}`, formattedAddress: label.trim(), ...coords });
+    } else if (activeMode === "typed" && typedCoords && typed.trim()) {
+      onChange({ placeId: `geo:${typedCoords.latitude},${typedCoords.longitude}`, formattedAddress: typed.trim(), ...typedCoords });
     } else {
       onChange(null);
     }
-  }, [activeMode, hasSaved, profile, coords, label, onChange]);
+  }, [activeMode, hasSaved, profile, coords, label, typed, typedCoords, onChange]);
 
   async function locate() {
     setMode("current");
@@ -78,6 +87,23 @@ export function AddressPicker({ onChange, onError }: { onChange: (address: Picku
       onError(t.request.locationFailed);
     } finally {
       setLocating(false);
+    }
+  }
+
+  async function findTyped() {
+    // Browsers have no geocoder (expo-location's web lookup finds nothing).
+    if (Platform.OS === "web") return setFindError(t.request.addressLookupUnavailable);
+    setFinding(true);
+    setFindError(null);
+    try {
+      // Pickups are in Bangladesh; saying so stops the geocoder matching a same-named place abroad.
+      const [match] = await Location.geocodeAsync(`${typed.trim()}, Bangladesh`);
+      if (match) setTypedCoords({ latitude: match.latitude, longitude: match.longitude });
+      else setFindError(t.request.addressNotFound);
+    } catch {
+      setFindError(t.request.addressNotFound);
+    } finally {
+      setFinding(false);
     }
   }
 
@@ -117,6 +143,40 @@ export function AddressPicker({ onChange, onError }: { onChange: (address: Picku
           onChangeText={setLabel}
           hint={lookupFailed && !label ? t.request.landmarkLookupFailed : t.request.landmarkHint}
         />
+      )}
+      <Option
+        icon={PenLine}
+        title={t.request.enterAddress}
+        body={typedCoords ? typed : t.request.enterAddressBody}
+        selected={activeMode === "typed"}
+        onPress={() => setMode("typed")}
+      />
+      {activeMode === "typed" && (
+        <View style={styles.typed}>
+          <Field
+            label={t.request.typedAddress}
+            value={typed}
+            onChangeText={(text) => {
+              setTyped(text);
+              setTypedCoords(null);
+              setFindError(null);
+            }}
+            placeholder={t.request.typedPlaceholder}
+            error={findError}
+            hint={typedCoords ? t.request.addressFound : t.request.typedHint}
+            multiline
+            maxLength={300}
+          />
+          {!typedCoords && (
+            <Button
+              label={t.request.findAddress}
+              variant="secondary"
+              loading={finding}
+              disabled={typed.trim().length < 5}
+              onPress={() => void findTyped()}
+            />
+          )}
+        </View>
       )}
     </View>
   );
@@ -175,6 +235,7 @@ const styles = StyleSheet.create({
     minHeight: 64,
   },
   optionText: { flex: 1, gap: 2 },
+  typed: { gap: space.sm },
   radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, alignItems: "center", justifyContent: "center" },
   radioDot: { width: 10, height: 10, borderRadius: 5 },
 });
