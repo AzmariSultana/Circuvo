@@ -344,6 +344,7 @@ const en = {
     findAddress: "Find on the map",
     addressFound: "Found on the map. Edit the text if you need to.",
     addressNotFound: "We couldn't find that address. Add the area or a nearby landmark and try again.",
+    typedNeedsLocation: "Allow location access so the phone can find this address on the map.",
     addressLookupUnavailable: "Addresses can't be looked up here. Use your current location instead.",
     locationDenied: "Allow location access to use your current position.",
     locationFailed: "Couldn't get your location. Check that location services are on.",

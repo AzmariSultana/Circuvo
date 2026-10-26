@@ -96,12 +96,16 @@ export function AddressPicker({ onChange, onError }: { onChange: (address: Picku
     setFinding(true);
     setFindError(null);
     try {
+      // Android's geocoder refuses to run without location permission, even for a typed address.
+      const permission = await Location.requestForegroundPermissionsAsync();
+      if (!permission.granted) return setFindError(t.request.typedNeedsLocation);
       // Pickups are in Bangladesh; saying so stops the geocoder matching a same-named place abroad.
       const [match] = await Location.geocodeAsync(`${typed.trim()}, Bangladesh`);
       if (match) setTypedCoords({ latitude: match.latitude, longitude: match.longitude });
       else setFindError(t.request.addressNotFound);
     } catch {
-      setFindError(t.request.addressNotFound);
+      // No geocoder on this phone, or it couldn't be reached.
+      setFindError(t.request.addressLookupUnavailable);
     } finally {
       setFinding(false);
     }
