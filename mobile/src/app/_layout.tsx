@@ -63,11 +63,14 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
 
         <Stack.Protected guard={destination === "collector"}>
           <Stack.Screen name="collector" />
+          <Stack.Screen name="stock" options={{ ...pushedHeader, title: "Stock" }} />
         </Stack.Protected>
 
         <Stack.Protected guard={destination === "user" || destination === "collector"}>
           <Stack.Screen name="notifications" options={{ presentation: "modal" }} />
           <Stack.Screen name="payments" options={{ ...pushedHeader, title: "Payments" }} />
+          <Stack.Screen name="complaints" />
+          <Stack.Screen name="chat/[userId]" />
         </Stack.Protected>
 
         <Stack.Protected guard={destination === "webOnly"}>
