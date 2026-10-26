@@ -4,7 +4,7 @@ import { HandCoins } from "lucide-react-native";
 import { useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 
-import type { PickupDetail } from "@/api/pickups";
+import type { PickupDetail, PickupStatus } from "@/api/pickups";
 import { Button, Card, EmptyState, ErrorState, Field, LedgerRow, LoadingState, Screen, Stamp, Text } from "@/components/ui";
 import { OfferCard } from "@/features/pickups/components/OfferCard";
 import { RatingInput } from "@/features/pickups/components/RatingInput";
@@ -25,6 +25,7 @@ import { useFormat } from "@/i18n/useFormat";
 import { confirm } from "@/lib/confirm";
 import { errorMessage } from "@/lib/errors";
 import { resolveImageUrl } from "@/lib/media";
+import { useTheme } from "@/theme/ThemeProvider";
 import { radius, space } from "@/theme/tokens";
 
 export default function PickupDetailScreen() {
@@ -168,6 +169,7 @@ function RateSection({ pickupId }: { pickupId: string }) {
 
 function DetailsSection({ pickup }: { pickup: PickupDetail }) {
   const t = useT();
+  const { colors } = useTheme();
   const format = useFormat();
   const weight = describeWeight(pickup.items, pickup.estimatedMinKg, pickup.estimatedMaxKg, t);
   const photos = pickup.photoUrls.map((url) => resolveImageUrl(url)).filter((url): url is string => url !== null);
@@ -205,7 +207,13 @@ function DetailsSection({ pickup }: { pickup: PickupDetail }) {
       {photos.length > 0 && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.photos}>
           {photos.map((uri, index) => (
-            <Image key={uri} source={uri} style={styles.photo} contentFit="cover" accessibilityLabel={t.common.photo(index + 1)} />
+            <Image
+              key={uri}
+              source={uri}
+              style={[styles.photo, { backgroundColor: colors.surfaceSunken }]}
+              contentFit="cover"
+              accessibilityLabel={t.common.photo(index + 1)}
+            />
           ))}
         </ScrollView>
       )}
@@ -213,10 +221,13 @@ function DetailsSection({ pickup }: { pickup: PickupDetail }) {
   );
 }
 
+/** Once the collector is at the door the pickup can only be finished or reported, not cancelled. */
+const CANCELLABLE: PickupStatus[] = ["PENDING", "ASSIGNED", "EN_ROUTE"];
+
 function CancelSection({ pickup }: { pickup: PickupDetail }) {
   const t = useT();
   const cancel = useCancelPickup(pickup.id);
-  if (pickup.status === "COMPLETED" || pickup.status === "CANCELLED") return null;
+  if (!CANCELLABLE.includes(pickup.status)) return null;
 
   async function onCancel() {
     const ok = await confirm({
