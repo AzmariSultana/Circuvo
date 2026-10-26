@@ -17,6 +17,8 @@ export interface ButtonProps extends Omit<PressableProps, "children" | "style"> 
   /** Fire a light haptic on press — use for commit actions. */
   haptic?: boolean;
   fullWidth?: boolean;
+  /** Where a button that isn't full width sits in its column. */
+  align?: "start" | "center";
   size?: "md" | "lg";
 }
 
@@ -27,6 +29,7 @@ export function Button({
   loading = false,
   haptic = false,
   fullWidth = true,
+  align = "start",
   size = "md",
   disabled,
   onPress,
@@ -60,7 +63,7 @@ export function Button({
           backgroundColor: bg,
           borderColor: border,
           opacity: isDisabled ? 0.45 : pressed ? 0.82 : 1,
-          alignSelf: fullWidth ? "stretch" : "flex-start",
+          alignSelf: fullWidth ? "stretch" : align === "center" ? "center" : "flex-start",
         },
       ]}
       {...rest}
@@ -71,7 +74,7 @@ export function Button({
         ) : (
           Icon && <Icon size={iconSize.md} color={fg} strokeWidth={iconStroke} aria-hidden />
         )}
-        <Text variant="bodyStrong" style={{ color: fg }}>
+        <Text variant="bodyStrong" align="center" style={[styles.label, { color: fg }]}>
           {label}
         </Text>
       </View>
@@ -92,4 +95,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: space.sm,
   },
+  // Long labels (Bangla especially) wrap inside the button instead of running past it.
+  label: { flexShrink: 1 },
 });

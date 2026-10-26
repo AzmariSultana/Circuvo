@@ -35,6 +35,13 @@ export function Text({ variant = "body", tone = "ink", align, style, ...rest }: 
     : undefined;
 
   return (
-    <RNText maxFontSizeMultiplier={1.6} {...rest} style={[base, localized, { color, textAlign: align }, style]} />
+    <RNText
+      maxFontSizeMultiplier={1.6}
+      // Android's default "highQuality" line breaking can lay text out wider than React Native
+      // measured it, dropping the last word (seen with Bengali labels on buttons).
+      textBreakStrategy="simple"
+      {...rest}
+      style={[base, localized, { color, textAlign: align }, style]}
+    />
   );
 }

@@ -110,7 +110,7 @@ export default function Scan() {
             {run.isPending && (
               <Card style={styles.scanning} accessibilityLiveRegion="polite">
                 <ActivityIndicator color={accent.fill} />
-                <Text variant="small" tone="muted">
+                <Text variant="small" tone="muted" style={styles.scanningText}>
                   {t.scan.analysing}
                 </Text>
               </Card>
@@ -169,6 +169,7 @@ const styles = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "flex-start", gap: space.md },
   headerText: { flex: 1, gap: space.xs },
   scanning: { flexDirection: "row", alignItems: "center", gap: space.md },
+  scanningText: { flex: 1 },
   questions: { gap: space.md },
   recent: { gap: space.sm, marginTop: space.md },
   recentRow: { flexDirection: "row", alignItems: "center", gap: space.md },

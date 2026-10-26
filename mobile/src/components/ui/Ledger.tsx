@@ -16,7 +16,9 @@ export function LedgerRow({ label, value, mono = true }: { label: string; value:
       </Text>
       <View style={[styles.leader, { borderColor: colors.ruleStrong }]} />
       {typeof value === "string" || typeof value === "number" ? (
-        <Text variant={mono ? "data" : "smallStrong"}>{value}</Text>
+        <Text variant={mono ? "data" : "smallStrong"} align="right" style={styles.value}>
+          {value}
+        </Text>
       ) : (
         value
       )}
@@ -36,8 +38,11 @@ const styles = StyleSheet.create({
     gap: space.sm,
     minHeight: 28,
   },
+  // Long values (an email, an address) wrap instead of pushing past the card edge.
+  value: { flexShrink: 1 },
   leader: {
     flex: 1,
+    minWidth: space.lg,
     borderBottomWidth: 1,
     borderStyle: "dotted",
     marginBottom: 5,
