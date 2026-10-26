@@ -51,6 +51,8 @@ npm run web        # browser preview at http://localhost:8081
 
 After changing `.env`, restart the dev server (`npm start -- --clear`). Values are inlined at build time.
 
+To run the app on a real Android phone or iPhone against the local API, and for the device test checklist and results, see [`DEVICE_TESTING.md`](DEVICE_TESTING.md).
+
 ## Mock mode (no backend needed)
 
 Set `EXPO_PUBLIC_MOCK_API="1"` in `.env` and restart. The API and Socket.IO are replaced by an in-memory fake (`src/api/mock/`) seeded with a household, a verified collector, pickups in every state, offers, rewards and notifications. Nothing touches the database.
