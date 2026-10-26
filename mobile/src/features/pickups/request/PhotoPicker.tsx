@@ -10,11 +10,8 @@ import { iconStroke, radius, space } from "@/theme/tokens";
 
 export const MAX_PHOTOS = 4;
 
-const PICKER_OPTIONS: ImagePicker.ImagePickerOptions = {
-  mediaTypes: ["images"],
-  // The server caps uploads at 5 MB each; 0.6 keeps phone photos well under that.
-  quality: 0.6,
-};
+// Waste photos are capped at 5 MB server-side; 0.6 keeps phone photos well under that.
+const DEFAULT_QUALITY = 0.6;
 
 function toUploadFile(asset: ImagePicker.ImagePickerAsset, index: number): UploadFile {
   return {
@@ -29,17 +26,21 @@ export function PhotoPicker({
   onChange,
   onError,
   max = MAX_PHOTOS,
+  quality = DEFAULT_QUALITY,
 }: {
   value: UploadFile[];
   onChange: (next: UploadFile[]) => void;
   onError: (message: string) => void;
   /** Lower than MAX_PHOTOS when some photo slots are already taken. */
   max?: number;
+  /** JPEG quality 0–1; lower it for endpoints with smaller upload limits. */
+  quality?: number;
 }) {
   const { colors, accent } = useTheme();
   const remaining = max - value.length;
 
   async function pick(source: "camera" | "library") {
+    const options: ImagePicker.ImagePickerOptions = { mediaTypes: ["images"], quality };
     const permission =
       source === "camera"
         ? await ImagePicker.requestCameraPermissionsAsync()
@@ -51,8 +52,8 @@ export function PhotoPicker({
 
     const result =
       source === "camera"
-        ? await ImagePicker.launchCameraAsync(PICKER_OPTIONS)
-        : await ImagePicker.launchImageLibraryAsync({ ...PICKER_OPTIONS, allowsMultipleSelection: true, selectionLimit: remaining });
+        ? await ImagePicker.launchCameraAsync(options)
+        : await ImagePicker.launchImageLibraryAsync({ ...options, allowsMultipleSelection: true, selectionLimit: remaining });
     if (result.canceled) return;
     onChange([...value, ...result.assets.map(toUploadFile)].slice(0, max));
   }

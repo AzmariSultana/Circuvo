@@ -8,8 +8,9 @@ import { getSocket, SocketEvent, type LocationPayload, type PickupErrorPayload, 
 
 const PAGE_SIZE = 20;
 
-export function usePickups() {
+export function usePickups(enabled = true) {
   return useInfiniteQuery({
+    enabled,
     queryKey: queryKeys.pickups.list(),
     queryFn: ({ pageParam }) => api.listPickups({ cursor: pageParam, limit: PAGE_SIZE }),
     initialPageParam: undefined as string | undefined,

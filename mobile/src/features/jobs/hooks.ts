@@ -15,17 +15,19 @@ export function useOpenJobs(enabled = true) {
   });
 }
 
-export function useAssignedJobs() {
+export function useAssignedJobs(enabled = true) {
   return useQuery({
     queryKey: queryKeys.jobs.assigned(),
     queryFn: async () => (await api.listAssignedPickups({ limit: 50 })).items,
+    enabled,
   });
 }
 
-export function useJobHistory() {
+export function useJobHistory(enabled = true) {
   return useInfiniteQuery({
     queryKey: queryKeys.jobs.history(),
     queryFn: ({ pageParam }) => api.listCollectorHistory({ cursor: pageParam, limit: 20 }),
+    enabled,
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (page) => page.nextCursor ?? undefined,
   });

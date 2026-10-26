@@ -1,5 +1,5 @@
 import { Image } from "expo-image";
-import { useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { HandCoins } from "lucide-react-native";
 import { useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
@@ -86,6 +86,11 @@ export default function PickupDetailScreen() {
 
       <DetailsSection pickup={pickup} />
       <CancelSection pickup={pickup} />
+      <Button
+        label="Report a problem"
+        variant="ghost"
+        onPress={() => router.push({ pathname: "/complaints/new", params: { pickupId: pickup.id } })}
+      />
     </Screen>
   );
 }

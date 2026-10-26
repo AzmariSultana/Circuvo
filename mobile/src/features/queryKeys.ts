@@ -28,4 +28,15 @@ export const queryKeys = {
   collectors: (filters: object) => ["collectors", filters] as const,
   referrals: ["referrals"] as const,
   payments: ["payments"] as const,
+  complaints: ["complaints"] as const,
+  chat: {
+    thread: (userId: string) => ["chat", userId] as const,
+    unread: ["chat", "unread"] as const,
+  },
+  route: {
+    active: ["route", "active"] as const,
+    suggested: ["route", "suggested"] as const,
+  },
+  stock: ["stock"] as const,
+  handovers: ["handovers"] as const,
 };
