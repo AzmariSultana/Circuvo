@@ -8,7 +8,8 @@ const TRANSFORMS = {
 /** Server stores Cloudinary public_ids (or absolute URLs); mirrors web `resolveAvatarUrl`. */
 export function resolveImageUrl(idOrUrl: string | null | undefined, kind: keyof typeof TRANSFORMS = "photo"): string | null {
   if (!idOrUrl) return null;
-  if (/^https?:\/\//.test(idOrUrl)) return idOrUrl;
+  // Absolute URLs, plus local blob:/file: URIs from the mock API, render as-is.
+  if (/^(https?|blob|file|data):/.test(idOrUrl)) return idOrUrl;
   if (!env.cloudinaryCloudName) return null;
   return `https://res.cloudinary.com/${env.cloudinaryCloudName}/image/upload/${TRANSFORMS[kind]}/${idOrUrl}`;
 }

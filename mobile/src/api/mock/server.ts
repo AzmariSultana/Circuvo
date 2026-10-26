@@ -1,0 +1,289 @@
+import type { RequestOptions } from "../client";
+import { ApiError } from "../errors";
+import type { PickupDetail, PickupStatus, PickupSummary } from "../pickups";
+import type { AuthUser } from "../types";
+
+import * as db from "./fixtures";
+
+/**
+ * In-memory stand-in for the Express API, enabled with EXPO_PUBLIC_MOCK_API=1.
+ * Covers exactly the endpoints the app calls, with the same envelopes and the
+ * same status rules, so screens can be exercised without a database.
+ * Sign in as household@demo.test or collector@demo.test with any password.
+ */
+
+type Handler = (ctx: { params: Record<string, string>; query: RequestOptions["query"]; body: unknown }) => unknown;
+
+let sessionUserId: string | null = null;
+const listeners = new Set<(event: string, payload: unknown) => void>();
+
+/** Lets the mock socket relay server-side events (status changes) to the app. */
+export function onMockEvent(listener: (event: string, payload: unknown) => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+function broadcast(event: string, payload: unknown) {
+  listeners.forEach((listener) => listener(event, payload));
+}
+
+function currentUser(): AuthUser {
+  const user = sessionUserId ? db.users[sessionUserId] : null;
+  if (!user) throw new ApiError(401, "UNAUTHENTICATED", "Sign in to continue.");
+  return user;
+}
+
+function findPickup(id: string): PickupSummary {
+  const pickup = db.pickups.find((p) => p.id === id);
+  if (!pickup) throw new ApiError(404, "NOT_FOUND", "Pickup not found.");
+  return pickup;
+}
+
+function page<T>(all: T[], query: RequestOptions["query"]) {
+  const limit = Number(query?.limit ?? 20);
+  const start = query?.cursor ? Number(query.cursor) : 0;
+  const items = all.slice(start, start + limit);
+  return { items, nextCursor: start + limit < all.length ? String(start + limit) : null };
+}
+
+function byDateDesc(a: { pickupDate: string }, b: { pickupDate: string }) {
+  return b.pickupDate.localeCompare(a.pickupDate);
+}
+
+/** Applies a status change and fans it out the way realtime/pickupEvents.ts does. */
+export function setPickupStatus(pickupId: string, status: PickupStatus) {
+  const pickup = findPickup(pickupId);
+  pickup.status = status;
+  pickup.updatedAt = new Date().toISOString();
+  broadcast("pickup:status", { pickupRequestId: pickupId, status, createdAt: pickup.updatedAt });
+}
+
+const routes: [string, string, Handler][] = [
+  ["POST", "/auth/login", ({ body }) => {
+    const { identifier } = body as { identifier: string };
+    const user = Object.values(db.users).find((u) => u.email === identifier || u.phone === identifier);
+    if (!user) throw new ApiError(401, "INVALID_CREDENTIALS", "Incorrect email/phone or password.");
+    sessionUserId = user.id;
+    return { user };
+  }],
+  ["POST", "/auth/register", () => {
+    throw new ApiError(400, "MOCK_MODE", "Sign-up is disabled in mock mode. Use household@demo.test or collector@demo.test.");
+  }],
+  ["GET", "/auth/me", () => ({ user: currentUser() })],
+  ["POST", "/auth/refresh", () => {
+    currentUser();
+    return { success: true };
+  }],
+  ["POST", "/auth/logout", () => {
+    sessionUserId = null;
+    return { success: true };
+  }],
+  ["POST", "/auth/forgot-password", () => ({ success: true })],
+  ["POST", "/auth/reset-password", () => ({ success: true })],
+
+  ["GET", "/users/me", () => ({ user: db.profiles[currentUser().id] })],
+
+  ["GET", "/pickups", ({ query }) => {
+    const user = currentUser();
+    return page(db.pickups.filter((p) => p.requesterId === user.id).sort(byDateDesc), query);
+  }],
+  ["GET", "/pickups/reminders/summary", () => ({
+    hasPattern: true,
+    averageIntervalDays: 14,
+    daysSinceLastPickup: 9,
+    isDue: false,
+    message: null,
+  })],
+  ["GET", "/pickups/open", () => {
+    const user = currentUser();
+    return {
+      pickups: db.pickups
+        .filter((p) => p.status === "PENDING" && p.requesterId !== user.id)
+        .map((p) => ({ ...p, hasSubmittedOffer: db.offers.some((o) => o.pickupRequestId === p.id && o.collectorId === user.id) })),
+    };
+  }],
+  ["GET", "/pickups/assigned", ({ query }) => {
+    const user = currentUser();
+    const active: PickupStatus[] = ["ASSIGNED", "EN_ROUTE", "ARRIVED", "VERIFYING_WEIGHTS"];
+    return page(db.pickups.filter((p) => p.assignedCollectorId === user.id && active.includes(p.status)), query);
+  }],
+  ["GET", "/pickups/collector-history", ({ query }) => {
+    const user = currentUser();
+    return page(db.pickups.filter((p) => p.assignedCollectorId === user.id && p.status === "COMPLETED").sort(byDateDesc), query);
+  }],
+  ["GET", "/pickups/:id", ({ params }) => {
+    const pickup = findPickup(params.id);
+    const detail: PickupDetail = {
+      ...pickup,
+      weightRecord: null,
+      pointsEarned: pickup.status === "COMPLETED" ? 155 : null,
+    };
+    return { pickup: detail };
+  }],
+  ["GET", "/pickups/:id/offers", ({ params, query }) =>
+    page(db.offers.filter((o) => o.pickupRequestId === params.id), query)],
+  ["GET", "/pickups/:id/tracking", ({ params }) => {
+    const pickup = findPickup(params.id);
+    return {
+      pickupRequestId: pickup.id,
+      status: pickup.status,
+      pickupLocation: { lat: pickup.latitude, lng: pickup.longitude },
+      collectorLocation:
+        pickup.status === "EN_ROUTE"
+          ? { lat: (pickup.latitude ?? 0) + 0.012, lng: (pickup.longitude ?? 0) - 0.008, updatedAt: new Date().toISOString() }
+          : null,
+      collector: pickup.collector ? { id: pickup.assignedCollectorId, ...pickup.collector } : null,
+    };
+  }],
+  ["POST", "/pickups", ({ body }) => {
+    const user = currentUser();
+    const input = body as {
+      items: { category: PickupSummary["items"][number]["category"]; quantity?: number; quantityUnit?: string }[];
+      pickupDate: string;
+      placeId: string;
+      formattedAddress: string;
+      latitude: number;
+      longitude: number;
+      photoUrls: string[];
+      wasteDescription?: string;
+    };
+    const now = new Date().toISOString();
+    const created: PickupSummary = {
+      id: `pk-${Date.now()}`,
+      requesterId: user.id,
+      assignedCollectorId: null,
+      items: input.items.map((item, i) => ({ id: `item-new-${Date.now()}-${i}`, exactWeightKg: null, ...item })),
+      pickupDate: input.pickupDate,
+      status: "PENDING",
+      placeId: input.placeId,
+      pickupFormattedAddress: input.formattedAddress,
+      latitude: input.latitude,
+      longitude: input.longitude,
+      serviceArea: null,
+      photoUrls: input.photoUrls,
+      wasteDescription: input.wasteDescription ?? null,
+      bidAmountsPerKg: null,
+      hasSubmittedOffer: false,
+      hasRating: false,
+      estimatedMinKg: null,
+      estimatedMaxKg: null,
+      createdAt: now,
+      updatedAt: now,
+      requester: { fullName: user.fullName, phone: user.phone, avatarUrl: null },
+      collector: null,
+    };
+    db.pickups.unshift(created);
+    return { pickup: { ...created, weightRecord: null } };
+  }],
+  ["POST", "/pickups/:id/cancel", ({ params }) => {
+    const pickup = findPickup(params.id);
+    if (pickup.status !== "PENDING") {
+      throw new ApiError(409, "PICKUP_NOT_YET_CANCELLABLE", "A collector is already assigned to this pickup. You can cancel it once the scheduled date has passed.");
+    }
+    setPickupStatus(pickup.id, "CANCELLED");
+    return { pickup };
+  }],
+  ["POST", "/pickups/:id/rate", ({ params }) => {
+    findPickup(params.id).hasRating = true;
+    return { success: true };
+  }],
+  ["POST", "/pickups/:id/ignore", ({ params }) => {
+    const index = db.pickups.findIndex((p) => p.id === params.id);
+    if (index >= 0) db.pickups.splice(index, 1);
+    return { success: true };
+  }],
+  ["POST", "/pickups/:id/stop", ({ params }) => {
+    const pickup = findPickup(params.id);
+    pickup.stoppedAt = new Date().toISOString();
+    return { pickup };
+  }],
+
+  ["POST", "/offers", ({ body }) => {
+    const user = currentUser();
+    const input = body as { pickupRequestId: string; bidAmount: number; bidAmountsPerKg: Record<string, number>; message?: string };
+    findPickup(input.pickupRequestId);
+    const offer = {
+      id: `of-${Date.now()}`,
+      ...input,
+      message: input.message ?? null,
+      collectorId: user.id,
+      status: "PENDING" as const,
+      createdAt: new Date().toISOString(),
+      collector: { id: user.id, fullName: user.fullName, vehicleType: "MOTORCYCLE_VAN" as const, avatarUrl: null },
+    };
+    db.offers.push(offer);
+    broadcast("pickup:offer-created", offer);
+    return { offer };
+  }],
+  ["POST", "/offers/:id/accept", ({ params }) => {
+    const offer = db.offers.find((o) => o.id === params.id);
+    if (!offer) throw new ApiError(404, "NOT_FOUND", "Offer not found.");
+    const pickup = findPickup(offer.pickupRequestId);
+    db.offers.forEach((o) => {
+      if (o.pickupRequestId === pickup.id) o.status = o.id === offer.id ? "ACCEPTED" : "REJECTED";
+    });
+    pickup.assignedCollectorId = offer.collectorId;
+    const collectorUser = db.users[offer.collectorId];
+    pickup.collector = {
+      fullName: offer.collector.fullName,
+      avatarUrl: null,
+      phone: collectorUser?.phone ?? null,
+      email: collectorUser?.email ?? null,
+      vehicleType: offer.collector.vehicleType,
+    };
+    setPickupStatus(pickup.id, "ASSIGNED");
+    return { offer, pickup: { id: pickup.id, status: "ASSIGNED" } };
+  }],
+
+  ["GET", "/rewards/balance", () => db.rewardsBalance],
+  ["GET", "/rewards/history", ({ query }) => page(db.pointsHistory, query)],
+
+  ["GET", "/notifications", ({ query }) => {
+    const user = currentUser();
+    return page(db.notifications.filter((n) => n.userId === user.id), query);
+  }],
+  ["PATCH", "/notifications/read-all", () => {
+    const user = currentUser();
+    db.notifications.forEach((n) => {
+      if (n.userId === user.id) n.isRead = true;
+    });
+    return { success: true };
+  }],
+  ["PATCH", "/notifications/:id/read", ({ params }) => {
+    const notification = db.notifications.find((n) => n.id === params.id);
+    if (notification) notification.isRead = true;
+    return notification;
+  }],
+
+  ["POST", "/waste-photos", ({ body }) => {
+    const form = body as FormData;
+    const files = form.getAll("photos");
+    // Echo object URLs back so the new pickup shows the photos that were picked.
+    return { urls: files.map((file) => (typeof Blob !== "undefined" && file instanceof Blob ? URL.createObjectURL(file) : String((file as unknown as { uri: string }).uri))) };
+  }],
+];
+
+function match(pattern: string, path: string): Record<string, string> | null {
+  const patternParts = pattern.split("/");
+  const pathParts = path.split("/");
+  if (patternParts.length !== pathParts.length) return null;
+  const params: Record<string, string> = {};
+  for (let i = 0; i < patternParts.length; i++) {
+    if (patternParts[i].startsWith(":")) params[patternParts[i].slice(1)] = decodeURIComponent(pathParts[i]);
+    else if (patternParts[i] !== pathParts[i]) return null;
+  }
+  return params;
+}
+
+export async function mockRequest<T>(path: string, options: RequestOptions): Promise<T> {
+  const method = options.method ?? "GET";
+  // A little latency so loading states are visible.
+  await new Promise((resolve) => setTimeout(resolve, 250));
+  for (const [routeMethod, pattern, handler] of routes) {
+    if (routeMethod !== method) continue;
+    const params = match(pattern, path);
+    // Clone like a JSON round trip, so callers never hold references the mock later mutates.
+    if (params) return structuredClone(handler({ params, query: options.query, body: options.body })) as T;
+  }
+  throw new ApiError(404, "NOT_FOUND", `Mock API has no handler for ${method} ${path}`);
+}

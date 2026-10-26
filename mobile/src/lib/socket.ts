@@ -2,6 +2,7 @@ import { Platform } from "react-native";
 import { io, type Socket } from "socket.io-client";
 
 import { refreshSession } from "@/api/client";
+import { createMockSocket } from "@/api/mock/socket";
 import type { PickupStatus } from "@/api/pickups";
 
 import { env } from "./env";
@@ -51,6 +52,7 @@ let socket: Socket | null = null;
  */
 export function getSocket(): Socket {
   if (socket) return socket;
+  if (env.mockApi) return (socket = createMockSocket());
 
   socket = io(env.apiOrigin, {
     withCredentials: true,

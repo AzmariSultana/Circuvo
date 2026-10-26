@@ -3,23 +3,16 @@ import { Platform } from "react-native";
 import { captureCsrfToken, readCsrfToken } from "@/lib/csrf";
 import { env } from "@/lib/env";
 
+import { ApiError } from "./errors";
+import { mockRequest } from "./mock/server";
+
+export { ApiError };
+
 /**
  * Port of web/lib/api/auth.ts#authFetch: same envelope, same single retry after
  * a silent refresh. CSRF headers are attached to every mutating request here
  * instead of per call site.
  */
-
-export class ApiError extends Error {
-  readonly status: number;
-  readonly code: string;
-
-  constructor(status: number, code: string, message: string) {
-    super(message);
-    this.name = "ApiError";
-    this.status = status;
-    this.code = code;
-  }
-}
 
 type Method = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
 type Query = Record<string, string | number | boolean | undefined | null>;
@@ -116,6 +109,7 @@ async function send<T>(path: string, options: RequestOptions, isRetry: boolean):
 }
 
 export function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  if (env.mockApi) return mockRequest<T>(path, options);
   return send<T>(path, options, false);
 }
 
