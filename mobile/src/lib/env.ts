@@ -1,3 +1,5 @@
+import Constants from "expo-constants";
+import { Platform } from "react-native";
 import { z } from "zod";
 
 const schema = z.object({
@@ -21,8 +23,27 @@ if (!parsed.success) {
   throw new Error(`Invalid mobile environment:\n${issues}\n\nCopy mobile/.env.example to mobile/.env and fill it in.`);
 }
 
+const LOOPBACK = new Set(["localhost", "127.0.0.1"]);
+
+/**
+ * On a phone or emulator, "localhost" is the device itself. In development the
+ * app was loaded from the dev machine (Expo's hostUri, e.g. 192.168.0.10:8081),
+ * so a loopback API host is pointed at that machine instead. Release builds and
+ * the web preview use the configured URL unchanged.
+ */
+function resolveApiUrl(configured: string): string {
+  const url = new URL(configured);
+  const devHost = Constants.expoConfig?.hostUri?.split(":")[0];
+  if (__DEV__ && Platform.OS !== "web" && devHost && LOOPBACK.has(url.hostname)) {
+    url.hostname = devHost;
+  }
+  return url.toString().replace(/\/$/, "");
+}
+
+const apiUrl = resolveApiUrl(parsed.data.apiUrl);
+
 export const env = {
   ...parsed.data,
-  apiUrl: parsed.data.apiUrl.replace(/\/$/, ""),
-  apiOrigin: new URL(parsed.data.apiUrl).origin,
+  apiUrl,
+  apiOrigin: new URL(apiUrl).origin,
 };

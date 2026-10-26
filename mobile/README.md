@@ -28,13 +28,7 @@ cp .env.example .env
 | `EXPO_PUBLIC_CLOUDINARY_CLOUD_NAME` | Same value as the web's `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME`; used to render avatars and photos |
 | `EXPO_PUBLIC_MOCK_API` | `1` runs the app against an in-memory mock API (dev builds only) — see below |
 
-Which host to put in `EXPO_PUBLIC_API_URL`:
-
-| Running on | Host |
-|---|---|
-| Web preview, iOS simulator | `localhost` |
-| Android emulator | `10.0.2.2` |
-| Physical phone | Your computer's LAN IP, e.g. `192.168.0.10` |
+Keep `EXPO_PUBLIC_API_URL` on `localhost` for development: on a phone or emulator, dev builds automatically swap `localhost` for the address of the computer Expo is serving from (see `src/lib/env.ts`). Set a real host only for release builds.
 
 ### Server configuration (local only)
 
