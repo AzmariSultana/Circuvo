@@ -27,7 +27,7 @@ export function TrackingCard({ pickup }: { pickup: PickupDetail }) {
   }, []);
   usePickupRoom(pickup.id, { onLocation });
 
-  const collector = pickup.collector;
+  const collector = pickup.collector ?? tracking.data?.collector ?? null;
   if (!collector) return null;
 
   const location = liveLocation ?? tracking.data?.collectorLocation ?? null;

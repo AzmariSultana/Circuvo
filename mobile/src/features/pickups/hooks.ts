@@ -33,12 +33,12 @@ export function usePickupOffers(pickupId: string, enabled: boolean) {
   });
 }
 
-export function usePickupTracking(pickupId: string, enabled: boolean) {
+/** GET /pickups/:id leaves out the collector, so tracking is also where the household reads who is coming. */
+export function usePickupTracking(pickupId: string, live: boolean) {
   return useQuery({
     queryKey: queryKeys.pickups.tracking(pickupId),
     queryFn: () => api.getPickupTracking(pickupId),
-    enabled,
-    refetchInterval: enabled ? 30_000 : false,
+    refetchInterval: live ? 30_000 : false,
   });
 }
 

@@ -115,8 +115,10 @@ const routes: [string, string, Handler][] = [
   }],
   ["GET", "/pickups/:id", ({ params }) => {
     const pickup = findPickup(params.id);
+    // Like the server, the detail omits the collector; clients read it from /tracking.
     const detail: PickupDetail = {
       ...pickup,
+      collector: null,
       weightRecord: null,
       pointsEarned: pickup.status === "COMPLETED" ? 155 : null,
     };
