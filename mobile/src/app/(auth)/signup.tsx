@@ -1,3 +1,4 @@
+import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
@@ -15,13 +16,15 @@ const ROLE_COPY: Record<SelectableRole, string> = {
 
 export default function Signup() {
   const { signUp } = useAuth();
+  // Invite links are /signup?ref=CODE (see app/referrals.tsx).
+  const { ref } = useLocalSearchParams<{ ref?: string }>();
   const [form, setForm] = useState({
     role: "USER" as SelectableRole,
     fullName: "",
     email: "",
     phone: "",
     password: "",
-    referralCode: "",
+    referralCode: ref ?? "",
   });
   const [errors, setErrors] = useState<Partial<Record<string, string>>>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
