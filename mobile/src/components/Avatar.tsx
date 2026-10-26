@@ -15,7 +15,7 @@ function initials(name: string): string {
 }
 
 export function Avatar({ name, uri, size = 44 }: { name: string; uri: string | null | undefined; size?: number }) {
-  const { accent } = useTheme();
+  const { accent, colors } = useTheme();
   const source = resolveImageUrl(uri, "avatar");
   const shape = { width: size, height: size, borderRadius: size / 2 };
 
@@ -23,7 +23,7 @@ export function Avatar({ name, uri, size = 44 }: { name: string; uri: string | n
     return <Image source={source} style={shape} contentFit="cover" accessibilityLabel={name} />;
   }
   return (
-    <View style={[styles.fallback, shape, { backgroundColor: accent.soft }]} accessibilityLabel={name}>
+    <View style={[styles.fallback, shape, { backgroundColor: accent.soft, borderColor: colors.rule }]} accessibilityLabel={name}>
       <Text variant="smallStrong" tone="accent" style={{ fontSize: size * 0.36 }}>
         {initials(name)}
       </Text>
@@ -32,5 +32,6 @@ export function Avatar({ name, uri, size = 44 }: { name: string; uri: string | n
 }
 
 const styles = StyleSheet.create({
-  fallback: { alignItems: "center", justifyContent: "center" },
+  // The hairline keeps initials visible on accent-tinted rows.
+  fallback: { alignItems: "center", justifyContent: "center", borderWidth: 1 },
 });

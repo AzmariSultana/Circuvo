@@ -104,6 +104,10 @@ export interface CreatePickupInput {
   longitude: number;
   photoUrls: string[];
   wasteDescription?: string;
+  /** Links a Vision AI scan; its photos can be reused in photoUrls. */
+  wasteAnalysisId?: string;
+  /** Offer the pickup to these collectors first (1–5). */
+  preferredCollectorIds?: string[];
 }
 
 const id = encodeURIComponent;
