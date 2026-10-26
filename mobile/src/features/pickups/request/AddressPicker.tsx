@@ -1,6 +1,6 @@
 import * as Location from "expo-location";
 import { House, LocateFixed } from "lucide-react-native";
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 
 import { Field, Text } from "@/components/ui";
@@ -38,6 +38,8 @@ export function AddressPicker({ onChange, onError }: { onChange: (address: Picku
   const [coords, setCoords] = useState<{ latitude: number; longitude: number } | null>(null);
   const [label, setLabel] = useState("");
   const [locating, setLocating] = useState(false);
+  const [lookupFailed, setLookupFailed] = useState(false);
+  const autoLocated = useRef(false);
 
   const activeMode: Mode = mode ?? (hasSaved ? "saved" : "current");
 
@@ -68,15 +70,24 @@ export function AddressPicker({ onChange, onError }: { onChange: (address: Picku
       const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
       const { latitude, longitude } = position.coords;
       setCoords({ latitude, longitude });
-      // Reverse geocoding is unavailable on the web preview; the household types a label instead.
+      // Browsers have no reverse geocoder; the household types a label instead.
       const [place] = await Location.reverseGeocodeAsync({ latitude, longitude }).catch(() => []);
       if (place) setLabel(formatGeocode(place));
+      else setLookupFailed(true);
     } catch {
       onError(t.request.locationFailed);
     } finally {
       setLocating(false);
     }
   }
+
+  // With no saved address, GPS is the only option, so start it without waiting for a tap.
+  const autoLocate = useEffectEvent(() => void locate());
+  useEffect(() => {
+    if (isPending || hasSaved || autoLocated.current) return;
+    autoLocated.current = true;
+    autoLocate();
+  }, [isPending, hasSaved]);
 
   if (isPending) return <ActivityIndicator />;
 
@@ -104,7 +115,7 @@ export function AddressPicker({ onChange, onError }: { onChange: (address: Picku
           label={t.request.landmark}
           value={label}
           onChangeText={setLabel}
-          hint={t.request.landmarkHint}
+          hint={lookupFailed && !label ? t.request.landmarkLookupFailed : t.request.landmarkHint}
         />
       )}
     </View>

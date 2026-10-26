@@ -316,6 +316,7 @@ const en = {
     useGps: "Use this phone's GPS",
     landmark: "Address or landmark",
     landmarkHint: "Help the collector find you, e.g. house number and road.",
+    landmarkLookupFailed: "We have your GPS position but couldn't look up the street. Type your house number and road.",
     locationDenied: "Allow location access to use your current position.",
     locationFailed: "Couldn't get your location. Check that location services are on.",
     takePhoto: "Take photo",
