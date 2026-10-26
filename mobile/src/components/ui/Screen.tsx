@@ -62,7 +62,8 @@ export function Screen({
   return (
     <SafeAreaView edges={edges} style={[styles.fill, { backgroundColor: colors.bg }]}>
       {keyboard ? (
-        <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+        // Edge-to-edge Android doesn't resize the window for the keyboard, so pad there too.
+        <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === "web" ? undefined : "padding"}>
           {inner}
         </KeyboardAvoidingView>
       ) : (

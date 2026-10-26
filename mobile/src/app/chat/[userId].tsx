@@ -1,4 +1,5 @@
 import { Stack, useLocalSearchParams } from "expo-router";
+import { useHeaderHeight } from "expo-router/react-navigation";
 import { MessagesSquare, SendHorizontal } from "lucide-react-native";
 import { useState } from "react";
 import { FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, View } from "react-native";
@@ -25,6 +26,7 @@ function Conversation() {
   const { user } = useAuth();
   const { colors, accent } = useTheme();
   const insets = useSafeAreaInsets();
+  const headerHeight = useHeaderHeight();
   const { messages, isPending, error, send } = useChat(userId);
   const [draft, setDraft] = useState("");
 
@@ -39,10 +41,11 @@ function Conversation() {
   const ordered = [...messages].reverse();
 
   return (
+    // Android draws edge to edge, so the window no longer resizes for the keyboard: pad on both platforms.
     <KeyboardAvoidingView
       style={[styles.fill, { backgroundColor: colors.bg }]}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-      keyboardVerticalOffset={Platform.OS === "ios" ? 96 : 0}
+      behavior={Platform.OS === "web" ? undefined : "padding"}
+      keyboardVerticalOffset={headerHeight}
     >
       <Stack.Screen
         options={{
