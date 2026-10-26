@@ -1,4 +1,4 @@
-import { Text as RNText, type TextProps as RNTextProps } from "react-native";
+import { Platform, Text as RNText, type TextProps as RNTextProps } from "react-native";
 
 import { useI18n } from "@/i18n/I18nProvider";
 import { useTheme } from "@/theme/ThemeProvider";
@@ -15,7 +15,16 @@ export interface TextProps extends RNTextProps {
 /** Bengali conjuncts and vowel signs need extra vertical room. */
 const BENGALI_LINE_HEIGHT = 1.18;
 
-export function Text({ variant = "body", tone = "ink", align, style, ...rest }: TextProps) {
+/**
+ * Android sizes a label to its measured width and then rounds that down to whole
+ * pixels; when the text needs a fraction more, the last word (or the last letter of
+ * a single word) moves to a second line that's cut off — "সাইন আউট" showed as
+ * "সাইন", "ইমেইল" as "ইমেই". A trailing hair space adds a pixel or two of slack to
+ * the measurement and is never drawn, since trailing spaces don't take up line width.
+ */
+const ANDROID_SLACK = Platform.OS === "android" ? " " : "";
+
+export function Text({ variant = "body", tone = "ink", align, style, children, ...rest }: TextProps) {
   const { colors, accent } = useTheme();
   const { locale } = useI18n();
   const color = {
@@ -42,6 +51,8 @@ export function Text({ variant = "body", tone = "ink", align, style, ...rest }: 
       textBreakStrategy="simple"
       {...rest}
       style={[base, localized, { color, textAlign: align }, style]}
-    />
+    >
+      {typeof children === "string" || typeof children === "number" ? `${children}${ANDROID_SLACK}` : children}
+    </RNText>
   );
 }
