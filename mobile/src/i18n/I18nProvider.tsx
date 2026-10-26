@@ -29,11 +29,17 @@ function deviceLocale(): Locale {
 
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>(deviceLocale);
+  // Hold the app (the splash stays up) until the saved choice is read, so a Bangla
+  // user never sees a flash of the device's English while it loads.
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
-    void getPreference(STORAGE_KEY).then((saved) => {
-      if (saved === "en" || saved === "bn") setLocaleState(saved);
-    });
+    void getPreference(STORAGE_KEY)
+      .then((saved) => {
+        if (saved === "en" || saved === "bn") setLocaleState(saved);
+      })
+      .catch(() => undefined)
+      .finally(() => setLoaded(true));
   }, []);
 
   const setLocale = useCallback((next: Locale) => {
@@ -42,6 +48,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(() => ({ locale, t: DICTIONARIES[locale], setLocale }), [locale, setLocale]);
+  if (!loaded) return null;
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }
 
