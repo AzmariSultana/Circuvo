@@ -1,3 +1,4 @@
+import { QueryClientProvider } from "@tanstack/react-query";
 import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
@@ -5,36 +6,70 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import { AuthProvider, sessionDestination, useAuth } from "@/features/auth/AuthProvider";
+import { bindAppFocus, queryClient } from "@/lib/queryClient";
 import { fontAssets } from "@/theme/fonts";
 import { ThemeProvider, useTheme } from "@/theme/ThemeProvider";
 
 void SplashScreen.preventAutoHideAsync();
 
-function RootNavigator() {
+function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
   const { colors, scheme } = useTheme();
+  const { status, user } = useAuth();
+  const ready = fontsReady && status !== "restoring";
+  const destination = sessionDestination(status, user);
+
+  useEffect(() => {
+    if (ready) void SplashScreen.hideAsync();
+  }, [ready]);
+
+  useEffect(bindAppFocus, []);
+
+  // Keep the native splash up until fonts and the session are both resolved.
+  if (!ready) return null;
+
   return (
     <>
       <StatusBar style={scheme === "dark" ? "light" : "dark"} />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }} />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
+        <Stack.Screen name="index" />
+
+        <Stack.Protected guard={destination === "auth"}>
+          <Stack.Screen name="(auth)" />
+        </Stack.Protected>
+
+        <Stack.Protected guard={destination === "verify"}>
+          <Stack.Screen name="verify-email" />
+        </Stack.Protected>
+
+        <Stack.Protected guard={destination === "user"}>
+          <Stack.Screen name="(user)" />
+        </Stack.Protected>
+
+        <Stack.Protected guard={destination === "collector"}>
+          <Stack.Screen name="collector" />
+        </Stack.Protected>
+
+        <Stack.Protected guard={destination === "webOnly"}>
+          <Stack.Screen name="web-only" />
+        </Stack.Protected>
+      </Stack>
     </>
   );
 }
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(fontAssets);
-  const ready = fontsLoaded || fontError !== null;
-
-  useEffect(() => {
-    if (ready) void SplashScreen.hideAsync();
-  }, [ready]);
-
-  if (!ready) return null;
 
   return (
     <SafeAreaProvider>
-      <ThemeProvider>
-        <RootNavigator />
-      </ThemeProvider>
+      <QueryClientProvider client={queryClient}>
+        <ThemeProvider>
+          <AuthProvider>
+            <RootNavigator fontsReady={fontsLoaded || fontError !== null} />
+          </AuthProvider>
+        </ThemeProvider>
+      </QueryClientProvider>
     </SafeAreaProvider>
   );
 }

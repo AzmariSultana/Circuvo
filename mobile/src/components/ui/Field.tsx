@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ComponentRef, type Ref } from "react";
 import { StyleSheet, TextInput, View, type TextInputProps } from "react-native";
 
 import { useTheme } from "@/theme/ThemeProvider";
@@ -10,6 +10,7 @@ export interface FieldProps extends TextInputProps {
   label: string;
   error?: string | null;
   hint?: string;
+  ref?: Ref<ComponentRef<typeof TextInput>>;
 }
 
 /** Labelled text input. `ref` is forwarded as a regular prop (React 19). */
