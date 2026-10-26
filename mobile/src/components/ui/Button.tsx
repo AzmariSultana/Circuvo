@@ -72,7 +72,7 @@ export function Button({
         {loading ? (
           <ActivityIndicator color={fg} />
         ) : (
-          Icon && <Icon size={iconSize.md} color={fg} strokeWidth={iconStroke} aria-hidden />
+          Icon && <Icon size={iconSize.md} color={fg} strokeWidth={iconStroke} style={styles.icon} aria-hidden />
         )}
         <Text variant="bodyStrong" align="center" style={[styles.label, { color: fg }]}>
           {label}
@@ -86,7 +86,7 @@ const styles = StyleSheet.create({
   base: {
     borderRadius: radius.md,
     borderWidth: 1,
-    paddingHorizontal: space.xl,
+    paddingHorizontal: space.lg,
     justifyContent: "center",
   },
   content: {
@@ -97,4 +97,6 @@ const styles = StyleSheet.create({
   },
   // Long labels (Bangla especially) wrap inside the button instead of running past it.
   label: { flexShrink: 1 },
+  // The label gives way first; the icon keeps its size in half-width buttons.
+  icon: { flexShrink: 0 },
 });
