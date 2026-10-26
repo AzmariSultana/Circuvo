@@ -28,13 +28,16 @@ export function PhotoPicker({
   value,
   onChange,
   onError,
+  max = MAX_PHOTOS,
 }: {
   value: UploadFile[];
   onChange: (next: UploadFile[]) => void;
   onError: (message: string) => void;
+  /** Lower than MAX_PHOTOS when some photo slots are already taken. */
+  max?: number;
 }) {
   const { colors, accent } = useTheme();
-  const remaining = MAX_PHOTOS - value.length;
+  const remaining = max - value.length;
 
   async function pick(source: "camera" | "library") {
     const permission =
@@ -51,7 +54,7 @@ export function PhotoPicker({
         ? await ImagePicker.launchCameraAsync(PICKER_OPTIONS)
         : await ImagePicker.launchImageLibraryAsync({ ...PICKER_OPTIONS, allowsMultipleSelection: true, selectionLimit: remaining });
     if (result.canceled) return;
-    onChange([...value, ...result.assets.map(toUploadFile)].slice(0, MAX_PHOTOS));
+    onChange([...value, ...result.assets.map(toUploadFile)].slice(0, max));
   }
 
   const actions = [

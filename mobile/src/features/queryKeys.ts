@@ -20,4 +20,12 @@ export const queryKeys = {
     history: ["rewards", "history"] as const,
   },
   notifications: ["notifications"] as const,
+  scans: {
+    all: ["scans"] as const,
+    list: () => [...queryKeys.scans.all, "list"] as const,
+    detail: (id: string) => [...queryKeys.scans.all, "detail", id] as const,
+  },
+  collectors: (filters: object) => ["collectors", filters] as const,
+  referrals: ["referrals"] as const,
+  payments: ["payments"] as const,
 };
