@@ -21,16 +21,21 @@ type Sort = "rating" | "nearest";
 /** Verified collector directory. Picking collectors here sends the next pickup request to them first. */
 export default function Collectors() {
   const t = useT();
-  const { from } = useLocalSearchParams<{ from?: string }>();
+  const params = useLocalSearchParams<{ from?: string; lat?: string; lng?: string }>();
+  const { from } = params;
   const { data: profile } = useProfile();
   const selected = usePreferredCollectors();
-  const [sort, setSort] = useState<Sort>("rating");
-  const [vehicle, setVehicle] = useState<VehicleType | undefined>();
 
-  // "Nearest" measures from the household's saved address.
-  const origin =
+  // "Nearest" measures from the pickup being requested when the form passes its address,
+  // otherwise from the household's saved address.
+  const pickupOrigin = params.lat && params.lng ? { lat: Number(params.lat), lng: Number(params.lng) } : undefined;
+  const savedOrigin =
     profile?.latitude != null && profile.longitude != null ? { lat: profile.latitude, lng: profile.longitude } : undefined;
+  const origin = pickupOrigin ?? savedOrigin;
   const canSortByDistance = origin !== undefined;
+
+  const [sort, setSort] = useState<Sort>(pickupOrigin ? "nearest" : "rating");
+  const [vehicle, setVehicle] = useState<VehicleType | undefined>();
   const { data, isPending, error, refetch } = useCollectors({
     sort: sort === "nearest" && canSortByDistance ? "nearest" : "rating",
     vehicleType: vehicle,
@@ -85,6 +90,19 @@ export default function Collectors() {
                 ]}
               />
               <VehicleFilter value={vehicle} onChange={setVehicle} />
+              {sort === "nearest" && canSortByDistance && data && data.length > 0 && (
+                <View style={styles.nearestBar}>
+                  <Text variant="small" tone="muted" style={styles.nearestNote}>
+                    {pickupOrigin ? t.collectors.fromPickup : t.collectors.fromSaved}
+                  </Text>
+                  <Button
+                    label={t.collectors.pickNearest(Math.min(MAX_PREFERRED, data.length))}
+                    variant="secondary"
+                    fullWidth={false}
+                    onPress={() => preferredCollectors.set(data.map(({ id, fullName }) => ({ id, fullName })))}
+                  />
+                </View>
+              )}
               {error && <ErrorState message={errorMessage(error)} onRetry={() => void refetch()} />}
               {isPending && [0, 1, 2].map((i) => <Skeleton key={i} height={84} />)}
             </View>
@@ -198,6 +216,8 @@ const styles = StyleSheet.create({
   titleRow: { flexDirection: "row", alignItems: "flex-start" },
   titleText: { flex: 1, gap: space.xs },
   chips: { gap: space.sm },
+  nearestBar: { gap: space.sm },
+  nearestNote: { flexShrink: 1 },
   chip: { borderWidth: 1.5, borderRadius: radius.pill, paddingHorizontal: space.lg, minHeight: 40, justifyContent: "center" },
   separator: { height: space.sm },
   row: { flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, borderWidth: 1.5, borderRadius: radius.lg },

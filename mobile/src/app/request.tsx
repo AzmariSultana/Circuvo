@@ -205,7 +205,15 @@ export default function RequestPickup() {
             label={preferred.length > 0 ? t.request.changeCollectors : t.request.chooseCollectors}
             variant="secondary"
             icon={BadgeCheck}
-            onPress={() => router.push({ pathname: "/collectors", params: { from: "request" } })}
+            onPress={() =>
+              router.push({
+                pathname: "/collectors",
+                // Rank collectors by distance from this pickup's address, not the saved one.
+                params: address
+                  ? { from: "request", lat: String(address.latitude), lng: String(address.longitude) }
+                  : { from: "request" },
+              })
+            }
           />
         </Section>
       </Screen>

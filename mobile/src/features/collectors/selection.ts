@@ -25,6 +25,11 @@ export const preferredCollectors = {
     selected = exists ? selected.filter((c) => c.id !== collector.id) : [...selected, collector];
     emit();
   },
+  /** Replaces the selection, keeping at most MAX_PREFERRED. */
+  set(collectors: PreferredCollector[]) {
+    selected = collectors.slice(0, MAX_PREFERRED);
+    emit();
+  },
   clear() {
     selected = [];
     emit();
