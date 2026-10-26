@@ -31,7 +31,11 @@ export function createMockSocket(): Socket {
       });
       setPickupStatus(String(pickupRequestId), "VERIFYING_WEIGHTS");
     },
-    "pickup:accept-weights": ({ pickupRequestId }) => setPickupStatus(String(pickupRequestId), "COMPLETED"),
+    "pickup:accept-weights": ({ pickupRequestId }) => {
+      const pickup = db.pickups.find((p) => p.id === pickupRequestId);
+      if (pickup) pickup.hasPayment = false;
+      setPickupStatus(String(pickupRequestId), "COMPLETED");
+    },
     "pickup:reject-weights": ({ pickupRequestId }) => setPickupStatus(String(pickupRequestId), "ARRIVED"),
   };
 

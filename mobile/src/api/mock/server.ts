@@ -3,6 +3,8 @@ import { ApiError } from "../errors";
 import type { PickupDetail, PickupStatus, PickupSummary } from "../pickups";
 import type { AuthUser } from "../types";
 
+import { distanceKm } from "@/lib/geo";
+
 import * as db from "./fixtures";
 
 /**
@@ -223,6 +225,7 @@ const routes: [string, string, Handler][] = [
       if (o.pickupRequestId === pickup.id) o.status = o.id === offer.id ? "ACCEPTED" : "REJECTED";
     });
     pickup.assignedCollectorId = offer.collectorId;
+    pickup.bidAmountsPerKg = offer.bidAmountsPerKg ?? null;
     const collectorUser = db.users[offer.collectorId];
     pickup.collector = {
       fullName: offer.collector.fullName,
@@ -255,13 +258,93 @@ const routes: [string, string, Handler][] = [
     return notification;
   }],
 
-  ["POST", "/waste-photos", ({ body }) => {
+  ["POST", "/waste-photos", ({ body }) => ({ urls: uploadedUrls(body as FormData) })],
+
+  ["GET", "/waste-analysis", ({ query }) => {
+    const user = currentUser();
+    return page(db.wasteScans.filter((s) => s.requesterId === user.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt)), query);
+  }],
+  ["POST", "/waste-analysis", ({ body }) => {
     const form = body as FormData;
-    const files = form.getAll("photos");
-    // Echo object URLs back so the new pickup shows the photos that were picked.
-    return { urls: files.map((file) => (typeof Blob !== "undefined" && file instanceof Blob ? URL.createObjectURL(file) : String((file as unknown as { uri: string }).uri))) };
+    const description = form.get("description");
+    const report = db.newScanReport(`scan-${Date.now()}`, uploadedUrls(form), typeof description === "string" ? description : null);
+    db.wasteScans.push(report);
+    return { report };
+  }],
+  ["GET", "/waste-analysis/:id", ({ params }) => ({ scan: findScan(params.id) })],
+  ["POST", "/waste-analysis/:id/estimate", ({ params, body }) => {
+    const report = findScan(params.id);
+    report.userAnswers = (body as { userAnswers: Record<string, string> }).userAnswers;
+    const powersOn = /^y/i.test(Object.values(report.userAnswers)[0] ?? "");
+    report.estimatedValueMin = powersOn ? 1500 : 300;
+    report.estimatedValueMax = powersOn ? 2500 : 600;
+    report.estimatedValueBasis = powersOn ? "Working laptops resell for parts or refurbishment" : "Scrap value of board, casing and metals";
+    return { report };
+  }],
+
+  ["GET", "/collectors", ({ query }) => {
+    const lat = query?.lat != null ? Number(query.lat) : undefined;
+    const lng = query?.lng != null ? Number(query.lng) : undefined;
+    const listing = db.collectorsDirectory
+      .filter((c) => !query?.vehicleType || c.vehicleType === query.vehicleType)
+      .map(({ lat: cLat, lng: cLng, ...collector }) => ({
+        ...collector,
+        distanceKm: lat !== undefined && lng !== undefined ? Number(distanceKm({ lat, lng }, { lat: cLat, lng: cLng }).toFixed(1)) : null,
+      }));
+    return query?.sort === "nearest"
+      ? listing.sort((a, b) => (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity))
+      : listing.sort((a, b) => (b.averageRating ?? 0) - (a.averageRating ?? 0));
+  }],
+
+  ["GET", "/referrals/dashboard", () => {
+    currentUser();
+    return db.referralDashboard;
+  }],
+
+  ["GET", "/payments/history", ({ query }) => {
+    const user = currentUser();
+    return page(db.payments.filter((p) => p.payerId === user.id || p.customerId === user.id), query);
+  }],
+  ["POST", "/payments/cod", ({ body }) => {
+    const user = currentUser();
+    const pickup = findPickup((body as { pickupId: string }).pickupId);
+    const rates = pickup.bidAmountsPerKg ?? {};
+    const amount = pickup.items.reduce((sum, item) => sum + (item.exactWeightKg ?? 0) * (rates[item.category] ?? 0), 0);
+    const household = db.users[pickup.requesterId];
+    const payment = {
+      id: `pay-${Date.now()}`,
+      pickupId: pickup.id,
+      customerId: pickup.requesterId,
+      payerId: user.id,
+      amount,
+      paymentMethod: "COD" as const,
+      status: "COMPLETED" as const,
+      transactionId: null,
+      createdAt: new Date().toISOString(),
+      customer: { fullName: household?.fullName ?? pickup.requester?.fullName ?? "Household", email: household?.email ?? "" },
+      payer: { fullName: user.fullName, email: user.email },
+    };
+    db.payments.unshift(payment);
+    pickup.hasPayment = true;
+    return { message: "COD Payment Recorded", payment };
+  }],
+  ["POST", "/payments/initiate", () => {
+    throw new ApiError(503, "MOCK_MODE", "Online checkout needs the real SSLCommerz sandbox. Record a cash payment in mock mode.");
   }],
 ];
+
+function findScan(id: string) {
+  const scan = db.wasteScans.find((s) => s.id === id);
+  if (!scan) throw new ApiError(404, "NOT_FOUND", "Scan not found.");
+  return scan;
+}
+
+/** Echo picked files back as object URLs, standing in for Cloudinary ids. */
+function uploadedUrls(form: FormData): string[] {
+  return form
+    .getAll("photos")
+    .map((file) => (typeof Blob !== "undefined" && file instanceof Blob ? URL.createObjectURL(file) : String((file as unknown as { uri: string }).uri)));
+}
 
 function match(pattern: string, path: string): Record<string, string> | null {
   const patternParts = pattern.split("/");

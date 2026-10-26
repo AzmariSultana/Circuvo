@@ -1,4 +1,8 @@
+import type { CollectorListing } from "../collectors";
 import type { AppNotification } from "../notifications";
+import type { PaymentRecord } from "../payments";
+import type { ReferralDashboard } from "../referrals";
+import type { WasteAnalysisReport } from "../wasteAnalysis";
 import type { PickupItem, PickupOffer, PickupSummary, WasteCategory } from "../pickups";
 import type { PointsTransaction, RewardsBalance } from "../rewards";
 import type { AuthUser } from "../types";
@@ -165,7 +169,21 @@ export const pickups: PickupSummary[] = [
     pickupDate: iso(-9),
     createdAt: iso(-11),
     updatedAt: iso(-9, 15),
+    bidAmountsPerKg: { PAPER: 11, GLASS: 4 },
     hasPayment: true,
+  }),
+  // Weighed and confirmed, but the collector has not paid yet.
+  pickup({
+    id: "pk-unpaid",
+    status: "COMPLETED",
+    assignedCollectorId: COLLECTOR_ID,
+    collector,
+    items: items(["PLASTIC"], ["METAL"]).map((item, i) => ({ ...item, exactWeightKg: i === 0 ? 7.5 : 3.2 })),
+    pickupDate: iso(-2),
+    createdAt: iso(-4),
+    updatedAt: iso(-2, 16),
+    bidAmountsPerKg: { PLASTIC: 18, METAL: 42 },
+    hasPayment: false,
   }),
   pickup({
     id: "pk-cancelled",
@@ -264,3 +282,99 @@ export const notifications: (AppNotification & { userId: string })[] = [
     createdAt: iso(-1, 18),
   },
 ];
+
+export const collectorsDirectory: (CollectorListing & { lat: number; lng: number })[] = [
+  { id: COLLECTOR_ID, fullName: "Rahim Uddin", avatarUrl: null, phone: "01811000000", averageRating: 4.7, totalRatings: 38, vehicleType: "MOTORCYCLE_VAN", serviceArea: "Dhanmondi", distanceKm: null, lat: 23.7465, lng: 90.376 },
+  { id: "mock-collector-2", fullName: "Kamal Hossain", avatarUrl: null, phone: "01822000000", averageRating: 4.3, totalRatings: 12, vehicleType: "BICYCLE_VAN", serviceArea: "Mohammadpur", distanceKm: null, lat: 23.7662, lng: 90.3589 },
+  { id: "mock-collector-3", fullName: "Shirin Akhter", avatarUrl: null, phone: "01833000000", averageRating: 4.9, totalRatings: 64, vehicleType: "PICKUP_TRUCK", serviceArea: "Gulshan", distanceKm: null, lat: 23.7925, lng: 90.4078 },
+  { id: "mock-collector-4", fullName: "Jamal Mia", avatarUrl: null, phone: "01844000000", averageRating: null, totalRatings: 0, vehicleType: "MOTORCYCLE_VAN", serviceArea: "Lalbagh", distanceKm: null, lat: 23.7189, lng: 90.3882 },
+];
+
+export const referralDashboard: ReferralDashboard = {
+  referralCode: "NUSRAT5K",
+  friendsInvited: 4,
+  successfulReferrals: 2,
+  referralPointsEarned: 200,
+  milestonesClaimed: [],
+  history: [
+    { id: "rf-1", friendName: "Sadia Rahman", registrationDate: iso(-45), firstPickupStatus: "Completed", rewardStatus: "Credited", greenPointsEarned: "+100" },
+    { id: "rf-2", friendName: "Tanvir Ahmed", registrationDate: iso(-30), firstPickupStatus: "Completed", rewardStatus: "Credited", greenPointsEarned: "+100" },
+    { id: "rf-3", friendName: "Mitu Begum", registrationDate: iso(-6), firstPickupStatus: "Scheduled", rewardStatus: "Pending", greenPointsEarned: "0" },
+    { id: "rf-4", friendName: "Arif Hasan", registrationDate: iso(-2), firstPickupStatus: "No pickup yet", rewardStatus: "Pending", greenPointsEarned: "0" },
+  ],
+};
+
+export const payments: PaymentRecord[] = [
+  {
+    id: "pay-1",
+    pickupId: "pk-done",
+    customerId: HOUSEHOLD_ID,
+    payerId: COLLECTOR_ID,
+    amount: 148.8,
+    paymentMethod: "COD",
+    status: "COMPLETED",
+    transactionId: null,
+    createdAt: iso(-9, 16),
+    customer: { fullName: users[HOUSEHOLD_ID].fullName, email: users[HOUSEHOLD_ID].email },
+    payer: { fullName: users[COLLECTOR_ID].fullName, email: users[COLLECTOR_ID].email },
+  },
+];
+
+export const wasteScans: (WasteAnalysisReport & { requesterId: string })[] = [
+  {
+    id: "scan-1",
+    requesterId: HOUSEHOLD_ID,
+    photoUrls: [],
+    description: null,
+    suggestedCategory: "PAPER",
+    objectType: "Corrugated cardboard boxes",
+    visualCondition: "Dry, flattened",
+    visibleDamage: null,
+    additionalQuestions: [],
+    userAnswers: {},
+    isRecyclable: true,
+    recyclabilityLevel: "High",
+    recyclabilityReason: "Clean, dry cardboard is readily recycled.",
+    preparationTip: "Keep it dry and remove plastic tape.",
+    confidence: 0.94,
+    aiSummary: "A stack of flattened shipping boxes in good condition.",
+    estimatedValueMin: 80,
+    estimatedValueMax: 110,
+    estimatedValueBasis: "About 8–10 kg at ৳10–11/kg",
+    environmentalImpactStatement: "Recycling 50 kg of cardboard saves roughly one tree's worth of new pulp.",
+    estimatedLandfillDiversionKg: 9,
+    estimatedCo2BenefitKg: 7.2,
+    needsAdminReview: false,
+    createdAt: iso(-3, 11),
+  },
+];
+
+/** The canned result a new scan returns; it asks one follow-up before estimating. */
+export function newScanReport(id: string, photoUrls: string[], description: string | null): WasteAnalysisReport & { requesterId: string } {
+  return {
+    id,
+    requesterId: HOUSEHOLD_ID,
+    photoUrls,
+    description,
+    suggestedCategory: "ELECTRONIC",
+    objectType: "Laptop computer",
+    visualCondition: "Worn casing, screen intact",
+    visibleDamage: "Scratches on lid",
+    additionalQuestions: ["Does it still power on?"],
+    userAnswers: null,
+    isRecyclable: true,
+    recyclabilityLevel: "Medium",
+    recyclabilityReason: "Contains recoverable metals; the battery needs separate handling.",
+    preparationTip: "Remove the battery if you can and wipe your data first.",
+    confidence: 0.88,
+    aiSummary: "An older laptop with cosmetic wear.",
+    estimatedValueMin: null,
+    estimatedValueMax: null,
+    estimatedValueBasis: null,
+    environmentalImpactStatement: "Recovers copper, aluminium and gold, and keeps heavy metals out of landfill.",
+    estimatedLandfillDiversionKg: 2.1,
+    estimatedCo2BenefitKg: 18,
+    needsAdminReview: false,
+    createdAt: new Date().toISOString(),
+  };
+}
