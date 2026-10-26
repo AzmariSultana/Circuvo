@@ -1,11 +1,16 @@
-import { History as HistoryIcon } from "lucide-react-native";
+import { router } from "expo-router";
+import { Banknote, History as HistoryIcon, ReceiptText } from "lucide-react-native";
+import { useState } from "react";
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View } from "react-native";
 
-import { Card, EmptyState, ErrorState, LedgerRow, Screen, ScreenHeader, Skeleton, Stamp, Text } from "@/components/ui";
+import type { PickupSummary } from "@/api/pickups";
+import { Button, Card, EmptyState, ErrorState, IconButton, LedgerRow, Screen, ScreenHeader, Skeleton, Stamp, Text } from "@/components/ui";
 import { useJobHistory } from "@/features/jobs/hooks";
+import { amountOwed } from "@/features/payments/hooks";
+import { PaySheet } from "@/features/payments/PaySheet";
 import { describeWeight, summarizeCategories } from "@/features/pickups/meta";
 import { errorMessage } from "@/lib/errors";
-import { formatDate } from "@/lib/format";
+import { formatBdt, formatDate } from "@/lib/format";
 import { useTheme } from "@/theme/ThemeProvider";
 import { space } from "@/theme/tokens";
 
@@ -26,7 +31,11 @@ export default function CollectionHistory() {
         contentContainerStyle={styles.list}
         ListHeaderComponent={
           <View style={styles.header}>
-            <ScreenHeader eyebrow="Completed collections" title="History" />
+            <ScreenHeader
+              eyebrow="Completed collections"
+              title="History"
+              trailing={<IconButton icon={ReceiptText} label="Payment history" onPress={() => router.push("/payments")} />}
+            />
             {items.length > 0 && (
               <Card tone="accent" style={styles.summary}>
                 <View>
@@ -48,18 +57,7 @@ export default function CollectionHistory() {
           </View>
         }
         ItemSeparatorComponent={() => <View style={styles.separator} />}
-        renderItem={({ item }) => (
-          <Card style={styles.row}>
-            <View style={styles.rowTop}>
-              <Text variant="bodyStrong" style={styles.rowTitle} numberOfLines={1}>
-                {item.requester?.fullName ?? "Household"}
-              </Text>
-              <Stamp label={item.hasPayment ? "Paid" : "Unpaid"} tone={item.hasPayment ? "success" : "warning"} />
-            </View>
-            <LedgerRow label={summarizeCategories(item.items)} value={describeWeight(item.items, item.estimatedMinKg, item.estimatedMaxKg) ?? "—"} />
-            <LedgerRow label="Collected" value={formatDate(item.updatedAt)} />
-          </Card>
-        )}
+        renderItem={({ item }) => <HistoryRow job={item} />}
         ListEmptyComponent={
           history.isPending || history.error ? undefined : (
             <EmptyState icon={HistoryIcon} title="No collections yet" body="Completed pickups and their weights are recorded here." />
@@ -75,6 +73,31 @@ export default function CollectionHistory() {
         }
       />
     </Screen>
+  );
+}
+
+function HistoryRow({ job }: { job: PickupSummary }) {
+  const [paying, setPaying] = useState(false);
+  const owed = amountOwed(job);
+
+  return (
+    <Card style={styles.row}>
+      <View style={styles.rowTop}>
+        <Text variant="bodyStrong" style={styles.rowTitle} numberOfLines={1}>
+          {job.requester?.fullName ?? "Household"}
+        </Text>
+        <Stamp label={job.hasPayment ? "Paid" : "Unpaid"} tone={job.hasPayment ? "success" : "warning"} />
+      </View>
+      <LedgerRow label={summarizeCategories(job.items)} value={describeWeight(job.items, job.estimatedMinKg, job.estimatedMaxKg) ?? "—"} />
+      <LedgerRow label="Collected" value={formatDate(job.updatedAt)} />
+      {owed > 0 && !paying && <LedgerRow label={job.hasPayment ? "Paid" : "Owed"} value={formatBdt(Math.round(owed * 100) / 100)} />}
+      {!job.hasPayment && owed > 0 &&
+        (paying ? (
+          <PaySheet pickupId={job.id} amount={owed} onDone={() => setPaying(false)} />
+        ) : (
+          <Button label="Pay household" icon={Banknote} onPress={() => setPaying(true)} />
+        ))}
+    </Card>
   );
 }
 

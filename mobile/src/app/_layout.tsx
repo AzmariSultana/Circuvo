@@ -10,6 +10,7 @@ import { AuthProvider, sessionDestination, useAuth } from "@/features/auth/AuthP
 import { bindAppFocus, queryClient } from "@/lib/queryClient";
 import { fontAssets } from "@/theme/fonts";
 import { ThemeProvider, useTheme } from "@/theme/ThemeProvider";
+import { fonts } from "@/theme/tokens";
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -24,6 +25,16 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
   }, [ready]);
 
   useEffect(bindAppFocus, []);
+
+  // Header for full screens pushed over the tabs (most routes draw their own).
+  const pushedHeader = {
+    headerShown: true,
+    headerShadowVisible: false,
+    headerStyle: { backgroundColor: colors.bg },
+    headerTintColor: colors.ink,
+    headerTitleStyle: { fontFamily: fonts.headingSemi },
+    headerBackButtonDisplayMode: "minimal" as const,
+  };
 
   // Keep the native splash up until fonts and the session are both resolved.
   if (!ready) return null;
@@ -45,6 +56,9 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
         <Stack.Protected guard={destination === "user"}>
           <Stack.Screen name="(user)" />
           <Stack.Screen name="request" options={{ presentation: "modal" }} />
+          <Stack.Screen name="scan" options={{ presentation: "modal" }} />
+          <Stack.Screen name="collectors" options={{ presentation: "modal" }} />
+          <Stack.Screen name="referrals" options={{ ...pushedHeader, title: "Invite friends" }} />
         </Stack.Protected>
 
         <Stack.Protected guard={destination === "collector"}>
@@ -53,6 +67,7 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
 
         <Stack.Protected guard={destination === "user" || destination === "collector"}>
           <Stack.Screen name="notifications" options={{ presentation: "modal" }} />
+          <Stack.Screen name="payments" options={{ ...pushedHeader, title: "Payments" }} />
         </Stack.Protected>
 
         <Stack.Protected guard={destination === "webOnly"}>

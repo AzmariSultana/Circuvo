@@ -32,7 +32,9 @@ export function formatRelative(iso: string): string {
 }
 
 export function formatBdt(amount: number): string {
-  return `৳${amount.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+  // Whole taka stay whole; anything with paisa shows both digits (৳148.80, not ৳148.8).
+  const digits = Number.isInteger(Math.round(amount * 100) / 100) ? 0 : 2;
+  return `৳${amount.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
 }
 
 export function formatKg(kg: number): string {

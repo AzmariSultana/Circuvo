@@ -66,6 +66,12 @@ export default function PickupDetailScreen() {
       {pickup.status === "COMPLETED" && pickup.pointsEarned != null && (
         <Card tone="accent">
           <LedgerRow label="Green points earned" value={`+${pickup.pointsEarned}`} />
+          {pickup.hasPayment !== undefined && (
+            <LedgerRow
+              label="Payment"
+              value={<Stamp label={pickup.hasPayment ? "Received" : "Awaiting collector"} tone={pickup.hasPayment ? "success" : "warning"} />}
+            />
+          )}
         </Card>
       )}
 

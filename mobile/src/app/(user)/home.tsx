@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { Bell, CalendarClock, Plus } from "lucide-react-native";
+import { BadgeCheck, Bell, CalendarClock, Plus, ScanSearch, type LucideIcon } from "lucide-react-native";
 import { StyleSheet, View } from "react-native";
 
 import { Button, Card, ErrorState, IconButton, Screen, Skeleton, Text } from "@/components/ui";
@@ -56,6 +56,11 @@ export default function Home() {
 
       <PointsCard onPress={() => router.push("/rewards")} />
 
+      <View style={styles.shortcuts}>
+        <Shortcut icon={ScanSearch} title="Vision AI" body="What is it worth?" onPress={() => router.push("/scan")} />
+        <Shortcut icon={BadgeCheck} title="Collectors" body="Pick who collects" onPress={() => router.push("/collectors")} />
+      </View>
+
       {reminder.data?.isDue && reminder.data.message && (
         <Card style={styles.reminder}>
           <CalendarClock size={22} color={accent.text} strokeWidth={iconStroke} aria-hidden />
@@ -99,7 +104,22 @@ export default function Home() {
   );
 }
 
+function Shortcut({ icon: Icon, title, body, onPress }: { icon: LucideIcon; title: string; body: string; onPress: () => void }) {
+  const { accent } = useTheme();
+  return (
+    <Card onPress={onPress} accessibilityLabel={`${title}. ${body}`} style={styles.shortcut}>
+      <Icon size={22} color={accent.text} strokeWidth={iconStroke} aria-hidden />
+      <Text variant="bodyStrong">{title}</Text>
+      <Text variant="small" tone="muted">
+        {body}
+      </Text>
+    </Card>
+  );
+}
+
 const styles = StyleSheet.create({
+  shortcuts: { flexDirection: "row", gap: space.md },
+  shortcut: { flex: 1, gap: space.xs },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   headerText: { gap: space.xs },
   reminder: { flexDirection: "row", alignItems: "center", gap: space.md },

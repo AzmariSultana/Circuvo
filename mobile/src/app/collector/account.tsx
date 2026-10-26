@@ -1,5 +1,8 @@
+import { router } from "expo-router";
+import { Banknote } from "lucide-react-native";
 import { StyleSheet } from "react-native";
 
+import { MenuRow } from "@/components/MenuRow";
 import { Card, LedgerRow, Stamp, type StampTone } from "@/components/ui";
 import { VEHICLE_LABELS } from "@/features/pickups/meta";
 import { AccountScreen } from "@/features/profile/AccountScreen";
@@ -30,6 +33,7 @@ export default function CollectorAccount() {
           {profile.serviceArea ? <LedgerRow label="Service area" value={profile.serviceArea} mono={false} /> : null}
         </Card>
       )}
+      <MenuRow icon={Banknote} label="Payments" hint="What you have paid households" onPress={() => router.push("/payments")} />
     </AccountScreen>
   );
 }
