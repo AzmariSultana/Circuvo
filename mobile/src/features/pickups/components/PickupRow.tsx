@@ -1,7 +1,7 @@
 import { StyleSheet, View } from "react-native";
 
 import type { PickupSummary } from "@/api/pickups";
-import { Card, Stamp, Text } from "@/components/ui";
+import { Card, Stamp, Text, type StampTone } from "@/components/ui";
 import { useTheme } from "@/theme/ThemeProvider";
 import { radius, space } from "@/theme/tokens";
 
@@ -10,11 +10,18 @@ import { describeWeight, PICKUP_STATUS, summarizeCategories } from "../meta";
 const DAY = new Intl.DateTimeFormat("en-GB", { day: "2-digit", timeZone: "Asia/Dhaka" });
 const MONTH = new Intl.DateTimeFormat("en-GB", { month: "short", timeZone: "Asia/Dhaka" });
 
+interface PickupRowProps {
+  pickup: PickupSummary;
+  onPress: () => void;
+  /** Overrides the status stamp, e.g. "Offer sent" on the collector board. */
+  stamp?: { label: string; tone: StampTone };
+}
+
 /** Ledger-style row: date block, what's being collected, where, and its status stamp. */
-export function PickupRow({ pickup, onPress }: { pickup: PickupSummary; onPress: () => void }) {
+export function PickupRow({ pickup, onPress, stamp }: PickupRowProps) {
   const { colors } = useTheme();
   const date = new Date(pickup.pickupDate);
-  const status = PICKUP_STATUS[pickup.status];
+  const status = stamp ?? PICKUP_STATUS[pickup.status];
   const weight = describeWeight(pickup.items, pickup.estimatedMinKg, pickup.estimatedMaxKg);
   const categories = summarizeCategories(pickup.items);
 

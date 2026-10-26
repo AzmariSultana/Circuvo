@@ -24,7 +24,10 @@ function NotificationsList() {
     if (!notification.isRead) markRead.mutate(notification.id);
     const pickupId = notification.relatedPickupRequestId;
     if (!pickupId) return;
-    const href: Href = user?.role === "COLLECTOR" ? "/collector" : { pathname: "/pickups/[id]", params: { id: pickupId } };
+    const href: Href =
+      user?.role === "COLLECTOR"
+        ? { pathname: "/collector/jobs/[id]", params: { id: pickupId } }
+        : { pathname: "/pickups/[id]", params: { id: pickupId } };
     router.back();
     router.push(href);
   }
