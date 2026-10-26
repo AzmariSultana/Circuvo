@@ -60,3 +60,6 @@ web/CLAUDE.md
 web/CLAUDE.md
 /business-planning
 /feedback
+
+# Local dev-server launch configs
+.claude/launch.json
