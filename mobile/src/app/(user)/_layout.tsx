@@ -2,10 +2,12 @@ import { router } from "expo-router";
 import { CircleUserRound, ClipboardList, House, Plus, Sprout } from "lucide-react-native";
 
 import { RoleTabs } from "@/components/RoleTabs";
+import { useLiveChat } from "@/features/chat/hooks";
 import { useLiveNotifications } from "@/features/notifications/hooks";
 
 export default function UserLayout() {
   useLiveNotifications();
+  useLiveChat();
 
   return (
     <RoleTabs

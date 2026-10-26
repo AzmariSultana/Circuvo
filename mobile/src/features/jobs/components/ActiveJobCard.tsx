@@ -4,6 +4,7 @@ import { Linking, StyleSheet, TextInput, View } from "react-native";
 
 import type { PickupSummary } from "@/api/pickups";
 import { Button, Card, ErrorState, Stamp, Text } from "@/components/ui";
+import { ChatButton } from "@/features/chat/ChatButton";
 import { usePickupRoom } from "@/features/pickups/hooks";
 import { CATEGORY_BY_VALUE, describeWeight, PICKUP_STATUS, summarizeCategories } from "@/features/pickups/meta";
 import { formatShortDate } from "@/lib/format";
@@ -141,6 +142,7 @@ export function ActiveJobCard({ job }: { job: PickupSummary }) {
         />
       )}
 
+      <ChatButton userId={job.requesterId} name={job.requester?.fullName} />
       <View style={styles.secondary}>
         {destination && (
           <View style={styles.secondaryItem}>

@@ -22,6 +22,8 @@ export const SocketEvent = {
   jobAssigned: "job:assigned",
   pickupClaimed: "pickup:claimed",
   notification: "notification:received",
+  sendMessage: "send_message",
+  receiveMessage: "receive_message",
 } as const;
 
 export interface StatusPayload {

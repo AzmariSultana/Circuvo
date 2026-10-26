@@ -5,6 +5,7 @@ import { Linking, StyleSheet, View } from "react-native";
 import type { PickupDetail } from "@/api/pickups";
 import { Avatar } from "@/components/Avatar";
 import { Button, Card, Text } from "@/components/ui";
+import { ChatButton } from "@/features/chat/ChatButton";
 import { formatRelative } from "@/lib/format";
 import { distanceKm, formatDistance, openDirections, type LatLng } from "@/lib/geo";
 import type { LocationPayload } from "@/lib/socket";
@@ -57,6 +58,7 @@ export function TrackingCard({ pickup }: { pickup: PickupDetail }) {
         </View>
       )}
 
+      {pickup.assignedCollectorId && <ChatButton userId={pickup.assignedCollectorId} name={collector.fullName} />}
       <View style={styles.actions}>
         {collector.phone && (
           <View style={styles.action}>
