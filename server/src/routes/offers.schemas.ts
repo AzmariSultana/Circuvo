@@ -15,14 +15,14 @@ export const submitOfferSchema = z
   .object({
     pickupRequestId: pickupRequestIdSchema,
     bidAmount: z
-      .number({ required_error: "bidAmount is required", invalid_type_error: "bidAmount must be a number" })
+      .number({ error: (issue) => (issue.input === undefined ? "bidAmount is required" : "bidAmount must be a number") })
       .finite("bidAmount must be a finite number")
       .nonnegative("bidAmount must be 0 or greater")
       .max(MAX_BID_AMOUNT_BDT, `bidAmount must be ${MAX_BID_AMOUNT_BDT.toLocaleString("en-US")} or less`),
     bidAmountsPerKg: z.record(
       z.string(),
       z
-        .number({ invalid_type_error: "bid amount must be a number" })
+        .number({ error: "bid amount must be a number" })
         .finite("bid amount must be a finite number")
         .nonnegative("bid amount must be 0 or greater")
     ),

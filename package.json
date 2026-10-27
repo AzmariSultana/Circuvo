@@ -18,5 +18,24 @@
   },
   "dependencies": {
     "recharts": "^3.10.1"
+  },
+  "allowScripts": {
+    "prisma": true,
+    "@prisma/client": true,
+    "@prisma/engines": true,
+    "bcrypt": true,
+    "esbuild": true,
+    "@swc/core": true,
+    "unrs-resolver": true,
+    "@parcel/watcher": true,
+    "core-js": false
+  },
+  "engines": {
+    "node": ">=24.22.1"
+  },
+  "overrides": {
+    "sslcommerz-lts": {
+      "form-data": "^2.5.6"
+    }
   }
 }

@@ -105,9 +105,6 @@ pickupsRouter.post(
       }
     }
 
-    let minKg = 0;
-    let maxKg = 0;
-
     const calc = items.reduce(
       (sum, item) => {
         let min = 0, max = 0;
@@ -140,8 +137,7 @@ pickupsRouter.post(
       },
       { minKg: 0, maxKg: 0 },
     );
-    minKg = calc.minKg;
-    maxKg = calc.maxKg;
+    const { minKg, maxKg } = calc;
 
     const pickup = await prisma.pickupRequest.create({
       data: {

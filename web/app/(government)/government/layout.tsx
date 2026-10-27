@@ -82,10 +82,10 @@ export default function GovernmentLayout({ children }: { children: React.ReactNo
           <NavBar
             edgeToEdge
             brand={
-              <a href="/" className="flex items-center">
+              <Link href="/" className="flex items-center">
                 <Image src="/images/circuvo.png" alt="Circuvo Logo" width={200} height={40} className="h-6 w-auto rounded-sm mr-2" />
                 <span>Circuvo</span>
-              </a>
+              </Link>
             }
             accent="government"
             actions={<NavAuthActions />}

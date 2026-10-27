@@ -10,6 +10,8 @@ import { ErrorBanner } from "@/components/ErrorBanner";
 import { forgotPassword, resetPassword, AuthApiError } from "@/lib/api/auth";
 import { useTranslations } from 'next-intl';
 
+import Link from "next/link";
+
 const RESEND_COOLDOWN_SECONDS = 60;
 
 function resolveErrorMessage(err: unknown, fallback: string, t: ReturnType<typeof useTranslations>): string {
@@ -92,9 +94,9 @@ export function ForgotPasswordForm() {
     <PageContainer as="main" className="flex min-h-screen items-center justify-center py-12">
       <div className="w-full max-w-md">
         <div className="mb-8 text-center">
-          <a href="/" className="font-heading text-h4 text-neutral-900">
+          <Link href="/" className="font-heading text-h4 text-neutral-900">
             Circuvo
-          </a>
+          </Link>
         </div>
 
         <Card>

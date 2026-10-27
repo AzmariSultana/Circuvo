@@ -3,7 +3,7 @@ import { PickupStatus, PickupStopReason, WasteCategory } from "@prisma/client";
 
 const pickupRequestItemSchema = z
   .object({
-    category: z.nativeEnum(WasteCategory, { required_error: "category is required" }),
+    category: z.nativeEnum(WasteCategory, { error: (issue) => (issue.input === undefined ? "category is required" : undefined) }),
     quantity: z.number().positive().optional(),
     quantityUnit: z.string().optional(),
     exactWeightKg: z.number().positive().optional(),
@@ -11,7 +11,7 @@ const pickupRequestItemSchema = z
   .strict();
 
 const itemsSchema = z
-  .array(pickupRequestItemSchema, { required_error: "items is required" })
+  .array(pickupRequestItemSchema, { error: (issue) => (issue.input === undefined ? "items is required" : undefined) })
   .min(1, "Select at least one item")
   .refine((items) => new Set(items.map((item) => item.category)).size === items.length, {
     message: "Duplicate categories are not allowed — each category can appear at most once per request",
@@ -121,7 +121,7 @@ export type RejectWeightsInput = z.infer<typeof rejectWeightsSchema>;
 
 export const stopPickupSchema = z
   .object({
-    reason: z.nativeEnum(PickupStopReason, { required_error: "reason is required" }),
+    reason: z.nativeEnum(PickupStopReason, { error: (issue) => (issue.input === undefined ? "reason is required" : undefined) }),
     customReason: z.string().trim().max(500).optional(),
   })
   .strict()

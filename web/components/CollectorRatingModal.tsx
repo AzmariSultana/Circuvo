@@ -40,7 +40,7 @@ export function CollectorRatingModal({ pickupId, collectorName, onClose, onSucce
 
     const parsed = ratingSchema.safeParse({ score, comment });
     if (!parsed.success) {
-      setErrorMsg(parsed.error.errors[0].message);
+      setErrorMsg(parsed.error.issues[0].message);
       return;
     }
 

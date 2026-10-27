@@ -20,6 +20,8 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import Link from "next/link";
+
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const { user, isLoading } = useAuth();
   const router = useRouter();
@@ -78,10 +80,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         <NavBar
           edgeToEdge
           brand={
-            <a href="/" className="flex items-center">
+            <Link href="/" className="flex items-center">
               <Image src="/images/circuvo.png" alt="Circuvo Logo" width={200} height={40} className="h-6 w-auto rounded-sm mr-2" />
               <span className="font-bold text-lg text-role-admin-700">Circuvo</span>
-            </a>
+            </Link>
           }
           accent="admin"
           actions={<NavAuthActions />}
