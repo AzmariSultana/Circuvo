@@ -9,7 +9,7 @@ export const collectorsRouter = Router();
 collectorsRouter.get("/", async (req, res) => {
   const parsed = getVerifiedCollectorsSchema.safeParse(req.query);
   if (!parsed.success) {
-    return sendError(res, 400, "VALIDATION_ERROR", parsed.error.message);
+    return sendError(res, 400, "VALIDATION_ERROR", parsed.error.issues[0]?.message ?? "Invalid input");
   }
 
   const { serviceArea, vehicleType, lat, lng, minRating, sort } = parsed.data;
