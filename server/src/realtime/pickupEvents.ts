@@ -10,6 +10,7 @@ import { getIO, pickupRoomName, type Server, type Socket } from "./socket";
 import { PICKUP_STATUS_EVENT, PICKUP_OFFER_CREATED_EVENT, JOB_ASSIGNED_EVENT } from "./events";
 export { PICKUP_STATUS_EVENT, PICKUP_OFFER_CREATED_EVENT, JOB_ASSIGNED_EVENT };
 import { advanceRouteIfNeeded } from "../lib/routeService";
+import { addToStock } from "../lib/collectorStock";
 import {
   joinPickupRoomSchema,
   locationUpdateSchema,
@@ -258,10 +259,22 @@ async function handleStatusUpdate(socket: Socket, payload: unknown): Promise<voi
 
   // Any forward move out of ASSIGNED resolves a prior collector-initiated stop —
   // the household's Cancel/Report gate should drop once the collector is back on it.
-  const [updatedPickup, trackingEvent] = (await prisma.$transaction([
-    prisma.pickupRequest.update({ where: { id: pickupRequestId }, data: { status, stoppedAt: null } }),
-    prisma.pickupTrackingEvent.create({ data: { pickupRequestId, status } }),
-  ])) as [PickupRequest, PickupTrackingEvent];
+  const transitioned = await prisma.$transaction(async (tx) => {
+    // Only move from the status we just checked — a concurrent cancel/stop wins cleanly.
+    const { count } = await tx.pickupRequest.updateMany({
+      where: { id: pickupRequestId, status: access.pickup.status },
+      data: { status, stoppedAt: null },
+    });
+    if (count === 0) return null;
+    const pickup = await tx.pickupRequest.findUniqueOrThrow({ where: { id: pickupRequestId } });
+    const tracking = await tx.pickupTrackingEvent.create({ data: { pickupRequestId, status } });
+    return [pickup, tracking] as [PickupRequest, PickupTrackingEvent];
+  });
+  if (!transitioned) {
+    emitPickupError(socket, PICKUP_STATUS_UPDATE_EVENT, pickupRequestId, "CONFLICT", "This pickup changed just now. Refresh and try again.");
+    return;
+  }
+  const [updatedPickup, trackingEvent] = transitioned;
 
   emitEvent(getIO().to(pickupRoomName(pickupRequestId)), PICKUP_STATUS_EVENT, {
     pickupRequestId,
@@ -298,11 +311,23 @@ async function handleSubmitWeights(socket: Socket, payload: unknown): Promise<vo
     return;
   }
 
-  const [updatedPickup, trackingEvent] = await prisma.$transaction(async (tx) => {
-    const pickup = await tx.pickupRequest.update({
-      where: { id: pickupRequestId },
+  // Weights drive the payment and the household's Green Points, so only the
+  // categories on this request are accepted, and every one must be weighed.
+  const requestItems = await prisma.pickupRequestItem.findMany({ where: { pickupRequestId }, select: { category: true } });
+  const expected = new Set<string>(requestItems.map((i) => i.category));
+  const submitted = Object.keys(weights);
+  if (submitted.some((c) => !expected.has(c)) || submitted.length !== expected.size) {
+    emitPickupError(socket, PICKUP_SUBMIT_WEIGHTS_EVENT, pickupRequestId, "VALIDATION_ERROR", "Enter a weight for each requested waste category, and only those.");
+    return;
+  }
+
+  const moved = await prisma.$transaction(async (tx) => {
+    const { count } = await tx.pickupRequest.updateMany({
+      where: { id: pickupRequestId, status: PickupStatus.ARRIVED },
       data: { status: PickupStatus.VERIFYING_WEIGHTS },
     });
+    if (count === 0) return null;
+    const pickup = await tx.pickupRequest.findUniqueOrThrow({ where: { id: pickupRequestId } });
     for (const [category, exactWeightKg] of Object.entries(weights)) {
       await tx.pickupRequestItem.updateMany({
         where: { pickupRequestId, category: category as WasteCategory },
@@ -310,8 +335,13 @@ async function handleSubmitWeights(socket: Socket, payload: unknown): Promise<vo
       });
     }
     const tracking = await tx.pickupTrackingEvent.create({ data: { pickupRequestId, status: PickupStatus.VERIFYING_WEIGHTS } });
-    return [pickup, tracking];
+    return [pickup, tracking] as const;
   });
+  if (!moved) {
+    emitPickupError(socket, PICKUP_SUBMIT_WEIGHTS_EVENT, pickupRequestId, "CONFLICT", "Weights were already submitted.");
+    return;
+  }
+  const [updatedPickup, trackingEvent] = moved;
 
   emitEvent(getIO().to(pickupRoomName(pickupRequestId)), PICKUP_STATUS_EVENT, {
     pickupRequestId,
@@ -345,31 +375,37 @@ async function handleAcceptWeights(socket: Socket, payload: unknown): Promise<vo
   }
 
   const items = await prisma.pickupRequestItem.findMany({ where: { pickupRequestId } });
+  const { amount, customerId } = await calculateSmartPickupAmount(pickupRequestId);
 
-  const [updatedPickup, trackingEvent] = await prisma.$transaction(async (tx) => {
-    const pickup = await tx.pickupRequest.update({ where: { id: pickupRequestId }, data: { status: PickupStatus.COMPLETED } });
+  // One transaction: complete (exactly once), record stock, open the payment.
+  // A double-click or second tab hits count === 0 and changes nothing.
+  const completed = await prisma.$transaction(async (tx) => {
+    const now = new Date();
+    const { count } = await tx.pickupRequest.updateMany({
+      where: { id: pickupRequestId, status: PickupStatus.VERIFYING_WEIGHTS },
+      data: { status: PickupStatus.COMPLETED, completedAt: now },
+    });
+    if (count === 0) return null;
+    const pickup = await tx.pickupRequest.findUniqueOrThrow({ where: { id: pickupRequestId } });
     const tracking = await tx.pickupTrackingEvent.create({ data: { pickupRequestId, status: PickupStatus.COMPLETED } });
 
-    return [pickup, tracking];
-  });
-
-  if (updatedPickup.assignedCollectorId) {
-    try {
-      const { amount, customerId } = await calculateSmartPickupAmount(pickupRequestId);
-      await prisma.payment.create({
-        data: {
-          pickupId: pickupRequestId,
-          customerId,
-          payerId: updatedPickup.assignedCollectorId,
-          amount,
-          paymentMethod: PaymentMethod.NOT_SELECTED,
-          status: PaymentStatus.PENDING,
-        }
-      });
-    } catch (err) {
-      logger.error({ err, pickupRequestId }, "Failed to auto-create pending payment");
+    if (pickup.assignedCollectorId) {
+      await addToStock(tx, pickup.assignedCollectorId, items.map((i) => ({ category: i.category, kg: i.exactWeightKg ?? 0 })));
+      if (amount > 0) {
+        await tx.payment.upsert({
+          where: { pickupId: pickupRequestId },
+          create: { pickupId: pickupRequestId, customerId, payerId: pickup.assignedCollectorId, amount, paymentMethod: PaymentMethod.NOT_SELECTED, status: PaymentStatus.PENDING },
+          update: {},
+        });
+      }
     }
+    return [pickup, tracking] as const;
+  });
+  if (!completed) {
+    emitPickupError(socket, PICKUP_ACCEPT_WEIGHTS_EVENT, pickupRequestId, "CONFLICT", "This pickup was already completed.");
+    return;
   }
+  const [updatedPickup, trackingEvent] = completed;
 
   emitEvent(getIO().to(pickupRoomName(pickupRequestId)), PICKUP_STATUS_EVENT, {
     pickupRequestId,
@@ -406,10 +442,18 @@ async function handleRejectWeights(socket: Socket, payload: unknown): Promise<vo
     return;
   }
 
-  const [updatedPickup, trackingEvent] = await prisma.$transaction([
-    prisma.pickupRequest.update({ where: { id: pickupRequestId }, data: { status: PickupStatus.ARRIVED } }),
-    prisma.pickupTrackingEvent.create({ data: { pickupRequestId, status: PickupStatus.ARRIVED } }),
-  ]) as [PickupRequest, PickupTrackingEvent];
+  const rejected = await prisma.$transaction(async (tx) => {
+    const { count } = await tx.pickupRequest.updateMany({
+      where: { id: pickupRequestId, status: PickupStatus.VERIFYING_WEIGHTS },
+      data: { status: PickupStatus.ARRIVED },
+    });
+    if (count === 0) return null;
+    const pickup = await tx.pickupRequest.findUniqueOrThrow({ where: { id: pickupRequestId } });
+    const tracking = await tx.pickupTrackingEvent.create({ data: { pickupRequestId, status: PickupStatus.ARRIVED } });
+    return [pickup, tracking] as const;
+  });
+  if (!rejected) return;
+  const [updatedPickup, trackingEvent] = rejected;
 
   emitEvent(getIO().to(pickupRoomName(pickupRequestId)), PICKUP_STATUS_EVENT, {
     pickupRequestId,

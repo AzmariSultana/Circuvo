@@ -3,15 +3,21 @@ import { prisma } from "../lib/prisma";
 import { logger } from "../lib/logger";
 import { userRoomName } from "./socket";
 
+const MAX_MESSAGE_LENGTH = 2000;
+
 export function registerChatHandlers(io: Server) {
   io.on("connection", (socket: Socket) => {
     socket.on("send_message", async (payload: { receiverId: string; content: string }, callback) => {
       try {
+        if (typeof callback !== "function") callback = undefined;
         const senderId = socket.data.user.id;
-        const { receiverId, content } = payload;
+        const { receiverId, content } = payload ?? {};
 
-        if (!receiverId || !content || typeof content !== "string" || content.trim().length === 0) {
+        if (typeof receiverId !== "string" || typeof content !== "string" || content.trim().length === 0) {
           return callback?.({ error: "Invalid payload" });
+        }
+        if (content.length > MAX_MESSAGE_LENGTH) {
+          return callback?.({ error: `Messages can be at most ${MAX_MESSAGE_LENGTH} characters.` });
         }
 
         // Verify active pickup exists

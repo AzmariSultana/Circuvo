@@ -21,3 +21,8 @@ export function startOfTodayInDhaka(): Date {
 export function startOfTomorrowInDhaka(): Date {
   return new Date(startOfTodayInDhaka().getTime() + 24 * 60 * 60 * 1000);
 }
+
+/** Dhaka calendar day ("YYYY-MM-DD") for an instant — use for any per-day grouping. */
+export function dhakaDayKey(date: Date): string {
+  return new Date(date.getTime() + DHAKA_OFFSET_MS).toISOString().slice(0, 10);
+}

@@ -10,7 +10,6 @@ export function FeaturesSection() {
   const t = useTranslations("features");
   return (
     <section id="features" className="py-16 md:py-20 lg:py-24 flex flex-col justify-center bg-[#F8FAF9] relative overflow-hidden border-t border-emerald-50">
-      <div className="absolute inset-0 bg-[url('/noise.png')] opacity-[0.02] mix-blend-overlay pointer-events-none"></div>
       
       {/* Decorative Gradients */}
       <div className="absolute top-0 left-0 w-full h-[600px] bg-[radial-gradient(ellipse_at_top_left,_var(--tw-gradient-stops))] from-blue-100/30 via-transparent to-transparent pointer-events-none"></div>

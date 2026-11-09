@@ -1,3 +1,4 @@
+import { photoDailyQuota, writeRateLimiter } from "../middleware/security";
 import { Router, type Request, type Response } from "express";
 import { prisma } from "../lib/prisma";
 import { asyncHandler } from "../lib/asyncHandler";
@@ -39,6 +40,8 @@ export const complaintsRouter = Router();
 complaintsRouter.post(
   "/",
   requireAuth,
+  writeRateLimiter,
+  photoDailyQuota,
   requireCsrf,
   asyncHandler(async (req: Request, res: Response) => {
     try {
@@ -68,14 +71,18 @@ complaintsRouter.post(
     const { requestId, againstUserId, description } = parsed.data;
     const searchId = requestId.trim().toLowerCase();
 
-    // Verify the request exists by partial ID matching
+    // Only pickups the complainant was part of — this keeps the partial-ID
+    // match on an indexed, per-user set instead of scanning every pickup.
+    const me = req.user!.id;
     const pickupRequests = await prisma.pickupRequest.findMany({
       where: {
-        OR: [
-          { id: { endsWith: searchId } },
-          { id: { startsWith: searchId } },
-        ]
+        AND: [
+          { OR: [{ requesterId: me }, { assignedCollectorId: me }] },
+          { OR: [{ id: { endsWith: searchId } }, { id: { startsWith: searchId } }] },
+        ],
       },
+      select: { id: true, requesterId: true, assignedCollectorId: true },
+      take: 2,
     });
 
     if (pickupRequests.length === 0) {
@@ -88,7 +95,14 @@ complaintsRouter.post(
       return;
     }
 
-    const actualPickupRequestId = pickupRequests.length === 1 ? pickupRequests[0].id : null;
+    const pickup = pickupRequests[0];
+    const actualPickupRequestId = pickup.id;
+    // A complaint can only be against the other party on that pickup.
+    const otherParty = pickup.requesterId === me ? pickup.assignedCollectorId : pickup.requesterId;
+    if (againstUserId && againstUserId !== otherParty) {
+      sendError(res, 400, "VALIDATION_ERROR", "You can only report the other person on this pickup.");
+      return;
+    }
 
 
     const photos: string[] = [];
@@ -120,13 +134,13 @@ complaintsRouter.post(
         complainantId: req.user!.id,
         pickupRequestId: actualPickupRequestId,
 
-        againstUserId,
+        againstUserId: againstUserId ?? otherParty ?? undefined,
         description,
         status: "OPEN",
         photos,
       },
       include: {
-        againstUser: { select: { id: true, fullName: true, email: true } },
+        againstUser: { select: { id: true, fullName: true } },
         pickupRequest: { select: { id: true, status: true } },
 
       }

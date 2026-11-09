@@ -4,6 +4,10 @@ import { OAuthButtons } from "../_components/OAuthButtons";
 import { OrDivider } from "../_components/OrDivider";
 import { LoginForm } from "./LoginForm";
 import { getTranslations } from "next-intl/server";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "Log in", robots: { index: false } };
+
 
 
 const oauthErrorMessages: Record<string, string> = {

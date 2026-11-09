@@ -1,6 +1,7 @@
 import { io, type Socket } from "socket.io-client";
 import { publicEnv } from "./env";
 import { refreshSession } from "./api/auth";
+import { currentPortal, type Portal } from "./portal";
 import type { PickupStatus, PickupOffer } from "./api/pickups";
 
 const SOCKET_ORIGIN = new URL(publicEnv.NEXT_PUBLIC_API_URL).origin;
@@ -74,20 +75,39 @@ export interface PickupClaimedPayload {
 }
 
 let socket: Socket | null = null;
+let socketPortal: Portal | null = null;
 
 export function getTrackingSocket(): Socket {
+  // One live connection per portal session: moving from the admin portal to
+  // the household portal in a tab reconnects as the household user.
+  const portal = currentPortal();
+  if (socket && socketPortal !== portal) {
+    socket.disconnect();
+    socket = null;
+  }
   if (!socket) {
+    socketPortal = portal;
     socket = io(SOCKET_ORIGIN, {
       withCredentials: true,
+      auth: { portal },
     });
 
     // The access-token cookie the handshake relies on expires well before a
     // tab is typically closed. Without this, an expired-token reconnect
     // fails with "UNAUTHENTICATED" forever and notifications/chat/offers go
     // silently dead until the user manually reloads the page.
+    // The server closes a socket when its access token expires ("io server
+    // disconnect" never auto-reconnects): refresh the session, then reconnect.
+    socket.on("disconnect", (reason) => {
+      if (reason !== "io server disconnect") return;
+      void refreshSession(portal).then((ok) => {
+        if (ok) socket?.connect();
+      });
+    });
+
     socket.on("connect_error", (err: Error) => {
       if (err.message !== "UNAUTHENTICATED") return;
-      void refreshSession().then((refreshed) => {
+      void refreshSession(portal).then((refreshed) => {
         if (refreshed) socket?.connect();
       });
     });

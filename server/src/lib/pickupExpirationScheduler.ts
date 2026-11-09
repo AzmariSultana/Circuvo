@@ -22,15 +22,18 @@ export function startPickupExpirationScheduler(): NodeJS.Timeout {
 async function autoCancelExpiredPickups() {
   const startOfToday = startOfTodayInDhaka();
 
-  const result = await prisma.pickupRequest.updateMany({
-    where: {
-      status: PickupStatus.PENDING,
-      pickupDate: { lt: startOfToday }
-    },
-    data: {
-      status: PickupStatus.CANCELLED
-    }
+  // Bounded batch per sweep; the next sweep picks up any remainder.
+  const expired = await prisma.pickupRequest.findMany({
+    where: { status: PickupStatus.PENDING, pickupDate: { lt: startOfToday } },
+    select: { id: true },
+    take: 5000,
   });
+  const ids = expired.map((p) => p.id);
+  const [result] = await prisma.$transaction([
+    prisma.pickupRequest.updateMany({ where: { id: { in: ids }, status: PickupStatus.PENDING }, data: { status: PickupStatus.CANCELLED } }),
+    // Bids on an expired request are dead too — don't leave them "pending" on collectors' screens.
+    prisma.offer.updateMany({ where: { pickupRequestId: { in: ids }, status: "PENDING" }, data: { status: "REJECTED" } }),
+  ]);
 
   if (result.count > 0) {
     logger.info({ canceledCount: result.count }, "Auto-canceled expired pending pickups");

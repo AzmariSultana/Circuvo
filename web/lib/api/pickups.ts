@@ -87,6 +87,8 @@ export interface PickupRequestSummary {
   estimatedMinKg: number | null;
   estimatedMaxKg: number | null;
   hasPayment?: boolean;
+  /** Collector reported paying cash; waiting for the household to confirm. */
+  cashAwaitingConfirmation?: boolean;
   createdAt: string;
   updatedAt: string;
   requester?: {

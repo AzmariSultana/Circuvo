@@ -1,7 +1,5 @@
 import Image from "next/image";
 import Link from "next/link";
-import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
 import { Button } from "@/components/Button";
 import { SiteNavBar } from "@/components/SiteNavBar";
 import { BrandLogo } from "@/components/BrandLogo";
@@ -31,43 +29,14 @@ import { getTranslations } from "next-intl/server";
 
 export default async function Home() {
   const t = await getTranslations("home");
-  const cookieStore = await cookies();
-  const token = cookieStore.get("access_token")?.value;
-  if (token) {
-    let dest: string | undefined;
-    try {
-      const payloadBase64 = token.split(".")[1];
-      if (payloadBase64) {
-        const payload = JSON.parse(Buffer.from(payloadBase64, "base64").toString());
-        if (payload.role === "COLLECTOR") {
-          dest = "/collector";
-        } else if (payload.role === "ADMIN") {
-          dest = "/admin";
-        } else if (payload.role === "GOVERNMENT") {
-          dest = "/government";
-        } else if (payload.role === "USER") {
-          dest = "/dashboard";
-        }
-        // Any other/unrecognized role: fall through and just show the
-        // landing page rather than guessing a destination. Guessing wrong
-        // here is what caused a real bug — GOVERNMENT used to fall through
-        // to "/dashboard", which /dashboard's role guard immediately bounces
-        // back to "/" (its default forbiddenRedirectTo), creating a genuine
-        // redirect loop between this page and /dashboard for any account
-        // whose role isn't explicitly handled above.
-      }
-    } catch {
-      // Ignore parse errors, just show the landing page
-    }
-    if (dest) {
-      redirect(dest);
-    }
-  }
+  // No auto-redirect: a browser can be signed in to several portals at once
+  // (household, collector, admin, government), so the landing page always
+  // renders and the nav's dashboard link goes to the portal last used.
 
   let initialStats = null;
   try {
     const res = await fetch(`${publicEnv.NEXT_PUBLIC_API_URL}/landing/stats`, {
-      next: { revalidate: 60 },
+      next: { revalidate: 300 },
     });
     if (res.ok) {
       const json = await res.json();
@@ -89,7 +58,6 @@ export default async function Home() {
         {/* HERO SECTION */}
         <section id="home" className="relative bg-[#F4F8F5] pt-16 pb-16 md:pt-24 md:pb-20 lg:pt-32 lg:pb-24 flex flex-col justify-center overflow-hidden border-b border-emerald-100/50">
           {/* Subtle Ambient Gradients & Organic Shapes */}
-          <div className="absolute inset-0 bg-[url('/noise.png')] opacity-[0.03] mix-blend-overlay pointer-events-none"></div>
           <div className="absolute top-0 right-0 w-full h-[800px] bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-emerald-100/50 via-transparent to-transparent pointer-events-none"></div>
           <div className="absolute bottom-0 left-0 w-full h-[600px] bg-[radial-gradient(ellipse_at_bottom_left,_var(--tw-gradient-stops))] from-blue-100/40 via-transparent to-transparent pointer-events-none"></div>
           
@@ -196,7 +164,7 @@ export default async function Home() {
                     fill
                     className="object-contain transition-transform duration-700 group-hover:scale-[1.02]"
                     priority
-                    sizes="(max-width: 1024px) 100vw, 50vw"
+                    sizes="(max-width: 768px) 220px, 360px"
                   />
                   
                   {/* 
@@ -305,7 +273,6 @@ export default async function Home() {
       {/* FINAL CTA SECTION */}
       <section className="py-16 md:py-20 lg:py-24 bg-[#F2F6F9] border-t border-blue-100/50 relative overflow-hidden flex flex-col justify-center">
         <div className="absolute inset-0 pointer-events-none">
-          <div className="absolute top-0 left-0 w-full h-full bg-[url('/noise.png')] opacity-[0.02] mix-blend-overlay"></div>
           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-emerald-300/10 via-blue-300/10 to-transparent rounded-full blur-[80px]"></div>
         </div>
         <PageContainer className="px-6 md:px-12 lg:px-16 max-w-4xl mx-auto text-center relative z-10">

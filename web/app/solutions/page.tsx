@@ -10,6 +10,10 @@ import {
   Factory, PackageOpen, Tag, PieChart
 } from "lucide-react";
 import { useTranslations } from "next-intl";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "Solutions", description: "Circuvo for households, collectors and city corporations." };
+
 
 export default function SolutionsPage() {
   const t = useTranslations("solutions");

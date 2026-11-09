@@ -11,10 +11,13 @@ import { createNotification } from "../lib/notifications";
 import { sendEmail, buildAccountStatusEmail } from "../lib/mailer";
 import { logger } from "../lib/logger";
 import { toPublicCollectorProfile } from "./users";
+import { releaseActiveWork } from "../lib/releaseActiveWork";
+import { getIO, userRoomName } from "../realtime/socket";
 import { updateComplaintStatusSchema } from "./complaints.schemas";
 import { hashPassword } from "../lib/passwords";
 import { getDataSharingSettings, updateDataSharingSettings } from "../lib/dataSharingSettings";
 import { getWasteReport } from "../lib/wasteReport";
+import { dhakaDayKey, startOfTodayInDhaka } from "../lib/dhakaTime";
 
 export const adminRouter = Router();
 
@@ -28,8 +31,7 @@ adminRouter.get(
   requireAuth,
   requireRole("ADMIN"),
   asyncHandler(async (_req: Request, res: Response) => {
-    const startOfToday = new Date();
-    startOfToday.setHours(0, 0, 0, 0);
+    const startOfToday = startOfTodayInDhaka();
 
     const [activeRoutes, pendingPickups, completedPickupsToday, pendingCollectors, pendingWasteAnalysisReviews] =
       await Promise.all([
@@ -38,7 +40,7 @@ adminRouter.get(
         prisma.pickupRequest.count({
           where: {
             status: PickupStatus.COMPLETED,
-            updatedAt: { gte: startOfToday },
+            completedAt: { gte: startOfToday },
           },
         }),
         prisma.collectorProfile.count({ where: { verificationStatus: VerificationStatus.PENDING } }),
@@ -58,7 +60,7 @@ adminRouter.get(
 function bucketByDay(dates: Date[]): { date: string; count: number }[] {
   const counts: Record<string, number> = {};
   for (const d of dates) {
-    const key = d.toISOString().split("T")[0];
+    const key = dhakaDayKey(d);
     counts[key] = (counts[key] ?? 0) + 1;
   }
   return Object.keys(counts)
@@ -76,8 +78,8 @@ adminRouter.get(
 
     const [pickups, complaints] = await Promise.all([
       prisma.pickupRequest.findMany({
-        where: { status: PickupStatus.COMPLETED, updatedAt: { gte: thirtyDaysAgo } },
-        select: { updatedAt: true },
+        where: { status: PickupStatus.COMPLETED, completedAt: { gte: thirtyDaysAgo } },
+        select: { completedAt: true },
       }),
       prisma.complaint.findMany({
         where: { createdAt: { gte: thirtyDaysAgo } },
@@ -86,7 +88,7 @@ adminRouter.get(
     ]);
 
     sendData(res, 200, {
-      pickupsCompleted: bucketByDay(pickups.map((p) => p.updatedAt)),
+      pickupsCompleted: bucketByDay(pickups.map((p) => p.completedAt!)),
       complaintsFiled: bucketByDay(complaints.map((c) => c.createdAt)),
     });
   }),
@@ -149,7 +151,7 @@ adminRouter.patch(
 const adminCollectorsQuerySchema = paginationQuerySchema.extend({
   search: z.string().trim().max(200).optional(),
   verificationStatus: z.nativeEnum(VerificationStatus).optional(),
-  isBanned: z.coerce.boolean().optional(),
+  isBanned: z.enum(["true", "false"]).transform((v) => v === "true").optional(),
 });
 
 adminRouter.get(
@@ -168,7 +170,10 @@ adminRouter.get(
       ];
     }
 
-    const allCollectors = await prisma.collectorProfile.findMany({
+    // Most recently active first. Submitting a profile-update request bumps
+    // the profile's updatedAt, so one indexed ORDER BY covers both cases and
+    // the database pages it — no loading every collector into memory.
+    const collectors = await prisma.collectorProfile.findMany({
       where: {
         ...(query.verificationStatus ? { verificationStatus: query.verificationStatus } : {}),
         ...(Object.keys(userFilter).length > 0 ? { user: userFilter } : {}),
@@ -176,24 +181,13 @@ adminRouter.get(
       include: {
         user: {
           include: {
-            profileUpdateRequests: { where: { status: "PENDING" } }
+            profileUpdateRequests: { where: { status: "PENDING" }, take: 1 }
           }
         },
       },
+      orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+      ...paginationArgs(query),
     });
-
-    // Surface the most recently active collectors first: either their profile
-    // was updated (verified/rejected/approved edit) or they have a pending
-    // update request awaiting admin review, whichever is more recent.
-    const lastActivityOf = (c: (typeof allCollectors)[number]) => {
-      const pendingRequestedAt = c.user.profileUpdateRequests[0]?.createdAt.getTime() ?? 0;
-      return Math.max(c.updatedAt.getTime(), pendingRequestedAt);
-    };
-    const sortedCollectors = [...allCollectors].sort((a, b) => lastActivityOf(b) - lastActivityOf(a));
-
-    const cursorIndex = query.cursor ? sortedCollectors.findIndex((c) => c.id === query.cursor) : -1;
-    const pageStart = cursorIndex >= 0 ? cursorIndex + 1 : 0;
-    const collectors = sortedCollectors.slice(pageStart, pageStart + query.limit + 1);
 
     const { items, nextCursor } = paginateResults(collectors, query.limit);
 
@@ -257,6 +251,14 @@ adminRouter.post(
         bannedAt: action === "BAN" ? new Date() : null,
       },
     });
+
+    if (action === "BAN") {
+      // Cut access now, not in 15 minutes: kill refresh tokens and live sockets,
+      // and hand their jobs back to the board so households aren't stranded.
+      await prisma.refreshToken.updateMany({ where: { userId: id, revokedAt: null }, data: { revokedAt: new Date() } });
+      getIO().in(userRoomName(id)).disconnectSockets(true);
+      await releaseActiveWork(id, "was suspended");
+    }
 
     const banEmailTitle = action === "BAN" ? "Your Circuvo Collector Account Has Been Suspended" : "Your Circuvo Collector Account Has Been Reinstated";
     const banEmailMessage =

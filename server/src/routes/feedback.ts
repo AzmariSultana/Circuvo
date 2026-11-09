@@ -1,3 +1,4 @@
+import { publicRateLimiter } from "../middleware/security";
 import { Router, type Request, type Response } from "express";
 import { prisma } from "../lib/prisma";
 import { asyncHandler } from "../lib/asyncHandler";
@@ -11,6 +12,7 @@ export const feedbackRouter = Router();
 // POST /api/feedback - Public route to submit feedback
 feedbackRouter.post(
   "/",
+  publicRateLimiter,
   asyncHandler(async (req: Request, res: Response) => {
     const parseResult = createFeedbackSchema.safeParse(req.body);
     if (!parseResult.success) {

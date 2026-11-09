@@ -104,6 +104,7 @@ export default function FeedbackPage() {
                   <button
                     key={opt}
                     type="button"
+                    aria-pressed={willUse === opt}
                     onClick={() => setWillUse(opt as any)}
                     className={cn(
                       "flex-1 py-3 px-4 rounded-xl border-2 transition-all font-medium",
@@ -128,6 +129,7 @@ export default function FeedbackPage() {
                   <button
                     key={val}
                     type="button"
+                    aria-pressed={helpInRealLife === val}
                     onClick={() => setHelpInRealLife(val)}
                     className={cn(
                       "w-12 h-12 rounded-full flex items-center justify-center text-lg font-semibold transition-all",
@@ -156,6 +158,7 @@ export default function FeedbackPage() {
                   <button
                     key={val}
                     type="button"
+                    aria-pressed={positiveImpact === val}
                     onClick={() => setPositiveImpact(val)}
                     className={cn(
                       "w-12 h-12 rounded-full flex items-center justify-center text-lg font-semibold transition-all",
@@ -184,6 +187,8 @@ export default function FeedbackPage() {
                   <button
                     key={val}
                     type="button"
+                    aria-label={`${val} / 5`}
+                    aria-pressed={rating === val}
                     onMouseEnter={() => setHoverRating(val)}
                     onMouseLeave={() => setHoverRating(null)}
                     onClick={() => setRating(val)}

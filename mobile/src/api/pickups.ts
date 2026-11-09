@@ -48,6 +48,8 @@ export interface PickupSummary {
   estimatedMinKg: number | null;
   estimatedMaxKg: number | null;
   hasPayment?: boolean;
+  /** Collector reported paying cash; waiting for the household to confirm. */
+  cashAwaitingConfirmation?: boolean;
   createdAt: string;
   updatedAt: string;
   requester?: { fullName: string; phone: string | null; avatarUrl: string | null } | null;

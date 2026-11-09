@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { WasteCategory } from "@prisma/client";
 
 const pickupRequestIdSchema = z.string().trim().min(1, "pickupRequestId is required");
 
@@ -10,6 +11,7 @@ const offerMessageSchema = z
   .transform((value) => (value && value.length > 0 ? value : undefined));
 
 const MAX_BID_AMOUNT_BDT = 10_000_000;
+const MAX_PER_KG_BDT = 5_000;
 
 export const submitOfferSchema = z
   .object({
@@ -19,12 +21,14 @@ export const submitOfferSchema = z
       .finite("bidAmount must be a finite number")
       .nonnegative("bidAmount must be 0 or greater")
       .max(MAX_BID_AMOUNT_BDT, `bidAmount must be ${MAX_BID_AMOUNT_BDT.toLocaleString("en-US")} or less`),
-    bidAmountsPerKg: z.record(
-      z.string(),
+    // Per-kg rates per known category; capped so a typo can't create a fortune-sized payment.
+    bidAmountsPerKg: z.partialRecord(
+      z.nativeEnum(WasteCategory),
       z
         .number({ error: "bid amount must be a number" })
         .finite("bid amount must be a finite number")
         .nonnegative("bid amount must be 0 or greater")
+        .max(MAX_PER_KG_BDT, `bid per kg must be ৳${MAX_PER_KG_BDT.toLocaleString("en-US")} or less`)
     ),
     message: offerMessageSchema,
   })

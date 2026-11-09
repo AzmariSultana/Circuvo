@@ -9,78 +9,78 @@ datasource db {
 }
 
 model User {
-  id                               String                   @id @default(cuid())
-  email                            String                   @unique
-  phone                            String?                  @unique
+  id                               String                          @id @default(cuid())
+  email                            String                          @unique
+  phone                            String?                         @unique
   passwordHash                     String?
   fullName                         String
-  role                             Role                     @default(USER)
-  isEmailVerified                  Boolean                  @default(false)
-  isBanned                         Boolean                  @default(false)
+  role                             Role                            @default(USER)
+  isEmailVerified                  Boolean                         @default(false)
+  isBanned                         Boolean                         @default(false)
   bannedAt                         DateTime?
-  mustChangePassword               Boolean                  @default(false)
-  createdAt                        DateTime                 @default(now())
-  updatedAt                        DateTime                 @updatedAt
+  mustChangePassword               Boolean                         @default(false)
+  createdAt                        DateTime                        @default(now())
+  updatedAt                        DateTime                        @updatedAt
   accountType                      AccountType?
   avatarUrl                        String?
-  emailNotificationsEnabled        Boolean                  @default(true)
+  emailNotificationsEnabled        Boolean                         @default(true)
   formattedAddress                 String?
   latitude                         Float?
   longitude                        Float?
   placeId                          String?
-  greenPointsBalance               Int                      @default(0)
-  discountCouponClaimed            Boolean                  @default(false)
+  greenPointsBalance               Int                             @default(0)
+  discountCouponClaimed            Boolean                         @default(false)
   giftClaimDate                    DateTime?
-  giftClaimed                      Boolean                  @default(false)
+  giftClaimed                      Boolean                         @default(false)
   lastDiscountClaimDate            DateTime?
-  membershipBadge                  String                   @default("Bronze Badge")
-  membershipLevel                  MembershipLevel          @default(BRONZE)
-  milestonesClaimed                Int[]                    @default([])
+  membershipBadge                  String                          @default("Bronze Badge")
+  membershipLevel                  MembershipLevel                 @default(BRONZE)
+  milestonesClaimed                Int[]                           @default([])
   nextDiscountEligibleDate         DateTime?
   nextGiftEligibleDate             DateTime?
-  referralCode                     String?                  @unique
-  referralPointsEarned             Int                      @default(0)
-  referralRewardClaimed            Boolean                  @default(false)
+  referralCode                     String?                         @unique
+  referralPointsEarned             Int                             @default(0)
+  referralRewardClaimed            Boolean                         @default(false)
   referredById                     String?
   selectedGift                     PlatinumGift?
-  successfulReferrals              Int                      @default(0)
-  totalGreenPoints                 Int                      @default(0)
+  successfulReferrals              Int                             @default(0)
+  totalGreenPoints                 Int                             @default(0)
   emailVerificationReminderSentAt  DateTime?
-  rewardsEmailNotificationsEnabled Boolean                  @default(true)
-  collectorProfile                 CollectorProfile?        @relation("CollectorProfileUser")
-  collectorVerificationsReviewed   CollectorProfile[]       @relation("CollectorVerificationReviewer")
+  rewardsEmailNotificationsEnabled Boolean                         @default(true)
+  collectorProfile                 CollectorProfile?               @relation("CollectorProfileUser")
+  collectorVerificationsReviewed   CollectorProfile[]              @relation("CollectorVerificationReviewer")
   profileUpdateRequests            CollectorProfileUpdateRequest[] @relation("ProfileUpdateRequestCollector")
   reviewedProfileUpdates           CollectorProfileUpdateRequest[] @relation("ProfileUpdateReviewer")
-  complaintsAgainst                Complaint[]              @relation("ComplaintTarget")
-  complaintsFiled                  Complaint[]              @relation("ComplaintFiler")
-  complaintsResolved               Complaint[]              @relation("ComplaintResolver")
+  complaintsAgainst                Complaint[]                     @relation("ComplaintTarget")
+  complaintsFiled                  Complaint[]                     @relation("ComplaintFiler")
+  complaintsResolved               Complaint[]                     @relation("ComplaintResolver")
   emailVerificationCodes           EmailVerificationCode[]
-  greenPointsTransactions          GreenPointsTransaction[] @relation("GreenPointsTransactions")
-  receivedMessages                 Message[]                @relation("ReceivedMessages")
-  sentMessages                     Message[]                @relation("SentMessages")
+  greenPointsTransactions          GreenPointsTransaction[]        @relation("GreenPointsTransactions")
+  receivedMessages                 Message[]                       @relation("ReceivedMessages")
+  sentMessages                     Message[]                       @relation("SentMessages")
   mobileUploadSessions             MobileUploadSession[]
   notifications                    Notification[]
   oauthAccounts                    OAuthAccount[]
-  offers                           Offer[]                  @relation("CollectorOffers")
+  offers                           Offer[]                         @relation("CollectorOffers")
   passwordResetCodes               PasswordResetCode[]
-  paymentsReceived                 Payment[]                @relation("PaymentsReceived")
-  paymentsMade                     Payment[]                @relation("PaymentsMade")
-  pickupRequestsAssigned           PickupRequest[]          @relation("AssignedCollector")
-  pickupRequestsMade               PickupRequest[]          @relation("PickupRequester")
-  ratingsReceived                  Rating[]                 @relation("CollectorRatings")
-  ratingsGiven                     Rating[]                 @relation("RaterRatings")
+  paymentsReceived                 Payment[]                       @relation("PaymentsReceived")
+  paymentsMade                     Payment[]                       @relation("PaymentsMade")
+  pickupRequestsAssigned           PickupRequest[]                 @relation("AssignedCollector")
+  pickupRequestsMade               PickupRequest[]                 @relation("PickupRequester")
+  ratingsReceived                  Rating[]                        @relation("CollectorRatings")
+  ratingsGiven                     Rating[]                        @relation("RaterRatings")
   refreshTokens                    RefreshToken[]
-  routePlans                       RoutePlan[]              @relation("CollectorRoutePlans")
-  referredBy                       User?                    @relation("Referrals", fields: [referredById], references: [id])
-  referredUsers                    User[]                   @relation("Referrals")
-  wasteAnalysisReportsRequested    WasteAnalysisReport[]    @relation("WasteAnalysisRequester")
-  wasteAnalysisReportsReviewed     WasteAnalysisReport[]    @relation("WasteAnalysisReviewer")
-  weightRecordsLogged              WeightRecord[]           @relation("WeightLogger")
-  ignoredPickups                   PickupRequest[]          @relation("IgnoredPickups")
-  preferredForPickups              PickupRequest[]          @relation("PreferredPickupCollectors")
-  pickupStopEvents                 PickupStopEvent[]        @relation("PickupStopReporter")
-  collectorStocks                  CollectorStock[]         @relation("CollectorStockUser")
-  handovers                        HandoverRequest[]        @relation("CollectorHandovers")
+  routePlans                       RoutePlan[]                     @relation("CollectorRoutePlans")
+  referredBy                       User?                           @relation("Referrals", fields: [referredById], references: [id])
+  referredUsers                    User[]                          @relation("Referrals")
+  wasteAnalysisReportsRequested    WasteAnalysisReport[]           @relation("WasteAnalysisRequester")
+  wasteAnalysisReportsReviewed     WasteAnalysisReport[]           @relation("WasteAnalysisReviewer")
+  weightRecordsLogged              WeightRecord[]                  @relation("WeightLogger")
+  ignoredPickups                   PickupRequest[]                 @relation("IgnoredPickups")
+  preferredForPickups              PickupRequest[]                 @relation("PreferredPickupCollectors")
+  pickupStopEvents                 PickupStopEvent[]               @relation("PickupStopReporter")
+  collectorStocks                  CollectorStock[]                @relation("CollectorStockUser")
+  handovers                        HandoverRequest[]               @relation("CollectorHandovers")
   cityCorporation                  CityCorporation?
 }
 
@@ -99,27 +99,31 @@ model OAuthAccount {
 }
 
 model EmailVerificationCode {
-  id         String    @id @default(cuid())
-  userId     String
-  code       String
-  expiresAt  DateTime
-  consumedAt DateTime?
-  createdAt  DateTime  @default(now())
-  updatedAt  DateTime  @updatedAt
-  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id             String    @id @default(cuid())
+  userId         String
+  code           String
+  expiresAt      DateTime
+  consumedAt     DateTime?
+  // Wrong guesses against this code; it is burned after MAX_CODE_ATTEMPTS.
+  failedAttempts Int       @default(0)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
 }
 
 model PasswordResetCode {
-  id         String    @id @default(cuid())
-  userId     String
-  code       String
-  expiresAt  DateTime
-  consumedAt DateTime?
-  createdAt  DateTime  @default(now())
-  updatedAt  DateTime  @updatedAt
-  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id             String    @id @default(cuid())
+  userId         String
+  code           String
+  expiresAt      DateTime
+  consumedAt     DateTime?
+  // Wrong guesses against this code; it is burned after MAX_CODE_ATTEMPTS.
+  failedAttempts Int       @default(0)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
 }
@@ -164,6 +168,8 @@ model CollectorProfile {
   nidNumber                     String             @default("")
   user                          User               @relation("CollectorProfileUser", fields: [userId], references: [id], onDelete: Cascade)
   verificationReviewedByAdmin   User?              @relation("CollectorVerificationReviewer", fields: [verificationReviewedByAdminId], references: [id])
+
+  @@index([verificationStatus, updatedAt])
 }
 
 model CollectorProfileUpdateRequest {
@@ -177,10 +183,10 @@ model CollectorProfileUpdateRequest {
   reviewedAt       DateTime?
   reviewedById     String?
 
-  collector        User         @relation("ProfileUpdateRequestCollector", fields: [collectorId], references: [id], onDelete: Cascade)
-  reviewer         User?        @relation("ProfileUpdateReviewer", fields: [reviewedById], references: [id])
+  collector User  @relation("ProfileUpdateRequestCollector", fields: [collectorId], references: [id], onDelete: Cascade)
+  reviewer  User? @relation("ProfileUpdateReviewer", fields: [reviewedById], references: [id])
 
-  @@index([collectorId])
+  @@index([collectorId, status])
   @@index([status])
 }
 
@@ -189,7 +195,6 @@ enum UpdateStatus {
   APPROVED
   REJECTED
 }
-
 
 model PickupRequest {
   id                      String                   @id @default(cuid())
@@ -212,6 +217,10 @@ model PickupRequest {
   // cleared once they resume (advance status forward again). Null means "not
   // currently stopped" — gates the household's Cancel/Report actions.
   stoppedAt               DateTime?
+  // Set once when the household accepts weights; the real completion time (updatedAt moves on later edits).
+  completedAt             DateTime?
+  // Set once inside the Green Points transaction so points can never be awarded twice for one pickup.
+  pointsAwardedAt         DateTime?
   complaints              Complaint[]
   greenPointsTransactions GreenPointsTransaction[]
   notifications           Notification[]
@@ -229,9 +238,11 @@ model PickupRequest {
   preferredCollectors     User[]                   @relation("PreferredPickupCollectors")
   stopEvents              PickupStopEvent[]
 
-  @@index([status])
-  @@index([assignedCollectorId])
+  @@index([status, latitude, longitude])
+  @@index([assignedCollectorId, status])
   @@index([requesterId, createdAt])
+  @@index([status, completedAt])
+  @@index([status, pickupDate])
 }
 
 enum PickupStopReason {
@@ -347,6 +358,9 @@ model Complaint {
   resolvedByAdmin   User?           @relation("ComplaintResolver", fields: [resolvedByAdminId], references: [id])
 
   @@index([status])
+  @@index([complainantId])
+  @@index([againstUserId])
+  @@index([pickupRequestId])
 }
 
 model Notification {
@@ -363,6 +377,7 @@ model Notification {
   user                   User             @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, isRead])
+  @@index([userId, createdAt])
 }
 
 model WasteAnalysisReport {
@@ -477,7 +492,7 @@ model Message {
 
 model Payment {
   id            String         @id @default(cuid())
-  pickupId      String?
+  pickupId      String?        @unique
   customerId    String
   payerId       String
   amount        Float
@@ -742,7 +757,7 @@ model CollectorStock {
   weightKg    Float         @default(0)
   updatedAt   DateTime      @updatedAt
 
-  collector   User          @relation("CollectorStockUser", fields: [collectorId], references: [id], onDelete: Cascade)
+  collector User @relation("CollectorStockUser", fields: [collectorId], references: [id], onDelete: Cascade)
 
   @@unique([collectorId, material])
   @@index([collectorId])
@@ -753,14 +768,14 @@ model HandoverRequest {
   collectorId     String
   status          HandoverStatus @default(PENDING)
   totalWeightKg   Float
-  materials       Json           // Snapshot of handed over stock
+  materials       Json // Snapshot of handed over stock
   rejectionReason String?
   reviewedAt      DateTime?
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
 
-  collector       User           @relation("CollectorHandovers", fields: [collectorId], references: [id], onDelete: Cascade)
+  collector User @relation("CollectorHandovers", fields: [collectorId], references: [id], onDelete: Cascade)
 
-  @@index([collectorId])
+  @@index([collectorId, status])
   @@index([status])
 }

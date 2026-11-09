@@ -59,6 +59,40 @@ const envSchema = z.object({
   // --- Redis (scheduler leader-election locking + Socket.IO cross-instance
   // fanout, optional — single-instance/no-locking behavior if blank) ---
   REDIS_URL: z.string().optional().default(""),
+
+  // --- Edge / network ---
+  // Number of reverse proxies in front of the API (Render = 1). Never `true`:
+  // that trusts any client-supplied X-Forwarded-For and lets attackers pick
+  // their own IP to dodge rate limits.
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(1),
+  COOKIE_DOMAIN: z.string().optional().default(""),
+  RATE_LIMIT_GENERAL_PER_15M: z.coerce.number().int().positive().default(1500),
+  // Daily per-account caps on paid third-party calls (tune with your plan's pricing).
+  AI_CALLS_PER_USER_PER_DAY: z.coerce.number().int().positive().default(20),
+  PHOTO_UPLOADS_PER_USER_PER_DAY: z.coerce.number().int().positive().default(40),
+
+  // --- Payments (SSLCommerz) ---
+  SSLCOMMERZ_STORE_ID: z.string().optional().default(""),
+  SSLCOMMERZ_STORE_PASS: z.string().optional().default(""),
+  SSLCOMMERZ_IS_LIVE: z.enum(["true", "false"]).default("false").transform((v) => v === "true"),
+  // Public base URLs used to build gateway callback/redirect links.
+  API_URL: z.string().url().default("http://localhost:4000"),
+  APP_URL: z.string().url().default(process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"),
+
+  // --- Bot protection (Cloudflare Turnstile, free). Blank = disabled. ---
+  TURNSTILE_SECRET_KEY: z.string().optional().default(""),
+}).superRefine((e, ctx) => {
+  if (e.NODE_ENV !== "production") return;
+  const need = (ok: boolean, path: string, message: string) => {
+    if (!ok) ctx.addIssue({ code: "custom", path: [path], message });
+  };
+  need(e.JWT_ACCESS_SECRET.length >= 32, "JWT_ACCESS_SECRET", "must be at least 32 characters in production");
+  need(e.JWT_REFRESH_SECRET.length >= 32, "JWT_REFRESH_SECRET", "must be at least 32 characters in production");
+  need(e.JWT_ACCESS_SECRET !== e.JWT_REFRESH_SECRET, "JWT_REFRESH_SECRET", "must differ from JWT_ACCESS_SECRET");
+  need(e.ADMIN_PASSWORD.length >= 12, "ADMIN_PASSWORD", "must be at least 12 characters in production");
+  need(Boolean(e.SSLCOMMERZ_STORE_ID && e.SSLCOMMERZ_STORE_PASS), "SSLCOMMERZ_STORE_ID", "SSLCommerz credentials are required in production");
+  need(e.API_URL.startsWith("https://"), "API_URL", "must be https in production");
+  need(e.APP_URL.startsWith("https://"), "APP_URL", "must be https in production");
 });
 
 export type Env = z.infer<typeof envSchema>;

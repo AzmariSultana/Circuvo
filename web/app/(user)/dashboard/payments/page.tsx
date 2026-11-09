@@ -21,7 +21,7 @@ export default function CustomerPaymentHistoryPage() {
   const status = searchParams.get("status");
 
   const fetchPage = React.useCallback((cursor: string | undefined) => listPaymentsHistory({ cursor }), []);
-  const { items: rawPayments, isInitialLoading, isLoading: isLoadingMore, hasMore, loadMore, error } =
+  const { items: rawPayments, isInitialLoading, isLoading: isLoadingMore, hasMore, loadMore, error, reload } =
     useCursorPagination(fetchPage);
   const isLoading = isInitialLoading;
   const errorMsg = error ? error.message || t("loadError") : null;
@@ -77,7 +77,7 @@ export default function CustomerPaymentHistoryPage() {
           <PaymentHistorySkeleton />
         ) : (
           <>
-            <PaymentHistoryTable payments={payments} type="received" variant="user" />
+            <PaymentHistoryTable payments={payments} type="received" variant="user" onChanged={reload} />
             {hasMore && (
               <div className="flex justify-center">
                 <LoadMoreButton hasMore={hasMore} isLoading={isLoadingMore} onClick={loadMore} />

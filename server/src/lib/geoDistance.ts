@@ -29,3 +29,16 @@ export function isWithinRadiusKm(point: LatLng, center: LatLng, radiusKm: number
   if (radiusKm <= 0) return false;
   return distanceKm(point, center) <= radiusKm;
 }
+
+/**
+ * Lat/lng box that contains the circle — lets Postgres use an index to cut
+ * candidates down before the exact Haversine check in code.
+ */
+export function boundingBox(center: LatLng, radiusKm: number) {
+  const dLat = radiusKm / 111.32;
+  const dLng = radiusKm / (111.32 * Math.max(Math.cos(toRadians(center.lat)), 0.01));
+  return {
+    latitude: { gte: center.lat - dLat, lte: center.lat + dLat },
+    longitude: { gte: center.lng - dLng, lte: center.lng + dLng },
+  };
+}

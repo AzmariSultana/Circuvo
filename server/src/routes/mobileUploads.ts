@@ -10,7 +10,7 @@ import { uploadImage, isCloudinaryConfigured } from "../lib/cloudinary";
 import { compressImage } from "../lib/imageUtils";
 import { logger } from "../lib/logger";
 import { MobileUploadStatus } from "@prisma/client";
-import { uploadRateLimiter } from "../middleware/security";
+import { photoDailyQuota, uploadRateLimiter } from "../middleware/security";
 
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 const MAX_PHOTOS = 4;
@@ -65,6 +65,7 @@ export const mobileUploadsRouter = Router();
 mobileUploadsRouter.post(
   "/",
   requireAuth,
+  photoDailyQuota,
   requireCsrf,
   asyncHandler(async (req: Request, res: Response) => {
     // Generate a secure 32-byte token
@@ -204,7 +205,7 @@ mobileUploadsRouter.post(
       return;
     }
 
-    const description = req.body.description as string | undefined;
+    const description = typeof req.body.description === "string" ? req.body.description.slice(0, 1000) : undefined;
     const urls: string[] = [];
 
     for (const file of req.files as Express.Multer.File[]) {
@@ -220,7 +221,7 @@ mobileUploadsRouter.post(
     }
 
     await prisma.mobileUploadSession.update({
-      where: { id: session.id },
+      where: { id: session.id, status: MobileUploadStatus.PENDING },
       data: {
         status: MobileUploadStatus.COMPLETED,
         photoUrls: urls,

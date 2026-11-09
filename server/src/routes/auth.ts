@@ -1,11 +1,12 @@
-import { randomBytes, randomInt } from "node:crypto";
+import { randomBytes } from "node:crypto";
+import { hashSync } from "bcrypt";
 import { Router } from "express";
 import { Prisma, type User } from "@prisma/client";
 import { prisma } from "../lib/prisma";
 import { hashPassword, verifyPassword } from "../lib/passwords";
-import { sha256Hex } from "../lib/hash";
 import {
   issueTokenPair,
+  signAccessTokenFor,
   rotateRefreshToken,
   revokeRefreshToken,
   RefreshTokenError,
@@ -13,15 +14,21 @@ import {
 import { calculateMembershipLevel, getMembershipBadge } from "../lib/rewards";
 import {
   setAuthCookies,
+  setAccessCookie,
   clearAuthCookies,
-  REFRESH_TOKEN_COOKIE,
   OAUTH_STATE_COOKIE,
+  cookieNames,
+  loginPortal,
+  portalForRole,
+  requestPortal,
 } from "../lib/cookies";
-import { requireAuth } from "../lib/rbac";
+import { requireSession } from "../lib/rbac";
+import { issueCode, consumeCode } from "../lib/oneTimeCodes";
+import { requireHuman } from "../lib/botCheck";
 import { requireCsrf } from "../lib/csrf";
 import { asyncHandler } from "../lib/asyncHandler";
 import { sendData, sendError } from "../lib/apiResponse";
-import { authRateLimiter, secureCookieOptions } from "../middleware/security";
+import { authRateLimiter, accountRateLimiter, secureCookieOptions } from "../middleware/security";
 import { env } from "../lib/env";
 import { logger } from "../lib/logger";
 import {
@@ -80,25 +87,27 @@ function toPublicUser(user: User) {
 
 const EMAIL_VERIFICATION_CODE_TTL_MS = 30 * 60 * 1000;
 
-async function issueEmailVerificationCode(userId: string, email: string, fullName: string): Promise<void> {
-  const code = randomInt(0, 1_000_000).toString().padStart(6, "0");
-  await prisma.emailVerificationCode.create({
-    data: {
-      userId,
-      code: sha256Hex(code),
-      expiresAt: new Date(Date.now() + EMAIL_VERIFICATION_CODE_TTL_MS),
-    },
-  });
+/** Returns false when the resend cooldown blocked a new code. */
+async function issueEmailVerificationCode(userId: string, email: string, fullName: string): Promise<boolean> {
+  const code = await issueCode("email", userId, EMAIL_VERIFICATION_CODE_TTL_MS);
+  if (!code) return false;
 
   const { subject, html, text } = buildVerificationCodeEmail(fullName, code);
   void sendEmail({ to: email, subject, html, text }).catch((err) => {
     logger.error({ err, userId }, "Failed to send email verification code");
   });
+  return true;
 }
+
+// Compared against when the account doesn't exist, so "no such user" takes
+// as long as "wrong password" and login can't be used to enumerate accounts.
+const DUMMY_PASSWORD_HASH = hashSync(randomBytes(16).toString("hex"), 12);
 
 authRouter.post(
   "/register",
   authRateLimiter,
+  accountRateLimiter,
+  requireHuman,
   asyncHandler(async (req, res) => {
     const parsed = registerSchema.safeParse(req.body);
     if (!parsed.success) {
@@ -162,14 +171,14 @@ authRouter.post(
     }
 
     const tokens = await issueTokenPair(user);
-    setAuthCookies(res, tokens);
+    setAuthCookies(res, tokens, loginPortal(req, user.role));
     sendData(res, 201, { user: toPublicUser(user) });
   }),
 );
 
 authRouter.post(
   "/verify-email",
-  requireAuth,
+  requireSession,
   authRateLimiter,
   requireCsrf,
   asyncHandler(async (req, res) => {
@@ -189,31 +198,18 @@ authRouter.post(
       return;
     }
 
-    const matchingCode = await prisma.emailVerificationCode.findFirst({
-      where: {
-        userId: dbUser.id,
-        code: sha256Hex(parsed.data.code),
-        consumedAt: null,
-        expiresAt: { gt: new Date() },
-      },
-      orderBy: { createdAt: "desc" },
-    });
-
-    if (!matchingCode) {
-      sendError(res, 400, "INVALID_CODE", "That code is invalid or has expired.");
+    if (!(await consumeCode("email", dbUser.id, parsed.data.code))) {
+      sendError(res, 400, "INVALID_CODE", "That code is invalid or has expired. After 5 wrong tries, request a new code.");
       return;
     }
 
-    const [, updatedUser] = await prisma.$transaction([
-      prisma.emailVerificationCode.update({
-        where: { id: matchingCode.id },
-        data: { consumedAt: new Date() },
-      }),
-      prisma.user.update({
-        where: { id: dbUser.id },
-        data: { isEmailVerified: true, emailVerificationReminderSentAt: null },
-      }),
-    ]);
+    const updatedUser = await prisma.user.update({
+      where: { id: dbUser.id },
+      data: { isEmailVerified: true, emailVerificationReminderSentAt: null },
+    });
+    // The old access token still says "unverified" — swap it now so the
+    // user isn't blocked until the next refresh.
+    setAccessCookie(res, signAccessTokenFor(updatedUser), requestPortal(req));
 
     sendData(res, 200, { user: toPublicUser(updatedUser) });
   }),
@@ -221,7 +217,7 @@ authRouter.post(
 
 authRouter.post(
   "/resend-verification-email",
-  requireAuth,
+  requireSession,
   authRateLimiter,
   requireCsrf,
   asyncHandler(async (req, res) => {
@@ -239,7 +235,10 @@ authRouter.post(
       return;
     }
 
-    await issueEmailVerificationCode(dbUser.id, dbUser.email, dbUser.fullName);
+    if (!(await issueEmailVerificationCode(dbUser.id, dbUser.email, dbUser.fullName))) {
+      sendError(res, 429, "CODE_COOLDOWN", "A code was just sent. Please wait a minute before requesting another.");
+      return;
+    }
     sendData(res, 200, { success: true });
   }),
 );
@@ -247,6 +246,7 @@ authRouter.post(
 authRouter.post(
   "/login",
   authRateLimiter,
+  accountRateLimiter,
   asyncHandler(async (req, res) => {
     const parsed = loginSchema.safeParse(req.body);
     if (!parsed.success) {
@@ -260,6 +260,7 @@ authRouter.post(
     });
 
     if (!user) {
+      await verifyPassword(password, DUMMY_PASSWORD_HASH);
       sendError(res, 401, "INVALID_CREDENTIALS", "Incorrect email/phone or password.");
       return;
     }
@@ -286,7 +287,7 @@ authRouter.post(
     }
 
     const tokens = await issueTokenPair(user);
-    setAuthCookies(res, tokens);
+    setAuthCookies(res, tokens, loginPortal(req, user.role));
     sendData(res, 200, { user: toPublicUser(user) });
   }),
 );
@@ -296,6 +297,8 @@ const PASSWORD_RESET_CODE_TTL_MS = 15 * 60 * 1000;
 authRouter.post(
   "/forgot-password",
   authRateLimiter,
+  accountRateLimiter,
+  requireHuman,
   asyncHandler(async (req, res) => {
     const parsed = forgotPasswordSchema.safeParse(req.body);
     if (!parsed.success) {
@@ -308,16 +311,11 @@ authRouter.post(
     // self-service password recovery by design — if they forget it, an
     // admin deletes and recreates the account. Silently skip sending a
     // code (same generic response either way, so this isn't observable).
-    if (dbUser && dbUser.role !== "GOVERNMENT") {
-      const code = randomInt(0, 1_000_000).toString().padStart(6, "0");
-      await prisma.passwordResetCode.create({
-        data: {
-          userId: dbUser.id,
-          code: sha256Hex(code),
-          expiresAt: new Date(Date.now() + PASSWORD_RESET_CODE_TTL_MS),
-        },
-      });
-
+    const code =
+      dbUser && dbUser.role !== "GOVERNMENT" && !dbUser.isBanned
+        ? await issueCode("reset", dbUser.id, PASSWORD_RESET_CODE_TTL_MS)
+        : null;
+    if (dbUser && code) {
       const { subject, html, text } = buildPasswordResetCodeEmail(dbUser.fullName, code);
       void sendEmail({ to: dbUser.email, subject, html, text }).catch((err) => {
         logger.error({ err, userId: dbUser.id }, "Failed to send password reset code");
@@ -333,6 +331,7 @@ authRouter.post(
 authRouter.post(
   "/reset-password",
   authRateLimiter,
+  accountRateLimiter,
   asyncHandler(async (req, res) => {
     const parsed = resetPasswordSchema.safeParse(req.body);
     if (!parsed.success) {
@@ -342,30 +341,14 @@ authRouter.post(
     const { email, code, newPassword } = parsed.data;
 
     const dbUser = await prisma.user.findUnique({ where: { email } });
-    const matchingCode = dbUser
-      ? await prisma.passwordResetCode.findFirst({
-          where: {
-            userId: dbUser.id,
-            code: sha256Hex(code),
-            consumedAt: null,
-            expiresAt: { gt: new Date() },
-          },
-          orderBy: { createdAt: "desc" },
-        })
-      : null;
-
-    if (!dbUser || !matchingCode) {
-      sendError(res, 400, "INVALID_CODE", "That code is invalid or has expired.");
+    if (!dbUser || !(await consumeCode("reset", dbUser.id, code))) {
+      sendError(res, 400, "INVALID_CODE", "That code is invalid or has expired. After 5 wrong tries, request a new code.");
       return;
     }
 
     const passwordHash = await hashPassword(newPassword);
 
     await prisma.$transaction([
-      prisma.passwordResetCode.update({
-        where: { id: matchingCode.id },
-        data: { consumedAt: new Date() },
-      }),
       // Resetting a password is a "this account may have been at risk"
       // signal — sign every other session out rather than leaving old
       // refresh tokens usable.
@@ -386,7 +369,8 @@ authRouter.post(
 authRouter.post(
   "/refresh",
   asyncHandler(async (req, res) => {
-    const rawToken = req.cookies?.[REFRESH_TOKEN_COOKIE];
+    const portal = requestPortal(req);
+    const rawToken = req.cookies?.[cookieNames(portal).refresh];
     if (!rawToken) {
       sendError(res, 401, "MISSING_REFRESH_TOKEN", "No active session.");
       return;
@@ -394,10 +378,10 @@ authRouter.post(
 
     try {
       const tokens = await rotateRefreshToken(rawToken);
-      setAuthCookies(res, tokens);
+      setAuthCookies(res, tokens, portal);
       sendData(res, 200, { success: true });
     } catch (err) {
-      clearAuthCookies(res);
+      clearAuthCookies(res, portal);
       if (err instanceof RefreshTokenError) {
         sendError(res, 401, "INVALID_REFRESH_TOKEN", err.message);
         return;
@@ -411,22 +395,23 @@ authRouter.post(
   "/logout",
   requireCsrf,
   asyncHandler(async (req, res) => {
-    const rawToken = req.cookies?.[REFRESH_TOKEN_COOKIE];
+    const portal = requestPortal(req);
+    const rawToken = req.cookies?.[cookieNames(portal).refresh];
     if (rawToken) {
       await revokeRefreshToken(rawToken);
     }
-    clearAuthCookies(res);
+    clearAuthCookies(res, portal);
     sendData(res, 200, { success: true });
   }),
 );
 
 authRouter.get(
   "/me",
-  requireAuth,
+  requireSession,
   asyncHandler(async (req, res) => {
     const user = await prisma.user.findUnique({ where: { id: req.user!.id } });
     if (!user || user.isBanned) {
-      clearAuthCookies(res);
+      clearAuthCookies(res, requestPortal(req));
       sendError(res, 401, "UNAUTHENTICATED", "Sign in to continue.");
       return;
     }
@@ -530,7 +515,7 @@ async function completeOAuthLogin(
   provider: "GOOGLE",
   profile: OAuthProfile,
   roleChoice?: string
-): Promise<{ redirectUrl: string; tokens?: Awaited<ReturnType<typeof issueTokenPair>> }> {
+): Promise<{ redirectUrl: string; tokens?: Awaited<ReturnType<typeof issueTokenPair>>; role?: User["role"] }> {
   try {
     const result = await findOrCreateOAuthUser(provider, profile, roleChoice);
     if ("error" in result) {
@@ -540,7 +525,8 @@ async function completeOAuthLogin(
       return { redirectUrl: loginErrorRedirect("account_banned") };
     }
     const tokens = await issueTokenPair(result.user);
-    return { redirectUrl: `${FRONTEND_ORIGIN}${POST_LOGIN_REDIRECT_PATH}`, tokens };
+    const home = result.user.role === "COLLECTOR" ? "/collector" : POST_LOGIN_REDIRECT_PATH;
+    return { redirectUrl: `${FRONTEND_ORIGIN}${home}`, tokens, role: result.user.role };
   } catch (err) {
     logger.error({ err, provider }, "OAuth login failed unexpectedly");
     return { redirectUrl: loginErrorRedirect("oauth_failed") };
@@ -595,8 +581,9 @@ authRouter.get(
       return;
     }
 
-    const { redirectUrl, tokens } = await completeOAuthLogin("GOOGLE", profile, roleChoice);
-    if (tokens) setAuthCookies(res, tokens);
+    const { redirectUrl, tokens, role } = await completeOAuthLogin("GOOGLE", profile, roleChoice);
+    // Google sign-in is web-only, so it always lands in the role's own portal session.
+    if (tokens && role) setAuthCookies(res, tokens, portalForRole(role));
     res.redirect(redirectUrl);
   }),
 );

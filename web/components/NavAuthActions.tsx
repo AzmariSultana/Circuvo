@@ -53,9 +53,17 @@ export function NavAuthActions() {
 
     const isInDashboardShell = pathname?.startsWith(dashboardHomeHref) || pathname?.startsWith("/profile") || pathname?.startsWith("/waste-recognition") || false;
 
-    // On public pages (not inside the dashboard), show plain guest-style buttons
+    // On public pages, a signed-in visitor gets a way back to their dashboard
+    // (the landing page no longer auto-redirects — several portals can be signed in).
     if (!isInDashboardShell) {
-      return guestActions;
+      return (
+        <div className="flex items-center gap-1.5 sm:gap-4">
+          <LanguageSwitcher />
+          <Button size="sm" href={dashboardHomeHref} className="px-3 h-8 text-sm sm:px-5 sm:h-10 sm:text-[16px] bg-[#114E29] hover:bg-green-800 text-white rounded-full transition-all duration-300 shadow-sm hover:shadow font-medium border-none">
+            {t("dashboard")}
+          </Button>
+        </div>
+      );
     }
 
     // Inside the dashboard shell — show the full user controls

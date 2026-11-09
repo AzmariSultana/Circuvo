@@ -6,6 +6,7 @@ import { PageContainer } from "@/components/PageContainer";
 import { Card } from "@/components/Card";
 import { Input } from "@/components/Input";
 import { Button } from "@/components/Button";
+import { TurnstileWidget, isBotCheckEnabled } from "@/components/TurnstileWidget";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { forgotPassword, resetPassword, AuthApiError } from "@/lib/api/auth";
 import { useTranslations } from 'next-intl';
@@ -28,6 +29,7 @@ export function ForgotPasswordForm() {
   const [step, setStep] = React.useState<"email" | "reset">("email");
   const [email, setEmail] = React.useState("");
   const [code, setCode] = React.useState("");
+  const [botToken, setBotToken] = React.useState<string | null>(null);
   const [newPassword, setNewPassword] = React.useState("");
   const [confirmPassword, setConfirmPassword] = React.useState("");
   const [isSubmitting, setIsSubmitting] = React.useState(false);
@@ -46,7 +48,7 @@ export function ForgotPasswordForm() {
     setErrorMessage(null);
     setIsSubmitting(true);
     try {
-      await forgotPassword({ email: email.trim() });
+      await forgotPassword({ email: email.trim() }, botToken);
       setInfoMessage(t('info.codeSent'));
       setStep("reset");
       setCooldown(RESEND_COOLDOWN_SECONDS);
@@ -61,7 +63,7 @@ export function ForgotPasswordForm() {
     setErrorMessage(null);
     setIsSubmitting(true);
     try {
-      await forgotPassword({ email: email.trim() });
+      await forgotPassword({ email: email.trim() }, botToken);
       setInfoMessage(t('info.codeResent'));
       setCooldown(RESEND_COOLDOWN_SECONDS);
     } catch (err) {
@@ -121,7 +123,8 @@ export function ForgotPasswordForm() {
                   disabled={isSubmitting}
                 />
 
-                <Button type="submit" fullWidth disabled={isSubmitting}>
+                <TurnstileWidget onToken={setBotToken} />
+                <Button type="submit" fullWidth disabled={isSubmitting || (isBotCheckEnabled && !botToken)}>
                   {isSubmitting ? t('stepEmail.sending') : t('stepEmail.sendCode')}
                 </Button>
               </form>

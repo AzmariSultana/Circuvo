@@ -384,7 +384,12 @@
       "transactionId": "ট্রানজেকশন আইডি",
       "notAvailable": "প্রযোজ্য নয়",
       "receiptButton": "রশিদ",
-      "viewDetails": "বিস্তারিত"
+      "viewDetails": "বিস্তারিত",
+      "awaitingConfirmation": "পরিবারের নিশ্চিতকরণের অপেক্ষায়",
+      "confirmReceived": "আমি পেয়েছি",
+      "notReceived": "পাইনি",
+      "confirmPrompt": "আপনার কালেক্টর বলছেন তিনি এই টাকা নগদে দিয়েছেন। আপনি কি পেয়েছেন?",
+      "actionFailed": "পেমেন্ট আপডেট করা যায়নি। আবার চেষ্টা করুন।"
     },
     "receiptPdf": {
       "title": "পেমেন্ট রশিদ",
@@ -1180,7 +1185,8 @@
     "closeMenu": "মেনু বন্ধ করুন",
     "openMenu": "মেনু খুলুন",
     "login": "লগইন",
-    "getStarted": "শুরু করুন"
+    "getStarted": "শুরু করুন",
+    "dashboard": "ড্যাশবোর্ড"
   },
   "howItWorks": {
     "heading": {
@@ -1489,7 +1495,8 @@
       "collectionInfo": "সংগ্রহের তথ্য",
       "payableAmount": "প্রদেয় পরিমাণ",
       "na": "প্রযোজ্য নয়",
-      "completedDate": "সম্পন্ন করার তারিখ"
+      "completedDate": "সম্পন্ন করার তারিখ",
+      "cashAwaitingConfirmation": "নগদ পেমেন্ট জানানো হয়েছে — পরিবার নিশ্চিত করার অপেক্ষায়।"
     }
   },
   "collectorPaymentHistory": {

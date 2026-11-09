@@ -42,7 +42,9 @@ export function toPickupSummary(pickup: any, currentCollectorId?: string) {
     hasRating: !!pickup.rating,
     estimatedMinKg: pickup.weightRecord?.estimatedMinKg ?? null,
     estimatedMaxKg: pickup.weightRecord?.estimatedMaxKg ?? null,
-    hasPayment: pickup.payments ? pickup.payments.length > 0 : false,
+    hasPayment: pickup.payments ? pickup.payments.some((p: { status?: string }) => p.status === "COMPLETED") : false,
+    // Collector reported a cash payment; the household hasn't confirmed it yet.
+    cashAwaitingConfirmation: pickup.payments ? pickup.payments.some((p: { status?: string }) => p.status === "PENDING") : false,
     createdAt: pickup.createdAt,
     updatedAt: pickup.updatedAt,
     photoUrls: pickup.wasteAnalysisReport?.photoUrls?.length ? pickup.wasteAnalysisReport.photoUrls : pickup.photoUrls || [],
@@ -55,7 +57,7 @@ export function toPickupSummary(pickup: any, currentCollectorId?: string) {
     requester: pickup.requester
       ? {
           fullName: pickup.requester.fullName,
-          phone: pickup.requester.phone,
+          phone: pickup.requester.phone ?? null,
           avatarUrl: pickup.requester.avatarUrl,
         }
       : null,

@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import { format } from "date-fns";
-import { PaymentRecord } from "@/lib/api/payments";
 import {
   Receipt,
   CheckCircle2,
@@ -23,15 +22,18 @@ import { ReceiptModal } from "./ReceiptModal";
 import { jsPDF } from "jspdf";
 import "jspdf-autotable";
 import { useTranslations } from "next-intl";
+import { type PaymentRecord, confirmCashPayment, rejectCashPayment, isAwaitingCashConfirmation } from "@/lib/api/payments";
 import { cn } from "@/lib/utils";
 
 interface PaymentHistoryTableProps {
   payments: PaymentRecord[];
   type: "received" | "made";
   variant?: "default" | "user" | "collector";
+  /** Called after the household confirms/rejects a cash payment, to refetch. */
+  onChanged?: () => void;
 }
 
-export function PaymentHistoryTable({ payments, type, variant = "default" }: PaymentHistoryTableProps) {
+export function PaymentHistoryTable({ payments, type, variant = "default", onChanged }: PaymentHistoryTableProps) {
   const isUser = variant === "user";
   const isCollector = variant === "collector";
   const useCompactFilterBar = isUser || isCollector;
@@ -41,6 +43,21 @@ export function PaymentHistoryTable({ payments, type, variant = "default" }: Pay
   const [statusFilter, setStatusFilter] = React.useState<string>("ALL");
   const [methodFilter, setMethodFilter] = React.useState<string>("ALL");
   const [receiptPickupId, setReceiptPickupId] = React.useState<string | null>(null);
+  const [cashActionId, setCashActionId] = React.useState<string | null>(null);
+  const [cashError, setCashError] = React.useState<string | null>(null);
+
+  const answerCashClaim = async (pickupId: string, received: boolean) => {
+    setCashActionId(pickupId);
+    setCashError(null);
+    try {
+      await (received ? confirmCashPayment(pickupId) : rejectCashPayment(pickupId));
+      onChanged?.();
+    } catch {
+      setCashError(t("card.actionFailed"));
+    } finally {
+      setCashActionId(null);
+    }
+  };
 
   const handleDownloadReceipt = (payment: PaymentRecord) => {
     const doc = new jsPDF();
@@ -54,8 +71,8 @@ export function PaymentHistoryTable({ payments, type, variant = "default" }: Pay
     doc.text(t("receiptPdf.paymentMethod", { value: payment.paymentMethod }), 14, 48);
     doc.text(t("receiptPdf.status", { value: payment.status }), 14, 54);
 
-    doc.text(t("receiptPdf.from", { name: payment.payer.fullName, email: payment.payer.email }), 14, 64);
-    doc.text(t("receiptPdf.to", { name: payment.customer.fullName, email: payment.customer.email }), 14, 70);
+    doc.text(t("receiptPdf.from", { name: payment.payer.fullName, email: payment.payer.email ?? "—" }), 14, 64);
+    doc.text(t("receiptPdf.to", { name: payment.customer.fullName, email: payment.customer.email ?? "—" }), 14, 70);
 
     const relatedId = payment.pickupId || "N/A";
 
@@ -259,10 +276,14 @@ export function PaymentHistoryTable({ payments, type, variant = "default" }: Pay
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          {cashError && (
+            <p role="alert" className="col-span-full text-[12px] font-medium text-red-600 bg-red-50 p-3 rounded-md border border-red-100">{cashError}</p>
+          )}
           {filteredPayments.map((payment) => {
             const isCompleted = payment.status === "COMPLETED";
             const isPending = payment.status === "PENDING";
             const isOnline = payment.paymentMethod === "SSLCOMMERZ";
+            const awaitingCash = isAwaitingCashConfirmation(payment);
 
             return (
               <div key={payment.id} className="bg-white border border-[#E2E8F0] rounded-md p-4 flex flex-col gap-4 shadow-sm hover:shadow-md transition-all">
@@ -281,7 +302,7 @@ export function PaymentHistoryTable({ payments, type, variant = "default" }: Pay
                         isPending ? "bg-orange-50 text-orange-700 border-orange-100" :
                           "bg-red-50 text-red-700 border-red-100"
                       }`}>
-                      {payment.status}
+                      {awaitingCash ? t("card.awaitingConfirmation") : payment.status}
                     </span>
                     <span className={`px-2 py-0.5 rounded border text-[10px] font-bold uppercase tracking-wider flex items-center gap-1 ${isOnline ? "bg-blue-50 text-blue-700 border-blue-100" :
                         payment.paymentMethod === "NOT_SELECTED" ? "bg-neutral-50 text-neutral-500 border-neutral-200" :
@@ -337,6 +358,20 @@ export function PaymentHistoryTable({ payments, type, variant = "default" }: Pay
                     </div>
                   )}
                 </div>
+
+                {isUser && awaitingCash && payment.pickupId && (
+                  <div className="flex flex-col gap-2 rounded-md border border-orange-100 bg-orange-50 p-3" role="group" aria-label={t("card.awaitingConfirmation")}>
+                    <p className="text-[11px] font-medium text-orange-800">{t("card.confirmPrompt")}</p>
+                    <div className="flex gap-2">
+                      <Button size="sm" className="flex-1 text-[11px]" disabled={cashActionId === payment.pickupId} onClick={() => answerCashClaim(payment.pickupId!, true)}>
+                        {t("card.confirmReceived")}
+                      </Button>
+                      <Button variant="secondary" size="sm" className="flex-1 text-[11px]" disabled={cashActionId === payment.pickupId} onClick={() => answerCashClaim(payment.pickupId!, false)}>
+                        {t("card.notReceived")}
+                      </Button>
+                    </div>
+                  </div>
+                )}
 
                 <div className="flex gap-2 mt-auto pt-1">
                   {isUser ? (

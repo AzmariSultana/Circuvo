@@ -19,7 +19,7 @@ import { usePickupStatusLabel } from "@/lib/pickupStatus";
 
 import { MakePaymentModal } from "@/components/MakePaymentModal";
 
-function CollectionHistoryModal({ request, onClose }: { request: PickupRequestSummary; onClose: () => void }) {
+function CollectionHistoryModal({ request, onClose, onPaid }: { request: PickupRequestSummary; onClose: () => void; onPaid: () => void }) {
   const t = useTranslations("collectorHistory");
   const [showPayment, setShowPayment] = React.useState(false);
   const totalEarned = request.bidAmountsPerKg ?
@@ -74,6 +74,8 @@ function CollectionHistoryModal({ request, onClose }: { request: PickupRequestSu
                         <Button variant="secondary" size="sm" onClick={() => window.open(`/receipt/${request.id}`, '_blank')}>{t("modal.viewReceipt")}</Button>
                         <Button variant="primary" size="sm" onClick={() => window.open(`/receipt/${request.id}?download=true`, '_blank')}>{t("modal.downloadReceipt")}</Button>
                       </>
+                    ) : request.cashAwaitingConfirmation ? (
+                      <span className="text-[12px] font-medium text-amber-800">{t("modal.cashAwaitingConfirmation")}</span>
                     ) : (
                       <Button
                         variant="primary"
@@ -155,7 +157,8 @@ function CollectionHistoryModal({ request, onClose }: { request: PickupRequestSu
           onClose={() => setShowPayment(false)}
           onSuccess={() => {
             setShowPayment(false);
-            onClose(); // and maybe refresh page, but this is fine for now
+            onClose();
+            onPaid();
           }}
         />
       )}
@@ -181,6 +184,7 @@ export default function CollectionHistoryPage() {
     hasMore,
     loadMore,
     error,
+    reload,
   } = useCursorPagination(fetchPage);
   const isLoading = isInitialLoading;
   const errorMsg = error ? error.message || t("loadError") : null;
@@ -208,7 +212,6 @@ export default function CollectionHistoryPage() {
         </div>
       </div>
       <div className="flex flex-col gap-4">
-        {/* Force hot reload */}
         {errorMsg && <ErrorBanner>{errorMsg}</ErrorBanner>}
 
         {isLoading ? (
@@ -297,6 +300,7 @@ export default function CollectionHistoryPage() {
           <CollectionHistoryModal
             request={selectedRequest}
             onClose={() => setSelectedRequest(null)}
+            onPaid={reload}
           />
         )}
       </div>

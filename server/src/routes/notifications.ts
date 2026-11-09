@@ -1,3 +1,4 @@
+import { requireCsrf } from "../lib/csrf";
 import { Router } from "express";
 import { prisma } from "../lib/prisma";
 import { requireAuth } from "../lib/rbac";
@@ -24,7 +25,7 @@ notificationsRouter.get("/", async (req, res, next) => {
   }
 });
 
-notificationsRouter.patch("/:id/read", async (req, res, next) => {
+notificationsRouter.patch("/:id/read", requireCsrf, async (req, res, next) => {
   try {
     const notificationId = req.params.id;
 
@@ -53,7 +54,7 @@ notificationsRouter.patch("/:id/read", async (req, res, next) => {
   }
 });
 
-notificationsRouter.patch("/read-all", async (req, res, next) => {
+notificationsRouter.patch("/read-all", requireCsrf, async (req, res, next) => {
   try {
     await prisma.notification.updateMany({
       where: { userId: req.user!.id, isRead: false },

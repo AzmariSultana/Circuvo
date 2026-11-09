@@ -109,7 +109,7 @@ export function buildVerificationCodeEmail(fullName: string, code: string): { su
           <table role="presentation" width="480" cellpadding="0" cellspacing="0" style="background-color:#ffffff;border:1px solid #e5e7eb;border-radius:8px;max-width:480px;width:100%;">
             <tr>
               <td style="padding:32px 32px 8px 32px;">
-                <p style="margin:0 0 16px 0;font-size:15px;line-height:22px;color:#1f2937;">Hi ${firstName},</p>
+                <p style="margin:0 0 16px 0;font-size:15px;line-height:22px;color:#1f2937;">Hi ${escapeHtml(firstName)},</p>
                 <p style="margin:0 0 24px 0;font-size:15px;line-height:22px;color:#1f2937;">
                   Use the code below to verify your email address for your Circuvo account.
                 </p>
@@ -168,7 +168,7 @@ export function buildPasswordResetCodeEmail(fullName: string, code: string): { s
           <table role="presentation" width="480" cellpadding="0" cellspacing="0" style="background-color:#ffffff;border:1px solid #e5e7eb;border-radius:8px;max-width:480px;width:100%;">
             <tr>
               <td style="padding:32px 32px 8px 32px;">
-                <p style="margin:0 0 16px 0;font-size:15px;line-height:22px;color:#1f2937;">Hi ${firstName},</p>
+                <p style="margin:0 0 16px 0;font-size:15px;line-height:22px;color:#1f2937;">Hi ${escapeHtml(firstName)},</p>
                 <p style="margin:0 0 24px 0;font-size:15px;line-height:22px;color:#1f2937;">
                   We received a request to reset your Circuvo password. Use the code below to choose a new one.
                 </p>
@@ -245,7 +245,7 @@ export function buildAccountStatusEmail(fullName: string, title: string, message
           <table role="presentation" width="480" cellpadding="0" cellspacing="0" style="background-color:#ffffff;border:1px solid #e5e7eb;border-radius:8px;max-width:480px;width:100%;">
             <tr>
               <td style="padding:32px 32px 8px 32px;">
-                <p style="margin:0 0 16px 0;font-size:15px;line-height:22px;color:#1f2937;">Hi ${firstName},</p>
+                <p style="margin:0 0 16px 0;font-size:15px;line-height:22px;color:#1f2937;">Hi ${escapeHtml(firstName)},</p>
                 <p style="margin:0 0 12px 0;font-size:17px;font-weight:700;line-height:24px;color:#111827;">${safeTitle}</p>
                 <p style="margin:0 0 24px 0;font-size:15px;line-height:22px;color:#1f2937;">${safeMessage}</p>
                 <p style="margin:0 0 8px 0;">

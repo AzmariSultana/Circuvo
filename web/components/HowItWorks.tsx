@@ -113,7 +113,6 @@ export function HowItWorks() {
 
   return (
     <section id="how-it-works" className="py-16 md:py-20 lg:py-24 flex flex-col justify-center bg-[#F4F7F9] relative overflow-hidden border-t border-blue-50">
-      <div className="absolute inset-0 bg-[url('/noise.png')] opacity-[0.02] mix-blend-overlay pointer-events-none"></div>
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         {/* Soft Ambient Orbs */}
         <div className="absolute top-[10%] left-[-10%] w-[800px] h-[800px] bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-blue-300/10 via-transparent to-transparent blur-[80px] rounded-full" />

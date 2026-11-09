@@ -61,6 +61,15 @@ export function getSocket(): Socket {
     transports: Platform.OS === "web" ? ["polling", "websocket"] : ["websocket"],
   });
 
+  // The server closes a socket when its access token expires ("io server
+  // disconnect" never auto-reconnects): refresh the session, then reconnect.
+  socket.on("disconnect", (reason) => {
+    if (reason !== "io server disconnect") return;
+    void refreshSession().then((ok) => {
+      if (ok) socket?.connect();
+    });
+  });
+
   // Access tokens expire after 15 minutes; refresh and reconnect instead of going silently dead.
   socket.on("connect_error", (err: Error) => {
     if (err.message !== "UNAUTHENTICATED") return;

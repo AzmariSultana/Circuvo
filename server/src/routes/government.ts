@@ -6,10 +6,16 @@ import { sendData, sendError } from "../lib/apiResponse";
 import { PickupStatus, Role } from "@prisma/client";
 import { getDataSharingSettings } from "../lib/dataSharingSettings";
 import { getWasteReport } from "../lib/wasteReport";
+import { cached } from "../lib/cache";
 
 export const governmentRouter = Router();
 
 governmentRouter.use(requireAuth, requireRole("GOVERNMENT"));
+
+// Anonymized (deleted) accounts are not real residents/collectors any more.
+const DELETED_EMAIL_SUFFIX = "@deleted.circuvo.invalid";
+/** Dashboards are aggregate reads over the whole city: cache briefly per city. */
+const DASHBOARD_TTL_SECONDS = 120;
 
 governmentRouter.get(
   "/overview",
@@ -46,14 +52,14 @@ governmentRouter.get(
           role: Role.USER, 
           accountType: "HOUSEHOLD", 
           isBanned: false,
-          NOT: { email: { contains: "test", mode: "insensitive" } }
+          NOT: { email: { endsWith: DELETED_EMAIL_SUFFIX } }
         } 
       }),
       prisma.user.count({ 
         where: { 
           role: Role.COLLECTOR,
           isBanned: false,
-          NOT: { email: { contains: "test", mode: "insensitive" } },
+          NOT: { email: { endsWith: DELETED_EMAIL_SUFFIX } },
           ...collectorFilter
         } 
       }),
@@ -85,7 +91,7 @@ governmentRouter.get(
         where: { 
           createdAt: { gte: sevenDaysAgo },
           isBanned: false,
-          NOT: { email: { contains: "test", mode: "insensitive" } }
+          NOT: { email: { endsWith: DELETED_EMAIL_SUFFIX } }
         } 
       }),
       prisma.user.count({
@@ -93,7 +99,7 @@ governmentRouter.get(
           role: Role.USER,
           accountType: "HOUSEHOLD",
           isBanned: false,
-          NOT: { email: { contains: "test", mode: "insensitive" } },
+          NOT: { email: { endsWith: DELETED_EMAIL_SUFFIX } },
           pickupRequestsMade: { some: { status: PickupStatus.COMPLETED, ...pickupFilter } }
         }
       }),
@@ -111,15 +117,16 @@ governmentRouter.get(
 
     // Estimate average completion time for recent completed pickups
     const recentCompleted = await prisma.pickupRequest.findMany({
-      where: { status: PickupStatus.COMPLETED, updatedAt: { gte: thirtyDaysAgo }, ...pickupFilter },
-      select: { createdAt: true, updatedAt: true },
+      where: { status: PickupStatus.COMPLETED, completedAt: { gte: thirtyDaysAgo }, ...pickupFilter },
+      select: { createdAt: true, completedAt: true },
+      orderBy: { completedAt: "desc" },
       take: 100
     });
     
     let avgCompletionHours = 0;
     if (recentCompleted.length > 0) {
       const totalHours = recentCompleted.reduce((acc, p) => {
-        const diffMs = p.updatedAt.getTime() - p.createdAt.getTime();
+        const diffMs = (p.completedAt ?? p.createdAt).getTime() - p.createdAt.getTime();
         return acc + (diffMs / (1000 * 60 * 60));
       }, 0);
       avgCompletionHours = totalHours / recentCompleted.length;
@@ -150,35 +157,23 @@ governmentRouter.get(
   "/trends",
   asyncHandler(async (req: Request, res: Response) => {
     const cityCorporation = req.user?.cityCorporation;
-    const pickupFilter = cityCorporation ? { assignedCollector: { cityCorporation } } : {};
-    
     const thirtyDaysAgo = new Date();
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 
-    const pickups = await prisma.pickupRequest.findMany({
-      where: {
-        status: PickupStatus.COMPLETED,
-        updatedAt: { gte: thirtyDaysAgo },
-        ...pickupFilter
-      },
-      include: {
-        items: true
-      }
+    // Grouped in Postgres by Dhaka calendar day — constant memory however many pickups there are.
+    const trends = await cached(`gov:trends:${cityCorporation ?? "all"}`, DASHBOARD_TTL_SECONDS, async () => {
+      const rows = await prisma.$queryRaw<{ date: string; count: number; weight: number }[]>`
+        SELECT to_char((p."completedAt" AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Dhaka', 'YYYY-MM-DD') AS date,
+               COUNT(DISTINCT p.id)::int AS count,
+               COALESCE(SUM(i."exactWeightKg"), 0)::float8 AS weight
+        FROM "PickupRequest" p
+        LEFT JOIN "PickupRequestItem" i ON i."pickupRequestId" = p.id
+        LEFT JOIN "User" c ON c.id = p."assignedCollectorId"
+        WHERE p.status = 'COMPLETED' AND p."completedAt" >= ${thirtyDaysAgo}
+          AND (${cityCorporation ?? null}::text IS NULL OR c."cityCorporation"::text = ${cityCorporation ?? null})
+        GROUP BY 1 ORDER BY 1`;
+      return rows;
     });
-
-    const dailyCounts: Record<string, { count: number, weight: number }> = {};
-    for (const p of pickups) {
-      const dateStr = p.updatedAt.toISOString().split("T")[0];
-      if (!dailyCounts[dateStr]) dailyCounts[dateStr] = { count: 0, weight: 0 };
-      dailyCounts[dateStr].count += 1;
-      dailyCounts[dateStr].weight += p.items.reduce((sum, item) => sum + (item.exactWeightKg || 0), 0);
-    }
-
-    const trends = Object.keys(dailyCounts).sort().map(date => ({
-      date,
-      count: dailyCounts[date].count,
-      weight: dailyCounts[date].weight
-    }));
 
     sendData(res, 200, { trends });
   }),
@@ -256,7 +251,7 @@ governmentRouter.get(
           role: Role.USER,
           accountType: "HOUSEHOLD",
           isBanned: false,
-          NOT: { email: { contains: "test", mode: "insensitive" } },
+          NOT: { email: { endsWith: DELETED_EMAIL_SUFFIX } },
           pickupRequestsMade: { some: { status: PickupStatus.COMPLETED, ...pickupFilter } }
         }
       })
@@ -284,14 +279,14 @@ governmentRouter.get(
     sixtyDaysAgo.setDate(sixtyDaysAgo.getDate() - 60);
 
     const [currentMonthPickups, lastMonthPickups, currentWeight, lastWeight, topCategories] = await Promise.all([
-      prisma.pickupRequest.count({ where: { status: PickupStatus.COMPLETED, updatedAt: { gte: thirtyDaysAgo }, ...pickupFilter } }),
-      prisma.pickupRequest.count({ where: { status: PickupStatus.COMPLETED, updatedAt: { gte: sixtyDaysAgo, lt: thirtyDaysAgo }, ...pickupFilter } }),
+      prisma.pickupRequest.count({ where: { status: PickupStatus.COMPLETED, completedAt: { gte: thirtyDaysAgo }, ...pickupFilter } }),
+      prisma.pickupRequest.count({ where: { status: PickupStatus.COMPLETED, completedAt: { gte: sixtyDaysAgo, lt: thirtyDaysAgo }, ...pickupFilter } }),
       prisma.pickupRequestItem.aggregate({
-        where: { pickupRequest: { status: PickupStatus.COMPLETED, updatedAt: { gte: thirtyDaysAgo }, ...pickupFilter } },
+        where: { pickupRequest: { status: PickupStatus.COMPLETED, completedAt: { gte: thirtyDaysAgo }, ...pickupFilter } },
         _sum: { exactWeightKg: true }
       }),
       prisma.pickupRequestItem.aggregate({
-        where: { pickupRequest: { status: PickupStatus.COMPLETED, updatedAt: { gte: sixtyDaysAgo, lt: thirtyDaysAgo }, ...pickupFilter } },
+        where: { pickupRequest: { status: PickupStatus.COMPLETED, completedAt: { gte: sixtyDaysAgo, lt: thirtyDaysAgo }, ...pickupFilter } },
         _sum: { exactWeightKg: true }
       }),
       prisma.pickupRequestItem.groupBy({
@@ -348,28 +343,31 @@ governmentRouter.get(
     const collectors = await prisma.user.findMany({
       where: {
         role: Role.COLLECTOR,
-        NOT: { email: { contains: "test", mode: "insensitive" } },
+        NOT: { email: { endsWith: DELETED_EMAIL_SUFFIX } },
         ...collectorFilter
       },
+      // Counts and sums come from the database — no loading every pickup/handover row.
       include: {
         collectorProfile: true,
-        pickupRequestsAssigned: {
-          where: { status: PickupStatus.COMPLETED },
-          select: { id: true }
-        },
-        collectorStocks: true,
-        handovers: true
+        collectorStocks: { select: { weightKg: true } },
+        _count: { select: { pickupRequestsAssigned: { where: { status: PickupStatus.COMPLETED } } } },
       },
-      orderBy: { createdAt: 'desc' }
+      orderBy: { createdAt: 'desc' },
+      take: 500,
     });
 
-    const formattedCollectors = collectors.map(c => {
-      // Calculate current stock
-      const currentStock = c.collectorStocks.reduce((sum, stock) => sum + stock.weightKg, 0);
+    const handoverCounts = await prisma.handoverRequest.groupBy({
+      by: ["collectorId", "status"],
+      where: { collectorId: { in: collectors.map((c) => c.id) }, status: { in: ["PENDING", "ACCEPTED"] } },
+      _count: { _all: true },
+    });
+    const handoverCount = (id: string, status: string) =>
+      handoverCounts.find((h) => h.collectorId === id && h.status === status)?._count._all ?? 0;
 
-      // Calculate handovers
-      const pendingHandovers = c.handovers.filter(h => h.status === 'PENDING').length;
-      const acceptedHandovers = c.handovers.filter(h => h.status === 'ACCEPTED').length;
+    const formattedCollectors = collectors.map(c => {
+      const currentStock = Math.round(c.collectorStocks.reduce((sum, stock) => sum + stock.weightKg, 0) * 100) / 100;
+      const pendingHandovers = handoverCount(c.id, "PENDING");
+      const acceptedHandovers = handoverCount(c.id, "ACCEPTED");
 
       return {
         id: c.id,
@@ -383,7 +381,7 @@ governmentRouter.get(
         cityCorporation: c.cityCorporation,
         assignedArea: c.collectorProfile?.serviceArea || 'Unassigned',
         serviceAreaRadiusKm: c.collectorProfile?.serviceAreaRadiusKm ?? null,
-        totalCompletedPickups: c.pickupRequestsAssigned.length,
+        totalCompletedPickups: c._count.pickupRequestsAssigned,
         currentStock,
         pendingHandovers,
         acceptedHandovers,

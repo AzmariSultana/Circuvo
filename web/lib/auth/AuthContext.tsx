@@ -10,7 +10,8 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { currentPortal, portalForRole, rememberPortal, type Portal } from "../portal";
 import {
   getCurrentUser,
   login as apiLogin,
@@ -28,7 +29,7 @@ interface AuthContextValue {
   user: AuthUser | null;
   isLoading: boolean;
   login: (input: LoginInput) => Promise<AuthUser>;
-  signup: (input: SignupInput) => Promise<AuthUser>;
+  signup: (input: SignupInput, botToken?: string | null) => Promise<AuthUser>;
   logout: () => Promise<void>;
   refetchUser: () => Promise<void>;
 }
@@ -39,29 +40,43 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  const restoreSession = useCallback(async () => {
+  const pathname = usePathname();
+  // Each portal (household / collector / admin / government) has its own
+  // session. Moving to another portal in the same tab loads that portal's user.
+  const portal = useMemo(() => currentPortal(), [pathname]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Which portal `user` belongs to; until it matches the page's portal we're still loading.
+  const [loadedPortal, setLoadedPortal] = useState<Portal | null>(null);
+
+  const restoreSession = useCallback(async (forPortal: Portal) => {
     try {
       const current = await getCurrentUser();
       setUser(current);
+      if (current) rememberPortal(portalForRole(current.role));
     } catch {
       setUser(null);
     } finally {
+      setLoadedPortal(forPortal);
       setIsLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    void restoreSession();
-  }, [restoreSession]);
+    void restoreSession(portal);
+  }, [restoreSession, portal]);
+
+  const portalReady = loadedPortal === portal;
 
   const login = useCallback(async (input: LoginInput) => {
     const { user: loggedInUser } = await apiLogin(input);
+    rememberPortal(portalForRole(loggedInUser.role));
     setUser(loggedInUser);
     return loggedInUser;
   }, []);
 
-  const signup = useCallback(async (input: SignupInput) => {
-    const { user: newUser } = await apiSignup(input);
+  const signup = useCallback(async (input: SignupInput, botToken?: string | null) => {
+    const { user: newUser } = await apiSignup(input, botToken);
+    rememberPortal(portalForRole(newUser.role));
     setUser(newUser);
     return newUser;
   }, []);
@@ -71,9 +86,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // actually cleared. Clearing local state on a failed request would show
     // a "logged out" UI while a still-valid session cookie sits in the
     // browser, silently re-authenticating the user on their next visit.
-    await apiLogout();
+    // Sign out of this user's own portal only; other portals stay signed in.
+    await apiLogout(user ? portalForRole(user.role) : undefined);
     setUser(null);
-  }, []);
+  }, [user]);
 
   const refetchUser = useCallback(async () => {
     const current = await getCurrentUser();
@@ -81,8 +97,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<AuthContextValue>(
-    () => ({ user, isLoading, login, signup, logout, refetchUser }),
-    [user, isLoading, login, signup, logout, refetchUser],
+    () => ({
+      user: portalReady ? user : null,
+      isLoading: isLoading || !portalReady,
+      login,
+      signup,
+      logout,
+      refetchUser,
+    }),
+    [user, isLoading, portalReady, login, signup, logout, refetchUser],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

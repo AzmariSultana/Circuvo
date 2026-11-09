@@ -1,11 +1,26 @@
 import { Router } from "express";
 import { prisma } from "../lib/prisma";
 import { sendData, sendError } from "../lib/apiResponse";
+import { logger } from "../lib/logger";
+import { cached } from "../lib/cache";
+import { publicRateLimiter } from "../middleware/security";
 
 const landingRouter = Router();
 
-landingRouter.get("/stats", async (_req, res) => {
+// Public, on every homepage view: computed at most once per 5 minutes (per
+// cluster with Redis) instead of 4 aggregate queries per visitor.
+landingRouter.get("/stats", publicRateLimiter, async (_req, res) => {
   try {
+    const stats = await cached("landing:stats", 300, computeStats);
+    res.setHeader("Cache-Control", "public, max-age=300");
+    sendData(res, 200, stats);
+  } catch (error) {
+    logger.error({ err: error }, "Landing stats error");
+    sendError(res, 500, "INTERNAL_ERROR", "Failed to fetch landing stats.");
+  }
+});
+
+async function computeStats() {
     // 1. Verified Collectors
     const verifiedCollectorsCount = await prisma.collectorProfile.count({
       where: { verificationStatus: "APPROVED" },
@@ -33,16 +48,12 @@ landingRouter.get("/stats", async (_req, res) => {
     // Using an industry standard multiplier: ~1.2 kg CO2 saved per 1 kg of mixed waste recycled
     const co2Reduced = Math.round(totalWasteRecycled * 1.2);
 
-    sendData(res, 200, {
+    return {
       totalWasteRecycled,
       completedPickups: totalCompletedPickups,
       verifiedCollectors: verifiedCollectorsCount,
       co2Reduced,
-    });
-  } catch (error) {
-    console.error("Landing stats error:", error);
-    sendError(res, 500, "INTERNAL_ERROR", "Failed to fetch landing stats.");
-  }
-});
+    };
+}
 
 export { landingRouter };

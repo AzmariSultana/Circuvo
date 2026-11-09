@@ -1,3 +1,4 @@
+import { aiDailyQuota } from "../middleware/security";
 import { Router, type Request, type Response } from "express";
 import multer, { MulterError } from "multer";
 import { Prisma, WasteCategory } from "@prisma/client";
@@ -65,6 +66,7 @@ function runPhotoUpload(req: Request, res: Response): Promise<void> {
 wasteAnalysisRouter.post(
   "/",
   requireAuth,
+  aiDailyQuota,
   requireCsrf,
   asyncHandler(async (req, res) => {
     if (!isGeminiConfigured()) {
@@ -106,7 +108,7 @@ wasteAnalysisRouter.post(
     }
 
     const files = req.files as Express.Multer.File[] | undefined;
-    const description = req.body.description as string | undefined;
+    const description = typeof req.body.description === "string" ? req.body.description.trim().slice(0, 1000) : undefined;
     const language = resolveLanguage(req.body.language);
     const photoUrlsRaw = req.body.photoUrls;
     const photoUrls = Array.isArray(photoUrlsRaw) ? photoUrlsRaw : typeof photoUrlsRaw === 'string' ? [photoUrlsRaw] : [];
@@ -248,6 +250,7 @@ wasteAnalysisRouter.post(
 wasteAnalysisRouter.post(
   "/:id/estimate",
   requireAuth,
+  aiDailyQuota,
   requireCsrf,
   asyncHandler(async (req, res) => {
     const { userAnswers } = req.body;

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Input } from "@/components/Input";
 import { Button } from "@/components/Button";
 import { ErrorBanner } from "@/components/ErrorBanner";
+import { TurnstileWidget, isBotCheckEnabled } from "@/components/TurnstileWidget";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { AuthApiError, type AccountType, type SelectableRole } from "@/lib/api/auth";
 import { OAuthButtons } from "../_components/OAuthButtons";
@@ -39,6 +40,7 @@ export function SignupForm({ defaultRoleChoice, defaultReferralCode }: SignupFor
   const t = useTranslations('signup');
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
+  const [botToken, setBotToken] = React.useState<string | null>(null);
   const [roleChoice, setRoleChoice] = React.useState<SignupRoleChoice>(defaultRoleChoice);
   const isPhoneRequired = roleChoice === "COLLECTOR";
 
@@ -92,7 +94,7 @@ export function SignupForm({ defaultRoleChoice, defaultReferralCode }: SignupFor
           ...(phone ? { phone } : {}),
           ...(accountType ? { accountType } : {}),
           ...(referralCode ? { referralCode } : {}),
-        })
+        }, botToken)
           .then((newUser) => {
             const destination =
               role === "COLLECTOR"
@@ -125,6 +127,7 @@ export function SignupForm({ defaultRoleChoice, defaultReferralCode }: SignupFor
                 type="button"
                 role="radio"
                 aria-checked={isSelected}
+                aria-label={`${card.label}: ${card.description}`}
                 disabled={isSubmitting}
                 onClick={() => setRoleChoice(card.value)}
                 className={cn(
@@ -217,7 +220,8 @@ export function SignupForm({ defaultRoleChoice, defaultReferralCode }: SignupFor
         disabled={isSubmitting}
       />
 
-      <Button type="submit" fullWidth className="mt-2" disabled={isSubmitting}>
+      <TurnstileWidget onToken={setBotToken} />
+      <Button type="submit" fullWidth className="mt-2" disabled={isSubmitting || (isBotCheckEnabled && !botToken)}>
         {isSubmitting ? t('creatingAccount') : t('createAccount')}
       </Button>
     </form>

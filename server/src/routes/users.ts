@@ -1,12 +1,15 @@
 import { Router, type Request, type Response } from "express";
 import multer, { MulterError } from "multer";
 import { Prisma, type CollectorProfile, type User, type CollectorProfileUpdateRequest } from "@prisma/client";
+import { releaseActiveWork } from "../lib/releaseActiveWork";
+import { dhakaDayKey, startOfTodayInDhaka } from "../lib/dhakaTime";
 import { prisma } from "../lib/prisma";
-import { requireAuth, requireRole } from "../lib/rbac";
+import { requireAuth, requireRole, requireSession } from "../lib/rbac";
 import { requireCsrf } from "../lib/csrf";
 import { asyncHandler } from "../lib/asyncHandler";
 import { sendData, sendError } from "../lib/apiResponse";
-import { clearAuthCookies, REFRESH_TOKEN_COOKIE } from "../lib/cookies";
+import { clearAuthCookies, cookieNames, requestPortal, setAccessCookie } from "../lib/cookies";
+import { signAccessTokenFor } from "../lib/authTokens";
 import { logger } from "../lib/logger";
 import { sha256Hex } from "../lib/hash";
 import {
@@ -110,7 +113,7 @@ usersRouter.get(
       },
     });
     if (!user) {
-      clearAuthCookies(res);
+      clearAuthCookies(res, requestPortal(req));
       sendError(res, 401, "UNAUTHENTICATED", "Sign in to continue.");
       return;
     }
@@ -159,6 +162,9 @@ usersRouter.patch(
         }
       });
     }
+
+    // Bump the profile's updatedAt so the admin review list (sorted by it in SQL) surfaces this collector first.
+    await prisma.collectorProfile.updateMany({ where: { userId: req.user!.id }, data: { updatedAt: new Date() } });
 
     // Return the currently approved profile, the frontend will refetch and get the pending request from toPublicUser
     sendData(res, 200, { collectorProfile: existingProfile ? toPublicCollectorProfile(existingProfile) : null });
@@ -262,7 +268,7 @@ usersRouter.patch(
     } catch (err) {
       if (err instanceof Prisma.PrismaClientKnownRequestError) {
         if (err.code === "P2025") {
-          clearAuthCookies(res);
+          clearAuthCookies(res, requestPortal(req));
           sendError(res, 401, "UNAUTHENTICATED", "Sign in to continue.");
           return;
         }
@@ -302,7 +308,7 @@ usersRouter.post(
   asyncHandler(async (req, res) => {
     const existingUser = await prisma.user.findUnique({ where: { id: req.user!.id } });
     if (!existingUser) {
-      clearAuthCookies(res);
+      clearAuthCookies(res, requestPortal(req));
       sendError(res, 401, "UNAUTHENTICATED", "Sign in to continue.");
       return;
     }
@@ -384,6 +390,7 @@ usersRouter.get(
     const ratings = await prisma.rating.findMany({
       where: { collectorId: req.user!.id },
       orderBy: { createdAt: "desc" },
+      take: 100,
       select: {
         id: true,
         score: true,
@@ -403,48 +410,31 @@ usersRouter.get(
   asyncHandler(async (req, res) => {
     const collectorId = req.user!.id;
     
-    // Get pickups completed by this collector
-    const pickups = await prisma.pickupRequest.findMany({
-      where: {
-        assignedCollectorId: collectorId,
-        status: "COMPLETED",
-      },
-      include: {
-        items: true,
-        weightRecord: true,
-      },
-    });
+    // Category totals via one GROUP BY; daily chart only reads the last 7 Dhaka days.
+    const weekStart = new Date(startOfTodayInDhaka().getTime() - 6 * 24 * 60 * 60 * 1000);
+    const [byCategory, recent] = await Promise.all([
+      prisma.pickupRequestItem.groupBy({
+        by: ["category"],
+        where: { pickupRequest: { assignedCollectorId: collectorId, status: "COMPLETED" } },
+        _sum: { exactWeightKg: true },
+      }),
+      prisma.pickupRequest.findMany({
+        where: { assignedCollectorId: collectorId, status: "COMPLETED", completedAt: { gte: weekStart } },
+        select: { completedAt: true, items: { select: { exactWeightKg: true } } },
+      }),
+    ]);
 
     const categoryStats: Record<string, number> = {};
+    for (const row of byCategory) categoryStats[row.category] = row._sum.exactWeightKg ?? 0;
+
     const dailyStats: Record<string, number> = {};
-
-    // Initialize daily stats for the last 7 days
-    const now = new Date();
-    for (let i = 6; i >= 0; i--) {
-      const d = new Date(now);
-      d.setDate(d.getDate() - i);
-      const dateStr = d.toISOString().split("T")[0];
-      dailyStats[dateStr] = 0;
-    }
-
-    pickups.forEach((pickup) => {
-      // For category stats, use the exactWeightKg if available (from items)
-      pickup.items.forEach((item) => {
-        const weight = item.exactWeightKg || 0;
-        if (!categoryStats[item.category]) {
-          categoryStats[item.category] = 0;
-        }
-        categoryStats[item.category] += weight;
-      });
-
-      // For daily stats, use the exactWeightKg sum of all items
-      // Group by the day the pickup was updated to COMPLETED (updatedAt)
-      const dateStr = pickup.updatedAt.toISOString().split("T")[0];
-      if (dailyStats[dateStr] !== undefined) {
-        const totalWeight = pickup.items.reduce((sum, item) => sum + (item.exactWeightKg || 0), 0);
-        dailyStats[dateStr] += totalWeight;
+    for (let i = 0; i < 7; i++) dailyStats[dhakaDayKey(new Date(weekStart.getTime() + i * 24 * 60 * 60 * 1000))] = 0;
+    for (const pickup of recent) {
+      const key = dhakaDayKey(pickup.completedAt!);
+      if (dailyStats[key] !== undefined) {
+        dailyStats[key] += pickup.items.reduce((sum, item) => sum + (item.exactWeightKg || 0), 0);
       }
-    });
+    }
 
     // Format for charts
     const formattedCategoryStats = Object.keys(categoryStats).map((category) => ({
@@ -473,7 +463,7 @@ usersRouter.get(
 // yet) skip the current-password check and just set one for the first time.
 usersRouter.patch(
   "/me/password",
-  requireAuth,
+  requireSession,
   requireCsrf,
   asyncHandler(async (req, res) => {
     const parsed = changePasswordSchema.safeParse(req.body);
@@ -484,7 +474,7 @@ usersRouter.patch(
 
     const existingUser = await prisma.user.findUnique({ where: { id: req.user!.id } });
     if (!existingUser) {
-      clearAuthCookies(res);
+      clearAuthCookies(res, requestPortal(req));
       sendError(res, 401, "UNAUTHENTICATED", "Sign in to continue.");
       return;
     }
@@ -520,7 +510,7 @@ usersRouter.patch(
     // Sign out every other session/device on a password change, but leave
     // this browser's own session alone so the user isn't logged out by the
     // very form they just submitted.
-    const currentRefreshToken = req.cookies?.[REFRESH_TOKEN_COOKIE];
+    const currentRefreshToken = req.cookies?.[cookieNames(requestPortal(req)).refresh];
     const currentTokenHash = currentRefreshToken ? sha256Hex(currentRefreshToken) : null;
 
     await prisma.$transaction([
@@ -540,6 +530,11 @@ usersRouter.patch(
         data: { revokedAt: new Date() },
       }),
     ]);
+
+    if (existingUser.role === "GOVERNMENT") {
+      // Lift the "must change password" claim from this browser's token now.
+      setAccessCookie(res, signAccessTokenFor({ ...existingUser, mustChangePassword: false }), requestPortal(req));
+    }
 
     sendData(res, 200, { success: true });
   }),
@@ -571,7 +566,7 @@ usersRouter.delete(
 
     const existingUser = await prisma.user.findUnique({ where: { id: req.user!.id } });
     if (!existingUser) {
-      clearAuthCookies(res);
+      clearAuthCookies(res, requestPortal(req));
       sendError(res, 401, "UNAUTHENTICATED", "Sign in to continue.");
       return;
     }
@@ -589,6 +584,7 @@ usersRouter.delete(
     }
 
     const anonymizedEmail = `deleted-${existingUser.id}@deleted.circuvo.invalid`;
+    await releaseActiveWork(existingUser.id, "closed their account");
 
     await prisma.$transaction([
       prisma.refreshToken.deleteMany({ where: { userId: existingUser.id } }),
@@ -627,7 +623,7 @@ usersRouter.delete(
       }
     }
 
-    clearAuthCookies(res);
+    clearAuthCookies(res, requestPortal(req));
     sendData(res, 200, { success: true });
   }),
 );

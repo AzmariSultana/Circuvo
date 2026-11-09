@@ -5,6 +5,10 @@ import { NavAuthActions } from "@/components/NavAuthActions";
 import { PageContainer } from "@/components/PageContainer";
 import { Leaf, Users, ShieldCheck, Target, Heart, Globe } from "lucide-react";
 import { useTranslations } from "next-intl";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "About", description: "How Circuvo connects households with verified recycling collectors." };
+
 
 export default function AboutPage() {
   const t = useTranslations("about");

@@ -1,8 +1,9 @@
 import "./lib/zodConfig";
 import express from "express";
+import { ZodError } from "zod";
 import cors from "cors";
 import cookieParser from "cookie-parser";
-import helmet from "helmet";
+import { Prisma } from "@prisma/client";
 import { env } from "./lib/env";
 import { helmetMiddleware, generalRateLimiter, noStoreMiddleware, uploadRateLimiter } from "./middleware/security";
 import { requestLogger } from "./middleware/requestLogger";
@@ -32,13 +33,14 @@ import { handoversRouter } from "./routes/handovers";
 export function createApp() {
   const app = express();
 
-  // Trust all proxy hops — Render uses multiple reverse proxy layers.
-  // This ensures req.ip reflects the real client IP for rate limiting.
+  // Trust exactly the platform's proxy hops so req.ip is the real client.
+  // `true` would trust a client-supplied X-Forwarded-For (rate-limit bypass).
   if (env.NODE_ENV === "production") {
-    app.set("trust proxy", true);
+    app.set("trust proxy", env.TRUST_PROXY_HOPS);
   }
 
   app.set("etag", false);
+  app.disable("x-powered-by");
 
   app.use(helmetMiddleware);
   app.use(requestLogger);
@@ -60,7 +62,8 @@ export function createApp() {
     return generalRateLimiter(req, res, next);
   });
   app.use(express.json({ limit: "100kb" }));
-  app.use(express.urlencoded({ extended: true, limit: "100kb" }));
+  // Only payment-gateway callbacks post forms; flat fields, no nested-object parsing.
+  app.use(express.urlencoded({ extended: false, limit: "20kb", parameterLimit: 100 }));
   app.use(cookieParser());
 
   app.get("/health", (_req, res) => {
@@ -82,7 +85,7 @@ export function createApp() {
   app.use("/api/v1/admin", adminRouter);
   app.use("/api/v1/collectors", collectorsRouter);
   app.use("/api/v1/complaints", complaintsRouter);
-    app.use("/api/v1/messages", messagesRouter);
+  app.use("/api/v1/messages", messagesRouter);
   app.use("/api/v1/payments", paymentsRouter);
   app.use("/api/v1/landing", landingRouter);
   app.use("/api/v1/mobile-uploads", mobileUploadsRouter);
@@ -95,11 +98,36 @@ export function createApp() {
     sendError(res, 404, "NOT_FOUND", "Resource not found.");
   });
 
+  // Central error handler: map known cases to proper status codes, log the
+  // details, and never leak internals (SQL, stack, file paths) to the client.
   app.use(
     (err: unknown, req: express.Request, res: express.Response, _next: express.NextFunction) => {
-      logger.error({ err, path: req.path }, "Unhandled error");
-      const message = err instanceof Error ? err.message : `Something went wrong on backend path ${req.path}. Please try again.`;
-      sendError(res, 500, "INTERNAL_ERROR", message);
+      if (res.headersSent) return;
+      if (err instanceof SyntaxError && "body" in err) {
+        sendError(res, 400, "INVALID_JSON", "The request body is not valid JSON.");
+        return;
+      }
+      if (err && typeof err === "object" && (err as { type?: string }).type === "entity.too.large") {
+        sendError(res, 413, "PAYLOAD_TOO_LARGE", "The request is too large.");
+        return;
+      }
+      if (err instanceof ZodError) {
+        sendError(res, 400, "VALIDATION_ERROR", err.issues[0]?.message ?? "Invalid input");
+        return;
+      }
+      if (err instanceof Prisma.PrismaClientKnownRequestError) {
+        // P2025: record missing, or a status-pinned update lost a race.
+        if (err.code === "P2025") {
+          sendError(res, 409, "CONFLICT", "This item was changed or removed. Refresh and try again.");
+          return;
+        }
+        if (err.code === "P2002") {
+          sendError(res, 409, "ALREADY_EXISTS", "This already exists.");
+          return;
+        }
+      }
+      logger.error({ err, path: req.path, method: req.method }, "Unhandled error");
+      sendError(res, 500, "INTERNAL_ERROR", "Something went wrong. Please try again.");
     },
   );
 

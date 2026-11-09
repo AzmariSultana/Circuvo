@@ -1,461 +1,380 @@
-import { Router, Request, Response } from "express";
-import { prisma } from "../lib/prisma";
-import { requireAuth } from "../lib/rbac";
-import { PaymentMethod, PaymentStatus, PickupStatus,  Prisma } from "@prisma/client";
+import { Router, type Request, type Response } from "express";
+import { PaymentMethod, PaymentStatus, PickupStatus, type Prisma } from "@prisma/client";
 import { z } from "zod";
+import { prisma } from "../lib/prisma";
+import { requireAuth, requireRole } from "../lib/rbac";
+import { requireCsrf } from "../lib/csrf";
+import { asyncHandler } from "../lib/asyncHandler";
 import { processGreenPointsForPickup } from "../lib/paymentRewards";
 import { sendData, sendPaginated, sendError } from "../lib/apiResponse";
 import { paginationQuerySchema, paginationArgs, paginateResults } from "../lib/pagination";
+import { createNotification } from "../lib/notifications";
 import { logger } from "../lib/logger";
+import { env } from "../lib/env";
+import { writeRateLimiter } from "../middleware/security";
+import { calculateSmartPickupAmount } from "../lib/paymentCalculator";
 // @ts-expect-error sslcommerz-lts types are incomplete
 import SSLCommerzPayment from "sslcommerz-lts";
 
-import { calculateSmartPickupAmount } from "../lib/paymentCalculator";
-
 const router = Router();
 
-const STORE_ID = process.env.SSLCOMMERZ_STORE_ID || "testbox";
-const STORE_PASS = process.env.SSLCOMMERZ_STORE_PASS || "qwerty";
-const IS_LIVE = process.env.SSLCOMMERZ_IS_LIVE === "true";
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
-const API_URL = process.env.API_URL || "http://localhost:4000";
+// Public sandbox credentials are only ever used outside production; env.ts
+// refuses to boot production without real ones.
+const STORE_ID = env.SSLCOMMERZ_STORE_ID || "testbox";
+const STORE_PASS = env.SSLCOMMERZ_STORE_PASS || "qwerty";
+const gateway = () => new SSLCommerzPayment(STORE_ID, STORE_PASS, env.SSLCOMMERZ_IS_LIVE);
 
-const initiateSchema = z.object({
-  pickupId: z.string().optional(),
-  
-});
-
-const codSchema = z.object({
-  pickupId: z.string().optional(),
-  
-});
+const pickupBodySchema = z.object({ pickupId: z.string().cuid() }).strict();
 
 interface SSLCommerzInitResponse {
   GatewayPageURL?: string;
   gatewayPageURL?: string;
   GatewayPageUrl?: string;
 }
+interface SSLCommerzValidation {
+  status?: string;
+  tran_id?: string;
+  amount?: string | number;
+  currency?: string;
+}
 
-router.post("/initiate", requireAuth, async (req: Request, res: Response) => {
-  try {
-    const parsed = initiateSchema.safeParse(req.body);
-    if (!parsed.success) {
-      return res.status(400).json({ error: "VALIDATION_ERROR", details: parsed.error.issues });
-    }
+/**
+ * Loads a COMPLETED pickup the caller collected and makes sure exactly one
+ * Payment row exists for it (Payment.pickupId is unique). The amount is
+ * re-derived from verified weights × accepted bid, never taken from the client.
+ */
+async function preparePayment(req: Request, res: Response) {
+  const parsed = pickupBodySchema.safeParse(req.body);
+  if (!parsed.success) {
+    sendError(res, 400, "VALIDATION_ERROR", "A valid pickupId is required.");
+    return null;
+  }
+  const { pickupId } = parsed.data;
+  const payerId = req.user!.id;
 
-    const { pickupId } = parsed.data;
-    if (!pickupId) {
-      return res.status(400).json({ error: "BAD_REQUEST", message: "Provide pickupId" });
-    }
+  const pickup = await prisma.pickupRequest.findUnique({ where: { id: pickupId } });
+  if (!pickup) {
+    sendError(res, 404, "NOT_FOUND", "Pickup not found.");
+    return null;
+  }
+  if (pickup.assignedCollectorId !== payerId) {
+    sendError(res, 403, "FORBIDDEN", "Only the collector who completed this pickup can pay for it.");
+    return null;
+  }
+  if (pickup.status !== PickupStatus.COMPLETED) {
+    sendError(res, 409, "PICKUP_NOT_COMPLETED", "Payment opens once the household has accepted the weights.");
+    return null;
+  }
 
-    const payerId = req.user!.id;
-    let amount = 0;
-    let customerId = "";
+  const { amount, customerId } = await calculateSmartPickupAmount(pickupId);
+  if (amount <= 0) {
+    sendError(res, 409, "NOTHING_TO_PAY", "There is no payable amount for this pickup.");
+    return null;
+  }
 
-    if (pickupId) {
-      const pickup = await prisma.pickupRequest.findUniqueOrThrow({ where: { id: pickupId } });
-      if (pickup.status !== PickupStatus.COMPLETED) {
-        return res.status(400).json({ error: "BAD_REQUEST", message: "Pickup is not COMPLETED" });
-      }
-      if (pickup.assignedCollectorId !== payerId) {
-        return res.status(403).json({ error: "FORBIDDEN", message: "You are not the assigned collector" });
-      }
-      const data = await calculateSmartPickupAmount(pickupId);
-      amount = data.amount;
-      customerId = data.customerId;
-    } 
+  const existing = await prisma.payment.findUnique({ where: { pickupId } });
+  if (existing?.status === PaymentStatus.COMPLETED) {
+    sendError(res, 409, "ALREADY_PAID", "This pickup has already been paid.");
+    return null;
+  }
 
-    if (amount <= 0) {
-      return res.status(400).json({ error: "BAD_REQUEST", message: "Payment amount must be greater than 0" });
-    }
+  const payment = await prisma.payment.upsert({
+    where: { pickupId },
+    create: { pickupId, customerId, payerId, amount, paymentMethod: PaymentMethod.NOT_SELECTED },
+    update: { amount },
+  });
+  return { payment, pickup };
+}
 
-    // Find the existing PENDING payment
-    let existingPayment = await prisma.payment.findFirst({
-      where: {
-        OR: [
-          { pickupId: pickupId || undefined },
-          
-        ]
-      },
-      orderBy: { createdAt: 'desc' }
+/** Marks a payment COMPLETED exactly once, then pays out Green Points. */
+async function completePayment(paymentId: string, data: Prisma.PaymentUpdateManyMutationInput): Promise<boolean> {
+  const { count } = await prisma.payment.updateMany({
+    where: { id: paymentId, status: { not: PaymentStatus.COMPLETED } },
+    data: { ...data, status: PaymentStatus.COMPLETED },
+  });
+  if (count !== 1) return false;
+
+  const payment = await prisma.payment.findUniqueOrThrow({ where: { id: paymentId } });
+  if (payment.pickupId) await processGreenPointsForPickup(payment.pickupId);
+  void createNotification({
+    userId: payment.customerId,
+    type: "GENERIC",
+    title: "Payment Received",
+    message: `৳${payment.amount.toLocaleString()} for your pickup has been paid.`,
+    relatedPickupRequestId: payment.pickupId ?? undefined,
+  });
+  return true;
+}
+
+// Collector → online payment via SSLCommerz.
+router.post(
+  "/initiate",
+  requireAuth,
+  requireRole("COLLECTOR"),
+  writeRateLimiter,
+  requireCsrf,
+  asyncHandler(async (req, res) => {
+    const prepared = await preparePayment(req, res);
+    if (!prepared) return;
+    const { payment } = prepared;
+
+    await prisma.payment.update({ where: { id: payment.id }, data: { paymentMethod: PaymentMethod.SSLCOMMERZ } });
+
+    const payer = await prisma.user.findUnique({
+      where: { id: req.user!.id },
+      select: { fullName: true, email: true, phone: true, collectorProfile: { select: { serviceArea: true } } },
     });
 
-    if (!existingPayment) {
-      // Self-heal: create the missing payment record
-      existingPayment = await prisma.payment.create({
-        data: {
-          pickupId: pickupId || undefined,
-          
-          customerId,
-          payerId,
-          amount,
-          paymentMethod: PaymentMethod.NOT_SELECTED,
-          status: PaymentStatus.PENDING,
-        }
-      });
-    }
-
-    if (existingPayment.status === "COMPLETED") {
-      return res.status(400).json({ error: "BAD_REQUEST", message: "Payment already completed for this request." });
-    }
-
-    // Update existing payment
-    const payment = await prisma.payment.update({
-      where: { id: existingPayment.id },
-      data: {
-        paymentMethod: PaymentMethod.SSLCOMMERZ,
-      }
-    });
-
-    const payerUser = await prisma.user.findUnique({
-      where: { id: payerId },
-      select: {
-        fullName: true,
-        email: true,
-        phone: true,
-        collectorProfile: { select: { serviceArea: true } },
-      },
-    });
-
-    // Generate SSLCommerz session
-    const data = {
-      total_amount: amount,
+    const apiResponse: SSLCommerzInitResponse = await gateway().init({
+      total_amount: payment.amount,
       currency: "BDT",
       tran_id: payment.id,
-      success_url: `${API_URL}/api/v1/payments/ssl-success`,
-      fail_url: `${API_URL}/api/v1/payments/ssl-fail`,
-      cancel_url: `${API_URL}/api/v1/payments/ssl-cancel`,
-      ipn_url: `${API_URL}/api/v1/payments/ssl-ipn`,
+      success_url: `${env.API_URL}/api/v1/payments/ssl-success`,
+      fail_url: `${env.API_URL}/api/v1/payments/ssl-fail`,
+      cancel_url: `${env.API_URL}/api/v1/payments/ssl-cancel`,
+      ipn_url: `${env.API_URL}/api/v1/payments/ssl-ipn`,
       shipping_method: "NO",
       product_name: "Waste Collection Payment",
       product_category: "Service",
       product_profile: "non-physical-goods",
-      cus_name: payerUser?.fullName || "Customer",
-      cus_email: payerUser?.email || "customer@example.com",
-      cus_add1: payerUser?.collectorProfile?.serviceArea || "Dhaka",
+      cus_name: payer?.fullName || "Customer",
+      cus_email: payer?.email || "customer@example.com",
+      cus_add1: payer?.collectorProfile?.serviceArea || "Dhaka",
       cus_city: "Dhaka",
       cus_postcode: "1000",
       cus_country: "Bangladesh",
-      cus_phone: payerUser?.phone || "01700000000",
-    };
-
-    const sslcz = new SSLCommerzPayment(STORE_ID, STORE_PASS, IS_LIVE);
-
-    logger.info({ requestData: data }, "Sending SSLCommerz init request");
-
-    sslcz.init(data).then((apiResponse: SSLCommerzInitResponse) => {
-      logger.info({ sslczResponse: apiResponse }, "SSLCommerz init response");
-      const GatewayPageURL = apiResponse.GatewayPageURL || apiResponse.gatewayPageURL || apiResponse.GatewayPageUrl;
-
-      if (!GatewayPageURL) {
-        logger.error({ apiResponse }, "GatewayPageURL missing in SSLCommerz response");
-        return sendError(res, 500, "PAYMENT_INIT_FAILED", "Invalid response from payment gateway.");
-      }
-
-      return sendData(res, 200, { gatewayUrl: GatewayPageURL });
-    }).catch((err: unknown) => {
-      logger.error({ err }, "SSLCommerz init error");
-      const message = err instanceof Error ? err.message : "Failed to initialize SSLCommerz payment";
-      return sendError(res, 500, "INTERNAL_SERVER_ERROR", message);
+      cus_phone: payer?.phone || "01700000000",
     });
 
-  } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : "Failed to initialize payment";
-    res.status(500).json({ error: "INTERNAL_SERVER_ERROR", message });
+    const gatewayUrl = apiResponse.GatewayPageURL || apiResponse.gatewayPageURL || apiResponse.GatewayPageUrl;
+    if (!gatewayUrl) {
+      logger.error({ paymentId: payment.id }, "GatewayPageURL missing in SSLCommerz response");
+      sendError(res, 502, "PAYMENT_INIT_FAILED", "The payment gateway is unavailable. Please try again.");
+      return;
+    }
+    sendData(res, 200, { gatewayUrl });
+  }),
+);
+
+// Collector → "I paid cash". Stays PENDING until the household confirms they
+// actually received the money; only then does it complete and award points.
+router.post(
+  "/cod",
+  requireAuth,
+  requireRole("COLLECTOR"),
+  writeRateLimiter,
+  requireCsrf,
+  asyncHandler(async (req, res) => {
+    const prepared = await preparePayment(req, res);
+    if (!prepared) return;
+    const { payment } = prepared;
+
+    const updated = await prisma.payment.update({
+      where: { id: payment.id },
+      data: { paymentMethod: PaymentMethod.COD, status: PaymentStatus.PENDING },
+    });
+
+    void createNotification({
+      userId: payment.customerId,
+      type: "GENERIC",
+      title: "Confirm Cash Payment",
+      message: `Your collector says they paid you ৳${payment.amount.toLocaleString()} in cash. Please confirm in Payments.`,
+      relatedPickupRequestId: payment.pickupId ?? undefined,
+      emailPreference: "emailNotificationsEnabled",
+    });
+
+    sendData(res, 200, { payment: updated, awaitingConfirmation: true });
+  }),
+);
+
+/** Household answers a collector's cash claim: received (completes) or not received (reopens). */
+async function loadCashClaim(req: Request, res: Response) {
+  const payment = await prisma.payment.findUnique({ where: { pickupId: req.params.pickupId } });
+  if (!payment || payment.customerId !== req.user!.id) {
+    sendError(res, 404, "NOT_FOUND", "Payment not found.");
+    return null;
   }
-});
-
-router.post("/cod", requireAuth, async (req: Request, res: Response) => {
-  try {
-    const parsed = codSchema.safeParse(req.body);
-    if (!parsed.success) {
-      return res.status(400).json({ error: "VALIDATION_ERROR", details: parsed.error.issues });
-    }
-
-    const { pickupId } = parsed.data;
-    if (!pickupId) {
-      return res.status(400).json({ error: "BAD_REQUEST", message: "Provide pickupId" });
-    }
-
-    const payerId = req.user!.id;
-    let amount = 0;
-    let customerId = "";
-
-    if (pickupId) {
-      const pickup = await prisma.pickupRequest.findUniqueOrThrow({ where: { id: pickupId } });
-      if (pickup.status !== PickupStatus.COMPLETED) {
-        return res.status(400).json({ error: "BAD_REQUEST", message: "Pickup is not COMPLETED" });
-      }
-      if (pickup.assignedCollectorId !== payerId) {
-        return res.status(403).json({ error: "FORBIDDEN", message: "You are not the assigned collector" });
-      }
-      const data = await calculateSmartPickupAmount(pickupId);
-      amount = data.amount;
-      customerId = data.customerId;
-    } 
-
-    // Find the existing PENDING payment
-    let existingPayment = await prisma.payment.findFirst({
-      where: {
-        OR: [
-          { pickupId: pickupId || undefined },
-          
-        ]
-      },
-      orderBy: { createdAt: 'desc' }
-    });
-
-    if (!existingPayment) {
-      // Self-heal: create the missing payment record
-      existingPayment = await prisma.payment.create({
-        data: {
-          pickupId: pickupId || undefined,
-          
-          customerId,
-          payerId,
-          amount,
-          paymentMethod: PaymentMethod.NOT_SELECTED,
-          status: PaymentStatus.PENDING,
-        }
-      });
-    }
-
-    const updateResult = await prisma.payment.updateMany({
-      where: { id: existingPayment.id, status: { not: PaymentStatus.COMPLETED } },
-      data: {
-        paymentMethod: PaymentMethod.COD,
-        status: PaymentStatus.COMPLETED,
-      }
-    });
-
-    if (updateResult.count === 0) {
-      return res.status(400).json({ error: "BAD_REQUEST", message: "Payment already completed for this request." });
-    }
-
-    const payment = await prisma.payment.findUniqueOrThrow({ where: { id: existingPayment.id } });
-
-    // Process Green Points for smart pickup
-    if (pickupId) {
-      await processGreenPointsForPickup(pickupId);
-    }
-
-
-    res.json({ message: "COD Payment Recorded", payment });
-  } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : "Failed to record COD payment";
-    res.status(500).json({ error: "INTERNAL_SERVER_ERROR", message });
+  if (payment.paymentMethod !== PaymentMethod.COD || payment.status !== PaymentStatus.PENDING) {
+    sendError(res, 409, "NOT_AWAITING_CONFIRMATION", "This payment is not waiting for your confirmation.");
+    return null;
   }
-});
-
-
-// Helper to get correct redirect URL based on payer role
-async function getRedirectUrl(tran_id: string, status: string): Promise<string> {
-  try {
-    const payment = await prisma.payment.findUnique({
-      where: { id: tran_id },
-      include: { payer: true }
-    });
-    if (!payment) return `${APP_URL}/dashboard/payments?status=${status}`;
-
-    const { role } = payment.payer;
-    let basePath = "/dashboard/payments";
-
-    if (role === "COLLECTOR") basePath = "/collector/payment-history";
-    
-    
-
-    return `${APP_URL}${basePath}?status=${status}`;
-  } catch {
-    return `${APP_URL}/dashboard/payments?status=${status}`;
-  }
+  return payment;
 }
 
-// SSLCommerz Webhooks (these do not use requireAuth since SSLCommerz calls them)
-router.post("/ssl-success", async (req: Request, res: Response) => {
-  const { tran_id, val_id } = req.body;
-  logger.info({ body: req.body }, "Received ssl-success webhook");
+router.post(
+  "/:pickupId/confirm-cash",
+  requireAuth,
+  requireRole("USER"),
+  requireCsrf,
+  asyncHandler(async (req, res) => {
+    const payment = await loadCashClaim(req, res);
+    if (!payment) return;
+    await completePayment(payment.id, {});
+    void createNotification({
+      userId: payment.payerId,
+      type: "GENERIC",
+      title: "Cash Payment Confirmed",
+      message: "The household confirmed they received your cash payment.",
+      relatedPickupRequestId: payment.pickupId ?? undefined,
+    });
+    sendData(res, 200, { success: true });
+  }),
+);
 
-  try {
-    const sslcz = new SSLCommerzPayment(STORE_ID, STORE_PASS, IS_LIVE);
-    const validationData = await sslcz.validate({ val_id });
+router.post(
+  "/:pickupId/reject-cash",
+  requireAuth,
+  requireRole("USER"),
+  requireCsrf,
+  asyncHandler(async (req, res) => {
+    const payment = await loadCashClaim(req, res);
+    if (!payment) return;
+    await prisma.payment.update({ where: { id: payment.id }, data: { paymentMethod: PaymentMethod.NOT_SELECTED } });
+    void createNotification({
+      userId: payment.payerId,
+      type: "GENERIC",
+      title: "Cash Payment Not Received",
+      message: "The household says they did not receive your cash payment. Please pay again or contact them.",
+      relatedPickupRequestId: payment.pickupId ?? undefined,
+      emailPreference: "emailNotificationsEnabled",
+    });
+    sendData(res, 200, { success: true });
+  }),
+);
 
-    logger.info({ validationData }, "SSLCommerz validation response");
+// ---------- SSLCommerz callbacks (no session: the gateway / browser posts here) ----------
 
-    // Require the validated transaction to actually be the one we're being
-    // asked to complete — otherwise a cheap, genuinely-validatable payment
-    // could be replayed to mark a different (larger) tran_id as paid.
-    const isValidated =
-      (validationData?.status === "VALID" || validationData?.status === "VALIDATED") &&
-      validationData?.tran_id === tran_id;
+const tranIdSchema = z.string().cuid();
 
-    if (isValidated) {
-      const payment = await prisma.payment.findUniqueOrThrow({ where: { id: tran_id } });
-      const updateResult = await prisma.payment.updateMany({
-        where: { id: tran_id, status: { not: PaymentStatus.COMPLETED } },
-        data: { status: PaymentStatus.COMPLETED, transactionId: val_id },
-      });
+/**
+ * Never trust the POST body: ask SSLCommerz to confirm the transaction, then
+ * check it is for this payment, in BDT, for the amount we charged.
+ */
+async function verifyAndComplete(tranId: string, valId: string): Promise<boolean> {
+  const payment = await prisma.payment.findUnique({ where: { id: tranId } });
+  if (!payment) return false;
 
-      if (updateResult.count === 1 && payment.pickupId) {
-        await processGreenPointsForPickup(payment.pickupId);
-      }
-      const redirectUrl = await getRedirectUrl(tran_id, "success");
-      return res.send(`<html><head><meta http-equiv="refresh" content="0; url=${redirectUrl}"></head><body><script>window.location.href="${redirectUrl}";</script><p>Redirecting to Circuvo...</p></body></html>`);
-    } else {
-      logger.error({ validationData, tran_id }, "SSLCommerz validation failed or transaction ID mismatch");
-      const redirectUrl = await getRedirectUrl(tran_id, "fail");
-      return res.send(`<html><head><meta http-equiv="refresh" content="0; url=${redirectUrl}"></head><body><script>window.location.href="${redirectUrl}";</script><p>Redirecting to Circuvo...</p></body></html>`);
+  const v: SSLCommerzValidation = await gateway().validate({ val_id: valId });
+  const ok =
+    (v?.status === "VALID" || v?.status === "VALIDATED") &&
+    v.tran_id === tranId &&
+    v.currency === "BDT" &&
+    Math.abs(Number(v.amount) - payment.amount) < 0.01;
+
+  if (!ok) {
+    logger.error({ tranId, status: v?.status, amount: v?.amount, expected: payment.amount }, "SSLCommerz validation mismatch");
+    return false;
+  }
+  await completePayment(tranId, { transactionId: valId, paymentMethod: PaymentMethod.SSLCOMMERZ });
+  return true;
+}
+
+async function redirectBack(res: Response, tranId: string | undefined, status: "success" | "fail" | "cancel" | "error") {
+  let basePath = "/dashboard/payments";
+  if (tranId) {
+    const payment = await prisma.payment.findUnique({ where: { id: tranId }, select: { payer: { select: { role: true } } } });
+    if (payment?.payer.role === "COLLECTOR") basePath = "/collector/payment-history";
+  }
+  // 303 turns the gateway's POST into a GET on our app — no inline HTML/JS needed.
+  res.redirect(303, `${env.APP_URL}${basePath}?status=${status}`);
+}
+
+router.post(
+  "/ssl-success",
+  asyncHandler(async (req, res) => {
+    const tranId = tranIdSchema.safeParse(req.body?.tran_id);
+    const valId = typeof req.body?.val_id === "string" ? req.body.val_id : "";
+    if (!tranId.success || !valId) return redirectBack(res, undefined, "error");
+    try {
+      const ok = await verifyAndComplete(tranId.data, valId);
+      return redirectBack(res, tranId.data, ok ? "success" : "fail");
+    } catch (err) {
+      logger.error({ err }, "Error processing ssl-success");
+      return redirectBack(res, tranId.data, "error");
     }
-  } catch (err) {
-    logger.error({ err }, "Error processing ssl-success");
-    res.send(`<html><head><meta http-equiv="refresh" content="0; url=${APP_URL}/dashboard/payments?status=error"></head><body><script>window.location.href="${APP_URL}/dashboard/payments?status=error";</script><p>Redirecting to Circuvo...</p></body></html>`);
-  }
-});
+  }),
+);
 
-router.post("/ssl-fail", async (req: Request, res: Response) => {
-  const { tran_id } = req.body;
-  logger.info({ body: req.body }, "Received ssl-fail webhook");
-  try {
-    await prisma.payment.update({
-      where: { id: tran_id },
-      data: { status: PaymentStatus.FAILED },
+/**
+ * Fail/cancel carry no proof, so they can only move a still-PENDING online
+ * attempt to FAILED/CANCELLED — never touch a completed or cash payment.
+ * A spoofed call just means the collector clicks "pay" again.
+ */
+function failOrCancel(status: "FAILED" | "CANCELLED", label: "fail" | "cancel") {
+  return asyncHandler(async (req, res) => {
+    const tranId = tranIdSchema.safeParse(req.body?.tran_id);
+    if (!tranId.success) return redirectBack(res, undefined, "error");
+    await prisma.payment.updateMany({
+      where: { id: tranId.data, status: PaymentStatus.PENDING, paymentMethod: PaymentMethod.SSLCOMMERZ },
+      data: { status },
     });
-    const redirectUrl = await getRedirectUrl(tran_id, "fail");
-    res.send(`<html><head><meta http-equiv="refresh" content="0; url=${redirectUrl}"></head><body><script>window.location.href="${redirectUrl}";</script><p>Redirecting to Circuvo...</p></body></html>`);
-  } catch (err) {
-    logger.error({ err }, "Error processing ssl-fail");
-    res.send(`<html><head><meta http-equiv="refresh" content="0; url=${APP_URL}/dashboard/payments?status=error"></head><body><script>window.location.href="${APP_URL}/dashboard/payments?status=error";</script><p>Redirecting to Circuvo...</p></body></html>`);
-  }
-});
+    return redirectBack(res, tranId.data, label);
+  });
+}
+router.post("/ssl-fail", failOrCancel(PaymentStatus.FAILED, "fail"));
+router.post("/ssl-cancel", failOrCancel(PaymentStatus.CANCELLED, "cancel"));
 
-router.post("/ssl-cancel", async (req: Request, res: Response) => {
-  const { tran_id } = req.body;
-  logger.info({ body: req.body }, "Received ssl-cancel webhook");
-  try {
-    await prisma.payment.update({
-      where: { id: tran_id },
-      data: { status: PaymentStatus.CANCELLED },
-    });
-    const redirectUrl = await getRedirectUrl(tran_id, "cancel");
-    res.send(`<html><head><meta http-equiv="refresh" content="0; url=${redirectUrl}"></head><body><script>window.location.href="${redirectUrl}";</script><p>Redirecting to Circuvo...</p></body></html>`);
-  } catch (err) {
-    logger.error({ err }, "Error processing ssl-cancel");
-    res.send(`<html><head><meta http-equiv="refresh" content="0; url=${APP_URL}/dashboard/payments?status=error"></head><body><script>window.location.href="${APP_URL}/dashboard/payments?status=error";</script><p>Redirecting to Circuvo...</p></body></html>`);
-  }
-});
-
-router.post("/ssl-ipn", async (req: Request, res: Response) => {
-  const { tran_id, status, val_id } = req.body;
-  logger.info({ body: req.body }, "Received ssl-ipn webhook");
-  try {
-    if (status === "VALID" && tran_id && val_id) {
-      // IPN bodies are not signed — SSLCommerz expects the receiver to
-      // independently confirm the transaction via their validation API
-      // before trusting it, exactly like /ssl-success already does.
-      // Trusting `status` from the POST body directly let anyone mark any
-      // known payment id as paid without ever paying.
-      const sslcz = new SSLCommerzPayment(STORE_ID, STORE_PASS, IS_LIVE);
-      const validationData = await sslcz.validate({ val_id });
-      logger.info({ validationData }, "SSLCommerz IPN validation response");
-
-      const isValidated =
-        (validationData?.status === "VALID" || validationData?.status === "VALIDATED") &&
-        validationData?.tran_id === tran_id;
-
-      if (isValidated) {
-        const payment = await prisma.payment.findUniqueOrThrow({ where: { id: tran_id } });
-        const updateResult = await prisma.payment.updateMany({
-          where: { id: tran_id, status: { not: PaymentStatus.COMPLETED } },
-          data: { status: PaymentStatus.COMPLETED, transactionId: val_id },
-        });
-
-        if (updateResult.count === 1 && payment.pickupId) {
-          await processGreenPointsForPickup(payment.pickupId);
-        }
-      } else {
-        logger.error({ validationData, tran_id }, "SSLCommerz IPN validation failed or transaction ID mismatch");
-      }
+router.post(
+  "/ssl-ipn",
+  asyncHandler(async (req, res) => {
+    const tranId = tranIdSchema.safeParse(req.body?.tran_id);
+    const valId = typeof req.body?.val_id === "string" ? req.body.val_id : "";
+    if (tranId.success && valId && req.body?.status === "VALID") {
+      await verifyAndComplete(tranId.data, valId);
     }
     res.status(200).send("OK");
-  } catch (err) {
-    logger.error({ err }, "Error processing ssl-ipn");
-    res.status(500).send("Error processing IPN");
-  }
-});
+  }),
+);
 
+// ---------- Read endpoints ----------
 
-// History Endpoint
-router.get("/history", requireAuth, async (req: Request, res: Response) => {
-  try {
-    const userId = req.user!.id;
-    const userRole = req.user!.role;
+const partySelect = { select: { fullName: true, accountType: true } } as const;
 
-    let whereClause: Prisma.PaymentWhereInput = {
-      OR: [
-        { customerId: userId },
-        { payerId: userId }
-      ]
-    };
-
-    if (userRole === "ADMIN") {
-      whereClause = {};
-    }
-
+router.get(
+  "/history",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const { id: userId, role } = req.user!;
     const query = paginationQuerySchema.parse(req.query);
-    const payments = await prisma.payment.findMany({
-      where: whereClause,
-      include: {
-        customer: { select: { fullName: true, accountType: true, email: true } },
-        payer: { select: { fullName: true, accountType: true, email: true } },
-        pickup: { select: { id: true, createdAt: true } },
+    const where: Prisma.PaymentWhereInput = role === "ADMIN" ? {} : { OR: [{ customerId: userId }, { payerId: userId }] };
 
+    const payments = await prisma.payment.findMany({
+      where,
+      // Emails are only for admins; the two parties see names.
+      include: {
+        customer: role === "ADMIN" ? { select: { fullName: true, accountType: true, email: true } } : partySelect,
+        payer: role === "ADMIN" ? { select: { fullName: true, accountType: true, email: true } } : partySelect,
+        pickup: { select: { id: true, createdAt: true } },
       },
-      orderBy: { createdAt: "desc" },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       ...paginationArgs(query),
     });
     const { items, nextCursor } = paginateResults(payments, query.limit);
-
     sendPaginated(res, 200, items, nextCursor);
-  } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : "Failed to fetch payment history";
-    sendError(res, 500, "INTERNAL_SERVER_ERROR", message);
-  }
-});
+  }),
+);
 
-// Receipt Endpoint
-router.get("/receipt/:id", requireAuth, async (req: Request, res: Response) => {
-  try {
-    const { id } = req.params;
-    const { type } = req.query;
-    const userId = req.user!.id;
-    const userRole = req.user!.role;
+router.get(
+  "/receipt/:id",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const { id: userId, role } = req.user!;
+    const payment = await prisma.payment.findFirst({
+      where: { pickupId: req.params.id, status: PaymentStatus.COMPLETED },
+      include: {
+        customer: { select: { fullName: true, accountType: true, email: true } },
+        payer: { select: { fullName: true, accountType: true, email: true } },
+        pickup: { select: { id: true, createdAt: true, completedAt: true, pickupFormattedAddress: true } },
+      },
+    });
 
-    let payment;
-    
-      payment = await prisma.payment.findFirst({
-        where: { pickupId: id, status: PaymentStatus.COMPLETED },
-        include: {
-          customer: { select: { fullName: true, accountType: true, email: true } },
-          payer: { select: { fullName: true, accountType: true, email: true } },
-          pickup: true
-        }
-      });
-
-    if (!payment) {
+    // Same 404 for "missing" and "not yours" so receipt ids can't be probed.
+    if (!payment || (role !== "ADMIN" && payment.customerId !== userId && payment.payerId !== userId)) {
       sendError(res, 404, "NOT_FOUND", "No completed payment found for this pickup.");
       return;
     }
-
-    // Auth check - must be customer, payer, or admin
-    if (userRole !== "ADMIN" && payment.customerId !== userId && payment.payerId !== userId) {
-      sendError(res, 403, "FORBIDDEN", "Not authorized to view this receipt.");
-      return;
-    }
-
     sendData(res, 200, payment);
-  } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : "Failed to fetch receipt";
-    sendError(res, 500, "INTERNAL_SERVER_ERROR", message);
-  }
-});
+  }),
+);
 
 export default router;

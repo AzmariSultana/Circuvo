@@ -43,7 +43,7 @@ const notoSansBengali = Noto_Sans_Bengali({
 
 export const metadata: Metadata = {
   metadataBase: new URL(publicEnv.NEXT_PUBLIC_APP_URL),
-  title: "Circuvo",
+  title: { default: "Circuvo — Recycling pickups in Bangladesh", template: "%s · Circuvo" },
   description: "Digital recycling logistics platform for Bangladesh",
 };
 

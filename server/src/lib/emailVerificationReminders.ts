@@ -19,10 +19,13 @@ export async function runEmailVerificationReminderSweep(): Promise<void> {
   const dueUsers = await prisma.user.findMany({
     where: {
       isEmailVerified: false,
-      createdAt: { lte: cutoff },
+      createdAt: { lte: cutoff, gte: new Date(Date.now() - 14 * REMINDER_INTERVAL_MS) },
+      role: { in: ["USER", "COLLECTOR"] },
       OR: [{ emailVerificationReminderSentAt: null }, { emailVerificationReminderSentAt: { lte: cutoff } }],
     },
     select: { id: true },
+    // Bounded per sweep; abandoned (likely bot) signups stop being nudged after 14 days.
+    take: 1000,
   });
 
   // createNotification does a required per-row Socket.IO emit, so this
@@ -53,7 +56,7 @@ export async function runEmailVerificationReminderSweep(): Promise<void> {
   }
 }
 
-export function startEmailVerificationReminderScheduler(): void {
+export function startEmailVerificationReminderScheduler(): NodeJS.Timeout {
   const sweep = () => {
     void runWithLock(LOCK_KEY, LOCK_TTL_MS, runEmailVerificationReminderSweep).catch((err) => {
       logger.error({ err }, "Email verification reminder sweep failed");
@@ -61,5 +64,5 @@ export function startEmailVerificationReminderScheduler(): void {
   };
 
   sweep();
-  setInterval(sweep, 60 * 60 * 1000);
+  return setInterval(sweep, 60 * 60 * 1000);
 }

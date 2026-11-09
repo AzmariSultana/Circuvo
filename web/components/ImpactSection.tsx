@@ -42,6 +42,7 @@ function AnimatedCounter({ value, duration = 2 }: { value: number; duration?: nu
 export function ImpactSection({ initialStats }: { initialStats?: LandingStats | null }) {
   const t = useTranslations("impactSection");
   const [clientStats, setClientStats] = useState<LandingStats | null>(null);
+  const [statsUnavailable, setStatsUnavailable] = useState(false);
 
   useEffect(() => {
     // Only fetch on client if we didn't get stats from the server
@@ -59,9 +60,9 @@ export function ImpactSection({ initialStats }: { initialStats?: LandingStats | 
             verifiedCollectors: typeof json.data?.verifiedCollectors === 'number' ? json.data.verifiedCollectors : 0,
             co2Reduced: typeof json.data?.co2Reduced === 'number' ? json.data.co2Reduced : 0,
           });
-        } catch (err) {
-          console.error("Failed to load impact stats:", err);
-          setClientStats(DEFAULT_STATS);
+        } catch {
+          // Show "—" rather than misleading zeros when the numbers can't load.
+          setStatsUnavailable(true);
         }
       }
       fetchStats();
@@ -124,7 +125,7 @@ export function ImpactSection({ initialStats }: { initialStats?: LandingStats | 
                   {stat.icon}
                 </div>
                 <div className="text-[32px] md:text-[40px] font-bold text-neutral-900 mb-1 flex items-center justify-center tracking-tight leading-none group-hover:text-emerald-600 transition-colors">
-                  <AnimatedCounter value={stat.value} />
+                  {statsUnavailable ? "—" : <AnimatedCounter value={stat.value} />}
                   <span className="text-neutral-400 text-[24px] md:text-[28px] ml-1">{stat.suffix}</span>
                 </div>
                 <h3 className="font-heading text-xs md:text-sm font-bold text-neutral-500 tracking-wide uppercase">{stat.title}</h3>

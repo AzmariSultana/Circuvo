@@ -17,6 +17,14 @@ export async function processGreenPointsForPickup(pickupRequestId: string) {
     .map(item => ({ category: item.category, exactWeightKg: item.exactWeightKg! }));
 
   const result = await prisma.$transaction(async (tx) => {
+    // Claim the payout first: if two payment callbacks race (IPN + browser
+    // redirect, or a retry), only the one that flips pointsAwardedAt pays out.
+    const claim = await tx.pickupRequest.updateMany({
+      where: { id: pickupRequestId, pointsAwardedAt: null },
+      data: { pointsAwardedAt: new Date() },
+    });
+    if (claim.count === 0) return null;
+
     const { totalPoints, basePoints, bonusPoints, rewardReason } = await calculateGreenPointsForPickup(
       pickup.requesterId,
       validItems,
@@ -193,6 +201,8 @@ export async function processGreenPointsForPickup(pickupRequestId: string) {
       loyaltyBonusPoints: hasLoyaltyBonus ? rewardReason.bonuses.find((b) => b.name.includes("Member Bonus"))?.points : 0,
     };
   });
+
+  if (!result) return; // already awarded
 
   if (result.totalPoints > 0) {
     void createNotification({

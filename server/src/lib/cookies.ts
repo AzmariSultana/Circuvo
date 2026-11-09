@@ -1,12 +1,48 @@
 import { randomBytes } from "node:crypto";
-import type { Response } from "express";
+import type { Request, Response } from "express";
+import type { Role } from "@prisma/client";
 import { secureCookieOptions } from "../middleware/security";
 import type { TokenPair } from "./authTokens";
+import { env } from "./env";
 
-export const ACCESS_TOKEN_COOKIE = "access_token";
-export const REFRESH_TOKEN_COOKIE = "refresh_token";
-export const CSRF_COOKIE = "csrf_token";
 export const OAUTH_STATE_COOKIE = "oauth_state";
+
+/**
+ * Each web portal keeps its own session so a household, a collector, an
+ * admin and a government officer can all be signed in in one browser
+ * without overwriting each other. The web app names its portal in this
+ * header; clients that don't (the mobile app) use the single legacy session.
+ */
+export type Portal = "user" | "collector" | "admin" | "government";
+export const PORTAL_HEADER = "x-circuvo-portal";
+const PORTALS: readonly Portal[] = ["user", "collector", "admin", "government"];
+
+const PORTAL_BY_ROLE: Record<Role, Portal> = {
+  USER: "user",
+  COLLECTOR: "collector",
+  ADMIN: "admin",
+  GOVERNMENT: "government",
+};
+
+export function portalForRole(role: Role): Portal {
+  return PORTAL_BY_ROLE[role];
+}
+
+/** The portal a request is for, or null for the legacy single session (mobile). */
+export function requestPortal(req: Request): Portal | null {
+  const value = req.headers[PORTAL_HEADER];
+  return typeof value === "string" && (PORTALS as readonly string[]).includes(value) ? (value as Portal) : null;
+}
+
+/** Where a fresh sign-in should be stored: the role's own portal for web, legacy for mobile. */
+export function loginPortal(req: Request, role: Role): Portal | null {
+  return requestPortal(req) ? portalForRole(role) : null;
+}
+
+export function cookieNames(portal: Portal | null) {
+  const suffix = portal ? `_${portal}` : "";
+  return { access: `access_token${suffix}`, refresh: `refresh_token${suffix}`, csrf: `csrf_token${suffix}` };
+}
 
 function parseDurationMs(duration: string): number {
   const match = /^(\d+)\s*(ms|s|m|h|d)?$/.exec(duration.trim());
@@ -26,31 +62,39 @@ function parseDurationMs(duration: string): number {
 }
 
 function accessTokenMaxAge(): number {
-  return parseDurationMs(process.env.JWT_ACCESS_EXPIRES_IN ?? "15m");
+  return parseDurationMs(env.JWT_ACCESS_EXPIRES_IN);
 }
 
 function refreshTokenMaxAge(): number {
-  return parseDurationMs(process.env.JWT_REFRESH_EXPIRES_IN ?? "7d");
+  return parseDurationMs(env.JWT_REFRESH_EXPIRES_IN);
 }
 
-export function setAuthCookies(res: Response, tokens: TokenPair): void {
-  res.cookie(ACCESS_TOKEN_COOKIE, tokens.accessToken, {
+export function setAuthCookies(res: Response, tokens: TokenPair, portal: Portal | null): void {
+  const names = cookieNames(portal);
+  res.cookie(names.access, tokens.accessToken, {
     ...secureCookieOptions,
     maxAge: accessTokenMaxAge(),
   });
-  res.cookie(REFRESH_TOKEN_COOKIE, tokens.refreshToken, {
+  res.cookie(names.refresh, tokens.refreshToken, {
     ...secureCookieOptions,
     maxAge: refreshTokenMaxAge(),
   });
-  res.cookie(CSRF_COOKIE, randomBytes(32).toString("hex"), {
+  res.cookie(names.csrf, randomBytes(32).toString("hex"), {
     ...secureCookieOptions,
     httpOnly: false,
     maxAge: refreshTokenMaxAge(),
   });
 }
 
-export function clearAuthCookies(res: Response): void {
-  res.clearCookie(ACCESS_TOKEN_COOKIE, secureCookieOptions);
-  res.clearCookie(REFRESH_TOKEN_COOKIE, secureCookieOptions);
-  res.clearCookie(CSRF_COOKIE, { ...secureCookieOptions, httpOnly: false });
+/** Swap only the short-lived access cookie (e.g. after email verification changes its claims). */
+export function setAccessCookie(res: Response, accessToken: string, portal: Portal | null): void {
+  res.cookie(cookieNames(portal).access, accessToken, { ...secureCookieOptions, maxAge: accessTokenMaxAge() });
+}
+
+/** Signs out only this portal's session; the others stay signed in. */
+export function clearAuthCookies(res: Response, portal: Portal | null): void {
+  const names = cookieNames(portal);
+  res.clearCookie(names.access, secureCookieOptions);
+  res.clearCookie(names.refresh, secureCookieOptions);
+  res.clearCookie(names.csrf, { ...secureCookieOptions, httpOnly: false });
 }

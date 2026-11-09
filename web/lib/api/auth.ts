@@ -1,4 +1,5 @@
 import { publicEnv } from "../env";
+import { currentPortal, type Portal } from "../portal";
 
 export type Role = "USER" | "COLLECTOR" | "ADMIN" | "GOVERNMENT";
 
@@ -63,10 +64,16 @@ const SKIP_REFRESH_RETRY_PATHS = new Set([
 
 export async function authFetch<T>(
   path: string,
-  init: RequestInit & { skipCsrf?: boolean } = {},
+  init: RequestInit & { skipCsrf?: boolean; portal?: Portal } = {},
   _isRetryAfterRefresh = false,
 ): Promise<T> {
   const isFormData = typeof FormData !== "undefined" && init.body instanceof FormData;
+  const method = (init.method ?? "GET").toUpperCase();
+  const portal = init.portal ?? currentPortal();
+  // Every state-changing call carries the CSRF token (double-submit cookie);
+  // read fresh each time because a refresh rotates it.
+  const csrfHeader: Record<string, string> =
+    method !== "GET" && method !== "HEAD" && !init.skipCsrf ? { "x-csrf-token": readCsrfToken(portal) } : {};
 
   const res = await fetch(`${API_BASE_URL}${path}`, {
     ...init,
@@ -74,6 +81,8 @@ export async function authFetch<T>(
     headers: {
       ...(isFormData ? {} : { "Content-Type": "application/json" }),
       ...init.headers,
+      ...csrfHeader,
+      "x-circuvo-portal": portal,
     },
   });
 
@@ -88,37 +97,35 @@ export async function authFetch<T>(
       res.status === 401 && !_isRetryAfterRefresh && !SKIP_REFRESH_RETRY_PATHS.has(path);
 
     if (canAttemptRefresh) {
-      const refreshed = await refreshSession();
+      const refreshed = await refreshSession(portal);
       if (refreshed) {
-        const retryInit = hasCsrfHeader(init.headers)
-          ? { ...init, headers: { ...init.headers, "x-csrf-token": readCsrfToken() } }
-          : init;
-        return authFetch<T>(path, retryInit, true);
+        return authFetch<T>(path, { ...init, portal }, true);
       }
     }
-    if (res.status !== 401) {
-      console.warn("AuthApiError Debug for path " + path + ": status " + res.status, JSON.stringify(body));
+    // The server enforces account setup; send the user to finish it.
+    if (typeof window !== "undefined" && res.status === 403) {
+      const code = body?.error?.code;
+      if (code === "EMAIL_NOT_VERIFIED" && !window.location.pathname.startsWith("/verify-email")) {
+        // Outside React (plain fetch helper), so a hard navigation is the only option here.
+        // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+        window.location.assign("/verify-email");
+      }
     }
 
     throw new AuthApiError(
       res.status,
-      body?.error ?? { code: "UNKNOWN_ERROR", message: `Something went wrong on path ${path} with status ${res.status}. Please try again.` },
+      body?.error && typeof body.error === "object"
+        ? body.error
+        : { code: "UNKNOWN_ERROR", message: "Something went wrong. Please try again." },
     );
   }
 
   return body.data as T;
 }
 
-function hasCsrfHeader(headers: RequestInit["headers"]): boolean {
-  if (!headers) return false;
-  if (headers instanceof Headers) return headers.has("x-csrf-token");
-  if (Array.isArray(headers)) return headers.some(([key]) => key.toLowerCase() === "x-csrf-token");
-  return Object.keys(headers).some((key) => key.toLowerCase() === "x-csrf-token");
-}
-
-export function readCsrfToken(): string {
+export function readCsrfToken(portal: Portal = currentPortal()): string {
   if (typeof document === "undefined") return "";
-  const match = document.cookie.match(/(?:^|;\s*)csrf_token=([^;]+)/);
+  const match = document.cookie.match(new RegExp(`(?:^|;\\s*)csrf_token_${portal}=([^;]+)`));
   return match ? decodeURIComponent(match[1]) : "";
 }
 
@@ -132,10 +139,14 @@ export interface SignupInput {
   referralCode?: string;
 }
 
-export function signup(input: SignupInput): Promise<{ user: AuthUser }> {
+/** Turnstile token header, when bot protection is on. */
+const botHeader = (botToken?: string | null): Record<string, string> => (botToken ? { "cf-turnstile-response": botToken } : {});
+
+export function signup(input: SignupInput, botToken?: string | null): Promise<{ user: AuthUser }> {
   return authFetch<{ user: AuthUser }>("/auth/register", {
     method: "POST",
     body: JSON.stringify(input),
+    headers: botHeader(botToken),
   });
 }
 
@@ -151,15 +162,13 @@ export function login(input: LoginInput): Promise<{ user: AuthUser }> {
   });
 }
 
-export async function logout(): Promise<{ success: boolean }> {
+/** Signs out one portal only (default: the current page's); the others stay signed in. */
+export async function logout(portal: Portal = currentPortal()): Promise<{ success: boolean }> {
   const attempts = 3;
   let lastError: unknown;
   for (let attempt = 0; attempt < attempts; attempt++) {
     try {
-      return await authFetch<{ success: boolean }>("/auth/logout", {
-        method: "POST",
-        headers: { "x-csrf-token": readCsrfToken() },
-      });
+      return await authFetch<{ success: boolean }>("/auth/logout", { method: "POST", portal });
     } catch (err) {
       lastError = err;
       if (attempt < attempts - 1) {
@@ -182,20 +191,29 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
   }
 }
 
-let inFlightRefresh: Promise<boolean> | null = null;
+const inFlightRefresh = new Map<Portal, Promise<boolean>>();
 
-export function refreshSession(): Promise<boolean> {
-  if (!inFlightRefresh) {
-    inFlightRefresh = performRefresh().finally(() => {
-      inFlightRefresh = null;
+/** Refreshes one portal's session; concurrent callers (and other tabs) share one refresh. */
+export function refreshSession(portal: Portal = currentPortal()): Promise<boolean> {
+  let pending = inFlightRefresh.get(portal);
+  if (!pending) {
+    // Serialize refreshes across tabs too (Web Locks): the second tab waits,
+    // then refreshes with the cookie the first tab already rotated.
+    const run: Promise<boolean> =
+      typeof navigator !== "undefined" && navigator.locks
+        ? (navigator.locks.request(`circuvo-session-refresh-${portal}`, () => performRefresh(portal)) as unknown as Promise<boolean>) // lock resolves with the callback's awaited value
+        : performRefresh(portal);
+    pending = run.finally(() => {
+      inFlightRefresh.delete(portal);
     });
+    inFlightRefresh.set(portal, pending);
   }
-  return inFlightRefresh;
+  return pending;
 }
 
-async function performRefresh(): Promise<boolean> {
+async function performRefresh(portal: Portal): Promise<boolean> {
   try {
-    await authFetch<{ success: boolean }>("/auth/refresh", { method: "POST" });
+    await authFetch<{ success: boolean }>("/auth/refresh", { method: "POST", portal });
     return true;
   } catch (err) {
     if (err instanceof AuthApiError && err.status === 401) {
@@ -224,10 +242,11 @@ export interface ForgotPasswordInput {
   email: string;
 }
 
-export function forgotPassword(input: ForgotPasswordInput): Promise<{ success: boolean }> {
+export function forgotPassword(input: ForgotPasswordInput, botToken?: string | null): Promise<{ success: boolean }> {
   return authFetch<{ success: boolean }>("/auth/forgot-password", {
     method: "POST",
     body: JSON.stringify(input),
+    headers: botHeader(botToken),
   });
 }
 

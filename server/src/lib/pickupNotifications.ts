@@ -1,7 +1,7 @@
 import { VerificationStatus } from "@prisma/client";
 import { prisma } from "./prisma";
 import { createNotification } from "./notifications";
-import { isWithinRadiusKm, MAX_COLLECTOR_MATCH_DISTANCE_KM, type LatLng } from "./geoDistance";
+import { boundingBox, isWithinRadiusKm, MAX_COLLECTOR_MATCH_DISTANCE_KM, type LatLng } from "./geoDistance";
 
 /**
  * Notifies every APPROVED collector whose service radius covers the given
@@ -17,9 +17,12 @@ export async function notifyNearbyCollectors(
   const candidateCollectors = await prisma.collectorProfile.findMany({
     where: {
       verificationStatus: VerificationStatus.APPROVED,
-      serviceAreaLatitude: { not: null },
-      serviceAreaLongitude: { not: null },
+      // Only collectors based within the max match distance can possibly cover it.
+      ...(({ latitude, longitude }) => ({ serviceAreaLatitude: latitude, serviceAreaLongitude: longitude }))(
+        boundingBox(pickupLocation, MAX_COLLECTOR_MATCH_DISTANCE_KM),
+      ),
       serviceAreaRadiusKm: { not: null },
+      user: { isBanned: false },
     },
     select: { userId: true, serviceAreaLatitude: true, serviceAreaLongitude: true, serviceAreaRadiusKm: true },
   });

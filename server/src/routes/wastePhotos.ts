@@ -1,3 +1,4 @@
+import { photoDailyQuota } from "../middleware/security";
 import { Router, type Request, type Response } from "express";
 import multer, { MulterError } from "multer";
 import { requireAuth } from "../lib/rbac";
@@ -38,6 +39,7 @@ export const wastePhotosRouter = Router();
 wastePhotosRouter.post(
   "/",
   requireAuth,
+  photoDailyQuota,
   requireCsrf,
   asyncHandler(async (req: Request, res: Response) => {
     try {

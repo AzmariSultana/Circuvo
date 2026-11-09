@@ -3,7 +3,7 @@ import { VehicleType } from "@prisma/client";
 
 export const getVerifiedCollectorsSchema = z
   .object({
-    serviceArea: z.string().optional(),
+    serviceArea: z.string().trim().max(120).optional(),
     vehicleType: z.nativeEnum(VehicleType).optional(),
     lat: z.coerce.number().min(-90).max(90).optional(),
     lng: z.coerce.number().min(-180).max(180).optional(),

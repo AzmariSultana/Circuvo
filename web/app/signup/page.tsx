@@ -2,6 +2,10 @@ import { AuthPageShell } from "../_components/AuthPageShell";
 import { Suspense } from "react";
 import { SignupForm, type SignupRoleChoice } from "./SignupForm";
 import { getTranslations } from "next-intl/server";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "Create account", robots: { index: false } };
+
 
 
 const roleParamToChoice: Record<string, SignupRoleChoice> = {

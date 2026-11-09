@@ -384,7 +384,12 @@
       "transactionId": "Transaction ID",
       "notAvailable": "N/A",
       "receiptButton": "Receipt",
-      "viewDetails": "Details"
+      "viewDetails": "Details",
+      "awaitingConfirmation": "Awaiting household confirmation",
+      "confirmReceived": "I received it",
+      "notReceived": "Not received",
+      "confirmPrompt": "Your collector says they paid you this amount in cash. Did you receive it?",
+      "actionFailed": "Couldn't update this payment. Please try again."
     },
     "receiptPdf": {
       "title": "Payment Receipt",
@@ -1180,7 +1185,8 @@
     "closeMenu": "Close menu",
     "openMenu": "Open menu",
     "login": "Log in",
-    "getStarted": "Get Started"
+    "getStarted": "Get Started",
+    "dashboard": "Dashboard"
   },
   "howItWorks": {
     "heading": {
@@ -1489,7 +1495,8 @@
       "collectionInfo": "Collection Info",
       "payableAmount": "Payable Amount",
       "na": "N/A",
-      "completedDate": "Completed Date"
+      "completedDate": "Completed Date",
+      "cashAwaitingConfirmation": "Cash payment reported — waiting for the household to confirm they received it."
     }
   },
   "collectorPaymentHistory": {

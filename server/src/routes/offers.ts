@@ -1,5 +1,7 @@
 import { Router } from "express";
-import { OfferStatus, PickupStatus, Prisma, VerificationStatus } from "@prisma/client";
+import { OfferStatus, PickupStatus, Prisma, VerificationStatus, WasteAnalysisReviewStatus } from "@prisma/client";
+import { distanceKm, MAX_COLLECTOR_MATCH_DISTANCE_KM } from "../lib/geoDistance";
+import { writeRateLimiter } from "../middleware/security";
 import type { Offer } from "@prisma/client";
 import { requireAuth, requireRole } from "../lib/rbac";
 import { requireCsrf } from "../lib/csrf";
@@ -35,6 +37,7 @@ offersRouter.post(
   "/",
   requireAuth,
   requireRole("COLLECTOR"),
+  writeRateLimiter,
   requireCsrf,
   asyncHandler(async (req, res) => {
     const parsed = submitOfferSchema.safeParse(req.body);
@@ -57,7 +60,13 @@ offersRouter.post(
       return;
     }
 
-    if (!req.user!.cityCorporation) {
+    // Read from the DB, not the token: an admin may have just approved a profile change.
+    const collectorUser = await prisma.user.findUnique({ where: { id: req.user!.id }, select: { cityCorporation: true, isBanned: true } });
+    if (!collectorUser || collectorUser.isBanned) {
+      sendError(res, 403, "FORBIDDEN", "Your account can't submit offers.");
+      return;
+    }
+    if (!collectorUser.cityCorporation) {
       sendError(
         res,
         403,
@@ -67,8 +76,31 @@ offersRouter.post(
       return;
     }
 
-    const pickup = await prisma.pickupRequest.findUnique({ where: { id: pickupRequestId } });
-    if (!pickup) {
+    const pickup = await prisma.pickupRequest.findUnique({
+      where: { id: pickupRequestId },
+      include: {
+        preferredCollectors: { where: { id: req.user!.id }, select: { id: true } },
+        ignoredByCollectors: { where: { id: req.user!.id }, select: { id: true } },
+        wasteAnalysisReport: { select: { needsAdminReview: true, reviewStatus: true } },
+      },
+    });
+    // Same visibility rules as the open-jobs board — a collector can't bid on
+    // something they can't see by guessing its id.
+    const heldForReview =
+      !!pickup?.wasteAnalysisReport?.needsAdminReview &&
+      pickup.wasteAnalysisReport.reviewStatus !== WasteAnalysisReviewStatus.REVIEWED;
+    const notInvited = !!pickup?.isExclusiveToPreferred && pickup.preferredCollectors.length === 0;
+    const outOfRange =
+      !!pickup &&
+      pickup.latitude !== null &&
+      pickup.longitude !== null &&
+      collectorProfile.serviceAreaLatitude !== null &&
+      collectorProfile.serviceAreaLongitude !== null &&
+      distanceKm(
+        { lat: pickup.latitude, lng: pickup.longitude },
+        { lat: collectorProfile.serviceAreaLatitude, lng: collectorProfile.serviceAreaLongitude },
+      ) > Math.min(collectorProfile.serviceAreaRadiusKm ?? MAX_COLLECTOR_MATCH_DISTANCE_KM, MAX_COLLECTOR_MATCH_DISTANCE_KM);
+    if (!pickup || heldForReview || notInvited || outOfRange || pickup.ignoredByCollectors.length > 0) {
       sendError(res, 404, "NOT_FOUND", "Pickup not found.");
       return;
     }
@@ -172,6 +204,14 @@ offersRouter.post(
     }
     if (offer.status !== OfferStatus.PENDING) {
       sendError(res, 409, "OFFER_NOT_PENDING", "This offer is no longer pending.");
+      return;
+    }
+    const bidder = await prisma.user.findUnique({
+      where: { id: offer.collectorId },
+      select: { isBanned: true, collectorProfile: { select: { verificationStatus: true } } },
+    });
+    if (!bidder || bidder.isBanned || bidder.collectorProfile?.verificationStatus !== VerificationStatus.APPROVED) {
+      sendError(res, 409, "COLLECTOR_UNAVAILABLE", "This collector is no longer available. Please choose another offer.");
       return;
     }
 

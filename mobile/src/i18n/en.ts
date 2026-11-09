@@ -455,6 +455,11 @@ const en = {
     unpaid: "Unpaid",
     owed: "Owed",
     history: "Payment history",
+    awaitingConfirmation: "Awaiting confirmation",
+    confirmPrompt: "Your collector says they paid you this in cash. Did you receive it?",
+    confirmReceived: "I received it",
+    notReceived: "Not received",
+    cashReported: "Cash reported — waiting for the household to confirm.",
   },
 
   notifications: {

@@ -2,7 +2,7 @@ import type { NextFunction, Request, Response } from "express";
 import type { Role, CityCorporation } from "@prisma/client";
 import { verifyAccessToken } from "./jwt";
 import { sendError } from "./apiResponse";
-import { ACCESS_TOKEN_COOKIE } from "./cookies";
+import { cookieNames, portalForRole, requestPortal } from "./cookies";
 
 declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace
@@ -17,20 +17,56 @@ declare global {
   }
 }
 
-export function requireAuth(req: Request, res: Response, next: NextFunction): void {
-  const token = req.cookies?.[ACCESS_TOKEN_COOKIE];
+function authenticate(req: Request, res: Response, next: NextFunction, allowIncompleteAccount: boolean): void {
+  const portal = requestPortal(req);
+  const token = req.cookies?.[cookieNames(portal).access];
   if (!token) {
     sendError(res, 401, "UNAUTHENTICATED", "Sign in to continue.");
     return;
   }
 
+  let payload;
   try {
-    const payload = verifyAccessToken(token);
-    req.user = { id: payload.sub, role: payload.role, cityCorporation: payload.cityCorporation };
-    next();
+    payload = verifyAccessToken(token);
   } catch {
     sendError(res, 401, "UNAUTHENTICATED", "Your session has expired. Please sign in again.");
+    return;
   }
+
+  // A session only works in its own portal (an admin token can't drive the household portal).
+  if (portal && portalForRole(payload.role) !== portal) {
+    sendError(res, 401, "UNAUTHENTICATED", "Sign in to continue.");
+    return;
+  }
+
+  // Enforced here, not just in the browser: the API is the security boundary.
+  if (!allowIncompleteAccount) {
+    if (payload.ev === false) {
+      sendError(res, 403, "EMAIL_NOT_VERIFIED", "Verify your email address to continue.");
+      return;
+    }
+    if (payload.pwc === true) {
+      sendError(res, 403, "PASSWORD_CHANGE_REQUIRED", "Change your temporary password to continue.");
+      return;
+    }
+  }
+
+  req.user = { id: payload.sub, role: payload.role, cityCorporation: payload.cityCorporation };
+  next();
+}
+
+/** Signed in, email verified, no pending forced password change. Use for everything. */
+export function requireAuth(req: Request, res: Response, next: NextFunction): void {
+  authenticate(req, res, next, false);
+}
+
+/**
+ * Signed in, but the account may still be unverified or need a password
+ * change. Only for the endpoints that let a user finish that setup
+ * (me, verify-email, resend code, change password).
+ */
+export function requireSession(req: Request, res: Response, next: NextFunction): void {
+  authenticate(req, res, next, true);
 }
 
 export function requireRole(...allowedRoles: Role[]) {
