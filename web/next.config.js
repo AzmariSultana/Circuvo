@@ -93,7 +93,9 @@ const nextConfig = {
     return moved.map(([source, destination]) => ({ source, destination, permanent: true }));
   },
   async rewrites() {
-    const rawApiUrl = process.env.NEXT_PUBLIC_API_URL || process.env.BACKEND_PROXY_URL || "http://localhost:4000/api/v1";
+    // Prefer BACKEND_PROXY_URL so Vercel can rewrite same-origin /api/v1/* calls
+    // (when NEXT_PUBLIC_API_URL points at the frontend origin) without looping.
+    const rawApiUrl = process.env.BACKEND_PROXY_URL || process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api/v1";
     const cleanedApiUrl = rawApiUrl.replace(/\/+$/, "");
     const destination = cleanedApiUrl.endsWith("/api/v1")
       ? `${cleanedApiUrl}/:path*`
