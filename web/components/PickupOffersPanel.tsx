@@ -138,29 +138,7 @@ export function PickupOffersPanel({
       </div>
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 max-h-[500px] overflow-y-auto pr-2 pb-2">
         {offers.map((offer) => {
-          const itemsWithoutExactWeight = pickup.items.filter((item) => typeof item.exactWeightKg !== "number").length;
-          // The household only entered one total weight estimate, not a per-category
-          // breakdown — split it evenly across categories still awaiting a weigh-in.
-          const perItemEstimateMinKg = itemsWithoutExactWeight > 0 ? (pickup.estimatedMinKg ?? 0) / itemsWithoutExactWeight : 0;
-          const perItemEstimateMaxKg = itemsWithoutExactWeight > 0 ? (pickup.estimatedMaxKg ?? 0) / itemsWithoutExactWeight : 0;
-          const estimatedTotalBidRange = offer.bidAmountsPerKg
-            ? pickup.items.reduce(
-                (acc, item) => {
-                  const bid = offer.bidAmountsPerKg?.[item.category] ?? 0;
-                  if (typeof item.exactWeightKg === "number") {
-                    return {
-                      min: acc.min + bid * item.exactWeightKg,
-                      max: acc.max + bid * item.exactWeightKg,
-                    };
-                  }
-                  return {
-                    min: acc.min + bid * perItemEstimateMinKg,
-                    max: acc.max + bid * perItemEstimateMaxKg,
-                  };
-                },
-                { min: 0, max: 0 }
-              )
-            : undefined;
+          const estimatedTotalBidRange = offer.estimatedTotal;
 
           return (
             <React.Fragment key={offer.id}>

@@ -19,6 +19,7 @@ import { PICKUP_STATUS_EVENT } from "../realtime/pickupEvents";
 import { computeRecyclingReminder } from "../lib/recyclingPattern";
 import { boundingBox, distanceKm, MAX_COLLECTOR_MATCH_DISTANCE_KM } from "../lib/geoDistance";
 import { writeRateLimiter } from "../middleware/security";
+import { estimateOfferRange, estimateTotalKg } from "../lib/weightEstimate";
 import { notifyNearbyCollectors } from "../lib/pickupNotifications";
 import { createPickupRequestSchema, ratePickupSchema, reschedulePickupSchema, stopPickupSchema } from "./pickups.schemas";
 import { startOfTodayInDhaka } from "../lib/dhakaTime";
@@ -126,39 +127,7 @@ pickupsRouter.post(
       }
     }
 
-    const calc = items.reduce(
-      (sum, item) => {
-        let min = 0, max = 0;
-        if (item.exactWeightKg) {
-          min = max = item.exactWeightKg;
-        } else if (item.quantityUnit === 'kg' && item.quantity) {
-          min = max = item.quantity;
-        } else if (item.quantityUnit === 'bags' && item.quantity) {
-          min = item.quantity * 3;
-          max = item.quantity * 8;
-        } else if (item.quantityUnit === 'boxes' && item.quantity) {
-          min = item.quantity * 5;
-          max = item.quantity * 15;
-        } else if (item.quantityUnit === 'pieces' && item.quantity) {
-          if (item.category === 'ELECTRONIC') {
-            min = item.quantity * 2;
-            max = item.quantity * 10;
-          } else if (item.category === 'METAL') {
-            min = item.quantity * 1;
-            max = item.quantity * 5;
-          } else if (item.category === 'PLASTIC' || item.category === 'PAPER' || item.category === 'GLASS') {
-            min = item.quantity * 0.5;
-            max = item.quantity * 2;
-          } else {
-            min = item.quantity * 1;
-            max = item.quantity * 3;
-          }
-        }
-        return { minKg: sum.minKg + min, maxKg: sum.maxKg + max };
-      },
-      { minKg: 0, maxKg: 0 },
-    );
-    const { minKg, maxKg } = calc;
+    const { minKg, maxKg } = estimateTotalKg(items);
 
     const pickup = await prisma.pickupRequest.create({
       data: {
@@ -818,7 +787,7 @@ pickupsRouter.get(
   asyncHandler(async (req, res) => {
     const { id } = req.params;
 
-    const pickup = await prisma.pickupRequest.findUnique({ where: { id } });
+    const pickup = await prisma.pickupRequest.findUnique({ where: { id }, include: { items: true } });
     if (!pickup) {
       sendError(res, 404, "NOT_FOUND", "Pickup not found.");
       return;
@@ -848,6 +817,8 @@ pickupsRouter.get(
         pickupRequestId: offer.pickupRequestId,
         bidAmount: offer.bidAmount,
         bidAmountsPerKg: offer.bidAmountsPerKg as Record<string, number> | null,
+        // Same low–high estimate on every screen, computed once here.
+        estimatedTotal: estimateOfferRange(pickup.items, (offer.bidAmountsPerKg ?? {}) as Record<string, number>),
         message: offer.message,
         status: offer.status,
         createdAt: offer.createdAt,
@@ -857,6 +828,8 @@ pickupsRouter.get(
           fullName: offer.collector.fullName,
           vehicleType: offer.collector.collectorProfile?.vehicleType ?? null,
           avatarUrl: offer.collector.avatarUrl,
+          averageRating: offer.collector.collectorProfile?.averageRating ?? null,
+          totalRatings: offer.collector.collectorProfile?.totalRatings ?? 0,
         },
       })),
       nextCursor,

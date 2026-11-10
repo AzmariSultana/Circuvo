@@ -118,7 +118,8 @@ router.post(
     if (!prepared) return;
     const { payment } = prepared;
 
-    await prisma.payment.update({ where: { id: payment.id }, data: { paymentMethod: PaymentMethod.SSLCOMMERZ } });
+    // A retry after a failed/cancelled attempt is a fresh, pending attempt.
+    await prisma.payment.update({ where: { id: payment.id }, data: { paymentMethod: PaymentMethod.SSLCOMMERZ, status: PaymentStatus.PENDING } });
 
     const payer = await prisma.user.findUnique({
       where: { id: req.user!.id },
@@ -362,8 +363,8 @@ router.get(
     const payment = await prisma.payment.findFirst({
       where: { pickupId: req.params.id, status: PaymentStatus.COMPLETED },
       include: {
-        customer: { select: { fullName: true, accountType: true, email: true } },
-        payer: { select: { fullName: true, accountType: true, email: true } },
+        customer: role === "ADMIN" ? { select: { fullName: true, accountType: true, email: true } } : partySelect,
+        payer: role === "ADMIN" ? { select: { fullName: true, accountType: true, email: true } } : partySelect,
         pickup: { select: { id: true, createdAt: true, completedAt: true, pickupFormattedAddress: true } },
       },
     });

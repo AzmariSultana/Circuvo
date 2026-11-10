@@ -2,6 +2,7 @@ import { Router } from "express";
 import { OfferStatus, PickupStatus, Prisma, VerificationStatus, WasteAnalysisReviewStatus } from "@prisma/client";
 import { distanceKm, MAX_COLLECTOR_MATCH_DISTANCE_KM } from "../lib/geoDistance";
 import { writeRateLimiter } from "../middleware/security";
+import { estimateOfferRange, estimateOfferTotal } from "../lib/weightEstimate";
 import type { Offer } from "@prisma/client";
 import { requireAuth, requireRole } from "../lib/rbac";
 import { requireCsrf } from "../lib/csrf";
@@ -45,7 +46,7 @@ offersRouter.post(
       sendError(res, 400, "VALIDATION_ERROR", parsed.error.issues[0]?.message ?? "Invalid input");
       return;
     }
-    const { pickupRequestId, bidAmount, bidAmountsPerKg, message } = parsed.data;
+    const { pickupRequestId, bidAmountsPerKg, message } = parsed.data;
 
     const collectorProfile = await prisma.collectorProfile.findUnique({
       where: { userId: req.user!.id },
@@ -79,6 +80,7 @@ offersRouter.post(
     const pickup = await prisma.pickupRequest.findUnique({
       where: { id: pickupRequestId },
       include: {
+        items: { select: { category: true, exactWeightKg: true, quantity: true, quantityUnit: true } },
         preferredCollectors: { where: { id: req.user!.id }, select: { id: true } },
         ignoredByCollectors: { where: { id: req.user!.id }, select: { id: true } },
         wasteAnalysisReport: { select: { needsAdminReview: true, reviewStatus: true } },
@@ -114,13 +116,22 @@ offersRouter.post(
       return;
     }
 
+    // Every requested category needs a rate, and the headline total is derived
+    // here from those rates — never taken from the client.
+    const missingRate = pickup.items.find((i) => !(bidAmountsPerKg[i.category] && bidAmountsPerKg[i.category]! > 0));
+    if (missingRate) {
+      sendError(res, 400, "VALIDATION_ERROR", `Enter a price per kg for ${missingRate.category}.`);
+      return;
+    }
+    const estimatedTotal = estimateOfferTotal(pickup.items, bidAmountsPerKg);
+
     let offer: Offer & { collector: { fullName: string; avatarUrl: string | null } };
     try {
       offer = await prisma.offer.create({
         data: {
           pickupRequestId,
           collectorId: req.user!.id,
-          bidAmount,
+          bidAmount: estimatedTotal,
           bidAmountsPerKg,
           message,
         },
@@ -145,6 +156,7 @@ offersRouter.post(
         pickupRequestId: offer.pickupRequestId,
         bidAmount: offer.bidAmount,
         bidAmountsPerKg: offer.bidAmountsPerKg as Record<string, number> | null,
+        estimatedTotal: estimateOfferRange(pickup.items, bidAmountsPerKg),
         message: offer.message,
         status: offer.status,
         createdAt: offer.createdAt,
@@ -154,6 +166,8 @@ offersRouter.post(
           fullName: offer.collector.fullName,
           vehicleType: collectorProfile.vehicleType,
           avatarUrl: offer.collector.avatarUrl,
+          averageRating: collectorProfile.averageRating,
+          totalRatings: collectorProfile.totalRatings,
         },
       });
     } catch (err) {

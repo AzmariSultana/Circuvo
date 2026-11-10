@@ -16,6 +16,8 @@ interface OfferListItemCollector {
   fullName: string;
   vehicleType: VehicleType | null;
   avatarUrl?: string | null;
+  averageRating?: number | null;
+  totalRatings?: number;
 }
 
 interface OfferListItemOffer {
@@ -70,6 +72,12 @@ export function OfferListItem({
               <Icon icon={Truck} size="sm" className="text-neutral-400" />
               <span className="text-xs text-neutral-500">{vehicleLabel}</span>
             </div>
+            {/* Trust signal: how other households rated this collector. */}
+            <p className="mt-0.5 text-xs text-neutral-600">
+              {offer.collector.averageRating
+                ? `★ ${offer.collector.averageRating.toFixed(1)} · ${t("offers.ratingsCount", { count: offer.collector.totalRatings ?? 0 })}`
+                : t("offers.newCollector")}
+            </p>
           </div>
         </div>
 

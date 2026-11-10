@@ -10,7 +10,7 @@ import { useAuth } from "@/lib/auth/AuthContext";
 import { AuthApiError } from "@/lib/api/auth";
 
 export function LoginForm() {
-  const { login, logout } = useAuth();
+  const { login } = useAuth();
   const router = useRouter();
   const t = useTranslations('auth');
   const [isSubmitting, setIsSubmitting] = React.useState(false);
@@ -39,13 +39,12 @@ export function LoginForm() {
         setIsSubmitting(true);
         void login({ identifier, password })
           .then(async (user) => {
-            if (user.role === "ADMIN") {
-              await logout();
-              setErrorMessage(t('errors.INVALID_CREDENTIALS'));
-              setIsSubmitting(false);
-              return;
-            }
-            const destination = user.role === "COLLECTOR" ? "/collector" : "/dashboard";
+            // Each role has its own portal (and its own session), so just go there.
+            const destination =
+              user.role === "COLLECTOR" ? "/collector"
+              : user.role === "ADMIN" ? "/admin"
+              : user.role === "GOVERNMENT" ? "/government"
+              : "/dashboard";
 
             if (!user.isEmailVerified) {
               router.push(`/verify-email?redirect=${encodeURIComponent(destination)}`);

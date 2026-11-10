@@ -290,6 +290,8 @@ export interface PickupOffer {
   pickupRequestId: string;
   bidAmount: number;
   bidAmountsPerKg?: Record<string, number> | null;
+  /** Low–high ৳ the household can expect, computed by the server from the rates. */
+  estimatedTotal?: { min: number; max: number };
   message: string | null;
   status: OfferStatus;
   createdAt: string;
@@ -300,6 +302,8 @@ export interface PickupOffer {
     vehicleType: VehicleType | null;
     /** A Cloudinary public_id, not a full URL — resolve via `resolveAvatarUrl` before rendering. */
     avatarUrl: string | null;
+    averageRating?: number | null;
+    totalRatings?: number;
   };
 }
 

@@ -21,7 +21,11 @@ import {
   loginPortal,
   portalForRole,
   requestPortal,
+  type Portal,
 } from "../lib/cookies";
+
+const PUBLIC_PORTALS: readonly Portal[] = ["user", "collector"];
+import { verifyAccessToken, verifyRefreshToken } from "../lib/jwt";
 import { requireSession } from "../lib/rbac";
 import { issueCode, consumeCode } from "../lib/oneTimeCodes";
 import { requireHuman } from "../lib/botCheck";
@@ -416,6 +420,50 @@ authRouter.get(
       return;
     }
     sendData(res, 200, { user: toPublicUser(user) });
+  }),
+);
+
+/**
+ * Which public-facing portal (household / collector) this browser is signed
+ * in to, so the public site can show a "Dashboard" link. Staff portals
+ * (admin, government) are deliberately never reported here. Only reads this
+ * browser's own cookies; returns names, never tokens.
+ */
+authRouter.get(
+  "/sessions",
+  asyncHandler(async (req, res) => {
+    const found: { portal: Portal; userId: string }[] = [];
+    for (const portal of PUBLIC_PORTALS) {
+      const names = cookieNames(portal);
+      const access = req.cookies?.[names.access];
+      const refresh = req.cookies?.[names.refresh];
+      let userId: string | null = null;
+      try {
+        if (access) userId = verifyAccessToken(access).sub;
+      } catch {
+        // expired access token: fall back to the refresh token below
+      }
+      if (!userId && refresh) {
+        try {
+          userId = verifyRefreshToken(refresh).sub;
+        } catch {
+          // expired too: not signed in to this portal
+        }
+      }
+      if (userId) found.push({ portal, userId });
+    }
+
+    const users = found.length
+      ? await prisma.user.findMany({
+          where: { id: { in: found.map((f) => f.userId) }, isBanned: false },
+          select: { id: true, fullName: true, role: true, avatarUrl: true },
+        })
+      : [];
+    const sessions = found.flatMap(({ portal, userId }) => {
+      const u = users.find((x) => x.id === userId);
+      return u && portalForRole(u.role) === portal ? [{ portal, fullName: u.fullName, role: u.role, avatarUrl: u.avatarUrl }] : [];
+    });
+    sendData(res, 200, { sessions });
   }),
 );
 

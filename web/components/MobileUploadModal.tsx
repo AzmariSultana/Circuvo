@@ -6,8 +6,7 @@ import { Loader2 } from "lucide-react";
 import { Button } from "./Button";
 import { Icon } from "./Icon";
 import { Modal } from "./Modal";
-import { publicEnv } from "../lib/env";
-import { readCsrfToken } from "../lib/api/auth";
+import { authFetch } from "../lib/api/auth";
 import { useTranslations } from "next-intl";
 
 interface MobileUploadModalProps {
@@ -29,22 +28,11 @@ export function MobileUploadModal({ isOpen, onClose, onComplete }: MobileUploadM
       // Start a new session when modal opens
       setIsLoading(true);
       setError(null);
-      fetch(`${publicEnv.NEXT_PUBLIC_API_URL}/mobile-uploads`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-csrf-token": readCsrfToken(),
-        },
-        credentials: "include",
-      })
-        .then(async (res) => {
-          if (!res.ok) {
-            const err = await res.json();
-            throw new Error(err.message || "Failed to start session");
-          }
-          const data = await res.json();
-          setSessionId(data.data.id);
-          setToken(data.data.token);
+      // authFetch: sends this portal's session, CSRF token, and refreshes if needed.
+      authFetch<{ id: string; token: string }>("/mobile-uploads", { method: "POST" })
+        .then((data) => {
+          setSessionId(data.id);
+          setToken(data.token);
         })
         .catch((err) => {
           setError(err.message);
@@ -66,27 +54,20 @@ export function MobileUploadModal({ isOpen, onClose, onComplete }: MobileUploadM
 
     const interval = setInterval(async () => {
       try {
-        const res = await fetch(`${publicEnv.NEXT_PUBLIC_API_URL}/mobile-uploads/${sessionId}/status`, {
-          credentials: "include",
-        });
-        if (res.ok) {
-          consecutiveFailures = 0;
-          const data = await res.json();
-          if (data.data.status === "COMPLETED") {
-            clearInterval(interval);
-            onComplete(data.data.photoUrls, data.data.description);
-            onClose();
-          } else if (data.data.status === "EXPIRED") {
-            clearInterval(interval);
-            setError(t("sessionExpired"));
-          }
-        } else {
-          consecutiveFailures += 1;
-          console.error(`Mobile upload status check failed with ${res.status}`);
+        const data = await authFetch<{ status: string; photoUrls: string[]; description: string | null }>(
+          `/mobile-uploads/${sessionId}/status`,
+        );
+        consecutiveFailures = 0;
+        if (data.status === "COMPLETED") {
+          clearInterval(interval);
+          onComplete(data.photoUrls, data.description);
+          onClose();
+        } else if (data.status === "EXPIRED") {
+          clearInterval(interval);
+          setError(t("sessionExpired"));
         }
-      } catch (err) {
+      } catch {
         consecutiveFailures += 1;
-        console.error("Mobile upload status check failed", err);
       }
 
       if (consecutiveFailures >= MAX_CONSECUTIVE_FAILURES) {

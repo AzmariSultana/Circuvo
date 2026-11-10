@@ -1,3 +1,4 @@
+import { cached } from "./cache";
 import { logger } from "./logger";
 import { distanceKm, type LatLng } from "./geoDistance";
 import { env } from "./env";
@@ -97,7 +98,22 @@ async function fetchMatrixChunk(
   });
 }
 
-export async function getRoutingMatrix(origin: LatLng, candidates: LatLng[]): Promise<RoutingMatrix> {
+/** Google Distance Matrix bills per origin×destination element, so identical requests are reused. */
+const MATRIX_CACHE_TTL_SECONDS = 15 * 60;
+
+/**
+ * Travel distances/times between the collector and every stop. Cached for
+ * 15 minutes, keyed by the stop coordinates and the collector's position
+ * rounded to ~100 m, so reopening or refreshing "My Route" doesn't pay
+ * Google again for the same (N+1)² elements.
+ */
+export function getRoutingMatrix(origin: LatLng, candidates: LatLng[]): Promise<RoutingMatrix> {
+  const r = (n: number, d: number) => n.toFixed(d);
+  const key = `matrix:${r(origin.lat, 3)},${r(origin.lng, 3)}|${candidates.map((c) => `${r(c.lat, 5)},${r(c.lng, 5)}`).join(";")}`;
+  return cached(key, MATRIX_CACHE_TTL_SECONDS, () => fetchRoutingMatrix(origin, candidates));
+}
+
+async function fetchRoutingMatrix(origin: LatLng, candidates: LatLng[]): Promise<RoutingMatrix> {
   const points = [origin, ...candidates];
   if (points.length < 2) {
     return { distancesKm: [[0]], durationsMin: [[0]] };

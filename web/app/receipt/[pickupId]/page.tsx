@@ -118,15 +118,11 @@ export default function ReceiptPage() {
               <div className="flex flex-col gap-2">
                 <p className="text-xs font-bold text-neutral-400 uppercase tracking-widest border-b border-neutral-100 pb-2">{t("billedTo")}</p>
                 <p className="font-bold text-neutral-900 text-lg mt-2">{receipt.payer.fullName}</p>
-                <p className="text-neutral-500">{receipt.payer.email}</p>
-                <p className="text-sm px-2 py-1 bg-neutral-100 text-neutral-700 rounded w-fit mt-1">{receipt.payer.accountType}</p>
               </div>
 
               <div className="flex flex-col gap-2">
                 <p className="text-xs font-bold text-neutral-400 uppercase tracking-widest border-b border-neutral-100 pb-2">{t("paidTo")}</p>
                 <p className="font-bold text-neutral-900 text-lg mt-2">{receipt.customer.fullName}</p>
-                <p className="text-neutral-500">{receipt.customer.email}</p>
-                <p className="text-sm px-2 py-1 bg-neutral-100 text-neutral-700 rounded w-fit mt-1">{receipt.customer.accountType}</p>
               </div>
             </div>
 

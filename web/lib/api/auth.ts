@@ -270,3 +270,16 @@ export function getGoogleOAuthUrl(roleChoice?: string): string {
   }
   return url.toString();
 }
+
+export interface SignedInAccount {
+  portal: Portal;
+  fullName: string;
+  role: Role;
+  avatarUrl: string | null;
+}
+
+/** Every portal this browser is signed in to (names only). */
+export async function listSignedInAccounts(): Promise<SignedInAccount[]> {
+  const { sessions } = await authFetch<{ sessions: SignedInAccount[] }>("/auth/sessions", { method: "GET" });
+  return sessions;
+}

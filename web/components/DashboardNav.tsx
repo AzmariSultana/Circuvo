@@ -372,7 +372,12 @@ export function DashboardNav({
       <div
         role="dialog"
         aria-label="More navigation"
-        aria-modal="true"
+        // Only a modal while open. Closed, it's merely slid off-screen, so it must
+        // also be hidden + inert — otherwise screen readers treat the whole page
+        // as blocked by an invisible dialog and nothing on the page is reachable.
+        aria-modal={isMoreOpen ? true : undefined}
+        aria-hidden={isMoreOpen ? undefined : true}
+        inert={!isMoreOpen}
         className={cn(
           "fixed inset-x-0 bottom-20 z-50 md:hidden rounded-t-3xl shadow-2xl border-t border-white/10 transition-transform duration-300 ease-out overflow-y-auto",
           sidebarFillClasses[accent],

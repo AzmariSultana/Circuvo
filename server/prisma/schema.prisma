@@ -378,6 +378,7 @@ model Notification {
 
   @@index([userId, isRead])
   @@index([userId, createdAt])
+  @@index([isRead, createdAt])
 }
 
 model WasteAnalysisReport {

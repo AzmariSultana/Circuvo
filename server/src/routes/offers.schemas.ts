@@ -16,11 +16,13 @@ const MAX_PER_KG_BDT = 5_000;
 export const submitOfferSchema = z
   .object({
     pickupRequestId: pickupRequestIdSchema,
+    // Ignored: the server derives the headline total from the per-kg rates.
     bidAmount: z
       .number({ error: (issue) => (issue.input === undefined ? "bidAmount is required" : "bidAmount must be a number") })
       .finite("bidAmount must be a finite number")
       .nonnegative("bidAmount must be 0 or greater")
-      .max(MAX_BID_AMOUNT_BDT, `bidAmount must be ${MAX_BID_AMOUNT_BDT.toLocaleString("en-US")} or less`),
+      .max(MAX_BID_AMOUNT_BDT, `bidAmount must be ${MAX_BID_AMOUNT_BDT.toLocaleString("en-US")} or less`)
+      .optional(),
     // Per-kg rates per known category; capped so a typo can't create a fortune-sized payment.
     bidAmountsPerKg: z.partialRecord(
       z.nativeEnum(WasteCategory),
