@@ -25,6 +25,7 @@ import { resolveApiError } from "@/lib/apiError";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/Button";
 import { ErrorBanner } from "@/components/ErrorBanner";
+import { BangladeshMapArtwork } from "@/components/illustrations/EcoIllustrations";
 
 const RANGES: AnalyticsRange[] = ["7d", "30d", "month", "all"];
 
@@ -117,14 +118,18 @@ function GovernmentHotspotsContent() {
 
   return (
     <div className="space-y-6">
-      <div className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+      <div className="relative overflow-hidden rounded-3xl border border-[#D4ECE0] bg-gradient-to-br from-[#FFFFFF] via-[#F2FAF6] to-[#E2F4EB] p-5 sm:p-6 shadow-[0_12px_36px_-8px_rgba(20,125,100,0.08)] flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
-          <h1 className="text-h2 font-bold text-neutral-900">{t("title")}</h1>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-700/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-primary-800 mb-2">
+            <MapPin className="h-3.5 w-3.5 text-primary-700" aria-hidden="true" />
+            Municipal Geographic Hotspot Monitoring
+          </span>
+          <h1 className="text-h2 font-extrabold text-neutral-900">{t("title")}</h1>
           <p className="text-body-sm text-neutral-600 mt-1">{t("subtitle")}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex flex-wrap rounded-xl border border-neutral-200 bg-neutral-50 p-1" role="group" aria-label={t("ranges.label")}>
+          <div className="inline-flex flex-wrap rounded-xl border border-[#C5E3D4] bg-white/90 p-1" role="group" aria-label={t("ranges.label")}>
             {RANGES.map((item) => (
               <button
                 key={item}
@@ -133,7 +138,7 @@ function GovernmentHotspotsContent() {
                 onClick={() => updateRange(item)}
                 className={cn(
                   "min-h-[40px] rounded-lg px-3 text-caption font-semibold transition-colors",
-                  range === item ? "bg-primary-700 text-white shadow-sm" : "text-neutral-700 hover:bg-white",
+                  range === item ? "bg-primary-700 text-white shadow-sm" : "text-neutral-700 hover:bg-neutral-50",
                 )}
               >
                 {t(`ranges.${item}` as Parameters<typeof t>[0])}
@@ -145,11 +150,14 @@ function GovernmentHotspotsContent() {
             variant="secondary"
             onClick={() => void loadData({ silent: true })}
             disabled={isLoading || isRefreshing}
-            className="min-h-[48px] bg-white gap-2"
+            className="min-h-[44px] bg-white gap-2"
           >
             <RefreshCw className={cn("h-4 w-4", (isLoading || isRefreshing) && "animate-spin")} aria-hidden="true" />
             <span>{t("refresh")}</span>
           </Button>
+          <div className="hidden xl:block w-[88px] shrink-0">
+            <BangladeshMapArtwork className="h-[76px] w-full" />
+          </div>
         </div>
       </div>
 

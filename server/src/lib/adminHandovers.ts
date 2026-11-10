@@ -3,7 +3,7 @@ import { z } from "zod";
 import { recordAdminAudit } from "./adminAudit";
 import { invalidateAdminOverviewCache, OVERVIEW_CITIES } from "./adminOverview";
 import { buildPhoneSearchVariants, parseAdminSearchQuery } from "./adminSearch";
-import { removeFromStock } from "./collectorStock";
+import { recordVerifiedTransferTowardPrograms, removeFromStock } from "./collectorStock";
 import { createNotification } from "./notifications";
 import { paginateResults, paginationArgs, paginationQuerySchema } from "./pagination";
 import { prisma } from "./prisma";
@@ -147,6 +147,12 @@ export async function reviewHandoverAsAdmin(input: {
       status: true,
       totalWeightKg: true,
       materials: true,
+      collector: {
+        select: {
+          cityCorporation: true,
+          collectorProfile: { select: { serviceArea: true } },
+        },
+      },
     },
   });
   if (!existing) {
@@ -174,6 +180,12 @@ export async function reviewHandoverAsAdmin(input: {
         tx,
         existing.collectorId,
         materials.filter((m) => m && typeof m.weightKg === "number"),
+      );
+      await recordVerifiedTransferTowardPrograms(
+        tx,
+        existing.collector.cityCorporation,
+        existing.collector.collectorProfile?.serviceArea,
+        existing.totalWeightKg,
       );
 
       await recordAdminAudit(tx, {

@@ -122,18 +122,21 @@ export default function GovernmentCollectorsPage() {
   return (
     <div className="space-y-6">
       {/* Header + Search */}
-      <div className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+      <div className="relative overflow-hidden rounded-3xl border border-[#D4ECE0] bg-gradient-to-br from-[#FFFFFF] via-[#F2FAF6] to-[#E2F4EB] p-5 sm:p-6 shadow-[0_12px_36px_-8px_rgba(20,125,100,0.08)] flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex items-start gap-3">
           <Link
             href="/government"
             aria-label={t("backAria")}
-            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-neutral-200 bg-neutral-50 text-neutral-700 hover:bg-neutral-100 transition-colors"
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[#C6E7D7] bg-white/95 text-neutral-700 hover:bg-white shadow-sm transition-colors"
           >
             <ArrowLeft className="h-5 w-5" aria-hidden="true" />
           </Link>
           <div>
-            <h1 className="text-h2 font-bold text-neutral-900 flex items-center gap-2">
-              <Truck className="h-6 w-6 text-primary-700" aria-hidden="true" />
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-700/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-primary-800 mb-1.5">
+              <Truck className="h-3.5 w-3.5 text-primary-700" aria-hidden="true" />
+              Verified Municipal Field Workforce
+            </span>
+            <h1 className="text-h2 font-extrabold text-neutral-900 flex items-center gap-2">
               <span>{t("title")}</span>
             </h1>
             <p className="text-body-sm text-neutral-600 mt-1">{t("subtitle")}</p>

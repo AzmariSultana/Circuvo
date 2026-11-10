@@ -39,6 +39,7 @@ import { orderNumber } from "@/lib/orderNumber";
 import { usePickupStatusLabel } from "@/lib/pickupStatus";
 import { cn, formatAddressParts } from "@/lib/utils";
 import { isWasteCategory } from "@/lib/wasteCategories";
+import { MaterialCategorySticker } from "@/components/illustrations/EcoIllustrations";
 
 type TabId = "payments" | "collections";
 type PaymentFilter = "ALL" | "DUE" | "PAID";
@@ -213,11 +214,14 @@ function CollectionDetailsModal({
 
         <div>
           <h3 className="mb-2 text-body-sm font-semibold text-neutral-900">{t("modal.materialsTitle")}</h3>
-          <div className="divide-y divide-neutral-200 overflow-hidden rounded-xl border border-neutral-200 bg-white">
+          <div className="divide-y divide-[#E6EFEA] overflow-hidden rounded-2xl border border-[#DFECE5] bg-white">
             {request.items.map((item, i) => (
               <div key={i} className="flex items-center justify-between gap-3 px-4 py-3 text-body-sm">
-                <span className="font-medium text-neutral-800">{categoryLabel(item.category)}</span>
-                <span className="font-data font-bold tabular-nums text-neutral-900">
+                <span className="flex items-center gap-2.5 font-medium text-[#152822]">
+                  <MaterialCategorySticker category={item.category} className="h-7 w-8 shrink-0" />
+                  <span>{categoryLabel(item.category)}</span>
+                </span>
+                <span className="font-data font-bold tabular-nums text-[#152822]">
                   {item.exactWeightKg ? `${nf.format(item.exactWeightKg)} ${t("modal.unitKg")}` : "-"}
                 </span>
               </div>
@@ -371,9 +375,9 @@ function CollectorMoneyAndJobsContent() {
   return (
     <CollectorMain>
       {/* Header Card */}
-      <section className="rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6 shadow-sm">
-        <h1 className="font-heading text-h1 text-neutral-900 tracking-tight">{t("title")}</h1>
-        <p className="mt-1 max-w-2xl text-body-sm sm:text-body text-neutral-600">{t("subtitle")}</p>
+      <section className="rounded-3xl border border-[#CBEAD9] bg-gradient-to-br from-[#FFFFFF] via-[#EFF9F4] to-[#D7F0E3] p-5 sm:p-6 shadow-sm">
+        <h1 className="font-heading text-h1 text-[#152822] tracking-tight">{t("title")}</h1>
+        <p className="mt-1 max-w-2xl text-body-sm sm:text-body text-[#526B62]">{t("subtitle")}</p>
       </section>
 
       {banner && (
@@ -730,12 +734,22 @@ function CollectorMoneyAndJobsContent() {
                             tHist("card.areaProtected")}
                         </p>
 
-                        <p className="text-body-sm text-neutral-600 truncate">
-                          {formatShortDate(req.updatedAt)}
-                          {" · "}
-                          {req.items.map((item) => categoryLabel(item.category)).join(", ")}
-                          {weightLabel ? ` · ${weightLabel}` : ""}
-                        </p>
+                        <div className="mt-1.5 flex flex-wrap items-center gap-2 text-body-sm text-neutral-600">
+                          <span>{formatShortDate(req.updatedAt)}</span>
+                          <span>·</span>
+                          <span className="inline-flex flex-wrap items-center gap-1.5">
+                            {req.items.map((item, idx) => (
+                              <span
+                                key={idx}
+                                className="inline-flex items-center gap-1 rounded-full border border-[#DFECE5] bg-[#F7FCF9] px-2.5 py-0.5 text-caption font-semibold text-[#152822]"
+                              >
+                                <MaterialCategorySticker category={item.category} className="h-4 w-5 shrink-0" />
+                                <span>{categoryLabel(item.category)}</span>
+                              </span>
+                            ))}
+                          </span>
+                          {weightLabel ? <span>· {weightLabel}</span> : null}
+                        </div>
                       </div>
 
                       <div className="flex flex-wrap items-center justify-between gap-3 sm:justify-end">

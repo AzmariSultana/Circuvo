@@ -35,12 +35,13 @@ import {
   normalizePin,
 } from "../lib/pinAuth";
 import { createNotification } from "../lib/notifications";
-import { normalizeLocale, type AppLocale } from "../lib/serverI18n";
+import { normalizeLocale } from "../lib/serverI18n";
 
-const PUBLIC_PORTALS: readonly Portal[] = ["user", "collector"];
+const PUBLIC_PORTALS: readonly Portal[] = ["user", "collector", "dealer"];
 import { verifyAccessToken, verifyRefreshToken } from "../lib/jwt";
 import { requireSession } from "../lib/rbac";
 import { issueCode, consumeCode } from "../lib/oneTimeCodes";
+import { issueEmailVerificationCode } from "../lib/emailVerification";
 import { requireHuman } from "../lib/botCheck";
 import { requireCsrf } from "../lib/csrf";
 import { asyncHandler } from "../lib/asyncHandler";
@@ -56,7 +57,7 @@ import {
   forgotPasswordSchema,
   resetPasswordSchema,
 } from "./auth.schemas";
-import { sendEmail, buildVerificationCodeEmail, buildPasswordResetCodeEmail } from "../lib/mailer";
+import { sendEmail, buildPasswordResetCodeEmail } from "../lib/mailer";
 import {
   buildGoogleAuthorizationUrl,
   exchangeGoogleCode,
@@ -107,25 +108,6 @@ function toPublicUser(user: User) {
   };
 }
 
-const EMAIL_VERIFICATION_CODE_TTL_MS = 30 * 60 * 1000;
-
-/** Returns false when the resend cooldown blocked a new code. */
-async function issueEmailVerificationCode(
-  userId: string,
-  email: string,
-  fullName: string,
-  locale: AppLocale,
-): Promise<boolean> {
-  const code = await issueCode("email", userId, EMAIL_VERIFICATION_CODE_TTL_MS);
-  if (!code) return false;
-
-  const { subject, html, text } = buildVerificationCodeEmail(fullName, code, locale);
-  void sendEmail({ to: email, subject, html, text }).catch((err) => {
-    logger.error({ err, userId }, "Failed to send email verification code");
-  });
-  return true;
-}
-
 // Compared against when the account doesn't exist, so "no such user" takes
 // as long as "wrong password" and login can't be used to enumerate accounts.
 const DUMMY_PASSWORD_HASH = hashSync(randomBytes(16).toString("hex"), 12);
@@ -149,6 +131,8 @@ authRouter.post(
       fullName,
       role,
       accountType,
+      businessName,
+      businessType,
       referralCode,
       preferredLocale,
     } = parsed.data;
@@ -196,6 +180,25 @@ authRouter.post(
                     vehicleNumber: "",
                     licenseNumber: "",
                     serviceArea: "",
+                    verificationStatus: "PENDING",
+                  },
+                }
+              : undefined,
+          dealerProfile:
+            role === "DEALER"
+              ? {
+                  create: {
+                    businessName: businessName || fullName,
+                    businessType: businessType || "SCRAP_DEALER",
+                    serviceArea: "Dhaka",
+                    acceptedCategories: ["PLASTIC", "PAPER", "METAL", "GLASS", "ELECTRONIC"],
+                    buyingRates: {
+                      PLASTIC: 30,
+                      PAPER: 18,
+                      METAL: 55,
+                      GLASS: 8,
+                      ELECTRONIC: 110,
+                    },
                     verificationStatus: "PENDING",
                   },
                 }
@@ -716,11 +719,14 @@ async function findOrCreateOAuthUser(
     return { error: "oauth_account_not_found" };
   }
 
-  let role: "USER" | "COLLECTOR" = "USER";
+  let role: "USER" | "COLLECTOR" | "DEALER" = "USER";
   let accountType: "HOUSEHOLD" | null = "HOUSEHOLD";
 
   if (roleChoice === "COLLECTOR") {
     role = "COLLECTOR";
+    accountType = null;
+  } else if (roleChoice === "DEALER") {
+    role = "DEALER";
     accountType = null;
   }
 
@@ -744,6 +750,25 @@ async function findOrCreateOAuthUser(
               create: {
                 vehicleType: "BICYCLE_VAN",
                 serviceArea: "Dhaka",
+                verificationStatus: "PENDING",
+              },
+            }
+          : undefined,
+      dealerProfile:
+        role === "DEALER"
+          ? {
+              create: {
+                businessName: profile.fullName,
+                businessType: "SCRAP_DEALER",
+                serviceArea: "Dhaka",
+                acceptedCategories: ["PLASTIC", "PAPER", "METAL", "GLASS", "ELECTRONIC"],
+                buyingRates: {
+                  PLASTIC: 30,
+                  PAPER: 18,
+                  METAL: 55,
+                  GLASS: 8,
+                  ELECTRONIC: 110,
+                },
                 verificationStatus: "PENDING",
               },
             }
@@ -773,7 +798,12 @@ async function completeOAuthLogin(
       return { redirectUrl: loginErrorRedirect("account_banned") };
     }
     const tokens = await issueTokenPair(result.user);
-    const home = result.user.role === "COLLECTOR" ? "/collector" : POST_LOGIN_REDIRECT_PATH;
+    const home =
+      result.user.role === "COLLECTOR"
+        ? "/collector"
+        : result.user.role === "DEALER"
+          ? "/dealer"
+          : POST_LOGIN_REDIRECT_PATH;
     return {
       redirectUrl: `${FRONTEND_ORIGIN}${home}`,
       tokens,

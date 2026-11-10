@@ -10,6 +10,8 @@ import {
   Check,
   Clock,
   MapPin,
+  MessageSquare,
+  Navigation,
   Phone,
   ShieldAlert,
   ShieldCheck,
@@ -19,6 +21,7 @@ import {
 import { Icon } from "@/components/Icon";
 import { Avatar } from "@/components/Avatar";
 import { ErrorBanner } from "@/components/ErrorBanner";
+import { MaterialCategorySticker } from "@/components/illustrations/EcoIllustrations";
 import { Map } from "@/components/Map";
 import { ChatWidget } from "@/components/ChatWidget";
 import { WhenPicker, describeWhen, whenToDate, type When } from "@/components/household/WhenPicker";
@@ -108,11 +111,11 @@ export function SaleCard({
   const itemNames = pickup.items.map((i) => tSell(`items.${i.category}`)).join(", ");
 
   return (
-    <article className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
-      <header className="flex flex-col gap-3 border-b border-neutral-200 bg-neutral-50/70 px-5 py-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="min-w-0 space-y-1">
+    <article className="overflow-hidden rounded-3xl border border-[#DFECE5] bg-white shadow-sm">
+      <header className="flex flex-col gap-3 border-b border-[#DFECE5] bg-gradient-to-r from-[#F2FAF6] via-[#F9FCFA] to-[#FFFFFF] px-5 py-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0 space-y-2">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-md bg-white px-2 py-1 font-data text-caption font-semibold text-neutral-700 border border-neutral-200">
+            <span className="rounded-lg bg-white px-2.5 py-1 font-data text-caption font-bold text-[#147D64] border border-[#CBEAD9]">
               {t("order", { number: orderNumber(pickup.id) })}
             </span>
             <span
@@ -124,7 +127,20 @@ export function SaleCard({
               {tHomeStatus(status)}
             </span>
           </div>
-          <h3 className="font-heading text-h3 font-bold leading-snug text-neutral-900">{itemNames}</h3>
+          <div className="flex flex-wrap items-center gap-2">
+            {pickup.items.map((item) => (
+              <span
+                key={item.id ?? item.category}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#DFECE5] bg-white/95 px-2.5 py-1 text-body-sm font-bold text-neutral-900 shadow-sm"
+              >
+                <MaterialCategorySticker category={item.category} className="h-6 w-7" />
+                <span>{tSell(`items.${item.category}`)}</span>
+              </span>
+            ))}
+            {pickup.items.length === 0 && (
+              <h3 className="font-heading text-h3 font-bold leading-snug text-neutral-900">{itemNames}</h3>
+            )}
+          </div>
         </div>
 
         <div className="flex flex-col gap-1 text-body-sm text-neutral-600 sm:items-end sm:text-right shrink-0">
@@ -441,11 +457,14 @@ function Offers({ pickup, onAccepted }: { pickup: PickupRequestSummary; onAccept
                 )}
               </div>
 
-              <dl className="flex flex-col gap-1 rounded-lg bg-neutral-50 p-3 text-body-sm">
+              <dl className="flex flex-col gap-2 rounded-xl border border-[#DFECE5] bg-[#F7FCF9] p-3 text-body-sm">
                 {pickup.items.map((item) => (
-                  <div key={item.id} className="flex justify-between gap-3">
-                    <dt className="text-neutral-700">{t("rateFor", { item: itemName(item.category) })}</dt>
-                    <dd className="font-data font-semibold tabular-nums text-neutral-900">
+                  <div key={item.id} className="flex items-center justify-between gap-3">
+                    <dt className="flex items-center gap-2 text-neutral-800 font-medium">
+                      <MaterialCategorySticker category={item.category} className="h-6 w-7 shrink-0" />
+                      <span>{t("rateFor", { item: itemName(item.category) })}</span>
+                    </dt>
+                    <dd className="font-data font-bold tabular-nums text-[#147D64]">
                       {t("perKg", { amount: taka(offer.bidAmountsPerKg?.[item.category] ?? 0) })}
                     </dd>
                   </div>
@@ -519,6 +538,7 @@ function WithCollector({
   const [collector, setCollector] = React.useState<TrackedCollector | null>(null);
   const [home, setHome] = React.useState<{ lat: number; lng: number } | null>(null);
   const [collectorAt, setCollectorAt] = React.useState<{ lat: number; lng: number } | null>(null);
+  const [routeInfo, setRouteInfo] = React.useState<{ distance: string; duration: string } | null>(null);
   const [trackingLoaded, setTrackingLoaded] = React.useState(false);
   const [trackingError, setTrackingError] = React.useState<string | null>(null);
   const [reloadTrackingKey, setReloadTrackingKey] = React.useState(0);
@@ -650,10 +670,15 @@ function WithCollector({
                 <span className="flex items-center gap-1 text-caption font-medium text-primary-800">
                   <Icon icon={BadgeCheck} size="sm" aria-hidden /> {t("verified")}
                 </span>
-                <span className="text-caption text-neutral-600">
-                  {collector.averageRating ? `★ ${collector.averageRating.toFixed(1)} · ` : ""}
-                  {t("pickupsDone", { count: collector.completedPickups ?? 0 })}
-                  {collectorVehicleParts.length > 0 ? ` · ${collectorVehicleParts.join(" · ")}` : ""}
+                <span className="flex flex-wrap items-center gap-1 text-caption text-neutral-600">
+                  {collector.averageRating ? (
+                    <span className="inline-flex items-center gap-1 font-semibold text-neutral-800">
+                      <Star className="h-3.5 w-3.5 fill-warning-500 text-warning-500" aria-hidden="true" />
+                      <span>{collector.averageRating.toFixed(1)} ·</span>
+                    </span>
+                  ) : null}
+                  <span>{t("pickupsDone", { count: collector.completedPickups ?? 0 })}</span>
+                  {collectorVehicleParts.length > 0 ? <span>· {collectorVehicleParts.join(" · ")}</span> : null}
                 </span>
               </div>
             </div>
@@ -669,14 +694,17 @@ function WithCollector({
           </div>
         ) : null}
 
-        <div className="flex flex-col justify-between rounded-xl border border-primary-200 bg-primary-50 p-4">
+        <div className="flex flex-col justify-between rounded-2xl border border-[#CBEAD9] bg-gradient-to-br from-[#EFF9F4] to-[#F7FCF9] p-4 shadow-sm">
           <div>
-            <p className="text-body-sm font-semibold text-neutral-900">{t("agreed")}</p>
-            <dl className="mt-2 flex flex-col gap-1 text-body-sm">
+            <p className="text-body-sm font-bold text-neutral-900">{t("agreed")}</p>
+            <dl className="mt-2.5 flex flex-col gap-2 text-body-sm">
               {pickup.items.map((item) => (
-                <div key={item.id} className="flex justify-between gap-3">
-                  <dt className="text-neutral-700">{t("offers.rateFor", { item: itemName(item.category) })}</dt>
-                  <dd className="font-data font-semibold tabular-nums text-neutral-900">
+                <div key={item.id} className="flex items-center justify-between gap-3">
+                  <dt className="flex items-center gap-2 font-medium text-neutral-800">
+                    <MaterialCategorySticker category={item.category} className="h-6 w-7 shrink-0" />
+                    <span>{t("offers.rateFor", { item: itemName(item.category) })}</span>
+                  </dt>
+                  <dd className="font-data font-bold tabular-nums text-[#147D64]">
                     {t("offers.perKg", { amount: taka(rates[item.category] ?? 0) })}
                   </dd>
                 </div>
@@ -684,9 +712,9 @@ function WithCollector({
             </dl>
           </div>
           {expected.max > 0 && (
-            <p className="mt-3 border-t border-primary-200 pt-2 text-body-sm text-neutral-700">
+            <p className="mt-3 border-t border-[#CBEAD9] pt-2.5 text-body-sm text-neutral-700">
               {t("offers.youGet")}{" "}
-              <span className="font-data text-data-base font-bold tabular-nums text-primary-800">
+              <span className="font-data text-data-base font-extrabold tabular-nums text-[#0F6E52]">
                 {taka(expected.min)} – {taka(expected.max)}
               </span>
             </p>
@@ -700,12 +728,26 @@ function WithCollector({
       </p>
 
       {pickup.status === "EN_ROUTE" && home && (
-        <div className="overflow-hidden rounded-xl border border-neutral-200">
+        <div className="flex flex-col gap-3 rounded-2xl border border-[#CBEAD9] bg-[#F5FBF8] p-3 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+            <span className="inline-flex items-center gap-2 text-body-sm font-bold text-neutral-900">
+              <Navigation className="h-4 w-4 text-[#2563EB]" aria-hidden="true" />
+              <span>{locale === "bn" ? "সংগ্রহকারীর লাইভ অবস্থান" : "Live Collector Tracking"}</span>
+            </span>
+            {routeInfo && (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#B8D6F5] bg-[#EBF3FE] px-3 py-1 font-data text-caption font-bold text-[#1D5B9E]">
+                <span>{routeInfo.duration}</span>
+                <span>·</span>
+                <span>{routeInfo.distance}</span>
+              </span>
+            )}
+          </div>
           <Map
             center={collectorAt ?? home}
-            marker={{ ...home, label: "🏠" }}
+            marker={{ ...home, label: "HOME" }}
             routeOrigin={collectorAt ?? undefined}
             routeDestination={collectorAt ? home : undefined}
+            onRouteCalculated={setRouteInfo}
             zoom={14}
             className="h-[280px] w-full"
           />
@@ -713,11 +755,19 @@ function WithCollector({
       )}
 
       {collector && (
-        <details className="overflow-hidden rounded-xl border border-neutral-200 bg-white">
-          <summary className="flex min-h-[48px] cursor-pointer items-center px-4 text-body-sm font-semibold text-neutral-900 hover:bg-neutral-50 transition-colors">
-            {t("message")}
+        <details className="group overflow-hidden rounded-2xl border border-[#CBEAD9] bg-white shadow-sm">
+          <summary className="flex min-h-[52px] cursor-pointer items-center justify-between gap-3 bg-gradient-to-r from-[#F2FAF6] via-[#F9FCFA] to-[#FFFFFF] px-4 text-body-sm font-bold text-neutral-900 hover:bg-[#EAF8F2] transition-colors">
+            <span className="inline-flex items-center gap-2.5">
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-white text-[#147D64] border border-[#CBEAD9]">
+                <MessageSquare className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <span>{t("message")}</span>
+            </span>
+            <span className="rounded-full bg-[#EAF8F2] px-2.5 py-0.5 text-caption font-semibold text-[#147D64] border border-[#CBEAD9]">
+              {collector.fullName}
+            </span>
           </summary>
-          <div className="h-[360px] border-t border-neutral-200">
+          <div className="h-[360px] border-t border-[#DFECE5]">
             <ChatWidget targetUserId={collector.id} targetUserName={collector.fullName} isActive showHeader={false} className="h-full rounded-none border-0" />
           </div>
         </details>
@@ -887,12 +937,15 @@ function WeightsCheck({
           const rawUrl = scalePhotoUrls[i.category];
           const scalePhotoSrc = rawUrl ? resolvePhotoUrl(rawUrl) : null;
           return (
-            <li key={i.id} className="flex flex-col gap-2 rounded-xl bg-white p-4 border border-warning-500/20">
+            <li key={i.id} className="flex flex-col gap-3 rounded-2xl bg-white p-4 border border-warning-500/25 shadow-xs">
               <div className="flex items-center justify-between gap-3">
-                <span className="text-body-sm font-medium text-neutral-800">
-                  {t("line", { item: itemName(i.category), kg: i.exactWeightKg ?? 0, rate: taka(rates[i.category] ?? 0) })}
+                <span className="flex items-center gap-2.5 text-body-sm font-bold text-neutral-900">
+                  <MaterialCategorySticker category={i.category} className="h-8 w-9 shrink-0" />
+                  <span>
+                    {t("line", { item: itemName(i.category), kg: i.exactWeightKg ?? 0, rate: taka(rates[i.category] ?? 0) })}
+                  </span>
                 </span>
-                <span className="font-data text-data-base font-bold tabular-nums text-neutral-900">
+                <span className="font-data text-data-base font-extrabold tabular-nums text-[#0F6E52]">
                   {taka((i.exactWeightKg ?? 0) * (rates[i.category] ?? 0))}
                 </span>
               </div>

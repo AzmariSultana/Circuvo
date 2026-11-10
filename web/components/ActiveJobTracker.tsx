@@ -28,6 +28,7 @@ import { ChatWidget } from "@/components/ChatWidget";
 import { CollectorEmptyState } from "@/components/CollectorEmptyState";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { describeWhen } from "@/components/household/WhenPicker";
+import { MaterialCategorySticker } from "@/components/illustrations/EcoIllustrations";
 import { Input } from "@/components/Input";
 import { MakePaymentModal } from "@/components/MakePaymentModal";
 import { Map as MapView } from "@/components/Map";
@@ -1084,9 +1085,17 @@ function ActiveJobCard({
           <div className="grid grid-cols-1 gap-3 rounded-xl border border-neutral-200 bg-neutral-50/70 p-4 text-body-sm sm:grid-cols-3">
             <div>
               <p className="text-caption font-medium text-neutral-500">{t("materialsLabel")}</p>
-              <p className="mt-1 font-semibold text-neutral-900">
-                {job.items.map((i) => categoryLabel(i.category)).join(" · ")}
-              </p>
+              <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                {job.items.map((i) => (
+                  <span
+                    key={i.id ?? i.category}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-2 py-0.5 text-caption font-bold text-neutral-900"
+                  >
+                    <MaterialCategorySticker category={i.category} className="h-5 w-6" />
+                    <span>{categoryLabel(i.category)}</span>
+                  </span>
+                ))}
+              </div>
             </div>
             <div>
               <p className="text-caption font-medium text-neutral-500">{t("amount")}</p>
@@ -1360,16 +1369,19 @@ function ActiveJobCard({
                             className="flex flex-col gap-4 rounded-2xl border border-neutral-200 bg-neutral-50/70 p-4"
                           >
                             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                              <div>
-                                <p className="text-body font-semibold text-neutral-900">
-                                  {categoryLabel(item.category)}
-                                </p>
-                                <p className="mt-1 text-caption font-medium text-neutral-600">
-                                  {quantityLabel}
-                                  {typeof agreedRate === "number" && agreedRate > 0
-                                    ? ` · ${t("ratePerKg", { rate: nf.format(agreedRate) })}`
-                                    : ""}
-                                </p>
+                              <div className="flex items-center gap-3">
+                                <MaterialCategorySticker category={item.category} className="h-10 w-12 shrink-0" />
+                                <div>
+                                  <p className="text-body font-bold text-neutral-900">
+                                    {categoryLabel(item.category)}
+                                  </p>
+                                  <p className="mt-0.5 text-caption font-medium text-neutral-600">
+                                    {quantityLabel}
+                                    {typeof agreedRate === "number" && agreedRate > 0
+                                      ? ` · ${t("ratePerKg", { rate: nf.format(agreedRate) })}`
+                                      : ""}
+                                  </p>
+                                </div>
                               </div>
 
                               <div className="w-full sm:w-48">

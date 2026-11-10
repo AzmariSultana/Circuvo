@@ -57,35 +57,38 @@ function PeopleContent() {
 
   return (
     <PageContainer className="py-8 lg:py-10 max-w-7xl">
-      <PageHeader title={t("title")} subtitle={t("subtitle")} />
-
-      <div
-        role="tablist"
-        aria-label={t("title")}
-        className="inline-flex gap-1 rounded-xl border border-neutral-200 bg-white p-1 mb-6"
-      >
-        {(["collectors", "households"] as PeopleTab[]).map((key) => (
-          <button
-            key={key}
-            type="button"
-            role="tab"
-            aria-selected={tab === key}
-            onClick={() =>
-              updateUrlParams({
-                tab: key === "collectors" ? null : key,
-                id: null,
-                search: null,
-                status: key === "households" ? null : statusFilter === "ALL" ? null : statusFilter,
-              })
-            }
-            className={cn(
-              "min-h-[48px] rounded-lg px-5 text-body-sm font-semibold transition-colors focus-visible:outline-none focus-visible:shadow-focus",
-              tab === key ? "bg-role-admin-700 text-white" : "text-neutral-700 hover:bg-neutral-50",
-            )}
-          >
-            {t(`tabs.${key}`)}
-          </button>
-        ))}
+      <div className="relative overflow-hidden rounded-3xl border border-[#D4ECE0] bg-gradient-to-br from-[#FFFFFF] via-[#F2FAF6] to-[#E2F4EB] p-5 sm:p-6 lg:p-7 shadow-[0_8px_28px_rgba(11,36,24,0.06)] flex flex-wrap items-center justify-between gap-4 mb-6">
+        <div className="max-w-2xl">
+          <PageHeader title={t("title")} subtitle={t("subtitle")} className="mb-0" />
+        </div>
+        <div
+          role="tablist"
+          aria-label={t("title")}
+          className="inline-flex gap-1 rounded-xl border border-[#D4ECE0] bg-white p-1 shadow-sm"
+        >
+          {(["collectors", "households"] as PeopleTab[]).map((key) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={tab === key}
+              onClick={() =>
+                updateUrlParams({
+                  tab: key === "collectors" ? null : key,
+                  id: null,
+                  search: null,
+                  status: key === "households" ? null : statusFilter === "ALL" ? null : statusFilter,
+                })
+              }
+              className={cn(
+                "min-h-[48px] rounded-lg px-5 text-body-sm font-semibold transition-colors focus-visible:outline-none focus-visible:shadow-focus",
+                tab === key ? "bg-role-admin-700 text-white" : "text-neutral-700 hover:bg-neutral-50",
+              )}
+            >
+              {t(`tabs.${key}`)}
+            </button>
+          ))}
+        </div>
       </div>
 
       <div

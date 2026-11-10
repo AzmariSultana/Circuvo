@@ -31,6 +31,7 @@ import { governmentRouter } from "./routes/government";
 import { feedbackRouter } from "./routes/feedback";
 import { handoversRouter } from "./routes/handovers";
 import { supportRouter } from "./routes/support";
+import { dealersRouter } from "./routes/dealers";
 
 export function createApp() {
   const app = express();
@@ -95,6 +96,7 @@ export function createApp() {
   app.use("/api/v1/feedback", feedbackRouter);
   app.use("/api/v1/handovers", handoversRouter);
   app.use("/api/v1/support", supportRouter);
+  app.use("/api/v1/dealers", dealersRouter);
 
   // 404 fallback — kept last so it never shadows a real route.
   app.use((_req, res) => {

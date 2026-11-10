@@ -10,7 +10,7 @@ function isValidGeneralOrBdPhone(value: string): boolean {
   return generalPhoneRegex.test(cleaned);
 }
 
-const selectableRole = z.enum([Role.USER, Role.COLLECTOR]);
+const selectableRole = z.enum([Role.USER, Role.COLLECTOR, Role.DEALER]);
 const selectableAccountType = z.enum([AccountType.HOUSEHOLD]);
 
 export const registerSchema = z
@@ -38,6 +38,11 @@ export const registerSchema = z
     fullName: z.string().trim().min(1, "Full name is required").max(120),
     role: selectableRole.optional().default(Role.USER),
     accountType: selectableAccountType.optional(),
+    businessName: z.preprocess(
+      (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
+      z.string().trim().max(120).optional(),
+    ),
+    businessType: z.enum(["SCRAP_DEALER", "RECYCLER", "AGGREGATOR"]).optional(),
     referralCode: z.preprocess(
       (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
       z.string().trim().optional(),

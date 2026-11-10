@@ -93,6 +93,7 @@ pickupsRouter.post(
         where: {
           userId: { in: preferredCollectorIds },
           verificationStatus: VerificationStatus.APPROVED,
+          isAvailable: true,
           user: { isBanned: false },
         },
       });
@@ -297,6 +298,7 @@ pickupsRouter.get(
             verificationStatus: true,
             averageRating: true,
             totalRatings: true,
+            isAvailable: true,
           },
         },
       },
@@ -309,7 +311,8 @@ pickupsRouter.get(
 
     const available =
       !collectorUser.isBanned &&
-      collectorUser.collectorProfile.verificationStatus === VerificationStatus.APPROVED;
+      collectorUser.collectorProfile.verificationStatus === VerificationStatus.APPROVED &&
+      collectorUser.collectorProfile.isAvailable !== false;
 
     sendData(res, 200, {
       collector: {
@@ -511,7 +514,7 @@ pickupsRouter.get(
       return;
     }
 
-    const [items, weightRecord, offers, rating, pointsTxn] = await Promise.all([
+    const [items, weightRecord, offers, rating, pointsAgg] = await Promise.all([
       prisma.pickupRequestItem.findMany({
         where: { pickupRequestId: access.pickup.id },
         orderBy: { createdAt: "asc" },
@@ -525,8 +528,9 @@ pickupsRouter.get(
       prisma.rating.findUnique({
         where: { pickupRequestId: access.pickup.id },
       }),
-      prisma.greenPointsTransaction.findFirst({
-        where: { pickupRequestId: access.pickup.id },
+      prisma.greenPointsTransaction.aggregate({
+        where: { pickupRequestId: access.pickup.id, points: { gt: 0 } },
+        _sum: { points: true },
       }),
     ]);
 
@@ -535,7 +539,7 @@ pickupsRouter.get(
         { ...access.pickup, items, offers },
         weightRecord,
         rating,
-        pointsTxn?.points ?? null,
+        pointsAgg._sum.points ?? null,
         { viewerUserId: req.user!.id, viewerRole: req.user!.role },
       ),
     });

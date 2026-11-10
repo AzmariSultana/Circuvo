@@ -5,7 +5,17 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { LayoutDashboard, BarChart3, ClipboardList, Users, Banknote, Inbox, Settings } from "lucide-react";
+import {
+  LayoutDashboard,
+  BarChart3,
+  ClipboardList,
+  Users,
+  Building2,
+  Banknote,
+  Inbox,
+  ShieldAlert,
+  Settings,
+} from "lucide-react";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { DashboardNav, type DashboardNavSection } from "@/components/DashboardNav";
@@ -73,6 +83,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           active: isPeopleRoute ? true : undefined,
         },
         {
+          label: "Dealers & Recyclers",
+          href: "/admin/dealers",
+          icon: Building2,
+          active: pathname.startsWith("/admin/dealers") ? true : undefined,
+        },
+        {
           label: t("nav.money"),
           href: "/admin/money",
           icon: Banknote,
@@ -83,6 +99,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           href: "/admin/inbox",
           icon: Inbox,
           active: isInboxRoute ? true : undefined,
+        },
+        {
+          label: "Audit Logs",
+          href: "/admin/audit-logs",
+          icon: ShieldAlert,
+          active: pathname.startsWith("/admin/audit-logs") ? true : undefined,
         },
         {
           label: t("nav.settings"),
@@ -96,7 +118,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   return (
     <DashboardLayout
-      bgClassName="bg-[#F7F5FC] admin-portal-theme"
+      bgClassName="bg-[#F8FAF9] admin-portal-theme"
       tabletSidebarMode="expanded"
       sidebar={
         <DashboardNav
@@ -113,10 +135,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       header={
         <NavBar
           edgeToEdge
+          hideBrandFrom="md"
           brand={
-            <Link href="/admin" className="flex items-center">
-              <Image src="/images/circuvo.png" alt="Circuvo Logo" width={200} height={40} className="h-6 w-auto rounded-sm mr-2" />
-              <span className="font-bold text-lg text-role-admin-700">Circuvo</span>
+            <Link href="/admin" className="flex items-center gap-2 font-brand text-xl font-bold text-[#152822] shrink-0">
+              <Image src="/images/circuvo.png" alt="Circuvo Logo" width={200} height={40} className="h-6 w-auto rounded-sm shrink-0" />
+              <span className="whitespace-nowrap">Circuvo</span>
             </Link>
           }
           accent="admin"

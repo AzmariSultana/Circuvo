@@ -1,9 +1,9 @@
 import { publicEnv } from "../env";
 import { currentPortal, type Portal } from "../portal";
 
-export type Role = "USER" | "COLLECTOR" | "ADMIN" | "GOVERNMENT";
+export type Role = "USER" | "COLLECTOR" | "DEALER" | "ADMIN" | "GOVERNMENT";
 
-export type SelectableRole = Extract<Role, "USER" | "COLLECTOR">;
+export type SelectableRole = Extract<Role, "USER" | "COLLECTOR" | "DEALER">;
 
 export type AccountType = "HOUSEHOLD";
 
@@ -36,6 +36,7 @@ export interface AuthUser {
   createdAt: string;
   formattedAddress?: string;
   collectorProfile?: any;
+  dealerProfile?: any;
 }
 
 export interface ApiError {
@@ -143,6 +144,8 @@ export interface SignupInput {
   fullName: string;
   role?: SelectableRole;
   accountType?: AccountType;
+  businessName?: string;
+  businessType?: "SCRAP_DEALER" | "RECYCLER" | "AGGREGATOR";
   referralCode?: string;
   preferredLocale?: "bn" | "en";
 }

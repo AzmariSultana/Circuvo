@@ -191,8 +191,8 @@ export async function completePickupWithWeights(
 
   if (paidOffline) {
     await processGreenPointsForPickup(pickupRequestId);
-    void invalidateAdminOverviewCache();
   }
+  void invalidateAdminOverviewCache();
 
   try {
     emitToRoom(pickupRequestId, PICKUP_STATUS_EVENT, {

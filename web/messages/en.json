@@ -95,6 +95,13 @@
       "confirmPassword": "Confirm password",
       "referralCode": "Referral Code (Optional)"
     },
+    "householdModes": {
+      "label": "Household signup method",
+      "pin": "Mobile + 4-digit PIN",
+      "password": "Email / Password",
+      "pinHint": "Fastest option. You can add an email and password later in Account Settings."
+    },
+    "orContinueWithDetails": "or sign up with your details",
     "useEmailPasswordInstead": "Sign up with email and password instead",
     "usePhonePinInstead": "Sign up with mobile number and 4-digit PIN instead",
     "creatingAccount": "Creating account…",
@@ -805,7 +812,7 @@
     "updatePasswordTitle": "Update Password",
     "setPasswordTitle": "Set Password",
     "updatePasswordDescription": "Update your password to keep your account secure. If you forgot your password, sign out and use the 'Forgot Password' link on the login page.",
-    "setPasswordDescription": "Set a password to log in without relying on third-party providers.",
+    "setPasswordDescription": "Set a password so you can also sign in with your email or mobile number and password.",
     "successMessage": "Password updated successfully.",
     "fields": {
       "currentPassword": "Current password",
@@ -866,6 +873,7 @@
       "confirm": "Confirm change",
       "cancel": "Cancel"
     },
+    "emailOptionalHint": "Add an email anytime to reset a forgotten PIN or password online and receive email updates.",
     "emailUnverifiedHint": "Email not verified yet.",
     "verifyEmailLink": "Verify now",
     "personalInformation": "Personal Information",
@@ -945,6 +953,7 @@
       "emailVerified": "Email Verified",
       "emailUnverified": "Email Unverified"
     },
+    "emailOptionalHint": "Add an email anytime to reset a forgotten PIN or password online and receive email updates.",
     "emailUnverifiedHint": "Email not verified yet.",
     "verifyEmailLink": "Verify now",
     "personalInfo": "Personal Information",

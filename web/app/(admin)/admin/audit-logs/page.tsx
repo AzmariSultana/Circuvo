@@ -1,0 +1,93 @@
+"use client";
+
+import * as React from "react";
+import { ShieldAlert, Clock } from "lucide-react";
+import { ErrorBanner } from "@/components/ErrorBanner";
+import { RecyclingHeroArtwork } from "@/components/illustrations/EcoIllustrations";
+import { getAdminGlobalAuditLogs, type AdminAuditLogEntry } from "@/lib/api/admin";
+
+export default function AdminAuditLogsPage() {
+  const [logs, setLogs] = React.useState<AdminAuditLogEntry[]>([]);
+  const [isLoading, setIsLoading] = React.useState(true);
+  const [error, setError] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    setIsLoading(true);
+    getAdminGlobalAuditLogs(60)
+      .then((res) => setLogs(res.logs ?? []))
+      .catch((err: unknown) =>
+        setError(err instanceof Error ? err.message : "Failed to load audit logs."),
+      )
+      .finally(() => setIsLoading(false));
+  }, []);
+
+  return (
+    <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 flex flex-col gap-6">
+      <section className="relative overflow-hidden rounded-3xl border border-[#D4ECE0] bg-gradient-to-br from-[#FFFFFF] via-[#F2FAF6] to-[#E2F4EB] p-6 lg:p-7 shadow-[0_8px_28px_rgba(11,36,24,0.06)] flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#E1F5EB] text-[#00734D] border border-[#BFDFCF] shadow-sm">
+            <ShieldAlert className="h-6 w-6" />
+          </div>
+          <div>
+            <h1 className="font-heading text-h1 font-bold text-neutral-900">
+              Platform Audit Logs
+            </h1>
+            <p className="text-body-sm text-neutral-600">
+              Immutable trail of administrative actions across pickups, collectors, dealers, and complaints.
+            </p>
+          </div>
+        </div>
+        <div className="hidden lg:block w-[200px] shrink-0 -my-3 pointer-events-none select-none">
+          <RecyclingHeroArtwork className="w-full h-auto" />
+        </div>
+      </section>
+
+      {error && <ErrorBanner>{error}</ErrorBanner>}
+
+      <section className="rounded-2xl border border-neutral-200 bg-white shadow-sm overflow-hidden">
+        {isLoading ? (
+          <div className="p-6 space-y-3 animate-pulse">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="h-14 rounded-xl bg-neutral-100" />
+            ))}
+          </div>
+        ) : logs.length === 0 ? (
+          <div className="p-10 text-center text-body-sm text-neutral-500">
+            No administrative audit events recorded yet.
+          </div>
+        ) : (
+          <div className="divide-y divide-neutral-200">
+            {logs.map((entry) => (
+              <div
+                key={entry.id}
+                className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-md bg-primary-50 px-3 py-1 font-data text-caption font-bold text-primary-800 border border-primary-200">
+                      {entry.action}
+                    </span>
+                    <span className="text-body-sm font-semibold text-neutral-900">
+                      {entry.entityType} · <code className="font-data text-caption">{entry.entityId.slice(0, 10)}</code>
+                    </span>
+                  </div>
+                  {entry.reason && (
+                    <p className="text-caption text-neutral-600 mt-1">Reason: {entry.reason}</p>
+                  )}
+                </div>
+
+                <div className="text-left sm:text-right text-caption text-neutral-500">
+                  <p className="font-semibold text-neutral-800">{entry.admin?.fullName || "Admin"}</p>
+                  <p className="inline-flex items-center gap-1 font-data">
+                    <Clock className="h-3 w-3" />
+                    {new Date(entry.createdAt).toLocaleString()}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}

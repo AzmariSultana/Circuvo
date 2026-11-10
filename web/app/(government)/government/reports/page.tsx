@@ -289,10 +289,14 @@ function GovernmentReportsContent() {
   return (
     <div className="space-y-6">
       {/* Screen Header + Actions */}
-      <div className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm flex flex-col gap-4 print:hidden">
+      <div className="relative overflow-hidden rounded-3xl border border-[#D4ECE0] bg-gradient-to-br from-[#FFFFFF] via-[#F2FAF6] to-[#E2F4EB] p-5 sm:p-6 shadow-[0_12px_36px_-8px_rgba(20,125,100,0.08)] flex flex-col gap-4 print:hidden">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div>
-            <h1 className="text-h2 font-bold text-neutral-900">{t("title")}</h1>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-700/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-primary-800 mb-2">
+              <FileText className="h-3.5 w-3.5 text-primary-700" aria-hidden="true" />
+              Official Municipal & Environmental Audit Exports
+            </span>
+            <h1 className="text-h2 font-extrabold text-neutral-900">{t("title")}</h1>
             <p className="text-body-sm text-neutral-600 mt-1">{t("subtitle")}</p>
           </div>
 

@@ -1,7 +1,7 @@
 import { SupportThreadStatus, WasteAnalysisReviewStatus, WasteCategory } from "@prisma/client";
 import { z } from "zod";
 import { cached, invalidateCache } from "./cache";
-import { DAY_MS, startOfMonthInDhaka, startOfTodayInDhaka, startOfTomorrowInDhaka } from "./dhakaTime";
+import { DAY_MS, dhakaDayKey, startOfMonthInDhaka, startOfTodayInDhaka, startOfTomorrowInDhaka } from "./dhakaTime";
 import { CO2_SAVED_KG_PER_KG_SCRAP, invalidateMunicipalAnalyticsCache } from "./municipalAnalytics";
 import { prisma } from "./prisma";
 
@@ -68,6 +68,16 @@ export interface AdminOverviewResponse {
       newInPeriod: PeriodDelta;
     };
     collectorsWaitingApproval: number;
+    dealersApproved: {
+      total: number;
+      newInPeriod: PeriodDelta;
+      recyclersCount: number;
+      scrapDealersCount: number;
+    };
+    dealersWaitingApproval: number;
+    governmentAccounts: {
+      total: number;
+    };
   };
   pickups: {
     requested: PeriodDelta;
@@ -128,6 +138,7 @@ export interface AdminOverviewResponse {
     waitingNoOffer24h: number;
     pastDateIncomplete: number;
     pendingCollectors: number;
+    pendingDealers: number;
     openComplaints: number;
     cashDisputes: number;
     pendingWasteReviews: number;
@@ -153,7 +164,27 @@ export interface AdminOverviewResponse {
       pendingKg: number;
       acceptedKgInPeriod: PeriodDelta;
     };
+    dealerTransactions: {
+      pendingCount: number;
+      pendingKg: number;
+      acceptedCountInPeriod: PeriodDelta;
+      acceptedKgInPeriod: PeriodDelta;
+      acceptedValueBdtInPeriod: PeriodDelta;
+      verifiedRecycledKg: number;
+      aggregatedTradedKg: number;
+    };
+    governmentPrograms: {
+      activeCount: number;
+      completedCount: number;
+      totalTargetKg: number;
+      totalCollectedKg: number;
+    };
   };
+  trends: {
+    date: string;
+    completedCount: number;
+    weightKg: number;
+  }[];
 }
 
 const OVERVIEW_TTL_SECONDS = 60;
@@ -291,6 +322,11 @@ async function computeAdminOverview(range: OverviewRange, city: OverviewCity): P
     collectorStockRows,
     pendingHandoverRows,
     acceptedHandoverPeriodRows,
+    dealerRows,
+    govAccountCount,
+    dealerTxSummaryRows,
+    govProgramSummaryRows,
+    dailyTrendRows,
   ] = await Promise.all([
     prisma.$queryRaw<{ total: number; newCurrent: number; newPrev: number }[]>`
       SELECT
@@ -615,6 +651,134 @@ async function computeAdminOverview(range: OverviewRange, city: OverviewCity): P
         AND COALESCE(h."reviewedAt", h."createdAt") < ${currentEnd}
         AND (${cityParam}::text IS NULL OR u."cityCorporation"::text = ${cityParam})
     `,
+    prisma.$queryRaw<{
+      approvedTotal: number;
+      approvedNewCurrent: number;
+      approvedNewPrev: number;
+      waitingApproval: number;
+      recyclersCount: number;
+      scrapDealersCount: number;
+    }[]>`
+      SELECT
+        COUNT(*) FILTER (WHERE dp."verificationStatus" = 'APPROVED')::int AS "approvedTotal",
+        COUNT(*) FILTER (
+          WHERE dp."verificationStatus" = 'APPROVED'
+            AND COALESCE(dp."verificationReviewedAt", dp."createdAt") >= ${currentStart}
+            AND COALESCE(dp."verificationReviewedAt", dp."createdAt") < ${currentEnd}
+        )::int AS "approvedNewCurrent",
+        COUNT(*) FILTER (
+          WHERE dp."verificationStatus" = 'APPROVED'
+            AND COALESCE(dp."verificationReviewedAt", dp."createdAt") >= ${previousStart}
+            AND COALESCE(dp."verificationReviewedAt", dp."createdAt") < ${previousEnd}
+        )::int AS "approvedNewPrev",
+        COUNT(*) FILTER (WHERE dp."verificationStatus" = 'PENDING')::int AS "waitingApproval",
+        COUNT(*) FILTER (WHERE dp."verificationStatus" = 'APPROVED' AND dp."businessType" = 'RECYCLER')::int AS "recyclersCount",
+        COUNT(*) FILTER (WHERE dp."verificationStatus" = 'APPROVED' AND dp."businessType" <> 'RECYCLER')::int AS "scrapDealersCount"
+      FROM "DealerProfile" dp
+      JOIN "User" u ON u.id = dp."userId"
+      WHERE u.role = 'DEALER'
+        AND u."isBanned" = false
+        AND (u.email IS NULL OR u.email NOT LIKE ${DELETED_EMAIL_PATTERN})
+        AND (${cityParam}::text IS NULL OR u."cityCorporation"::text = ${cityParam} OR u."cityCorporation" IS NULL)
+    `,
+    prisma.user.count({
+      where: {
+        role: "GOVERNMENT",
+        isBanned: false,
+        ...(cityParam ? { cityCorporation: cityParam as "DNCC" | "DSCC" } : {}),
+      },
+    }),
+    prisma.$queryRaw<{
+      pendingCount: number;
+      pendingKg: number;
+      countCurrent: number;
+      countPrev: number;
+      kgCurrent: number;
+      kgPrev: number;
+      valueCurrent: number;
+      valuePrev: number;
+      verifiedRecycledKg: number;
+      aggregatedTradedKg: number;
+    }[]>`
+      SELECT
+        COUNT(*) FILTER (WHERE dt.status = 'PENDING')::int AS "pendingCount",
+        COALESCE(SUM(dt."totalWeightKg") FILTER (WHERE dt.status = 'PENDING'), 0)::float8 AS "pendingKg",
+        COUNT(*) FILTER (
+          WHERE dt.status = 'ACCEPTED'
+            AND COALESCE(dt."completedAt", dt."createdAt") >= ${currentStart}
+            AND COALESCE(dt."completedAt", dt."createdAt") < ${currentEnd}
+        )::int AS "countCurrent",
+        COUNT(*) FILTER (
+          WHERE dt.status = 'ACCEPTED'
+            AND COALESCE(dt."completedAt", dt."createdAt") >= ${previousStart}
+            AND COALESCE(dt."completedAt", dt."createdAt") < ${previousEnd}
+        )::int AS "countPrev",
+        COALESCE(SUM(dt."totalWeightKg") FILTER (
+          WHERE dt.status = 'ACCEPTED'
+            AND COALESCE(dt."completedAt", dt."createdAt") >= ${currentStart}
+            AND COALESCE(dt."completedAt", dt."createdAt") < ${currentEnd}
+        ), 0)::float8 AS "kgCurrent",
+        COALESCE(SUM(dt."totalWeightKg") FILTER (
+          WHERE dt.status = 'ACCEPTED'
+            AND COALESCE(dt."completedAt", dt."createdAt") >= ${previousStart}
+            AND COALESCE(dt."completedAt", dt."createdAt") < ${previousEnd}
+        ), 0)::float8 AS "kgPrev",
+        COALESCE(SUM(dt."totalAmountBdt") FILTER (
+          WHERE dt.status = 'ACCEPTED'
+            AND COALESCE(dt."completedAt", dt."createdAt") >= ${currentStart}
+            AND COALESCE(dt."completedAt", dt."createdAt") < ${currentEnd}
+        ), 0)::float8 AS "valueCurrent",
+        COALESCE(SUM(dt."totalAmountBdt") FILTER (
+          WHERE dt.status = 'ACCEPTED'
+            AND COALESCE(dt."completedAt", dt."createdAt") >= ${previousStart}
+            AND COALESCE(dt."completedAt", dt."createdAt") < ${previousEnd}
+        ), 0)::float8 AS "valuePrev",
+        COALESCE(SUM(dt."totalWeightKg") FILTER (
+          WHERE dt.status = 'ACCEPTED'
+            AND dp."businessType" = 'RECYCLER'
+            AND COALESCE(dt."completedAt", dt."createdAt") >= ${currentStart}
+            AND COALESCE(dt."completedAt", dt."createdAt") < ${currentEnd}
+        ), 0)::float8 AS "verifiedRecycledKg",
+        COALESCE(SUM(dt."totalWeightKg") FILTER (
+          WHERE dt.status = 'ACCEPTED'
+            AND COALESCE(dp."businessType", 'SCRAP_DEALER') <> 'RECYCLER'
+            AND COALESCE(dt."completedAt", dt."createdAt") >= ${currentStart}
+            AND COALESCE(dt."completedAt", dt."createdAt") < ${currentEnd}
+        ), 0)::float8 AS "aggregatedTradedKg"
+      FROM "DealerTransaction" dt
+      JOIN "User" c ON c.id = dt."collectorId"
+      LEFT JOIN "DealerProfile" dp ON dp."userId" = dt."dealerId"
+      WHERE ${cityParam}::text IS NULL OR c."cityCorporation"::text = ${cityParam}
+    `,
+    prisma.$queryRaw<{
+      activeCount: number;
+      completedCount: number;
+      targetKg: number;
+      collectedKg: number;
+    }[]>`
+      SELECT
+        COUNT(*) FILTER (WHERE gp.status = 'ONGOING')::int AS "activeCount",
+        COUNT(*) FILTER (WHERE gp.status = 'COMPLETED')::int AS "completedCount",
+        COALESCE(SUM(gp."targetWeightKg"), 0)::float8 AS "targetKg",
+        COALESCE(SUM(gp."collectedWeightKg"), 0)::float8 AS "collectedKg"
+      FROM "GovernmentProgram" gp
+      WHERE ${cityParam}::text IS NULL OR gp."cityCorporation"::text = ${cityParam} OR gp."cityCorporation" IS NULL
+    `,
+    prisma.$queryRaw<{ date: string; count: number; weightKg: number }[]>`
+      SELECT
+        to_char((p."completedAt" AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Dhaka', 'YYYY-MM-DD') AS date,
+        COUNT(DISTINCT p.id)::int AS count,
+        COALESCE(SUM(i."exactWeightKg"), 0)::float8 AS "weightKg"
+      FROM "PickupRequest" p
+      LEFT JOIN "PickupRequestItem" i ON i."pickupRequestId" = p.id
+      LEFT JOIN "User" c ON c.id = p."assignedCollectorId"
+      WHERE p.status = 'COMPLETED'
+        AND p."completedAt" >= ${ new Date(tomorrowStart.getTime() - 14 * DAY_MS) }
+        AND p."completedAt" < ${tomorrowStart}
+        AND (${cityParam}::text IS NULL OR c."cityCorporation"::text = ${cityParam})
+      GROUP BY 1
+      ORDER BY 1
+    `,
   ]);
 
   const households = householdRows[0] ?? { total: 0, newCurrent: 0, newPrev: 0 };
@@ -680,6 +844,45 @@ async function computeAdminOverview(range: OverviewRange, city: OverviewCity): P
   const collectorStock = collectorStockRows[0] ?? { totalKg: 0, collectorsWithStock: 0 };
   const pendingHandovers = pendingHandoverRows[0] ?? { pendingCount: 0, pendingKg: 0 };
   const acceptedHandoversPeriod = acceptedHandoverPeriodRows[0] ?? { kgCurrent: 0, kgPrev: 0 };
+  const dealers = dealerRows[0] ?? {
+    approvedTotal: 0,
+    approvedNewCurrent: 0,
+    approvedNewPrev: 0,
+    waitingApproval: 0,
+    recyclersCount: 0,
+    scrapDealersCount: 0,
+  };
+  const dealerTx = dealerTxSummaryRows[0] ?? {
+    pendingCount: 0,
+    pendingKg: 0,
+    countCurrent: 0,
+    countPrev: 0,
+    kgCurrent: 0,
+    kgPrev: 0,
+    valueCurrent: 0,
+    valuePrev: 0,
+    verifiedRecycledKg: 0,
+    aggregatedTradedKg: 0,
+  };
+  const govPrograms = govProgramSummaryRows[0] ?? {
+    activeCount: 0,
+    completedCount: 0,
+    targetKg: 0,
+    collectedKg: 0,
+  };
+
+  const trendStart = new Date(tomorrowStart.getTime() - 14 * DAY_MS);
+  const dailyTrendMap = new Map(dailyTrendRows.map((r) => [r.date, r]));
+  const trends: { date: string; completedCount: number; weightKg: number }[] = [];
+  for (let i = 0; i < 14; i++) {
+    const dayKey = dhakaDayKey(new Date(trendStart.getTime() + i * DAY_MS));
+    const entry = dailyTrendMap.get(dayKey);
+    trends.push({
+      date: dayKey,
+      completedCount: entry?.count ?? 0,
+      weightKg: roundTo(entry?.weightKg ?? 0, 2),
+    });
+  }
 
   const compRateCurrent = completionRatePercent(completed.compCurrent, cancelled.cancCurrent);
   const compRatePrev = completionRatePercent(completed.compPrev, cancelled.cancPrev);
@@ -705,6 +908,16 @@ async function computeAdminOverview(range: OverviewRange, city: OverviewCity): P
         newInPeriod: metricDelta(collectors.approvedNewCurrent, collectors.approvedNewPrev, 0),
       },
       collectorsWaitingApproval: collectors.waitingApproval,
+      dealersApproved: {
+        total: dealers.approvedTotal,
+        newInPeriod: metricDelta(dealers.approvedNewCurrent, dealers.approvedNewPrev, 0),
+        recyclersCount: dealers.recyclersCount,
+        scrapDealersCount: dealers.scrapDealersCount,
+      },
+      dealersWaitingApproval: dealers.waitingApproval,
+      governmentAccounts: {
+        total: govAccountCount,
+      },
     },
     pickups: {
       requested: metricDelta(requested.reqCurrent, requested.reqPrev, 0),
@@ -770,6 +983,7 @@ async function computeAdminOverview(range: OverviewRange, city: OverviewCity): P
       waitingNoOffer24h: waitingNoOffer24hCount,
       pastDateIncomplete: pastDateIncompleteCount,
       pendingCollectors: collectors.waitingApproval,
+      pendingDealers: dealers.waitingApproval,
       openComplaints: openComplaintsCount,
       cashDisputes: pendingPay.openCashDisputes,
       pendingWasteReviews: pendingWasteReviewCount,
@@ -787,6 +1001,22 @@ async function computeAdminOverview(range: OverviewRange, city: OverviewCity): P
         pendingKg: roundTo(pendingHandovers.pendingKg, 2),
         acceptedKgInPeriod: metricDelta(acceptedHandoversPeriod.kgCurrent, acceptedHandoversPeriod.kgPrev, 2),
       },
+      dealerTransactions: {
+        pendingCount: dealerTx.pendingCount,
+        pendingKg: roundTo(dealerTx.pendingKg, 2),
+        acceptedCountInPeriod: metricDelta(dealerTx.countCurrent, dealerTx.countPrev, 0),
+        acceptedKgInPeriod: metricDelta(dealerTx.kgCurrent, dealerTx.kgPrev, 2),
+        acceptedValueBdtInPeriod: metricDelta(dealerTx.valueCurrent, dealerTx.valuePrev, 0),
+        verifiedRecycledKg: roundTo(dealerTx.verifiedRecycledKg, 2),
+        aggregatedTradedKg: roundTo(dealerTx.aggregatedTradedKg, 2),
+      },
+      governmentPrograms: {
+        activeCount: govPrograms.activeCount,
+        completedCount: govPrograms.completedCount,
+        totalTargetKg: roundTo(govPrograms.targetKg, 2),
+        totalCollectedKg: roundTo(govPrograms.collectedKg, 2),
+      },
     },
+    trends,
   };
 }

@@ -31,6 +31,23 @@ export function getGovernmentSharingStatus(): Promise<GovernmentSharingStatus> {
   return authFetch<GovernmentSharingStatus>("/government/sharing-status");
 }
 
+export interface MunicipalTransferRow {
+  id: string;
+  code: string;
+  pathway: "COMMERCIAL_DEALER" | "GOVERNMENT_HANDOVER";
+  collectorName: string | null;
+  collectorArea: string | null;
+  receivingFacility: string;
+  processingStage: "VERIFIED_RECYCLING" | "AGGREGATED_TRADED" | "GOVERNMENT_COLLECTION";
+  primaryMaterial: string;
+  materials: { material: string; weightKg: number }[];
+  totalWeightKg: number;
+  amountBdt: number | null;
+  status: "PENDING" | "ACCEPTED" | "REJECTED";
+  createdAt: string;
+  reviewedAt: string | null;
+}
+
 export interface GovernmentOverview {
   meta: {
     city: "ALL" | "DNCC" | "DSCC";
@@ -50,6 +67,14 @@ export interface GovernmentOverview {
   completionRatePercent: number;
   avgCompletionHours: number | null;
   avgPickupsPerHousehold: number;
+  activeAreasCount?: number;
+  authorizedFacilitiesCount?: number;
+  approvedRecyclersCount?: number;
+  approvedScrapDealersCount?: number;
+  activeProgramsCount?: number;
+  completedProgramsCount?: number;
+  programTargetKg?: number;
+  programCollectedKg?: number;
   totalWasteRecoveredKg?: number;
   avgWeightPerPickupKg?: number;
   co2AvoidedKg?: number;
@@ -62,6 +87,16 @@ export interface GovernmentOverview {
   pendingHandoversKg?: number;
   acceptedHandoversCount?: number;
   acceptedHandoversKg?: number;
+  dealerTransfersPendingCount?: number;
+  dealerTransfersPendingKg?: number;
+  dealerTransfersAcceptedCount?: number;
+  dealerTransfersAcceptedKg?: number;
+  dealerTransfersValueBdt?: number;
+  verifiedRecycledKg?: number;
+  aggregatedTradedKg?: number;
+  totalVerifiedTransfersCount?: number;
+  totalVerifiedTransfersKg?: number;
+  recentTransfers?: MunicipalTransferRow[];
   showCollectorDetails: boolean;
 }
 
@@ -277,4 +312,56 @@ export function rejectGovernmentHandover(id: string, reason: string): Promise<un
     body: JSON.stringify({ reason }),
     headers: { "x-csrf-token": readCsrfToken() },
   });
+}
+
+export interface GovernmentProgramItem {
+  id: string;
+  title: string;
+  description: string | null;
+  agency: string;
+  cityCorporation: "DNCC" | "DSCC" | null;
+  targetArea: string;
+  targetWeightKg: number;
+  collectedWeightKg: number;
+  status: "PLANNED" | "ONGOING" | "COMPLETED" | string;
+  startDate: string;
+  endDate: string;
+  createdAt: string;
+}
+
+export function getGovernmentPrograms(): Promise<{ programs: GovernmentProgramItem[] }> {
+  return authFetch<{ programs: GovernmentProgramItem[] }>("/government/programs");
+}
+
+export function createGovernmentProgram(input: {
+  title: string;
+  description?: string;
+  agency: string;
+  targetArea: string;
+  targetWeightKg: number;
+  status?: "PLANNED" | "ONGOING" | "COMPLETED";
+  startDate?: string;
+  endDate?: string;
+}): Promise<{ program: GovernmentProgramItem }> {
+  return authFetch<{ program: GovernmentProgramItem }>("/government/programs", {
+    method: "POST",
+    body: JSON.stringify(input),
+    headers: { "x-csrf-token": readCsrfToken() },
+  });
+}
+
+export interface AuthorizedFacilityItem {
+  id: string;
+  name: string;
+  type: string;
+  tradeLicenseNumber: string;
+  serviceArea: string;
+  address: string;
+  cityCorporation: "DNCC" | "DSCC" | null;
+  acceptedCategories: string[];
+  verificationStatus: "PENDING" | "APPROVED" | "REJECTED";
+}
+
+export function getGovernmentFacilities(): Promise<{ facilities: AuthorizedFacilityItem[] }> {
+  return authFetch<{ facilities: AuthorizedFacilityItem[] }>("/government/facilities");
 }

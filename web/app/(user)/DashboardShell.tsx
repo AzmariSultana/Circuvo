@@ -4,8 +4,8 @@ import * as React from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ClipboardList, Gift, Home, Recycle, Settings, Wallet } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { ClipboardList, Gift, Home, Leaf, Recycle, Settings, Wallet } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { DashboardNav, type DashboardNavSection } from "@/components/DashboardNav";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
@@ -19,6 +19,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   const { user, isLoading } = useRequireRole(["USER"], { allowedAccountTypes: ["HOUSEHOLD"] });
   const pathname = usePathname() ?? "";
   const t = useTranslations("nav");
+  const locale = useLocale();
 
   const dashboardNavSections: DashboardNavSection[] = React.useMemo(
     () => [
@@ -48,6 +49,12 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
             href: "/dashboard/money",
             icon: Wallet,
             active: pathname.startsWith("/dashboard/money"),
+          },
+          {
+            label: locale === "bn" ? "রিসাইক্লিং প্রভাব" : "Recycling Impact",
+            href: "/dashboard/impact",
+            icon: Leaf,
+            active: pathname.startsWith("/dashboard/impact"),
           },
           {
             label: t("referrals"),
@@ -86,14 +93,14 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 
   return (
     <DashboardLayout
-      bgClassName="bg-[#F4F7F6]"
-      tabletSidebarMode="rail"
+      bgClassName="bg-[#F8FAF9]"
+      tabletSidebarMode="expanded"
       sidebar={
         <DashboardNav
           accent="user"
           roleLabel={t("userPortal")}
           sections={dashboardNavSections}
-          tabletSidebarMode="rail"
+          tabletSidebarMode="expanded"
           profileLabel={t("settings")}
           profileHref="/profile"
           logoutLabel={t("logout")}
@@ -103,16 +110,16 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
       header={
         <NavBar
           edgeToEdge
-          hideBrandFrom="lg"
+          hideBrandFrom="md"
           brand={
-            <Link href="/dashboard" className="flex items-center gap-2 font-brand text-xl font-bold text-neutral-900">
-              <Image src="/images/circuvo.png" alt="Circuvo Logo" width={200} height={40} className="h-6 w-auto rounded-sm" />
-              <span>Circuvo</span>
+            <Link href="/dashboard" className="flex items-center gap-2 font-brand text-xl font-bold text-[#152822] shrink-0">
+              <Image src="/images/circuvo.png" alt="Circuvo Logo" width={200} height={40} className="h-6 w-auto rounded-sm shrink-0" />
+              <span className="whitespace-nowrap">Circuvo</span>
             </Link>
           }
           accent="user"
           actions={
-            <div className="flex items-center gap-2 sm:gap-3">
+            <div className="flex items-center gap-2 sm:gap-2.5">
               <LanguageSwitcher />
               <SupportHelpButton variant="user" />
               <NotificationsPanel />

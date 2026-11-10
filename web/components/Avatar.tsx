@@ -23,10 +23,11 @@ const sizeClasses: Record<AvatarSize, string> = {
 };
 
 const accentFillClasses: Record<RoleAccent, string> = {
-  user: "bg-role-user-500",
-  collector: "bg-role-collector-500",
-  admin: "bg-role-admin-500",
-  government: "bg-[#166534]",
+  user: "bg-primary-600",
+  collector: "bg-primary-700",
+  dealer: "bg-primary-700",
+  admin: "bg-primary-800",
+  government: "bg-primary-700",
 };
 
 function getInitials(name: string): string {

@@ -28,6 +28,7 @@ import { isWasteCategory } from "@/lib/wasteCategories";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/Button";
 import { ErrorBanner } from "@/components/ErrorBanner";
+import { MaterialCategorySticker } from "@/components/illustrations/EcoIllustrations";
 import { LoadMoreButton } from "@/components/LoadMoreButton";
 import { Modal } from "@/components/Modal";
 import { StatusPill } from "@/components/StatusPill";
@@ -241,16 +242,20 @@ function GovernmentHandoversContent() {
   return (
     <div className="space-y-6">
       {/* Header + Filter Controls */}
-      <div className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+      <div className="relative overflow-hidden rounded-3xl border border-[#D4ECE0] bg-gradient-to-br from-[#FFFFFF] via-[#F2FAF6] to-[#E2F4EB] p-5 sm:p-6 shadow-[0_12px_36px_-8px_rgba(20,125,100,0.08)] flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
-          <h1 className="text-h2 font-bold text-neutral-900">{t("title")}</h1>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-700/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-primary-800 mb-2">
+            <Archive className="h-3.5 w-3.5 text-primary-700" aria-hidden="true" />
+            Pathway B · Authorized Municipal Collection Points
+          </span>
+          <h1 className="text-h2 font-extrabold text-neutral-900">{t("title")}</h1>
           <p className="text-body-sm text-neutral-600 mt-1">{t("subtitle")}</p>
         </div>
 
         {!isDisabled && (
           <div className="flex flex-wrap items-center gap-2">
             <div
-              className="inline-flex flex-wrap rounded-xl border border-neutral-200 bg-neutral-50 p-1"
+              className="inline-flex flex-wrap rounded-xl border border-[#C5E3D4] bg-white/90 p-1"
               role="group"
               aria-label={t("filters.label")}
             >
@@ -262,7 +267,7 @@ function GovernmentHandoversContent() {
                   onClick={() => updateStatusFilter(st)}
                   className={cn(
                     "min-h-[40px] rounded-lg px-3 text-caption font-semibold transition-colors",
-                    statusFilter === st ? "bg-primary-700 text-white shadow-sm" : "text-neutral-700 hover:bg-white",
+                    statusFilter === st ? "bg-primary-700 text-white shadow-sm" : "text-neutral-700 hover:bg-neutral-50",
                   )}
                 >
                   {st === "ALL" ? t("filters.all") : t(`statuses.${st}` as Parameters<typeof t>[0])}
@@ -274,7 +279,7 @@ function GovernmentHandoversContent() {
               variant="secondary"
               onClick={() => void loadData()}
               disabled={isLoading}
-              className="min-h-[48px] bg-white gap-2"
+              className="min-h-[44px] bg-white gap-2"
             >
               <RefreshCw className={cn("h-4 w-4", isLoading && "animate-spin")} aria-hidden="true" />
               <span>{t("refresh")}</span>
@@ -335,65 +340,65 @@ function GovernmentHandoversContent() {
         <HandoversSkeleton />
       ) : (
         <>
-          {/* 4 Summary Cards */}
+          {/* 4 Summary Cards (Horizontal Icon-Left Pastel Capsules) */}
           {summary && (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm flex items-start justify-between gap-3">
+              <div className="rounded-2xl border border-[#FCE3C0] bg-gradient-to-br from-[#FFFDF7] via-[#FFFFFF] to-[#FEF5E7] p-4 shadow-sm flex items-start gap-3.5">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-warning-600 text-white shadow-sm">
+                  <Clock className="h-5 w-5" aria-hidden="true" />
+                </div>
                 <div>
-                  <p className="text-caption font-semibold uppercase tracking-wider text-neutral-600">
+                  <p className="text-[12px] font-semibold text-neutral-600">
                     {t("summary.pendingRequests")}
                   </p>
-                  <p className="text-data-xl font-bold font-data tabular-nums text-warning-700 mt-1">
+                  <p className="text-[22px] font-extrabold font-data tabular-nums text-warning-700 mt-1 leading-none">
                     {nf.format(summary.pendingCount)}
                   </p>
                 </div>
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-warning-50 text-warning-700">
-                  <Clock className="h-5 w-5" aria-hidden="true" />
-                </div>
               </div>
 
-              <div className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm flex items-start justify-between gap-3">
+              <div className="rounded-2xl border border-[#D4E4FA] bg-gradient-to-br from-[#EDF5FF] via-[#FFFFFF] to-[#F5F9FF] p-4 shadow-sm flex items-start gap-3.5">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#2563EB] text-white shadow-sm">
+                  <Scale className="h-5 w-5" aria-hidden="true" />
+                </div>
                 <div>
-                  <p className="text-caption font-semibold uppercase tracking-wider text-neutral-600">
+                  <p className="text-[12px] font-semibold text-neutral-600">
                     {t("summary.pendingKg")}
                   </p>
-                  <p className="text-data-xl font-bold font-data tabular-nums text-neutral-900 mt-1">
+                  <p className="text-[22px] font-extrabold font-data tabular-nums text-neutral-900 mt-1 leading-none">
                     {t("weightKg", { weight: nf1.format(summary.pendingKg) })}
                   </p>
                 </div>
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-neutral-100 text-neutral-700">
-                  <Scale className="h-5 w-5" aria-hidden="true" />
-                </div>
               </div>
 
-              <div className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm flex items-start justify-between gap-3">
+              <div className="rounded-2xl border border-[#CDEADF] bg-gradient-to-br from-[#EAF8F2] via-[#FFFFFF] to-[#F2FAF6] p-4 shadow-sm flex items-start gap-3.5">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#147D64] text-white shadow-sm">
+                  <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
+                </div>
                 <div>
-                  <p className="text-caption font-semibold uppercase tracking-wider text-neutral-600">
+                  <p className="text-[12px] font-semibold text-neutral-600">
                     {t("summary.acceptedVolume")}
                   </p>
-                  <p className="text-data-xl font-bold font-data tabular-nums text-success-700 mt-1">
+                  <p className="text-[22px] font-extrabold font-data tabular-nums text-success-700 mt-1 leading-none">
                     {t("weightKg", { weight: nf1.format(summary.acceptedKg) })}
                   </p>
-                  <p className="text-caption text-neutral-600 mt-1">
+                  <p className="text-[11px] text-neutral-500 mt-1">
                     {t("summary.acceptedSub", { count: nf.format(summary.acceptedCount) })}
                   </p>
                 </div>
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-success-50 text-success-700">
-                  <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
-                </div>
               </div>
 
-              <div className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm flex items-start justify-between gap-3">
+              <div className="rounded-2xl border border-[#FADBD8] bg-gradient-to-br from-[#FFF5F5] via-[#FFFFFF] to-[#FEF2F2] p-4 shadow-sm flex items-start gap-3.5">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-error-600 text-white shadow-sm">
+                  <XCircle className="h-5 w-5" aria-hidden="true" />
+                </div>
                 <div>
-                  <p className="text-caption font-semibold uppercase tracking-wider text-neutral-600">
+                  <p className="text-[12px] font-semibold text-neutral-600">
                     {t("summary.rejected")}
                   </p>
-                  <p className="text-data-xl font-bold font-data tabular-nums text-error-700 mt-1">
+                  <p className="text-[22px] font-extrabold font-data tabular-nums text-error-700 mt-1 leading-none">
                     {nf.format(summary.rejectedCount)}
                   </p>
-                </div>
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-error-50 text-error-700">
-                  <XCircle className="h-5 w-5" aria-hidden="true" />
                 </div>
               </div>
             </div>
@@ -513,14 +518,18 @@ function GovernmentHandoversContent() {
                           </td>
 
                           <td className="px-4 py-3 align-top">
-                            <div className="space-y-1 text-caption tabular-nums">
+                            <div className="flex flex-wrap gap-1.5 text-caption tabular-nums">
                               {h.materials.map((m, i) => (
-                                <div key={i}>
-                                  <span className="text-neutral-700">{formatMaterial(m.material)}:</span>{" "}
-                                  <span className="font-data font-semibold text-neutral-900">
+                                <span
+                                  key={i}
+                                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#DFECE5] bg-[#F7FCF9] px-2.5 py-1"
+                                >
+                                  <MaterialCategorySticker category={m.material} className="h-5 w-6" />
+                                  <span className="font-semibold text-neutral-800">{formatMaterial(m.material)}:</span>
+                                  <span className="font-data font-bold text-[#147D64]">
                                     {t("weightKg", { weight: nf1.format(m.weightKg) })}
                                   </span>
-                                </div>
+                                </span>
                               ))}
                             </div>
                           </td>

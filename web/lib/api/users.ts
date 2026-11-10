@@ -21,6 +21,7 @@ export interface CollectorProfileSummary {
   verificationReviewedAt?: string | null;
   averageRating: number | null;
   totalRatings: number;
+  isAvailable?: boolean;
 }
 
 export interface ProfileUpdateRequestSummary {
@@ -233,4 +234,18 @@ export function getMyStats(): Promise<CollectorStatsResponse> {
   return authFetch<CollectorStatsResponse>("/users/me/stats", {
     method: "GET",
   });
+}
+
+export function updateCollectorAvailability(isAvailable: boolean): Promise<{
+  isAvailable: boolean;
+  collectorProfile: CollectorProfileSummary;
+}> {
+  return authFetch<{ isAvailable: boolean; collectorProfile: CollectorProfileSummary }>(
+    "/users/me/collector-availability",
+    {
+      method: "PATCH",
+      body: JSON.stringify({ isAvailable }),
+      headers: { "x-csrf-token": readCsrfToken() },
+    },
+  );
 }

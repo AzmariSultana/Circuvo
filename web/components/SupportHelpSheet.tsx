@@ -98,18 +98,18 @@ export function SupportHelpButton({ variant = "user", className }: SupportHelpBu
         onClick={() => setIsOpen(true)}
         aria-label={t("helpButtonAria")}
         className={cn(
-          "relative inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border border-neutral-300 bg-white px-3 text-[14px] font-semibold text-neutral-900 hover:bg-neutral-50 transition-colors focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2",
+          "relative inline-flex h-10 w-10 sm:w-auto shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#DFECE5] bg-[#F7FCF9] sm:px-3.5 text-[13px] font-semibold text-[#152822] hover:border-[#B6E2CC] hover:bg-[#EFF9F4] transition-colors focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2",
           className,
         )}
       >
         <Headset
-          className={cn("h-5 w-5 shrink-0", isCollector ? "text-role-collector-700" : "text-primary-700")}
+          className={cn("h-4 w-4 shrink-0", isCollector ? "text-role-collector-700" : "text-[#147D64]")}
           aria-hidden="true"
         />
-        <span>{t("helpButtonLabel")}</span>
+        <span className="hidden sm:inline whitespace-nowrap">{t("helpButtonLabel")}</span>
         {unreadCount > 0 && (
           <span
-            className="absolute right-2 top-2 h-2 w-2 rounded-full bg-error-500 ring-2 ring-white"
+            className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-error-500 ring-2 ring-white"
             aria-hidden="true"
           />
         )}

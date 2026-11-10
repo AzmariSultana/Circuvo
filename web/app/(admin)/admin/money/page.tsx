@@ -372,9 +372,11 @@ function MoneyContent() {
 
   return (
     <PageContainer className="py-8 lg:py-10 max-w-7xl">
-      <div className="flex flex-wrap items-start justify-between gap-4 mb-6">
-        <PageHeader title={t("pageTitle")} subtitle={t("pageSubtitle")} className="mb-0" />
-        <div className="flex flex-col items-end gap-1">
+      <div className="relative overflow-hidden rounded-3xl border border-[#D4ECE0] bg-gradient-to-br from-[#FFFFFF] via-[#F2FAF6] to-[#E2F4EB] p-5 sm:p-6 lg:p-7 shadow-[0_8px_28px_rgba(11,36,24,0.06)] flex flex-wrap items-center justify-between gap-4 mb-6">
+        <div className="max-w-2xl">
+          <PageHeader title={t("pageTitle")} subtitle={t("pageSubtitle")} className="mb-0" />
+        </div>
+        <div className="flex flex-col sm:items-end gap-1">
           <div className="flex flex-wrap items-center gap-2">
             <Button
               variant="secondary"
