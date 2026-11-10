@@ -2,7 +2,7 @@
 
 | Package | What it is |
 |---|---|
-| [`web/`](web) | Next.js web app — household, collector, admin and government dashboards |
+| [`web/`](web) | Next.js web app - household, collector, admin and government dashboards |
 | [`server/`](server) | Express + Prisma API (`/api/v1`) and Socket.IO realtime server |
 | [`mobile/`](mobile) | React Native + Expo app for households and collectors - see [`MOBILE_APP_PLAN.md`](MOBILE_APP_PLAN.md) |
 
