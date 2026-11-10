@@ -32,42 +32,10 @@ input[type=number] {
 }
 
 
-/* --- Admin Portal Theme Overrides --- */
+/* --- Unified Portal Surface Theme --- */
 .admin-portal-theme {
-  background-color: #F7F5FC !important;
-  color: #1E1B2E !important;
-}
-
-.admin-portal-theme main .text-neutral-900,
-.admin-portal-theme main h1,
-.admin-portal-theme main h2,
-.admin-portal-theme main h3,
-.admin-portal-theme main h4,
-.admin-portal-theme main h5,
-.admin-portal-theme main h6 {
-  color: #1E1B2E !important;
-}
-
-.admin-portal-theme .text-neutral-600,
-.admin-portal-theme .text-neutral-500,
-.admin-portal-theme .text-neutral-400 {
-  color: #5B556E !important;
-}
-
-.admin-portal-theme .bg-neutral-50 {
-  background-color: #F3EFFB !important;
-}
-
-.admin-portal-theme .bg-neutral-100 {
-  background-color: #EFE9FA !important;
-}
-
-.admin-portal-theme .border-neutral-100 {
-  border-color: #E6DEF5 !important;
-}
-
-.admin-portal-theme .border-neutral-200 {
-  border-color: #DDD6F3 !important;
+  background-color: #F8FAF9;
+  color: #18252B;
 }
 
 @media print {

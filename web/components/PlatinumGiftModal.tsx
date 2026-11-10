@@ -47,16 +47,16 @@ export function PlatinumGiftModal({ isOpen, onClose, onClaimed }: PlatinumGiftMo
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-[2px]">
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="gift-modal-title"
-        className="bg-white rounded-2xl border border-neutral-200 shadow-lg w-full max-w-[520px] overflow-hidden"
+        className="bg-white rounded-3xl border border-[#CBEAD9] shadow-xl w-full max-w-[520px] overflow-hidden"
       >
-        <div className="flex justify-between items-center p-5 border-b border-neutral-200">
-          <h2 id="gift-modal-title" className="text-[20px] font-bold text-neutral-900 flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary-50 text-primary-700 border border-primary-100 shrink-0">
+        <div className="flex justify-between items-center p-5 border-b border-[#DFECE5] bg-gradient-to-r from-[#FFFFFF] via-[#EFF9F4] to-[#DCF2E7]">
+          <h2 id="gift-modal-title" className="text-[20px] font-bold text-[#152822] flex items-center gap-3">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-[#147D64] border border-[#CBEAD9] shadow-sm shrink-0">
               <Gift className="w-5 h-5" />
             </span>
             {t("title")}
@@ -65,14 +65,14 @@ export function PlatinumGiftModal({ isOpen, onClose, onClaimed }: PlatinumGiftMo
             type="button"
             onClick={onClose}
             aria-label={t("cancel")}
-            className="flex min-h-[48px] min-w-[48px] items-center justify-center rounded-xl hover:bg-neutral-100 transition-colors"
+            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[#DFECE5] bg-white hover:bg-[#EFF9F4] transition-colors"
           >
-            <X className="w-5 h-5 text-neutral-700" />
+            <X className="w-5 h-5 text-[#152822]" />
           </button>
         </div>
 
-        <div className="p-5">
-          <p className="text-neutral-700 mb-4 text-[16px] leading-relaxed">{t("instructions")}</p>
+        <div className="p-5 sm:p-6">
+          <p className="text-[#526B62] mb-4 text-[15px] leading-relaxed">{t("instructions")}</p>
 
           <div className="flex flex-col gap-3 mb-5">
             {GIFT_OPTIONS.map((gift) => {
@@ -82,30 +82,30 @@ export function PlatinumGiftModal({ isOpen, onClose, onClaimed }: PlatinumGiftMo
                   key={gift.id}
                   type="button"
                   onClick={() => setSelectedGift(gift.id)}
-                  className={`flex items-start gap-4 p-4 rounded-xl border-2 text-left transition-colors min-h-[72px] ${
+                  className={`flex items-start gap-4 p-4 rounded-2xl border-2 text-left transition-all min-h-[72px] ${
                     isSelected
-                      ? "border-primary-700 bg-primary-50"
-                      : "border-neutral-200 hover:border-neutral-300 hover:bg-neutral-50"
+                      ? "border-[#147D64] bg-[#EFF9F4] shadow-sm"
+                      : "border-[#DFECE5] bg-white hover:border-[#B6E2CC] hover:bg-[#F7FCF9]"
                   }`}
                 >
                   <div
-                    className={`p-3 rounded-lg shrink-0 ${
-                      isSelected ? "bg-primary-100 text-primary-800" : "bg-neutral-100 text-neutral-700"
+                    className={`p-3 rounded-xl shrink-0 ${
+                      isSelected ? "bg-[#147D64] text-white" : "bg-[#EFF9F4] text-[#147D64]"
                     }`}
                   >
                     <gift.icon className="w-6 h-6" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <h3 className="text-[17px] font-bold text-neutral-900">{t(`gifts.${gift.id}.name`)}</h3>
-                    <p className="text-[16px] text-neutral-700 mt-1">{t(`gifts.${gift.id}.description`)}</p>
+                    <h3 className="text-[16px] font-bold text-[#152822]">{t(`gifts.${gift.id}.name`)}</h3>
+                    <p className="text-[14px] text-[#526B62] mt-1">{t(`gifts.${gift.id}.description`)}</p>
                   </div>
                   <div className="ml-auto flex items-center self-center shrink-0">
                     <div
                       className={`w-6 h-6 rounded-full border-2 flex items-center justify-center ${
-                        isSelected ? "border-primary-700" : "border-neutral-400"
+                        isSelected ? "border-[#147D64]" : "border-[#9AD5B6]"
                       }`}
                     >
-                      {isSelected && <div className="w-3 h-3 bg-primary-700 rounded-full" />}
+                      {isSelected && <div className="w-3 h-3 bg-[#147D64] rounded-full" />}
                     </div>
                   </div>
                 </button>
@@ -119,12 +119,12 @@ export function PlatinumGiftModal({ isOpen, onClose, onClaimed }: PlatinumGiftMo
             </div>
           )}
 
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-2.5">
             <button
               type="button"
               onClick={() => void handleClaim()}
               disabled={!selectedGift || isSubmitting}
-              className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-primary-700 px-4 text-[17px] font-semibold text-white hover:bg-primary-800 disabled:bg-neutral-200 disabled:text-neutral-600 transition-colors"
+              className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-full bg-[#147D64] px-4 text-[16px] font-semibold text-white shadow-sm hover:bg-[#0F6550] disabled:bg-neutral-200 disabled:text-neutral-500 transition-colors"
             >
               {isSubmitting && <Loader2 className="w-5 h-5 animate-spin" />}
               {t("confirmSelection")}
@@ -133,7 +133,7 @@ export function PlatinumGiftModal({ isOpen, onClose, onClaimed }: PlatinumGiftMo
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="flex min-h-[48px] w-full items-center justify-center rounded-xl border border-neutral-300 bg-white px-4 text-[16px] font-semibold text-neutral-800 hover:bg-neutral-50 disabled:opacity-50 transition-colors"
+              className="flex min-h-[48px] w-full items-center justify-center rounded-full border border-[#DFECE5] bg-white px-4 text-[15px] font-semibold text-[#152822] hover:bg-[#F5FAF7] disabled:opacity-50 transition-colors"
             >
               {t("cancel")}
             </button>

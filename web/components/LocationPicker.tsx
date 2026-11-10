@@ -97,15 +97,17 @@ export function LocationPicker({
         </p>
       )}
 
-      <div>
-        <p className="mb-1.5 text-[15px] text-neutral-700">{position ? t("pinHelpSet") : t("pinHelpEmpty")}</p>
+      <div className="rounded-2xl border border-[#DFECE5] bg-[#F7FCF9] p-3">
+        <p className="mb-2 text-body-sm font-medium text-neutral-700">
+          {position ? t("pinHelpSet") : t("pinHelpEmpty")}
+        </p>
         <Map
           center={position ?? DHAKA_CENTER}
-          marker={position ? { ...position, label: "📍" } : undefined}
+          marker={position ? { ...position, label: "PIN" } : undefined}
           zoom={position ? 16 : 12}
           circleRadiusMeters={radiusKm && position ? radiusKm * 1000 : undefined}
           onMapClick={disabled ? undefined : (p) => update(p)}
-          className={cn("h-[240px] w-full", disabled && "opacity-75 pointer-events-none")}
+          className={cn("h-[260px] w-full", disabled && "opacity-75 pointer-events-none")}
         />
       </div>
 

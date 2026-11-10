@@ -6,6 +6,7 @@ import { AlertCircle, Award, Clock, Sparkles, Wallet } from "lucide-react";
 import { HouseholdMain } from "@/components/household/HouseholdMain";
 import { PaymentsSection } from "@/components/household/PaymentsSection";
 import { RewardsSection } from "@/components/household/RewardsSection";
+import { BotanicalSproutSticker, RecyclingHeroArtwork } from "@/components/illustrations/EcoIllustrations";
 import { isAwaitingCashConfirmation, listPaymentsHistory } from "@/lib/api/payments";
 import { getRewardsBalance, type RewardsBalance } from "@/lib/api/rewards";
 import { useAuth } from "@/lib/auth/AuthContext";
@@ -81,78 +82,96 @@ export default function MoneyPage() {
   return (
     <HouseholdMain>
       {/* Page Header Card */}
-      <section className="rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6 shadow-sm">
-        <h1 className="font-heading text-h1 text-neutral-900 tracking-tight">{t("title")}</h1>
-        <p className="mt-1 text-body-sm sm:text-body text-neutral-600 max-w-2xl">{t("subtitle")}</p>
+      <section className="relative overflow-hidden rounded-3xl border border-[#CBEAD9] bg-gradient-to-br from-[#FFFFFF] via-[#EFF9F4] to-[#DCF2E7] p-5 sm:p-6 lg:p-8 shadow-[0_12px_36px_-8px_rgba(20,125,100,0.08)] flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div
+          className="pointer-events-none absolute -right-12 -top-12 h-56 w-56 rounded-full bg-[#A7E3C6]/35 blur-3xl"
+          aria-hidden="true"
+        />
+        <div className="relative z-10 min-w-0 max-w-xl">
+          <span className="inline-flex items-center gap-2 rounded-full bg-white/90 px-3 py-1 text-caption font-bold text-[#147D64] border border-[#C6E7D7] shadow-sm mb-2">
+            <Wallet className="h-4 w-4" aria-hidden="true" />
+            <span>Verified Cash & Online Settlements + Green Points</span>
+          </span>
+          <h1 className="font-heading text-h1 font-extrabold text-neutral-900 tracking-tight">{t("title")}</h1>
+          <p className="mt-1 text-body-sm sm:text-body text-neutral-600">{t("subtitle")}</p>
+        </div>
+        <div className="relative z-10 hidden lg:block w-[240px] xl:w-[280px] shrink-0">
+          <RecyclingHeroArtwork className="w-full h-auto" />
+        </div>
       </section>
 
-      {/* Top KPI Summary Strip */}
+      {/* Top KPI Summary Strip (Horizontal Icon-Left Pastel Capsules) */}
       <section aria-label={t("title")} className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-body-sm font-medium text-neutral-600">{t("summary.earned")}</span>
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-50 text-primary-700">
-              <Wallet className="h-5 w-5" aria-hidden="true" />
-            </span>
+        <div className="flex items-center gap-4 rounded-3xl border border-[#CDEADF] bg-gradient-to-br from-[#EAF8F2] via-[#FFFFFF] to-[#F2FAF6] p-5 shadow-sm">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#147D64] text-white shadow-sm">
+            <Wallet className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <span className="block text-body-sm font-semibold text-neutral-600 truncate">{t("summary.earned")}</span>
+            <p className="mt-1 font-data text-data-xl font-extrabold tabular-nums text-neutral-900 leading-none">
+              {earnedTotal === null ? "—" : `৳${nf.format(earnedTotal)}`}
+            </p>
           </div>
-          <p className="mt-3 font-data text-data-xl font-bold tabular-nums text-neutral-900 leading-none">
-            {earnedTotal === null ? "—" : `৳${nf.format(earnedTotal)}`}
-          </p>
         </div>
 
         <div
           className={cn(
-            "rounded-2xl border p-5 shadow-sm",
-            hasPending ? "border-warning-500/40 bg-warning-50/40" : "border-neutral-200 bg-white",
+            "flex items-center gap-4 rounded-3xl border p-5 shadow-sm",
+            hasPending
+              ? "border-[#FCE3C0] bg-gradient-to-br from-[#FFFDF7] via-[#FFFFFF] to-[#FEF5E7]"
+              : "border-[#D4E4FA] bg-gradient-to-br from-[#EDF5FF] via-[#FFFFFF] to-[#F5F9FF]",
           )}
         >
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-body-sm font-medium text-neutral-600">{t("summary.pending")}</span>
-            <span
-              className={cn(
-                "flex h-10 w-10 items-center justify-center rounded-xl",
-                hasPending ? "bg-warning-50 text-warning-700" : "bg-neutral-100 text-neutral-600",
-              )}
-            >
-              {hasPending ? (
-                <AlertCircle className="h-5 w-5" aria-hidden="true" />
-              ) : (
-                <Clock className="h-5 w-5" aria-hidden="true" />
-              )}
-            </span>
-          </div>
-          <p
+          <span
             className={cn(
-              "mt-3 font-data text-data-xl font-bold tabular-nums leading-none",
-              hasPending ? "text-warning-700" : "text-neutral-900",
+              "flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl shadow-sm",
+              hasPending ? "bg-warning-600 text-white" : "bg-[#2563EB] text-white",
             )}
           >
-            {pendingTotal === null ? "—" : `৳${nf.format(pendingTotal)}`}
-          </p>
+            {hasPending ? (
+              <AlertCircle className="h-5 w-5" aria-hidden="true" />
+            ) : (
+              <Clock className="h-5 w-5" aria-hidden="true" />
+            )}
+          </span>
+          <div className="min-w-0 flex-1">
+            <span className="block text-body-sm font-semibold text-neutral-600 truncate">{t("summary.pending")}</span>
+            <p
+              className={cn(
+                "mt-1 font-data text-data-xl font-extrabold tabular-nums leading-none",
+                hasPending ? "text-warning-700" : "text-neutral-900",
+              )}
+            >
+              {pendingTotal === null ? "—" : `৳${nf.format(pendingTotal)}`}
+            </p>
+          </div>
         </div>
 
-        <div className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-body-sm font-medium text-neutral-600">{t("summary.points")}</span>
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-success-50 text-success-700">
-              <Sparkles className="h-5 w-5" aria-hidden="true" />
-            </span>
+        <div className="flex items-center gap-4 rounded-3xl border border-[#D5ECD8] bg-gradient-to-br from-[#EEF9F0] via-[#FFFFFF] to-[#F6FCF7] p-5 shadow-sm">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#16A34A] text-white shadow-sm">
+            <Sparkles className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <span className="block text-body-sm font-semibold text-neutral-600 truncate">{t("summary.points")}</span>
+            <p className="mt-1 font-data text-data-xl font-extrabold tabular-nums text-neutral-900 leading-none">
+              {rewards ? nf.format(rewards.greenPointsBalance) : "—"}
+            </p>
           </div>
-          <p className="mt-3 font-data text-data-xl font-bold tabular-nums text-neutral-900 leading-none">
-            {rewards ? nf.format(rewards.greenPointsBalance) : "—"}
-          </p>
         </div>
 
-        <div className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-body-sm font-medium text-neutral-600">{t("summary.tier")}</span>
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-warning-50 text-warning-700">
-              <Award className="h-5 w-5" aria-hidden="true" />
-            </span>
+        <div className="flex items-center gap-4 rounded-3xl border border-[#E2D6FA] bg-gradient-to-br from-[#F3EEFF] via-[#FFFFFF] to-[#FAF8FF] p-5 shadow-sm">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#7C3AED] text-white shadow-sm">
+            <Award className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-body-sm font-semibold text-neutral-600 truncate">{t("summary.tier")}</span>
+              <BotanicalSproutSticker className="h-6 w-7 shrink-0" />
+            </div>
+            <p className="mt-1 font-heading text-h2 font-extrabold text-neutral-900 leading-none">
+              {rewards ? tHome(`tiers.${rewards.membershipLevel}`) : "—"}
+            </p>
           </div>
-          <p className="mt-3 font-heading text-h2 font-bold text-neutral-900 leading-none">
-            {rewards ? tHome(`tiers.${rewards.membershipLevel}`) : "—"}
-          </p>
         </div>
       </section>
 

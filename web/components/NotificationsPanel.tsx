@@ -139,15 +139,15 @@ export function NotificationsPanel() {
   };
 
   return (
-    <div className="relative" ref={panelRef}>
+    <div className="relative shrink-0" ref={panelRef}>
       <button
         onClick={() => setIsOpen((prev) => !prev)}
-        className="relative flex h-12 w-12 items-center justify-center rounded-full hover:bg-neutral-100 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 transition-colors"
+        className="relative flex h-10 w-10 items-center justify-center rounded-full border border-[#DFECE5] bg-[#F7FCF9] hover:border-[#B6E2CC] hover:bg-[#EFF9F4] focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 transition-colors"
         aria-label={t('title')}
       >
-        <Icon icon={Bell} size="sm" className="text-neutral-700" />
+        <Icon icon={Bell} size="sm" className="text-[#152822]" />
         {unreadCount > 0 && (
-          <span className="absolute right-3 top-3 h-2 w-2 rounded-full bg-error-500 ring-2 ring-white" aria-hidden />
+          <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-error-500 ring-2 ring-white" aria-hidden />
         )}
       </button>
 

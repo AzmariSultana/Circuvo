@@ -259,8 +259,10 @@ function InboxContent() {
 
   return (
     <PageContainer className="py-8 lg:py-10 max-w-7xl">
-      <div className="flex flex-wrap items-start justify-between gap-4 mb-6">
-        <PageHeader title={tInbox("title")} subtitle={tInbox("subtitle")} className="mb-0" />
+      <div className="relative overflow-hidden rounded-3xl border border-[#D4ECE0] bg-gradient-to-br from-[#FFFFFF] via-[#F2FAF6] to-[#E2F4EB] p-5 sm:p-6 lg:p-7 shadow-[0_8px_28px_rgba(11,36,24,0.06)] flex flex-wrap items-center justify-between gap-4 mb-6">
+        <div className="max-w-2xl">
+          <PageHeader title={tInbox("title")} subtitle={tInbox("subtitle")} className="mb-0" />
+        </div>
         <Button
           variant="secondary"
           className="min-h-[48px] bg-white gap-2 shrink-0"

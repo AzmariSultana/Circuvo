@@ -30,21 +30,34 @@ export function NavAuthActions() {
 
   // Public pages: a signed-in household (or collector) gets their dashboard; everyone else Log in / Get started.
   return (
-    <div className="flex items-center gap-2 sm:gap-4">
+    <div className="flex items-center gap-1.5 sm:gap-3">
       <LanguageSwitcher />
       {dashboardHref ? (
-        <Button size="sm" href={dashboardHref} className="px-3 min-h-[48px] text-[14px] sm:px-5 sm:text-[16px] bg-[#114E29] hover:bg-green-800 text-white rounded-full transition-all duration-300 shadow-sm hover:shadow font-medium border-none">
+        <Button
+          size="sm"
+          href={dashboardHref}
+          className="h-10 min-h-0 px-3.5 sm:px-5 text-[13px] sm:text-[14px] bg-[#147D64] hover:bg-[#0F6550] text-white rounded-full transition-all duration-300 shadow-sm font-semibold border-none whitespace-nowrap"
+        >
           {t("dashboard")}
         </Button>
       ) : (
-          <>
-            <Button variant="ghost" size="sm" href="/login" className="px-2 min-h-[48px] text-[14px] sm:px-3 sm:text-[16px] font-medium text-neutral-600 hover:text-[#114E29] transition-colors">
-              {t("login")}
-            </Button>
-            <Button size="sm" href="/signup" className="px-3 min-h-[48px] text-[14px] sm:px-5 sm:text-[16px] bg-[#114E29] hover:bg-green-800 text-white rounded-full transition-all duration-300 shadow-sm hover:shadow font-medium border-none">
-              {t("getStarted")}
-            </Button>
-          </>
+        <>
+          <Button
+            variant="ghost"
+            size="sm"
+            href="/login"
+            className="hidden sm:inline-flex h-10 min-h-0 px-3 text-[14px] font-semibold text-[#152822] hover:text-[#147D64] transition-colors whitespace-nowrap"
+          >
+            {t("login")}
+          </Button>
+          <Button
+            size="sm"
+            href="/signup"
+            className="hidden sm:inline-flex h-10 min-h-0 px-4 sm:px-5 text-[13px] sm:text-[14px] bg-[#147D64] hover:bg-[#0F6550] text-white rounded-full transition-all duration-300 shadow-sm font-semibold border-none whitespace-nowrap"
+          >
+            {t("getStarted")}
+          </Button>
+        </>
       )}
     </div>
   );
@@ -71,4 +84,32 @@ function usePublicDashboardHref(pathname: string): string | null {
     };
   }, [isPublicPage, pathname]);
   return href;
+}
+
+export function MobileNavAuthFooter() {
+  const t = useTranslations("topNav");
+  const pathname = usePathname() ?? "/";
+  const dashboardHref = usePublicDashboardHref(pathname);
+  const activePortal = portalFromPath(pathname);
+
+  if (activePortal || dashboardHref) {
+    return null;
+  }
+
+  return (
+    <div className="grid grid-cols-2 gap-2.5 border-t border-[#DFECE5] px-4 py-3 sm:hidden">
+      <a
+        href="/login"
+        className="flex h-10 items-center justify-center rounded-full border border-[#CBEAD9] bg-[#F7FCF9] text-[14px] font-semibold text-[#152822]"
+      >
+        {t("login")}
+      </a>
+      <a
+        href="/signup"
+        className="flex h-10 items-center justify-center rounded-full bg-[#147D64] text-[14px] font-semibold text-white"
+      >
+        {t("getStarted")}
+      </a>
+    </div>
+  );
 }

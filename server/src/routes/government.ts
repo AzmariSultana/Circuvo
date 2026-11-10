@@ -66,7 +66,15 @@ governmentRouter.get(
     }
 
     const city = getGovCityScope(req);
+    await ensureDefaultGovernmentPrograms();
     const analytics = await getMunicipalAnalytics(city, parsed.data.range);
+
+    const sanitizedRecentTransfers = settings.showHandovers
+      ? analytics.recentTransfers.map((t) => ({
+          ...t,
+          collectorName: settings.showCollectorDetails ? t.collectorName : null,
+        }))
+      : [];
 
     sendData(res, 200, {
       meta: analytics.meta,
@@ -81,6 +89,14 @@ governmentRouter.get(
       completionRatePercent: analytics.summary.completionRatePercent,
       avgCompletionHours: analytics.summary.avgCompletionHours,
       avgPickupsPerHousehold: analytics.summary.avgPickupsPerHousehold,
+      activeAreasCount: analytics.summary.activeAreasCount,
+      authorizedFacilitiesCount: analytics.summary.authorizedFacilitiesCount,
+      approvedRecyclersCount: analytics.summary.approvedRecyclersCount,
+      approvedScrapDealersCount: analytics.summary.approvedScrapDealersCount,
+      activeProgramsCount: analytics.summary.activeProgramsCount,
+      completedProgramsCount: analytics.summary.completedProgramsCount,
+      programTargetKg: analytics.summary.programTargetKg,
+      programCollectedKg: analytics.summary.programCollectedKg,
       ...(settings.showWasteAnalysisReport && {
         totalWasteRecoveredKg: analytics.summary.totalWasteRecoveredKg,
         avgWeightPerPickupKg: analytics.summary.avgWeightPerPickupKg,
@@ -98,6 +114,16 @@ governmentRouter.get(
         pendingHandoversKg: analytics.summary.pendingHandoversKg,
         acceptedHandoversCount: analytics.summary.acceptedHandoversCount,
         acceptedHandoversKg: analytics.summary.acceptedHandoversKg,
+        dealerTransfersPendingCount: analytics.summary.dealerTransfersPendingCount,
+        dealerTransfersPendingKg: analytics.summary.dealerTransfersPendingKg,
+        dealerTransfersAcceptedCount: analytics.summary.dealerTransfersAcceptedCount,
+        dealerTransfersAcceptedKg: analytics.summary.dealerTransfersAcceptedKg,
+        dealerTransfersValueBdt: analytics.summary.dealerTransfersValueBdt,
+        verifiedRecycledKg: analytics.summary.verifiedRecycledKg,
+        aggregatedTradedKg: analytics.summary.aggregatedTradedKg,
+        totalVerifiedTransfersCount: analytics.summary.totalVerifiedTransfersCount,
+        totalVerifiedTransfersKg: analytics.summary.totalVerifiedTransfersKg,
+        recentTransfers: sanitizedRecentTransfers,
       }),
       // Preserve explicit flag for downstream checks
       showCollectorDetails: settings.showCollectorDetails,
@@ -363,6 +389,12 @@ governmentRouter.get(
               acceptedHandoversCount: analytics.summary.acceptedHandoversCount,
               acceptedHandoversKg: analytics.summary.acceptedHandoversKg,
               rejectedHandoversCount: analytics.summary.rejectedHandoversCount,
+              dealerTransfersAcceptedCount: analytics.summary.dealerTransfersAcceptedCount,
+              dealerTransfersAcceptedKg: analytics.summary.dealerTransfersAcceptedKg,
+              verifiedRecycledKg: analytics.summary.verifiedRecycledKg,
+              aggregatedTradedKg: analytics.summary.aggregatedTradedKg,
+              totalVerifiedTransfersCount: analytics.summary.totalVerifiedTransfersCount,
+              totalVerifiedTransfersKg: analytics.summary.totalVerifiedTransfersKg,
             },
           }
         : {}),
@@ -485,5 +517,159 @@ governmentRouter.get(
       nextCursor,
       handoversShared: settings.showHandovers,
     });
+  }),
+);
+
+async function ensureDefaultGovernmentPrograms() {
+  const count = await prisma.governmentProgram.count();
+  if (count > 0) return;
+
+  const now = new Date();
+  const oneMonthAgo = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  const twoMonthsAhead = new Date(now.getFullYear(), now.getMonth() + 2, 28);
+
+  try {
+    await prisma.governmentProgram.createMany({
+      data: [
+        {
+          title: "Plastic Bottle Collection Drive — Mirpur",
+          description: "Source-segregated PET & HDPE recovery campaign in Ward 6, 7 & 11 under Solid Waste Management Rules 2021.",
+          agency: "Dhaka North City Corporation (DNCC)",
+          cityCorporation: "DNCC",
+          targetArea: "Mirpur",
+          targetWeightKg: 500,
+          collectedWeightKg: 342,
+          status: "ONGOING",
+          startDate: oneMonthAgo,
+          endDate: twoMonthsAhead,
+        },
+        {
+          title: "E-Waste Recovery Campaign — Gulshan / Banani",
+          description: "Authorized collection of household electronics, circuit boards, and batteries for certified dismantling.",
+          agency: "Department of Environment (DoE)",
+          cityCorporation: "DNCC",
+          targetArea: "Gulshan / Banani",
+          targetWeightKg: 200,
+          collectedWeightKg: 89,
+          status: "ONGOING",
+          startDate: oneMonthAgo,
+          endDate: twoMonthsAhead,
+        },
+        {
+          title: "Paper & Cardboard Drive — Dhanmondi",
+          description: "Municipal paper, carton, and book recovery program in partnership with verified local collectors.",
+          agency: "Dhaka South City Corporation (DSCC)",
+          cityCorporation: "DSCC",
+          targetArea: "Dhanmondi",
+          targetWeightKg: 400,
+          collectedWeightKg: 412,
+          status: "COMPLETED",
+          startDate: new Date(now.getFullYear(), now.getMonth() - 3, 1),
+          endDate: oneMonthAgo,
+        },
+      ],
+    });
+  } catch {
+    // Ignore concurrent seed race
+  }
+}
+
+governmentRouter.get(
+  "/programs",
+  asyncHandler(async (req: Request, res: Response) => {
+    await ensureDefaultGovernmentPrograms();
+    const cityCorporation = req.user?.cityCorporation ?? undefined;
+
+    const programs = await prisma.governmentProgram.findMany({
+      where: cityCorporation ? { OR: [{ cityCorporation }, { cityCorporation: null }] } : {},
+      orderBy: [{ status: "asc" }, { startDate: "desc" }],
+    });
+
+    sendData(res, 200, { programs });
+  }),
+);
+
+const createProgramSchema = z.object({
+  title: z.string().trim().min(3).max(160),
+  description: z.string().trim().max(500).optional(),
+  agency: z.string().trim().min(2).max(120),
+  targetArea: z.string().trim().min(2).max(120),
+  targetWeightKg: z.number().positive().max(100000),
+  status: z.enum(["PLANNED", "ONGOING", "COMPLETED"]).default("ONGOING"),
+  startDate: z.string().optional(),
+  endDate: z.string().optional(),
+});
+
+governmentRouter.post(
+  "/programs",
+  asyncHandler(async (req: Request, res: Response) => {
+    const parsed = createProgramSchema.safeParse(req.body);
+    if (!parsed.success) {
+      sendValidationError(res, parsed.error);
+      return;
+    }
+
+    const now = new Date();
+    const start = parsed.data.startDate ? new Date(parsed.data.startDate) : now;
+    const end = parsed.data.endDate
+      ? new Date(parsed.data.endDate)
+      : new Date(now.getFullYear(), now.getMonth() + 2, 28);
+
+    const program = await prisma.governmentProgram.create({
+      data: {
+        title: parsed.data.title,
+        description: parsed.data.description ?? null,
+        agency: parsed.data.agency,
+        cityCorporation: req.user?.cityCorporation ?? null,
+        targetArea: parsed.data.targetArea,
+        targetWeightKg: parsed.data.targetWeightKg,
+        collectedWeightKg: 0,
+        status: parsed.data.status,
+        startDate: start,
+        endDate: end,
+      },
+    });
+
+    sendData(res, 201, { program });
+  }),
+);
+
+governmentRouter.get(
+  "/facilities",
+  asyncHandler(async (req: Request, res: Response) => {
+    const cityCorporation = req.user?.cityCorporation ?? undefined;
+
+    const dealers = await prisma.user.findMany({
+      where: {
+        role: "DEALER",
+        isBanned: false,
+        ...(cityCorporation ? { OR: [{ cityCorporation }, { cityCorporation: null }] } : {}),
+      },
+      select: {
+        id: true,
+        fullName: true,
+        phone: true,
+        cityCorporation: true,
+        formattedAddress: true,
+        dealerProfile: true,
+      },
+      orderBy: { createdAt: "desc" },
+    });
+
+    const facilities = dealers
+      .filter((d) => d.dealerProfile)
+      .map((d) => ({
+        id: d.id,
+        name: d.dealerProfile!.businessName || d.fullName,
+        type: d.dealerProfile!.businessType,
+        tradeLicenseNumber: d.dealerProfile!.tradeLicenseNumber,
+        serviceArea: d.dealerProfile!.serviceArea || "Dhaka",
+        address: d.dealerProfile!.formattedAddress || d.formattedAddress || "Dhaka",
+        cityCorporation: d.cityCorporation,
+        acceptedCategories: d.dealerProfile!.acceptedCategories,
+        verificationStatus: d.dealerProfile!.verificationStatus,
+      }));
+
+    sendData(res, 200, { facilities });
   }),
 );

@@ -2,8 +2,29 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { RefreshCw, ArrowUpRight } from "lucide-react";
+import {
+  RefreshCw,
+  ArrowUpRight,
+  Users,
+  Truck,
+  Clock,
+  CheckCircle2,
+  Factory,
+  TrendingUp,
+  Building2,
+  ShieldCheck,
+  Scale,
+} from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import {
+  Area,
+  AreaChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip as RechartsTooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 import {
   getOverview,
   type AdminOverview,
@@ -13,6 +34,10 @@ import {
   type NullablePeriodDelta,
 } from "@/lib/api/admin";
 import { PageHeader } from "@/components/PageHeader";
+import {
+  MaterialCategorySticker,
+  RecyclingHeroArtwork,
+} from "@/components/illustrations/EcoIllustrations";
 import { resolveApiError } from "@/lib/apiError";
 import { PageContainer } from "@/components/PageContainer";
 import { ErrorBanner } from "@/components/ErrorBanner";
@@ -82,16 +107,16 @@ function LedgerSection({
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-lg border border-neutral-200 bg-white overflow-hidden">
-      <div className="flex items-center justify-between gap-2 border-b border-neutral-200 bg-neutral-50 px-4 py-3">
+    <section className="rounded-2xl border border-[#DFECE5] bg-white overflow-hidden shadow-[0_4px_18px_-4px_rgba(13,87,71,0.04)]">
+      <div className="flex items-center justify-between gap-2 border-b border-neutral-100 bg-[#F8FCFA] px-5 py-3.5">
         <h2 className="text-h4 font-semibold text-neutral-900">{title}</h2>
         {tag && (
-          <span className="rounded-md border border-neutral-200 bg-white px-2 py-1 text-caption font-medium text-neutral-600">
+          <span className="rounded-lg border border-neutral-200 bg-white px-2.5 py-1 text-caption font-medium text-neutral-600">
             {tag}
           </span>
         )}
       </div>
-      <dl className="divide-y divide-neutral-200">{children}</dl>
+      <dl className="divide-y divide-neutral-100">{children}</dl>
     </section>
   );
 }
@@ -119,17 +144,17 @@ function LedgerRow({
   }[valueTone];
 
   return (
-    <div className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+    <div className="flex flex-col gap-1 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4 hover:bg-neutral-50/50 transition-colors">
       <dt className="min-w-0 text-body-sm font-medium text-neutral-700">
         <div>{label}</div>
-        {subText && <div className="text-caption text-neutral-600 mt-1">{subText}</div>}
+        {subText && <div className="text-caption text-neutral-500 mt-0.5">{subText}</div>}
       </dt>
       <dd className="shrink-0 sm:text-right">
         <div className={cn("font-data tabular-nums text-data-base font-semibold", valueToneClass)}>
           {value}
         </div>
         {deltaText && (
-          <div className={cn("font-data tabular-nums text-caption mt-1", deltaClassName ?? "text-neutral-600")}>
+          <div className={cn("font-data tabular-nums text-caption mt-0.5", deltaClassName ?? "text-neutral-600")}>
             {deltaText}
           </div>
         )}
@@ -164,10 +189,10 @@ function AttentionLink({
     <Link
       href={href}
       className={cn(
-        "flex min-h-[48px] items-center justify-between gap-3 rounded-lg border px-4 py-2 transition-colors focus:outline-none focus-visible:shadow-focus",
+        "flex min-h-[48px] items-center justify-between gap-3 rounded-xl border px-4 py-2.5 transition-all focus:outline-none focus-visible:shadow-focus",
         active
-          ? "border-neutral-300 bg-white hover:bg-neutral-50"
-          : "border-neutral-200 bg-neutral-50 hover:bg-white",
+          ? "border-[#CDE5DA] bg-white shadow-sm hover:border-primary-500 hover:bg-[#F9FCFA]"
+          : "border-neutral-200/80 bg-neutral-50/70 hover:bg-white",
       )}
     >
       <span className="flex min-w-0 items-center gap-2 text-body-sm font-medium text-neutral-900">
@@ -181,7 +206,7 @@ function AttentionLink({
       <span className="flex shrink-0 items-center gap-2">
         <span
           className={cn(
-            "inline-flex min-w-[36px] items-center justify-center rounded-md border px-2 py-1 font-data tabular-nums text-data-sm font-semibold",
+            "inline-flex min-w-[36px] items-center justify-center rounded-lg border px-2 py-1 font-data tabular-nums text-data-sm font-semibold",
             badgeClasses,
           )}
         >
@@ -214,28 +239,25 @@ export default function AdminOverviewPage() {
   const requestCounterRef = React.useRef(0);
   const lastFetchedAtRef = React.useRef(0);
 
-  const loadOverview = React.useCallback(
-    async () => {
-      const requestId = ++requestCounterRef.current;
-      setIsRefreshing(true);
-      try {
-        const res = await getOverview({ range, city });
-        if (requestId !== requestCounterRef.current) return;
-        setOverview(res);
-        setError(null);
-        lastFetchedAtRef.current = Date.now();
-      } catch (err: unknown) {
-        if (requestId !== requestCounterRef.current) return;
-        setError(resolveApiError(err, tErrors, tFields, t("errors.loadFailed")));
-      } finally {
-        if (requestId === requestCounterRef.current) {
-          setIsLoading(false);
-          setIsRefreshing(false);
-        }
+  const loadOverview = React.useCallback(async () => {
+    const requestId = ++requestCounterRef.current;
+    setIsRefreshing(true);
+    try {
+      const res = await getOverview({ range, city });
+      if (requestId !== requestCounterRef.current) return;
+      setOverview(res);
+      setError(null);
+      lastFetchedAtRef.current = Date.now();
+    } catch (err: unknown) {
+      if (requestId !== requestCounterRef.current) return;
+      setError(resolveApiError(err, tErrors, tFields, t("errors.loadFailed")));
+    } finally {
+      if (requestId === requestCounterRef.current) {
+        setIsLoading(false);
+        setIsRefreshing(false);
       }
-    },
-    [range, city, t, tErrors, tFields],
-  );
+    }
+  }, [range, city, t, tErrors, tFields]);
 
   React.useEffect(() => {
     if (isAuthLoading || !user || user.role !== "ADMIN") return;
@@ -354,10 +376,14 @@ export default function AdminOverviewPage() {
       : undefined;
   const supportTag = [supportUnreadTag, allAreasTag].filter(Boolean).join(" · ") || undefined;
 
+  const pendingDealersCount = overview?.needsAttention.pendingDealers ?? 0;
+  const pendingDealerTxCount = overview?.operations.dealerTransactions?.pendingCount ?? 0;
+
   const totalAttentionCount = overview
     ? overview.needsAttention.waitingNoOffer24h +
       overview.needsAttention.pastDateIncomplete +
       overview.needsAttention.pendingCollectors +
+      pendingDealersCount +
       overview.needsAttention.openComplaints +
       overview.needsAttention.cashDisputes +
       overview.needsAttention.pendingWasteReviews +
@@ -373,11 +399,19 @@ export default function AdminOverviewPage() {
       })
     : null;
 
+  const trendSeries = overview?.trends ?? [];
+
   return (
     <PageContainer className="py-6 lg:py-8">
-      <div className="flex flex-col gap-4 border-b border-neutral-200 pb-6 mb-6">
+      <div className="relative overflow-hidden rounded-3xl border border-[#D4ECE0] bg-gradient-to-br from-[#FFFFFF] via-[#F2FAF6] to-[#E2F4EB] p-5 sm:p-6 lg:p-8 shadow-[0_12px_36px_-8px_rgba(20,125,100,0.08)] flex flex-col gap-4 mb-6">
         <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-          <PageHeader title={t("pageTitle")} subtitle={t("pageSubtitle")} className="mb-0" />
+          <div>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-700/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-primary-800 mb-2">
+              <ShieldCheck className="h-3.5 w-3.5 text-primary-700" aria-hidden="true" />
+              Circuvo Central Platform Controller
+            </span>
+            <PageHeader title={t("pageTitle")} subtitle={t("pageSubtitle")} className="mb-0" />
+          </div>
           <div className="flex flex-wrap items-center gap-3">
             {updatedTimeLabel && (
               <span className="font-data tabular-nums text-caption text-neutral-600">
@@ -388,11 +422,14 @@ export default function AdminOverviewPage() {
               type="button"
               onClick={() => void loadOverview()}
               disabled={isRefreshing}
-              className="inline-flex min-h-[48px] items-center gap-2 rounded-lg border border-neutral-300 bg-white px-4 text-body-sm font-semibold text-neutral-900 hover:bg-neutral-50 disabled:opacity-60 focus:outline-none focus-visible:shadow-focus"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#C5E3D4] bg-white/95 px-4 text-body-sm font-semibold text-neutral-900 hover:bg-white disabled:opacity-60 focus:outline-none focus-visible:shadow-focus"
             >
               <RefreshCw className={cn("h-4 w-4", isRefreshing && "animate-spin")} aria-hidden="true" />
               <span>{isRefreshing ? t("refreshing") : t("refresh")}</span>
             </button>
+            <div className="hidden xl:block w-[150px] shrink-0">
+              <RecyclingHeroArtwork className="h-[76px] w-full" />
+            </div>
           </div>
         </div>
 
@@ -405,10 +442,10 @@ export default function AdminOverviewPage() {
                 aria-pressed={range === item}
                 onClick={() => setRange(item)}
                 className={cn(
-                  "min-h-[48px] rounded-lg border px-4 text-body-sm font-semibold transition-colors focus:outline-none focus-visible:shadow-focus",
+                  "min-h-[40px] rounded-xl border px-4 text-body-sm font-semibold transition-colors focus:outline-none focus-visible:shadow-focus",
                   range === item
-                    ? "border-role-admin-700 bg-role-admin-700 text-white"
-                    : "border-neutral-300 bg-white text-neutral-800 hover:bg-neutral-50",
+                    ? "border-role-admin-700 bg-role-admin-700 text-white shadow-sm"
+                    : "border-[#C5E3D4] bg-white/90 text-neutral-800 hover:bg-white",
                 )}
               >
                 {t(`ranges.${item}`)}
@@ -424,10 +461,10 @@ export default function AdminOverviewPage() {
                 aria-pressed={city === item}
                 onClick={() => setCity(item)}
                 className={cn(
-                  "min-h-[48px] rounded-lg border px-4 text-body-sm font-semibold transition-colors focus:outline-none focus-visible:shadow-focus",
+                  "min-h-[40px] rounded-xl border px-4 text-body-sm font-semibold transition-colors focus:outline-none focus-visible:shadow-focus",
                   city === item
-                    ? "border-neutral-900 bg-neutral-900 text-white"
-                    : "border-neutral-300 bg-white text-neutral-800 hover:bg-neutral-50",
+                    ? "border-neutral-900 bg-neutral-900 text-white shadow-sm"
+                    : "border-[#C5E3D4] bg-white/90 text-neutral-800 hover:bg-white",
                 )}
               >
                 {t(`cities.${item}`)}
@@ -435,6 +472,100 @@ export default function AdminOverviewPage() {
             ))}
           </div>
         </div>
+
+        {/* 5 Horizontal Icon-Left KPI Capsules covering all 5 Ecosystem Stakeholders */}
+        {overview && (
+          <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            <div className="flex items-start gap-3.5 rounded-2xl border border-white/90 bg-white/95 backdrop-blur-sm p-4 shadow-[0_4px_18px_-4px_rgba(13,87,71,0.06)]">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#FEF4E6] text-[#D97706]">
+                <Users className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <span className="block text-[12px] font-semibold text-neutral-500">
+                  {t("sections.people.households")}
+                </span>
+                <p className="mt-1 font-data text-[22px] font-extrabold tabular-nums text-neutral-900 leading-none">
+                  {formatNum(overview.people.households.total)}
+                </p>
+                <span className="mt-1 block text-[11px] text-neutral-500">
+                  +{formatNum(overview.people.households.newInPeriod.value)} in period
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-3.5 rounded-2xl border border-white/90 bg-white/95 backdrop-blur-sm p-4 shadow-[0_4px_18px_-4px_rgba(13,87,71,0.06)]">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#E6F6EE] text-[#147D64]">
+                <Truck className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <span className="block text-[12px] font-semibold text-neutral-500">
+                  {t("sections.people.collectorsApproved")}
+                </span>
+                <p className="mt-1 font-data text-[22px] font-extrabold tabular-nums text-neutral-900 leading-none">
+                  {formatNum(overview.people.collectorsApproved.total)}
+                </p>
+                <span className="mt-1 block text-[11px] text-neutral-500">
+                  {formatNum(overview.people.collectorsWaitingApproval)} pending review
+                </span>
+              </div>
+            </div>
+
+            <Link
+              href="/admin/dealers"
+              className="flex items-start gap-3.5 rounded-2xl border border-white/90 bg-white/95 backdrop-blur-sm p-4 shadow-[0_4px_18px_-4px_rgba(13,87,71,0.06)] hover:border-primary-400 transition-colors"
+            >
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#EDF5FF] text-[#2563EB]">
+                <Factory className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <span className="block text-[12px] font-semibold text-neutral-500">
+                  Dealers & Recyclers
+                </span>
+                <p className="mt-1 font-data text-[22px] font-extrabold tabular-nums text-neutral-900 leading-none">
+                  {formatNum(overview.people.dealersApproved?.total ?? 0)}
+                </p>
+                <span className="mt-1 block text-[11px] text-neutral-500">
+                  {formatNum(overview.people.dealersApproved?.recyclersCount ?? 0)} recyclers ·{" "}
+                  {formatNum(overview.people.dealersWaitingApproval ?? 0)} pending
+                </span>
+              </div>
+            </Link>
+
+            <div className="flex items-start gap-3.5 rounded-2xl border border-white/90 bg-white/95 backdrop-blur-sm p-4 shadow-[0_4px_18px_-4px_rgba(13,87,71,0.06)]">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#F3EEFF] text-[#6D28D9]">
+                <Clock className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <span className="block text-[12px] font-semibold text-neutral-500">
+                  {t("sections.operations.activePickups")}
+                </span>
+                <p className="mt-1 font-data text-[22px] font-extrabold tabular-nums text-neutral-900 leading-none">
+                  {formatNum(overview.operations.inFlightPickups.total)}
+                </p>
+                <span className="mt-1 block text-[11px] text-neutral-500">
+                  {formatNum(overview.operations.collectorStock.totalKg, 1)} kg in collector stock
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-3.5 rounded-2xl border border-white/90 bg-white/95 backdrop-blur-sm p-4 shadow-[0_4px_18px_-4px_rgba(13,87,71,0.06)]">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#E8F5EF] text-[#15803D]">
+                <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <span className="block text-[12px] font-semibold text-neutral-500">
+                  {t("sections.pickups.completed")}
+                </span>
+                <p className="mt-1 font-data text-[22px] font-extrabold tabular-nums text-neutral-900 leading-none">
+                  {formatNum(overview.pickups.completed.value)}
+                </p>
+                <span className="mt-1 block text-[11px] text-primary-700 font-semibold">
+                  {formatNum(overview.scrap.totalKg.value, 1)} kg recovered
+                </span>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       {error && (
@@ -446,7 +577,185 @@ export default function AdminOverviewPage() {
 
       {overview && (
         <div className="flex flex-col gap-6">
-          <section aria-labelledby="needs-attention-heading" className="rounded-lg border border-neutral-200 bg-white p-4">
+          {/* Visual Row: 14-Day Collection Volume Area Chart + End-to-End Downstream Material Flow (Pathway A vs Pathway B) */}
+          <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
+            <section className="xl:col-span-7 rounded-2xl border border-[#DFECE5] bg-white overflow-hidden shadow-[0_4px_18px_-4px_rgba(13,87,71,0.04)] flex flex-col">
+              <div className="border-b border-neutral-100 bg-[#F8FCFA] px-5 py-4 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <TrendingUp className="h-5 w-5 text-primary-700" aria-hidden="true" />
+                  <div>
+                    <h2 className="text-h4 font-semibold text-neutral-900">
+                      Collection Volume Trend (Last 14 Days)
+                    </h2>
+                    <p className="text-caption text-neutral-500">
+                      Daily verified household scrap weight (kg) and completed pickups
+                    </p>
+                  </div>
+                </div>
+                <Link
+                  href="/admin/analytics"
+                  className="inline-flex items-center gap-1 text-caption font-semibold text-primary-700 hover:underline"
+                >
+                  <span>Full Analytics</span>
+                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </div>
+
+              <div className="p-5 h-[260px]">
+                {trendSeries.length > 0 ? (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart data={trendSeries} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
+                      <defs>
+                        <linearGradient id="adminVolumeFill" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="5%" stopColor="#147D64" stopOpacity={0.28} />
+                          <stop offset="95%" stopColor="#147D64" stopOpacity={0.02} />
+                        </linearGradient>
+                      </defs>
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E8F0EC" />
+                      <XAxis
+                        dataKey="date"
+                        tickFormatter={(val: string) => {
+                          const d = new Date(`${val}T00:00:00+06:00`);
+                          return Number.isNaN(d.getTime())
+                            ? val
+                            : d.toLocaleDateString(numberLocale, { month: "short", day: "numeric" });
+                        }}
+                        tick={{ fontSize: 12, fill: "#475569", fontWeight: 500 }}
+                        axisLine={false}
+                        tickLine={false}
+                        dy={8}
+                      />
+                      <YAxis
+                        tickFormatter={(val: number) => formatNum(val, 1)}
+                        tick={{ fontSize: 12, fill: "#475569", fontWeight: 500 }}
+                        axisLine={false}
+                        tickLine={false}
+                        dx={-4}
+                      />
+                      <RechartsTooltip
+                        contentStyle={{
+                          borderRadius: "12px",
+                          border: "1px solid #D4ECE0",
+                          boxShadow: "0 4px 12px rgba(20,125,100,0.08)",
+                          fontSize: "13px",
+                        }}
+                        formatter={(value: unknown, _name: unknown, item: { payload?: { completedCount?: number } }) => [
+                          `${formatNum(Number(value ?? 0), 1)} kg (${formatNum(item?.payload?.completedCount ?? 0)} pickups)`,
+                          "Recovered Volume",
+                        ]}
+                      />
+                      <Area
+                        type="monotone"
+                        dataKey="weightKg"
+                        stroke="#147D64"
+                        strokeWidth={2.5}
+                        fillOpacity={1}
+                        fill="url(#adminVolumeFill)"
+                        dot={{ r: 3, fill: "#147D64", strokeWidth: 0 }}
+                        activeDot={{ r: 5, fill: "#147D64", stroke: "#FFFFFF", strokeWidth: 2 }}
+                      />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                ) : (
+                  <div className="h-full flex items-center justify-center text-body-sm text-neutral-500">
+                    No trend data available yet.
+                  </div>
+                )}
+              </div>
+            </section>
+
+            {/* End-to-End Material Traceability Card (Household -> Collector -> Pathway A / Pathway B) */}
+            <section className="xl:col-span-5 rounded-2xl border border-[#DFECE5] bg-white overflow-hidden shadow-[0_4px_18px_-4px_rgba(13,87,71,0.04)] flex flex-col">
+              <div className="border-b border-neutral-100 bg-[#F8FCFA] px-5 py-4 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Scale className="h-5 w-5 text-primary-700" aria-hidden="true" />
+                  <div>
+                    <h2 className="text-h4 font-semibold text-neutral-900">
+                      Downstream Material Traceability
+                    </h2>
+                    <p className="text-caption text-neutral-500">
+                      Pathway A (Commercial) vs. Pathway B (Municipal)
+                    </p>
+                  </div>
+                </div>
+                <Link
+                  href="/admin/dealers"
+                  className="inline-flex items-center gap-1 text-caption font-semibold text-primary-700 hover:underline"
+                >
+                  <span>Manage Buyers</span>
+                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </div>
+
+              <div className="p-5 flex-1 flex flex-col justify-between gap-3">
+                <div className="rounded-xl border border-[#D4ECE0] bg-[#F4FAF7] p-3.5 flex items-center justify-between">
+                  <div>
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-primary-800">
+                      Pathway A · Verified Recycling
+                    </p>
+                    <p className="text-caption text-neutral-600">
+                      Sold to certified Recyclers / Manufacturers
+                    </p>
+                  </div>
+                  <span className="font-data text-h4 font-extrabold text-primary-800">
+                    {formatNum(overview.operations.dealerTransactions?.verifiedRecycledKg ?? 0, 1)} kg
+                  </span>
+                </div>
+
+                <div className="rounded-xl border border-[#DCE6F5] bg-[#F5F9FF] p-3.5 flex items-center justify-between">
+                  <div>
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-info-700">
+                      Pathway A · Aggregated & Traded
+                    </p>
+                    <p className="text-caption text-neutral-600">
+                      Sold to Scrap Dealers / Aggregators (pre-recycling)
+                    </p>
+                  </div>
+                  <span className="font-data text-h4 font-extrabold text-neutral-900">
+                    {formatNum(overview.operations.dealerTransactions?.aggregatedTradedKg ?? 0, 1)} kg
+                  </span>
+                </div>
+
+                <div className="rounded-xl border border-[#FCE3C0] bg-[#FFFDF7] p-3.5 flex items-center justify-between">
+                  <div>
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-warning-700">
+                      Pathway B · Government Handovers
+                    </p>
+                    <p className="text-caption text-neutral-600">
+                      Verified transfers to municipal collection points
+                    </p>
+                  </div>
+                  <span className="font-data text-h4 font-extrabold text-neutral-900">
+                    {formatNum(overview.operations.handovers.acceptedKgInPeriod.value, 1)} kg
+                  </span>
+                </div>
+
+                <div className="rounded-xl border border-[#E2D6FA] bg-[#FAF8FF] p-3.5 flex items-center justify-between">
+                  <div className="flex items-center gap-2.5">
+                    <Building2 className="h-4 w-4 text-[#7C3AED]" aria-hidden="true" />
+                    <div>
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-[#6D28D9]">
+                        Government Collection Drives
+                      </p>
+                      <p className="text-caption text-neutral-600">
+                        {formatNum(overview.operations.governmentPrograms?.activeCount ?? 0)} active ·{" "}
+                        {formatNum(overview.people.governmentAccounts?.total ?? 0)} gov accounts
+                      </p>
+                    </div>
+                  </div>
+                  <span className="font-data text-body-sm font-bold text-[#6D28D9]">
+                    {formatNum(overview.operations.governmentPrograms?.totalCollectedKg ?? 0, 1)} /{" "}
+                    {formatNum(overview.operations.governmentPrograms?.totalTargetKg ?? 0, 0)} kg
+                  </span>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <section
+            aria-labelledby="needs-attention-heading"
+            className="rounded-2xl border border-[#DFECE5] bg-white p-5 shadow-[0_4px_18px_-4px_rgba(13,87,71,0.04)]"
+          >
             <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3">
               <div>
                 <h2 id="needs-attention-heading" className="text-h4 font-semibold text-neutral-900">
@@ -459,7 +768,7 @@ export default function AdminOverviewPage() {
               )}
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
               <AttentionLink
                 href="/admin/pickups?attention=waitingNoOffer24h"
                 label={t("needsAttention.waitingNoOffer24h")}
@@ -484,6 +793,13 @@ export default function AdminOverviewPage() {
                 label={t("needsAttention.pendingCollectors")}
                 count={overview.needsAttention.pendingCollectors}
                 formattedCount={formatNum(overview.needsAttention.pendingCollectors)}
+                severity="warning"
+              />
+              <AttentionLink
+                href="/admin/dealers"
+                label="Dealers & Recyclers awaiting verification"
+                count={pendingDealersCount}
+                formattedCount={formatNum(pendingDealersCount)}
                 severity="warning"
               />
               <AttentionLink
@@ -557,6 +873,23 @@ export default function AdminOverviewPage() {
                   value={`${formatNum(overview.operations.collectorStock.totalKg, 1)} kg`}
                 />
                 <LedgerRow
+                  label="Pathway A · Commercial Dealer & Recycler Transfers"
+                  subText={`${formatNum(pendingDealerTxCount)} pending (${formatNum(overview.operations.dealerTransactions?.pendingKg ?? 0, 1)} kg) · ${formatCurrency(overview.operations.dealerTransactions?.acceptedValueBdtInPeriod.value ?? 0)} traded in period`}
+                  value={`${formatNum(overview.operations.dealerTransactions?.acceptedKgInPeriod.value ?? 0, 1)} kg`}
+                  valueTone="success"
+                  deltaText={
+                    overview.operations.dealerTransactions
+                      ? formatDeltaText(overview.operations.dealerTransactions.acceptedKgInPeriod, t, formatNum, {
+                          suffix: " kg",
+                          decimals: 1,
+                        })
+                      : undefined
+                  }
+                  deltaClassName={deltaToneClass(
+                    overview.operations.dealerTransactions?.acceptedKgInPeriod.delta ?? null,
+                  )}
+                />
+                <LedgerRow
                   label={t("sections.operations.pendingHandovers")}
                   subText={t("sections.operations.pendingHandoversSub", {
                     kg: formatNum(overview.operations.handovers.pendingKg, 1),
@@ -590,6 +923,7 @@ export default function AdminOverviewPage() {
                 />
               </LedgerSection>
             </div>
+
             <LedgerSection title={t("sections.people.title")}>
               <LedgerRow
                 label={t("sections.people.households")}
@@ -620,6 +954,29 @@ export default function AdminOverviewPage() {
                 label={t("sections.people.collectorsWaiting")}
                 value={formatNum(overview.people.collectorsWaitingApproval)}
                 valueTone={overview.people.collectorsWaitingApproval > 0 ? "warning" : "neutral"}
+              />
+              <LedgerRow
+                label="Approved Scrap Dealers & Recyclers"
+                subText={`${formatNum(overview.people.dealersApproved?.recyclersCount ?? 0)} Recyclers · ${formatNum(overview.people.dealersApproved?.scrapDealersCount ?? 0)} Scrap Dealers`}
+                value={
+                  <Link href="/admin/dealers" className="hover:underline text-primary-800">
+                    {formatNum(overview.people.dealersApproved?.total ?? 0)}
+                  </Link>
+                }
+              />
+              <LedgerRow
+                label="Dealers Waiting Trade License Verification"
+                value={formatNum(overview.people.dealersWaitingApproval ?? 0)}
+                valueTone={(overview.people.dealersWaitingApproval ?? 0) > 0 ? "warning" : "neutral"}
+              />
+              <LedgerRow
+                label="Authorized Government Accounts"
+                subText="Municipal & Environmental Agency Portals"
+                value={
+                  <Link href="/admin/government" className="hover:underline text-primary-800">
+                    {formatNum(overview.people.governmentAccounts?.total ?? 0)}
+                  </Link>
+                }
               />
             </LedgerSection>
 
@@ -685,7 +1042,7 @@ export default function AdminOverviewPage() {
                 })}
                 deltaClassName={deltaToneClass(overview.scrap.co2SavedKg.delta)}
               />
-              <div className="px-4 py-3">
+              <div className="px-5 py-3.5">
                 {overview.scrap.byCategory.length === 0 ? (
                   <p className="text-body-sm text-neutral-600">{t("sections.scrap.empty")}</p>
                 ) : (
@@ -698,19 +1055,32 @@ export default function AdminOverviewPage() {
                           <th className="py-2 pl-3 text-right font-semibold">{t("sections.scrap.shareHeading")}</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-neutral-200">
+                      <tbody className="divide-y divide-neutral-100">
                         {overview.scrap.byCategory.map((row) => (
-                          <tr key={row.category} className="text-body-sm text-neutral-900">
-                            <td className="py-2 pr-3 font-medium">
-                              {KNOWN_SCRAP_CATEGORIES.has(row.category)
-                                ? t(`sections.scrap.categories.${row.category}` as Parameters<typeof t>[0])
-                                : row.category}
+                          <tr key={row.category} className="text-body-sm text-neutral-900 hover:bg-[#F8FCFA]">
+                            <td className="py-2.5 pr-3 font-semibold">
+                              <div className="flex items-center gap-2.5">
+                                <MaterialCategorySticker category={row.category} className="h-7 w-8" />
+                                <span>
+                                  {KNOWN_SCRAP_CATEGORIES.has(row.category)
+                                    ? t(`sections.scrap.categories.${row.category}` as Parameters<typeof t>[0])
+                                    : row.category}
+                                </span>
+                              </div>
                             </td>
-                            <td className="py-2 px-3 text-right font-data tabular-nums font-medium">
+                            <td className="py-2.5 px-3 text-right font-data tabular-nums font-bold text-[#147D64]">
                               {formatNum(row.kg, 1)} kg
                             </td>
-                            <td className="py-2 pl-3 text-right font-data tabular-nums text-neutral-700">
-                              {formatNum(row.percent, 1)}%
+                            <td className="py-2.5 pl-3 text-right font-data tabular-nums text-neutral-700">
+                              <div className="inline-flex items-center gap-2">
+                                <div className="hidden sm:block h-2 w-16 rounded-full bg-neutral-100 overflow-hidden">
+                                  <div
+                                    className="h-full rounded-full bg-[#147D64]"
+                                    style={{ width: `${Math.max(4, Math.min(100, row.percent))}%` }}
+                                  />
+                                </div>
+                                <span className="font-semibold">{formatNum(row.percent, 1)}%</span>
+                              </div>
                             </td>
                           </tr>
                         ))}
@@ -731,6 +1101,12 @@ export default function AdminOverviewPage() {
                 valueTone="success"
                 deltaText={formatDeltaText(overview.money.paidBdt, t, formatNum, { prefix: "৳" })}
                 deltaClassName={deltaToneClass(overview.money.paidBdt.delta)}
+              />
+              <LedgerRow
+                label="Dealer & Recycler Purchases (Pathway A)"
+                subText={`${formatNum(overview.operations.dealerTransactions?.acceptedCountInPeriod.value ?? 0)} verified commercial transactions`}
+                value={formatCurrency(overview.operations.dealerTransactions?.acceptedValueBdtInPeriod.value ?? 0)}
+                valueTone="success"
               />
               <LedgerRow
                 label={t("sections.money.avgBdtPerPickup")}

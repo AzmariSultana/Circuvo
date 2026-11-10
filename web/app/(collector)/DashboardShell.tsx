@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  Building2,
   Home,
   Megaphone,
   Package,
@@ -82,6 +83,12 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
             href: "/collector/stock",
             icon: Package,
             active: pathname.startsWith("/collector/stock"),
+          },
+          {
+            label: "Scrap Buyers",
+            href: "/collector/buyers",
+            icon: Building2,
+            active: pathname.startsWith("/collector/buyers"),
           },
         ],
       },
@@ -161,14 +168,14 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 
   return (
     <DashboardLayout
-      bgClassName="bg-[#F4F7FA]"
-      tabletSidebarMode="rail"
+      bgClassName="bg-[#F8FAF9]"
+      tabletSidebarMode="expanded"
       sidebar={
         <DashboardNav
           accent="collector"
           roleLabel={t("portalLabel")}
           sections={navSections}
-          tabletSidebarMode="rail"
+          tabletSidebarMode="expanded"
           profileLabel={t("profile")}
           profileHref="/collector/profile"
           logoutLabel={t("logout")}
@@ -178,16 +185,16 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
       header={
         <NavBar
           edgeToEdge
-          hideBrandFrom="lg"
+          hideBrandFrom="md"
           brand={
-            <Link href="/collector" className="flex items-center gap-2 font-brand text-xl font-bold text-neutral-900">
-              <Image src="/images/circuvo.png" alt="Circuvo Logo" width={200} height={40} className="h-6 w-auto rounded-sm" />
-              <span>Circuvo</span>
+            <Link href="/collector" className="flex items-center gap-2 font-brand text-xl font-bold text-[#152822] shrink-0">
+              <Image src="/images/circuvo.png" alt="Circuvo Logo" width={200} height={40} className="h-6 w-auto rounded-sm shrink-0" />
+              <span className="whitespace-nowrap">Circuvo</span>
             </Link>
           }
           accent="collector"
           actions={
-            <div className="flex items-center gap-2 sm:gap-3">
+            <div className="flex items-center gap-2 sm:gap-2.5">
               <LanguageSwitcher />
               <SupportHelpButton variant="collector" />
               <NotificationsPanel />

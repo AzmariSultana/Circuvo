@@ -13,10 +13,10 @@ import { isValidPin, normalizeBdPhone, normalizeDigits, normalizePin } from "@/l
 import { OAuthButtons } from "../_components/OAuthButtons";
 import { OrDivider } from "../_components/OrDivider";
 import { cn } from "@/lib/utils";
-import { Home, Truck, CheckCircle2 } from "lucide-react";
+import { Home, Truck, Building2, CheckCircle2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
-export type SignupRoleChoice = "HOUSEHOLD" | "COLLECTOR";
+export type SignupRoleChoice = "HOUSEHOLD" | "COLLECTOR" | "DEALER";
 
 function resolveRoleChoice(
   choice: SignupRoleChoice
@@ -26,6 +26,8 @@ function resolveRoleChoice(
       return { role: "USER", accountType: "HOUSEHOLD" };
     case "COLLECTOR":
       return { role: "COLLECTOR" };
+    case "DEALER":
+      return { role: "DEALER" };
   }
 }
 
@@ -49,7 +51,7 @@ export function SignupForm({ defaultRoleChoice, defaultReferralCode }: SignupFor
   const [pin, setPin] = React.useState("");
   const [confirmPin, setConfirmPin] = React.useState("");
 
-  const isPhoneRequired = roleChoice === "COLLECTOR";
+  const isPhoneRequired = roleChoice === "COLLECTOR" || roleChoice === "DEALER";
   const isHouseholdPinFlow = roleChoice === "HOUSEHOLD" && householdAuthMode === "pin";
   const preferredLocale: "bn" | "en" = locale === "en" ? "en" : "bn";
 
@@ -61,6 +63,12 @@ export function SignupForm({ defaultRoleChoice, defaultReferralCode }: SignupFor
   }[] = [
     { value: "HOUSEHOLD", label: t("roles.HOUSEHOLD.label"), description: t("roles.HOUSEHOLD.description"), icon: Home },
     { value: "COLLECTOR", label: t("roles.COLLECTOR.label"), description: t("roles.COLLECTOR.description"), icon: Truck },
+    {
+      value: "DEALER",
+      label: locale === "bn" ? "স্ক্র্যাপ ডিলার / রিসাইক্লার" : "Scrap Dealer / Recycler",
+      description: locale === "bn" ? "সংগ্রহকারীদের কাছ থেকে পাইকারি স্ক্র্যাপ ক্রয় ও প্রক্রিয়াজাত করুন" : "Buy sorted scrap in bulk from verified collectors",
+      icon: Building2,
+    },
   ];
 
   return (
@@ -102,7 +110,6 @@ export function SignupForm({ defaultRoleChoice, defaultReferralCode }: SignupFor
               fullName,
               phone: normalizedPhone,
               pin: cleanPin,
-              ...(email ? { email } : {}),
               role,
               ...(accountType ? { accountType } : {}),
               ...(referralCode ? { referralCode } : {}),
@@ -110,18 +117,8 @@ export function SignupForm({ defaultRoleChoice, defaultReferralCode }: SignupFor
             },
             botToken,
           )
-            .then((newUser) => {
-              const destination = "/dashboard";
-              const needsVerification =
-                newUser.requiresEmailVerification !== undefined
-                  ? newUser.requiresEmailVerification
-                  : !newUser.isEmailVerified;
-
-              if (needsVerification) {
-                router.push(`/verify-email?redirect=${encodeURIComponent(destination)}`);
-                return;
-              }
-              router.push(destination);
+            .then(() => {
+              router.push("/dashboard");
               router.refresh();
             })
             .catch((err: unknown) => {
@@ -162,7 +159,12 @@ export function SignupForm({ defaultRoleChoice, defaultReferralCode }: SignupFor
           botToken,
         )
           .then((newUser) => {
-            const destination = role === "COLLECTOR" ? "/collector" : "/dashboard";
+            const destination =
+              role === "COLLECTOR"
+                ? "/collector"
+                : role === "DEALER"
+                  ? "/dealer"
+                  : "/dashboard";
             const needsVerification =
               newUser.requiresEmailVerification !== undefined
                 ? newUser.requiresEmailVerification
@@ -184,7 +186,7 @@ export function SignupForm({ defaultRoleChoice, defaultReferralCode }: SignupFor
       {errorMessage && <ErrorBanner>{errorMessage}</ErrorBanner>}
 
       <div className="flex flex-col gap-1">
-        <div role="radiogroup" aria-label={t("roleGroupLabel")} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div role="radiogroup" aria-label={t("roleGroupLabel")} className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           {roleChoiceCards.map((card) => {
             const isSelected = roleChoice === card.value;
             const IconComponent = card.icon;
@@ -243,7 +245,59 @@ export function SignupForm({ defaultRoleChoice, defaultReferralCode }: SignupFor
         <OAuthButtons roleChoice={roleChoice} locale={locale} />
       </div>
 
-      <OrDivider />
+      <OrDivider label={roleChoice === "HOUSEHOLD" ? t("orContinueWithDetails") : undefined} />
+
+      {roleChoice === "HOUSEHOLD" && (
+        <div className="flex flex-col gap-2">
+          <div
+            role="tablist"
+            aria-label={t("householdModes.label")}
+            className="grid grid-cols-2 rounded-lg border border-neutral-200 bg-neutral-100 p-1"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={householdAuthMode === "pin"}
+              disabled={isSubmitting}
+              onClick={() => {
+                setHouseholdAuthMode("pin");
+                setErrorMessage(null);
+              }}
+              className={cn(
+                "min-h-[42px] rounded-md px-3 py-1.5 text-[14px] font-semibold transition-colors",
+                householdAuthMode === "pin"
+                  ? "bg-white text-neutral-900 shadow-sm"
+                  : "text-neutral-600 hover:text-neutral-900",
+              )}
+            >
+              {t("householdModes.pin")}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={householdAuthMode === "password"}
+              disabled={isSubmitting}
+              onClick={() => {
+                setHouseholdAuthMode("password");
+                setErrorMessage(null);
+              }}
+              className={cn(
+                "min-h-[42px] rounded-md px-3 py-1.5 text-[14px] font-semibold transition-colors",
+                householdAuthMode === "password"
+                  ? "bg-white text-neutral-900 shadow-sm"
+                  : "text-neutral-600 hover:text-neutral-900",
+              )}
+            >
+              {t("householdModes.password")}
+            </button>
+          </div>
+          {isHouseholdPinFlow && (
+            <p className="text-[13px] text-neutral-600 leading-snug px-0.5">
+              {t("householdModes.pinHint")}
+            </p>
+          )}
+        </div>
+      )}
 
       {isHouseholdPinFlow ? (
         <React.Fragment key="household-pin-fields">
@@ -252,63 +306,59 @@ export function SignupForm({ defaultRoleChoice, defaultReferralCode }: SignupFor
             label={t("fields.fullName")}
             name="fullName"
             autoComplete="name"
-            comfortable
             required
             disabled={isSubmitting}
           />
-          <Input
-            key="pin-phone"
-            label={t("fields.phone")}
-            name="phone"
-            type="tel"
-            autoComplete="tel"
-            placeholder="01XXXXXXXXX"
-            helperText={t("fields.phoneBdHint")}
-            comfortable
-            required
-            disabled={isSubmitting}
-          />
-          <div key="pin-secret-grid" className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div key="pin-phone-group" className="flex flex-col gap-1">
             <Input
-              key="pin"
-              label={t("fields.pin")}
-              name="pin"
-              type="password"
-              inputMode="numeric"
-              autoComplete="new-password"
-              maxLength={4}
-              value={pin}
-              onChange={(event) => setPin(normalizeDigits(event.target.value).replace(/\D/g, "").slice(0, 4))}
-              helperText={t("fields.pinHelper")}
-              comfortable
+              key="pin-phone"
+              label={t("fields.phone")}
+              name="phone"
+              type="tel"
+              autoComplete="tel"
+              placeholder="01XXXXXXXXX"
+              aria-describedby="signup-phone-helper"
               required
               disabled={isSubmitting}
             />
-            <Input
-              key="confirmPin"
-              label={t("fields.confirmPin")}
-              name="confirmPin"
-              type="password"
-              inputMode="numeric"
-              autoComplete="new-password"
-              maxLength={4}
-              value={confirmPin}
-              onChange={(event) => setConfirmPin(normalizeDigits(event.target.value).replace(/\D/g, "").slice(0, 4))}
-              comfortable
-              required
-              disabled={isSubmitting}
-            />
+            <p id="signup-phone-helper" className="text-[13px] text-neutral-600 leading-snug">
+              {t("fields.phoneBdHint")}
+            </p>
           </div>
-          <Input
-            key="pin-email"
-            label={t("fields.emailOptional")}
-            name="email"
-            type="email"
-            autoComplete="email"
-            helperText={t("fields.emailRecoveryHint")}
-            comfortable
-            disabled={isSubmitting}
-          />
+          <div key="pin-secret-group" className="flex flex-col gap-1">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <Input
+                key="pin"
+                label={t("fields.pin")}
+                name="pin"
+                type="password"
+                inputMode="numeric"
+                autoComplete="new-password"
+                maxLength={4}
+                value={pin}
+                onChange={(event) => setPin(normalizeDigits(event.target.value).replace(/\D/g, "").slice(0, 4))}
+                aria-describedby="signup-pin-helper"
+                required
+                disabled={isSubmitting}
+              />
+              <Input
+                key="confirmPin"
+                label={t("fields.confirmPin")}
+                name="confirmPin"
+                type="password"
+                inputMode="numeric"
+                autoComplete="new-password"
+                maxLength={4}
+                value={confirmPin}
+                onChange={(event) => setConfirmPin(normalizeDigits(event.target.value).replace(/\D/g, "").slice(0, 4))}
+                required
+                disabled={isSubmitting}
+              />
+            </div>
+            <p id="signup-pin-helper" className="text-[13px] text-neutral-600 leading-snug">
+              {t("fields.pinHelper")}
+            </p>
+          </div>
           <Input
             key="pin-referralCode"
             label={t("fields.referralCode")}
@@ -316,7 +366,6 @@ export function SignupForm({ defaultRoleChoice, defaultReferralCode }: SignupFor
             type="text"
             autoComplete="off"
             defaultValue={defaultReferralCode ?? undefined}
-            comfortable
             disabled={isSubmitting}
           />
         </React.Fragment>
@@ -390,29 +439,13 @@ export function SignupForm({ defaultRoleChoice, defaultReferralCode }: SignupFor
       <TurnstileWidget onToken={setBotToken} />
       <Button
         type="submit"
-        size={isHouseholdPinFlow ? "xl" : "lg"}
+        size="lg"
         fullWidth
         className="mt-2 min-h-[48px]"
         disabled={isSubmitting || (isBotCheckEnabled && !botToken)}
       >
         {isSubmitting ? t("creatingAccount") : t("createAccount")}
       </Button>
-
-      {roleChoice === "HOUSEHOLD" && (
-        <div className="text-center">
-          <button
-            type="button"
-            disabled={isSubmitting}
-            onClick={() => {
-              setHouseholdAuthMode((prev) => (prev === "pin" ? "password" : "pin"));
-              setErrorMessage(null);
-            }}
-            className="min-h-[48px] px-3 text-[15px] font-medium text-primary-700 hover:text-primary-800 underline"
-          >
-            {isHouseholdPinFlow ? t("useEmailPasswordInstead") : t("usePhonePinInstead")}
-          </button>
-        </div>
-      )}
     </form>
   );
 }

@@ -10,19 +10,14 @@ import {
   Check,
   ChevronLeft,
   CircleCheck,
-  Cpu,
   MapPin,
-  Milk,
-  Newspaper,
-  Package,
   Sparkles,
-  Wine,
-  Wrench,
 } from "lucide-react";
 import { Avatar } from "@/components/Avatar";
 import { Icon } from "@/components/Icon";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { HouseholdMain } from "@/components/household/HouseholdMain";
+import { MaterialCategorySticker } from "@/components/illustrations/EcoIllustrations";
 import { LocationPicker, type PickedLocation } from "@/components/LocationPicker";
 import { WhenPicker, whenToDate, type When } from "@/components/household/WhenPicker";
 import { WastePhotoUpload } from "@/components/WastePhotoUpload";
@@ -41,13 +36,13 @@ import { resolveApiError } from "@/lib/apiError";
 import { cn } from "@/lib/utils";
 import { isValidBangladeshiPhoneNumber } from "@/lib/phoneNumber";
 
-const ITEMS: { category: WasteCategory; icon: typeof Newspaper; badgeClass: string }[] = [
-  { category: "PAPER", icon: Newspaper, badgeClass: "bg-category-paper-bg text-category-paper-text" },
-  { category: "PLASTIC", icon: Milk, badgeClass: "bg-category-plastic-bg text-category-plastic-text" },
-  { category: "METAL", icon: Wrench, badgeClass: "bg-category-metal-bg text-category-metal-text" },
-  { category: "GLASS", icon: Wine, badgeClass: "bg-category-glass-bg text-category-glass-text" },
-  { category: "ELECTRONIC", icon: Cpu, badgeClass: "bg-category-ewaste-bg text-category-ewaste-text" },
-  { category: "OTHER", icon: Package, badgeClass: "bg-neutral-100 text-neutral-700" },
+const ITEMS: { category: WasteCategory }[] = [
+  { category: "PAPER" },
+  { category: "PLASTIC" },
+  { category: "METAL" },
+  { category: "GLASS" },
+  { category: "ELECTRONIC" },
+  { category: "OTHER" },
 ];
 
 type Amount = "SMALL" | "MEDIUM" | "LARGE";
@@ -359,32 +354,28 @@ function SellPageContent() {
   return (
     <HouseholdMain gapClassName="gap-6" bottomPadClassName="pb-[128px] pt-6 lg:pb-10 lg:pt-8">
       {/* Page Header & Stepper */}
-      <header className="flex flex-col gap-4 rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6 shadow-sm">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3 min-w-0">
-            {step > 1 ? (
+      <header className="relative overflow-hidden rounded-3xl border border-[#CBEAD9] bg-gradient-to-br from-[#FFFFFF] via-[#EFF9F4] to-[#DCF2E7] p-5 sm:p-6 lg:p-8 shadow-[0_12px_36px_-8px_rgba(20,125,100,0.08)]">
+        <div
+          className="pointer-events-none absolute -right-12 -top-12 h-56 w-56 rounded-full bg-[#A7E3C6]/35 blur-3xl"
+          aria-hidden="true"
+        />
+        <div className="relative z-10 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex items-center gap-4 min-w-0">
+            {step > 1 && (
               <button
                 type="button"
                 onClick={() => setStep((s) => (s - 1) as 1 | 2)}
-                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50 transition-colors"
+                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[#C6E7D7] bg-white/95 text-neutral-700 hover:bg-white shadow-sm transition-colors"
                 aria-label={t("back")}
               >
                 <Icon icon={ChevronLeft} size="md" aria-hidden />
               </button>
-            ) : (
-              <Link
-                href="/dashboard"
-                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50 transition-colors"
-                aria-label={t("back")}
-              >
-                <Icon icon={ChevronLeft} size="md" aria-hidden />
-              </Link>
             )}
             <div className="min-w-0">
-              <p className="text-caption font-semibold uppercase tracking-wider text-primary-700">
+              <span className="inline-flex items-center rounded-full bg-white/90 px-3 py-1 text-caption font-bold uppercase tracking-wider text-primary-700 border border-[#C6E7D7]">
                 {t("stepOf", { step, total: 3 })}
-              </p>
-              <h1 className="font-heading text-h2 font-bold text-neutral-900 leading-tight">
+              </span>
+              <h1 className="mt-2 font-heading text-h2 font-extrabold text-neutral-900 leading-tight">
                 {t(`title${step}`)}
               </h1>
               <p className="mt-1 hidden sm:block text-body-sm text-neutral-600">{t("subtitle")}</p>
@@ -392,7 +383,7 @@ function SellPageContent() {
           </div>
 
           {/* 3-Step Pill Indicator */}
-          <ol className="flex flex-wrap items-center gap-2 shrink-0" aria-label={t("stepOf", { step, total: 3 })}>
+          <ol className="flex flex-wrap items-center gap-2 sm:gap-3 shrink-0" aria-label={t("stepOf", { step, total: 3 })}>
             {([1, 2, 3] as const).map((s) => {
               const isCompleted = step > s;
               const isCurrent = step === s;
@@ -404,27 +395,27 @@ function SellPageContent() {
                     disabled={!canJump}
                     onClick={() => canJump && setStep(s)}
                     className={cn(
-                      "inline-flex min-h-[40px] items-center gap-2 rounded-xl border px-3 py-1 text-body-sm font-semibold transition-colors",
+                      "inline-flex min-h-[44px] items-center gap-2 rounded-2xl border px-4 py-2 text-body-sm font-semibold transition-all",
                       isCurrent
-                        ? "border-primary-700 bg-primary-50 text-primary-800"
+                        ? "border-[#147D64] bg-[#147D64] text-white shadow-sm"
                         : isCompleted
-                          ? "border-success-500/30 bg-success-50 text-success-700 hover:bg-success-50/80"
-                          : "border-neutral-200 bg-neutral-50 text-neutral-500 cursor-default",
+                          ? "border-[#BEE3D2] bg-white/95 text-[#147D64] hover:bg-white"
+                          : "border-white/80 bg-white/85 text-neutral-600 cursor-default",
                     )}
                   >
                     <span
                       className={cn(
-                        "flex h-6 w-6 items-center justify-center rounded-full text-caption font-bold",
+                        "flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-caption font-bold",
                         isCurrent
-                          ? "bg-primary-700 text-white"
+                          ? "bg-white/20 text-white"
                           : isCompleted
-                            ? "bg-success-700 text-white"
-                            : "bg-neutral-200 text-neutral-600",
+                            ? "bg-[#E6F6EE] text-[#147D64]"
+                            : "bg-neutral-100 text-neutral-600",
                       )}
                     >
-                      {isCompleted ? <Check className="h-3 w-3" aria-hidden="true" /> : s}
+                      {isCompleted ? <Check className="h-4 w-4" aria-hidden="true" /> : s}
                     </span>
-                    <span className="hidden sm:inline">{t(`stepLabels.${s}`)}</span>
+                    <span className="hidden sm:inline whitespace-nowrap">{t(`stepLabels.${s}`)}</span>
                   </button>
                 </li>
               );
@@ -460,9 +451,9 @@ function SellPageContent() {
             <>
               {preferredBanner}
 
-              <section className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
-                <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                  {ITEMS.map(({ category, icon: ItemIcon, badgeClass }) => {
+              <section className="rounded-3xl border border-[#DFECE5] bg-white p-5 sm:p-6 shadow-sm">
+                <ul className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-3 gap-4 sm:gap-5">
+                  {ITEMS.map(({ category }) => {
                     const on = !!amounts[category];
                     const p = priceOf(category);
                     return (
@@ -472,25 +463,23 @@ function SellPageContent() {
                           aria-pressed={on}
                           onClick={() => toggleItem(category)}
                           className={cn(
-                            "relative flex min-h-[140px] w-full flex-col items-center justify-center gap-2 rounded-2xl border-2 p-4 text-center transition-all",
+                            "relative flex min-h-[156px] w-full flex-col items-center justify-center gap-3 rounded-2xl border-2 p-5 text-center transition-all",
                             on
-                              ? "border-primary-700 bg-primary-50/70 shadow-sm"
-                              : "border-neutral-200 bg-white hover:border-primary-300 hover:bg-neutral-50/60",
+                              ? "border-[#147D64] bg-gradient-to-br from-[#EAF8F2] via-[#F4FBF7] to-[#DDF1E7] shadow-sm"
+                              : "border-[#DFECE5] bg-gradient-to-br from-[#FFFFFF] via-[#FAFDFB] to-[#F1F9F5] hover:-translate-y-[1px] hover:border-primary-300 hover:shadow-sm",
                           )}
                         >
                           {on && (
-                            <span className="absolute right-3 top-3 flex h-6 w-6 items-center justify-center rounded-full bg-primary-700 text-white">
-                              <Check className="h-3 w-3" aria-hidden="true" />
+                            <span className="absolute right-3 top-3 flex h-6 w-6 items-center justify-center rounded-full bg-[#147D64] text-white shadow-sm">
+                              <Check className="h-4 w-4" aria-hidden="true" />
                             </span>
                           )}
-                          <span className={cn("flex h-12 w-12 items-center justify-center rounded-xl", badgeClass)}>
-                            <ItemIcon className="h-6 w-6" aria-hidden="true" />
-                          </span>
-                          <span className="text-body-sm sm:text-body font-semibold text-neutral-900">
+                          <MaterialCategorySticker category={category} className="h-12 w-14" />
+                          <span className="text-body-sm sm:text-body font-bold text-neutral-900">
                             {t(`items.${category}`)}
                           </span>
                           {p && (
-                            <span className="font-data text-caption font-medium text-neutral-600 tabular-nums">
+                            <span className="font-data text-caption font-bold text-[#15803D] tabular-nums">
                               {t("pricePerKg", { min: p.pricePerKgMin, max: p.pricePerKgMax })}
                             </span>
                           )}
@@ -506,10 +495,11 @@ function SellPageContent() {
                   {selected.map(({ category }) => (
                     <fieldset
                       key={category}
-                      className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm"
+                      className="rounded-3xl border border-[#DFECE5] bg-gradient-to-br from-[#FFFFFF] via-[#F9FCFA] to-[#EEF8F3] p-5 shadow-sm"
                     >
-                      <legend className="px-1 text-body font-semibold text-neutral-900">
-                        {t("howMuch", { item: t(`items.${category}`) })}
+                      <legend className="flex items-center gap-2 px-1 text-body font-bold text-neutral-900">
+                        <MaterialCategorySticker category={category} className="h-8 w-9" />
+                        <span>{t("howMuch", { item: t(`items.${category}`) })}</span>
                       </legend>
                       <div className="mt-3 grid grid-cols-3 gap-2">
                         {(["SMALL", "MEDIUM", "LARGE"] as Amount[]).map((a) => (
@@ -672,10 +662,13 @@ function SellPageContent() {
                     {selected.map(({ category }) => (
                       <li
                         key={category}
-                        className="flex items-center justify-between gap-2 rounded-lg bg-neutral-50 px-3 py-2 text-body-sm"
+                        className="flex items-center justify-between gap-2 rounded-xl border border-[#DFECE5] bg-[#F6FBF8] px-3 py-2 text-body-sm"
                       >
-                        <span className="font-medium text-neutral-900">{t(`items.${category}`)}</span>
-                        <span className="text-caption font-semibold text-primary-800">
+                        <span className="flex items-center gap-2 font-semibold text-neutral-900">
+                          <MaterialCategorySticker category={category} className="h-7 w-8" />
+                          <span>{t(`items.${category}`)}</span>
+                        </span>
+                        <span className="rounded-full bg-white px-2.5 py-0.5 text-caption font-bold text-[#147D64] border border-[#CBEAD9]">
                           {t(`amount.${amounts[category]!}`)}
                         </span>
                       </li>

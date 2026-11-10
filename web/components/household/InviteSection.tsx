@@ -8,6 +8,7 @@ import { getReferralDashboard, type ReferralDashboardData } from "@/lib/api/refe
 import { resolveApiError } from "@/lib/apiError";
 import { useLocale, useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
+import { BotanicalSproutSticker } from "@/components/illustrations/EcoIllustrations";
 
 export function InviteSection() {
   const t = useTranslations("referralsPage");
@@ -178,13 +179,17 @@ export function InviteSection() {
   return (
     <div className="flex flex-col gap-6">
       {/* Referral Code & Share Hero Card */}
-      <section className="rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6 shadow-sm">
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+      <section className="relative overflow-hidden rounded-3xl border border-[#CBEAD9] bg-gradient-to-br from-[#FFFFFF] via-[#EFF9F4] to-[#D7F0E3] p-5 sm:p-6 shadow-sm">
+        <div className="relative z-10 flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0">
-            <h2 className="font-heading text-h3 font-bold text-neutral-900">{t("yourReferralCode")}</h2>
-            <p className="mt-1 text-body-sm text-neutral-600">{t("yourReferralCodeSubtitle")}</p>
-            <div className="mt-4 inline-flex items-center rounded-xl border-2 border-dashed border-primary-300 bg-primary-50 px-5 py-3">
-              <span className="font-data text-h3 font-bold tracking-widest text-primary-800">
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-[#B6E2CC] bg-white/90 px-3 py-1 text-caption font-bold uppercase tracking-wider text-[#147D64] mb-2">
+              <Gift className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{t("yourReferralCode")}</span>
+            </div>
+            <h2 className="font-heading text-h3 font-bold text-[#152822]">{t("yourReferralCode")}</h2>
+            <p className="mt-1 text-body-sm text-[#526B62] max-w-xl">{t("yourReferralCodeSubtitle")}</p>
+            <div className="mt-4 inline-flex items-center rounded-2xl border-2 border-dashed border-[#147D64]/40 bg-white/95 px-5 py-3 shadow-sm">
+              <span className="font-data text-h3 font-bold tracking-widest text-[#147D64]">
                 {data.referralCode}
               </span>
             </div>
@@ -194,7 +199,7 @@ export function InviteSection() {
             <button
               type="button"
               onClick={handleShareLink}
-              className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-primary-700 px-5 text-body font-semibold text-white shadow-sm hover:bg-primary-800 transition-colors"
+              className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-[#147D64] px-6 text-body-sm font-semibold text-white shadow-sm hover:bg-[#0F6550] transition-colors"
             >
               <Share2 className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{t("shareLinkBtn")}</span>
@@ -202,16 +207,18 @@ export function InviteSection() {
             <button
               type="button"
               onClick={handleCopyCode}
-              className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-neutral-300 bg-white px-5 text-body-sm font-semibold text-neutral-900 hover:bg-neutral-50 transition-colors"
+              className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border border-[#CBEAD9] bg-white px-6 text-body-sm font-semibold text-[#152822] hover:bg-[#F5FAF7] transition-colors"
             >
-              <Copy className="h-4 w-4 shrink-0 text-neutral-600" aria-hidden="true" />
+              <Copy className="h-4 w-4 shrink-0 text-[#147D64]" aria-hidden="true" />
               <span>{t("copyCodeBtn")}</span>
             </button>
           </div>
         </div>
 
+        <BotanicalSproutSticker className="pointer-events-none absolute -bottom-3 -right-3 hidden h-28 w-28 opacity-40 sm:block" />
+
         {copiedMsg && (
-          <p className="mt-4 inline-flex items-center gap-2 rounded-xl border border-success-500/30 bg-success-50 px-4 py-2 text-body-sm font-semibold text-success-700">
+          <p className="relative z-10 mt-4 inline-flex items-center gap-2 rounded-xl border border-success-500/30 bg-white px-4 py-2 text-body-sm font-semibold text-success-700 shadow-sm">
             <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{copiedMsg}</span>
           </p>

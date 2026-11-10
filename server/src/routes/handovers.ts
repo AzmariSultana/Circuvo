@@ -12,7 +12,11 @@ import { paginateResults, paginationArgs, paginationQuerySchema } from "../lib/p
 import { sendValidationError } from "../lib/validationError";
 import { createNotification } from "../lib/notifications";
 import { HandoverStatus, Prisma, type WasteCategory } from "@prisma/client";
-import { getCollectorStock, removeFromStock } from "../lib/collectorStock";
+import {
+  getCollectorStockWithCommitments,
+  recordVerifiedTransferTowardPrograms,
+  removeFromStock,
+} from "../lib/collectorStock";
 import { startOfTodayInDhaka } from "../lib/dhakaTime";
 import { getDataSharingSettings } from "../lib/dataSharingSettings";
 
@@ -51,22 +55,25 @@ handoversRouter.get(
         })
         .then((r) => Math.round((r._sum.exactWeightKg ?? 0) * 100) / 100);
 
-    const [stock, todayCollection, thisWeekCollection] = await Promise.all([
-      getCollectorStock(collectorId),
+    const [stockCommitment, todayCollection, thisWeekCollection] = await Promise.all([
+      getCollectorStockWithCommitments(collectorId),
       collectedSince(today),
       collectedSince(weekStart),
     ]);
-    const totalCurrentStock = Math.round(stock.reduce((acc, s) => acc + s.weightKg, 0) * 100) / 100;
+    const totalCurrentStock = stockCommitment.totalPhysicalKg;
 
     sendData(res, 200, {
-      stock,
+      stock: stockCommitment.stock,
       summary: {
         totalCurrentStock,
+        availableStock: stockCommitment.totalAvailableKg,
         todayCollection,
         thisWeekCollection,
-        pendingHandoverWeight: pendingHandover ? pendingHandover.totalWeightKg : 0,
+        pendingHandoverWeight: pendingHandover ? pendingHandover.totalWeightKg : stockCommitment.pendingHandoverKg,
+        pendingDealerSaleWeight: stockCommitment.pendingDealerSaleKg,
       },
-      hasPendingHandover: !!pendingHandover,
+      hasPendingHandover: !!pendingHandover || stockCommitment.hasPendingHandover,
+      hasPendingDealerSale: stockCommitment.hasPendingDealerSale,
     });
   }),
 );
@@ -181,20 +188,28 @@ handoversRouter.post(
       return;
     }
 
-    const stock = await getCollectorStock(collectorId);
+    const stockCommitment = await getCollectorStockWithCommitments(collectorId);
+    const availableItems = stockCommitment.stock.filter((s) => s.availableKg > 0.001);
 
-    if (stock.length === 0) {
-      sendError(res, 400, "BAD_REQUEST", "You do not have any stock to hand over.");
+    if (availableItems.length === 0) {
+      sendError(
+        res,
+        400,
+        "BAD_REQUEST",
+        stockCommitment.pendingDealerSaleKg > 0
+          ? `Your stock (${stockCommitment.pendingDealerSaleKg} kg) is currently committed to a pending dealer sale.`
+          : "You do not have any uncommitted stock to hand over.",
+      );
       return;
     }
 
-    const totalWeightKg = Math.round(stock.reduce((acc, s) => acc + s.weightKg, 0) * 100) / 100;
+    const totalWeightKg = Math.round(availableItems.reduce((acc, s) => acc + s.availableKg, 0) * 100) / 100;
 
     const handover = await prisma.handoverRequest.create({
       data: {
         collectorId,
         totalWeightKg,
-        materials: stock.map(({ material, weightKg }) => ({ material, weightKg })),
+        materials: availableItems.map(({ material, availableKg }) => ({ material, weightKg: availableKg })),
       },
     });
 
@@ -247,7 +262,14 @@ handoversRouter.post(
 
     const handover = await prisma.handoverRequest.findUnique({
       where: { id },
-      include: { collector: { select: { cityCorporation: true } } },
+      include: {
+        collector: {
+          select: {
+            cityCorporation: true,
+            collectorProfile: { select: { serviceArea: true } },
+          },
+        },
+      },
     });
 
     if (!handover) {
@@ -279,6 +301,12 @@ handoversRouter.post(
         tx,
         handover.collectorId,
         materials.filter((m) => m && typeof m.weightKg === "number"),
+      );
+      await recordVerifiedTransferTowardPrograms(
+        tx,
+        handover.collector.cityCorporation,
+        handover.collector.collectorProfile?.serviceArea,
+        handover.totalWeightKg,
       );
       return tx.handoverRequest.findUniqueOrThrow({ where: { id } });
     });

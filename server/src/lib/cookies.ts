@@ -21,13 +21,14 @@ export const OAUTH_STATE_COOKIE = "oauth_state";
  * without overwriting each other. The web app names its portal in this
  * header; clients that don't (the mobile app) use the single legacy session.
  */
-export type Portal = "user" | "collector" | "admin" | "government";
+export type Portal = "user" | "collector" | "dealer" | "admin" | "government";
 export const PORTAL_HEADER = "x-circuvo-portal";
-const PORTALS: readonly Portal[] = ["user", "collector", "admin", "government"];
+const PORTALS: readonly Portal[] = ["user", "collector", "dealer", "admin", "government"];
 
 const PORTAL_BY_ROLE: Record<Role, Portal> = {
   USER: "user",
   COLLECTOR: "collector",
+  DEALER: "dealer",
   ADMIN: "admin",
   GOVERNMENT: "government",
 };

@@ -7,6 +7,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
   Archive,
+  ClipboardCheck,
   FileText,
   LayoutDashboard,
   Map,
@@ -75,6 +76,12 @@ export default function GovernmentLayout({ children }: { children: React.ReactNo
             active: pathname.startsWith("/government/handovers") ? true : undefined,
           },
           {
+            label: "Collection Programs",
+            href: "/government/programs",
+            icon: ClipboardCheck,
+            active: pathname.startsWith("/government/programs") ? true : undefined,
+          },
+          {
             label: t("nav.reports"),
             href: "/government/reports",
             icon: FileText,
@@ -100,7 +107,7 @@ export default function GovernmentLayout({ children }: { children: React.ReactNo
     <>
       {user.mustChangePassword && <ForcePasswordChangeOverlay />}
       <DashboardLayout
-        bgClassName="bg-[#F4F7FA]"
+        bgClassName="bg-[#F8FAF9]"
         tabletSidebarMode="expanded"
         sidebar={
           <DashboardNav
@@ -122,16 +129,17 @@ export default function GovernmentLayout({ children }: { children: React.ReactNo
         header={
           <NavBar
             edgeToEdge
+            hideBrandFrom="md"
             brand={
-              <Link href="/government" className="flex items-center">
+              <Link href="/government" className="flex items-center gap-2 font-brand text-xl font-bold text-[#152822] shrink-0">
                 <Image
                   src="/images/circuvo.png"
                   alt="Circuvo Logo"
                   width={200}
                   height={40}
-                  className="h-6 w-auto rounded-sm mr-2"
+                  className="h-6 w-auto rounded-sm shrink-0"
                 />
-                <span>{tCommon("circuvo")}</span>
+                <span className="whitespace-nowrap">{tCommon("circuvo")}</span>
               </Link>
             }
             accent="government"

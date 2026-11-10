@@ -6,6 +6,7 @@ export type AdminAuditDbClient = PrismaClient | Prisma.TransactionClient;
 export type AdminAuditEntityType =
   | "PICKUP"
   | "COLLECTOR"
+  | "DEALER"
   | "HOUSEHOLD"
   | "COMPLAINT"
   | "PAYMENT"
@@ -24,6 +25,8 @@ export type AdminAuditAction =
   | "COLLECTOR_UNBAN"
   | "COLLECTOR_PROFILE_UPDATE_APPROVE"
   | "COLLECTOR_PROFILE_UPDATE_REJECT"
+  | "DEALER_APPROVE"
+  | "DEALER_REJECT"
   | "HOUSEHOLD_BAN"
   | "HOUSEHOLD_UNBAN"
   | "COMPLAINT_STATUS_UPDATE"

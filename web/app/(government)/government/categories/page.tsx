@@ -25,6 +25,7 @@ import { isWasteCategory } from "@/lib/wasteCategories";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/Button";
 import { ErrorBanner } from "@/components/ErrorBanner";
+import { MaterialCategorySticker } from "@/components/illustrations/EcoIllustrations";
 
 const RANGES: AnalyticsRange[] = ["7d", "30d", "month", "all"];
 const PALETTE = ["#00734D", "#1E4E7D", "#0D9488", "#D97706", "#7E22CE", "#475569", "#2563EB", "#DB2777"];
@@ -147,14 +148,18 @@ function GovernmentCategoriesContent() {
 
   return (
     <div className="space-y-6">
-      <div className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+      <div className="relative overflow-hidden rounded-3xl border border-[#D4ECE0] bg-gradient-to-br from-[#FFFFFF] via-[#F2FAF6] to-[#E2F4EB] p-5 sm:p-6 shadow-[0_12px_36px_-8px_rgba(20,125,100,0.08)] flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
-          <h1 className="text-h2 font-bold text-neutral-900">{t("title")}</h1>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-700/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-primary-800 mb-2">
+            <Recycle className="h-3.5 w-3.5 text-primary-700" aria-hidden="true" />
+            Waste Composition & Environmental Impact
+          </span>
+          <h1 className="text-h2 font-extrabold text-neutral-900">{t("title")}</h1>
           <p className="text-body-sm text-neutral-600 mt-1">{t("subtitle")}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex flex-wrap rounded-xl border border-neutral-200 bg-neutral-50 p-1" role="group" aria-label={t("ranges.label")}>
+          <div className="inline-flex flex-wrap rounded-xl border border-[#C5E3D4] bg-white/90 p-1" role="group" aria-label={t("ranges.label")}>
             {RANGES.map((item) => (
               <button
                 key={item}
@@ -163,7 +168,7 @@ function GovernmentCategoriesContent() {
                 onClick={() => updateRange(item)}
                 className={cn(
                   "min-h-[40px] rounded-lg px-3 text-caption font-semibold transition-colors",
-                  range === item ? "bg-primary-700 text-white shadow-sm" : "text-neutral-700 hover:bg-white",
+                  range === item ? "bg-primary-700 text-white shadow-sm" : "text-neutral-700 hover:bg-neutral-50",
                 )}
               >
                 {t(`ranges.${item}` as Parameters<typeof t>[0])}
@@ -175,7 +180,7 @@ function GovernmentCategoriesContent() {
             variant="secondary"
             onClick={() => void loadData({ silent: true })}
             disabled={isLoading || isRefreshing}
-            className="min-h-[48px] bg-white gap-2"
+            className="min-h-[44px] bg-white gap-2"
           >
             <RefreshCw className={cn("h-4 w-4", (isLoading || isRefreshing) && "animate-spin")} aria-hidden="true" />
             <span>{t("refresh")}</span>
@@ -213,61 +218,61 @@ function GovernmentCategoriesContent() {
         </div>
       ) : data ? (
         <>
-          {/* 4 Impact KPI Cards */}
+          {/* 4 Impact KPI Cards (Horizontal Icon-Left Pastel Capsules) */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm flex items-start justify-between gap-3">
+            <div className="rounded-2xl border border-[#CDEADF] bg-gradient-to-br from-[#EAF8F2] via-[#FFFFFF] to-[#F2FAF6] p-4 shadow-sm flex items-start gap-3.5">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#147D64] text-white shadow-sm">
+                <Scale className="h-5 w-5" aria-hidden="true" />
+              </div>
               <div>
-                <p className="text-caption font-semibold uppercase tracking-wider text-neutral-600">
+                <p className="text-[12px] font-semibold text-neutral-600">
                   {t("kpis.totalRecovered")}
                 </p>
-                <p className="text-data-xl font-bold font-data tabular-nums text-neutral-900 mt-2">
+                <p className="text-[22px] font-extrabold font-data tabular-nums text-neutral-900 mt-1 leading-none">
                   {t("weightWithUnit", { weight: nf1.format(data.impact.totalWasteRecoveredKg) })}
                 </p>
               </div>
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-700">
-                <Scale className="h-5 w-5" aria-hidden="true" />
-              </div>
             </div>
 
-            <div className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm flex items-start justify-between gap-3">
+            <div className="rounded-2xl border border-[#D5ECD8] bg-gradient-to-br from-[#EEF9F0] via-[#FFFFFF] to-[#F6FCF7] p-4 shadow-sm flex items-start gap-3.5">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#16A34A] text-white shadow-sm">
+                <Leaf className="h-5 w-5" aria-hidden="true" />
+              </div>
               <div>
-                <p className="text-caption font-semibold uppercase tracking-wider text-neutral-600">
+                <p className="text-[12px] font-semibold text-neutral-600">
                   {t("kpis.co2Avoided")}
                 </p>
-                <p className="text-data-xl font-bold font-data tabular-nums text-success-700 mt-2">
+                <p className="text-[22px] font-extrabold font-data tabular-nums text-success-700 mt-1 leading-none">
                   {t("weightWithUnit", { weight: nf1.format(data.impact.co2AvoidedKg) })}
                 </p>
               </div>
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-success-50 text-success-700">
-                <Leaf className="h-5 w-5" aria-hidden="true" />
-              </div>
             </div>
 
-            <div className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm flex items-start justify-between gap-3">
+            <div className="rounded-2xl border border-[#D4E4FA] bg-gradient-to-br from-[#EDF5FF] via-[#FFFFFF] to-[#F5F9FF] p-4 shadow-sm flex items-start gap-3.5">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#2563EB] text-white shadow-sm">
+                <Recycle className="h-5 w-5" aria-hidden="true" />
+              </div>
               <div>
-                <p className="text-caption font-semibold uppercase tracking-wider text-neutral-600">
+                <p className="text-[12px] font-semibold text-neutral-600">
                   {t("kpis.landfillDiverted")}
                 </p>
-                <p className="text-data-xl font-bold font-data tabular-nums text-neutral-900 mt-2">
+                <p className="text-[22px] font-extrabold font-data tabular-nums text-neutral-900 mt-1 leading-none">
                   {t("weightWithUnit", { weight: nf1.format(data.impact.landfillDivertedKg) })}
                 </p>
               </div>
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-info-50 text-info-700">
-                <Recycle className="h-5 w-5" aria-hidden="true" />
-              </div>
             </div>
 
-            <div className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm flex items-start justify-between gap-3">
+            <div className="rounded-2xl border border-[#E2D6FA] bg-gradient-to-br from-[#F3EEFF] via-[#FFFFFF] to-[#FAF8FF] p-4 shadow-sm flex items-start gap-3.5">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#7C3AED] text-white shadow-sm">
+                <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
+              </div>
               <div>
-                <p className="text-caption font-semibold uppercase tracking-wider text-neutral-600">
+                <p className="text-[12px] font-semibold text-neutral-600">
                   {t("kpis.avgPerPickup")}
                 </p>
-                <p className="text-data-xl font-bold font-data tabular-nums text-neutral-900 mt-2">
+                <p className="text-[22px] font-extrabold font-data tabular-nums text-neutral-900 mt-1 leading-none">
                   {t("weightWithUnit", { weight: nf1.format(data.impact.avgWeightPerPickupKg) })}
                 </p>
-              </div>
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-neutral-100 text-neutral-800">
-                <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
               </div>
             </div>
           </div>
@@ -347,23 +352,24 @@ function GovernmentCategoriesContent() {
                       const color = PALETTE[idx % PALETTE.length];
                       const label = formatCategory(cat.category);
                       return (
-                        <div key={cat.category} className="space-y-1">
+                        <div key={cat.category} className="space-y-1.5">
                           <div className="flex items-center justify-between gap-3 text-body-sm">
                             <span className="font-semibold text-neutral-900 flex items-center gap-2 truncate">
+                              <MaterialCategorySticker category={cat.category} className="h-7 w-8" />
                               <span
-                                className="inline-block h-3 w-3 rounded-full shrink-0"
+                                className="inline-block h-2.5 w-2.5 rounded-full shrink-0"
                                 style={{ backgroundColor: color }}
                               />
                               <span className="truncate">{label}</span>
                             </span>
-                            <span className="font-data tabular-nums text-neutral-700 shrink-0">
+                            <span className="font-data tabular-nums text-neutral-700 shrink-0 font-semibold">
                               {viewMode === "weight"
                                 ? t("weightWithUnit", { weight: nf1.format(val) })
                                 : t("itemsWithCount", { count: nf.format(val) })}{" "}
                               ({sharePct}%)
                             </span>
                           </div>
-                          <div className="h-4 w-full rounded-full bg-neutral-100 overflow-hidden">
+                          <div className="h-3.5 w-full rounded-full bg-neutral-100 overflow-hidden">
                             <div
                               className="h-full rounded-full transition-all duration-300"
                               style={{ width: `${pctWidth}%`, backgroundColor: color }}
@@ -399,13 +405,10 @@ function GovernmentCategoriesContent() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-neutral-100">
-                      {sorted.map((cat, idx) => (
+                      {sorted.map((cat) => (
                         <tr key={cat.category} className="hover:bg-neutral-50">
                           <td className="px-4 py-3 font-medium text-neutral-900 flex items-center gap-2">
-                            <span
-                              className="inline-block h-3 w-3 rounded-full shrink-0"
-                              style={{ backgroundColor: PALETTE[idx % PALETTE.length] }}
-                            />
+                            <MaterialCategorySticker category={cat.category} className="h-6 w-7" />
                             <span className="truncate">{formatCategory(cat.category)}</span>
                           </td>
                           <td className="px-4 py-3 text-right font-data tabular-nums text-neutral-700">

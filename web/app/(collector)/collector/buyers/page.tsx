@@ -1,0 +1,447 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { useLocale } from "next-intl";
+import {
+  Building2,
+  CheckCircle2,
+  MapPin,
+  Package,
+  Phone,
+  ShieldCheck,
+  ArrowRight,
+  Clock,
+  XCircle,
+} from "lucide-react";
+import { CollectorMain } from "@/components/collector/CollectorMain";
+import { ErrorBanner } from "@/components/ErrorBanner";
+import { MaterialCategorySticker } from "@/components/illustrations/EcoIllustrations";
+import { authFetch } from "@/lib/api/auth";
+import {
+  createDealerSaleTransaction,
+  getDealersDirectory,
+  getDealerTransactions,
+  type DealerDirectoryItem,
+  type DealerTransactionItem,
+  type WasteCategory,
+} from "@/lib/api/dealers";
+import { cn } from "@/lib/utils";
+
+interface StockItem {
+  id: string;
+  material: WasteCategory;
+  weightKg: number;
+  availableKg?: number;
+  committedKg?: number;
+}
+
+export default function CollectorScrapBuyersPage() {
+  const locale = useLocale();
+  const [dealers, setDealers] = React.useState<DealerDirectoryItem[]>([]);
+  const [stock, setStock] = React.useState<StockItem[]>([]);
+  const [transactions, setTransactions] = React.useState<DealerTransactionItem[]>([]);
+  const [isLoading, setIsLoading] = React.useState(true);
+  const [error, setError] = React.useState<string | null>(null);
+  const [successMsg, setSuccessMsg] = React.useState<string | null>(null);
+
+  const [selectedDealer, setSelectedDealer] = React.useState<DealerDirectoryItem | null>(null);
+  const [selectedWeights, setSelectedWeights] = React.useState<Record<string, number>>({});
+  const [paymentMethod, setPaymentMethod] = React.useState<"CASH" | "MOBILE_BANKING">("CASH");
+  const [notes, setNotes] = React.useState("");
+  const [isSubmitting, setIsSubmitting] = React.useState(false);
+
+  const loadData = React.useCallback(async () => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const [dealersRes, stockRes, txRes] = await Promise.all([
+        getDealersDirectory(),
+        authFetch<{ stock: StockItem[] }>("/handovers/stock"),
+        getDealerTransactions(),
+      ]);
+      setDealers(dealersRes.dealers);
+      setStock(stockRes.stock ?? []);
+      setTransactions(txRes.transactions ?? []);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Failed to load scrap buyers directory.");
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  React.useEffect(() => {
+    void loadData();
+  }, [loadData]);
+
+  const handleOpenSaleModal = (dealer: DealerDirectoryItem) => {
+    setSelectedDealer(dealer);
+    const initial: Record<string, number> = {};
+    for (const s of stock) {
+      const avail = s.availableKg ?? s.weightKg;
+      if (avail > 0) {
+        initial[s.material] = avail;
+      }
+    }
+    setSelectedWeights(initial);
+    setSuccessMsg(null);
+    setError(null);
+  };
+
+  const handleSubmitSale = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedDealer) return;
+
+    const items = Object.entries(selectedWeights)
+      .filter(([, w]) => w > 0)
+      .map(([material, weightKg]) => ({
+        material: material as WasteCategory,
+        weightKg: Number(weightKg),
+        pricePerKg: selectedDealer.buyingRates[material] ?? 20,
+      }));
+
+    if (items.length === 0) {
+      setError("Select at least one material with weight > 0 kg from your stock.");
+      return;
+    }
+
+    setIsSubmitting(true);
+    setError(null);
+    try {
+      await createDealerSaleTransaction({
+        dealerId: selectedDealer.id,
+        paymentMethod,
+        notes: notes.trim() || undefined,
+        items,
+      });
+      setSuccessMsg(
+        `Sale request submitted to ${selectedDealer.businessName}! Once the dealer verifies the weight, your stock will be updated.`,
+      );
+      setSelectedDealer(null);
+      setNotes("");
+      await loadData();
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Could not submit sale transaction.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const totalStockKg = Math.round(
+    stock.reduce((sum, s) => sum + (s.availableKg ?? s.weightKg), 0) * 100,
+  ) / 100;
+
+  return (
+    <CollectorMain>
+      {/* Header Banner */}
+      <section className="relative overflow-hidden flex flex-col gap-4 rounded-3xl border border-[#D4ECE0] bg-gradient-to-br from-[#FFFFFF] via-[#F2FAF6] to-[#E2F4EB] p-5 sm:p-6 lg:p-8 shadow-[0_12px_36px_-8px_rgba(20,125,100,0.08)] lg:flex-row lg:items-center lg:justify-between">
+        <div>
+          <div className="inline-flex items-center gap-2 rounded-full bg-white/90 px-3 py-1 text-xs font-bold text-primary-700 border border-[#C6E7D7] shadow-sm mb-3">
+            <span>Pathway A · Commercial Recycling</span>
+          </div>
+          <h1 className="font-heading text-h1 font-bold text-neutral-900">
+            {locale === "bn" ? "স্ক্র্যাপ ক্রেতা ও রিসাইক্লার ডিরেক্টরি" : "Scrap Buyers & Recyclers Directory"}
+          </h1>
+          <p className="mt-1 text-body-sm text-neutral-600 max-w-2xl">
+            {locale === "bn"
+              ? "যাচাইকৃত ডিলার ও রিসাইক্লিং প্রতিষ্ঠানের প্রতি কেজি দর তুলনা করুন এবং আপনার সংগৃহীত স্টক সরাসরি বিক্রি করুন।"
+              : "Compare per-kg buying rates from verified scrap dealers & recyclers across Dhaka and sell your collected stock."}
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="rounded-2xl border border-white/90 bg-white/95 backdrop-blur-sm px-4 py-3 shadow-sm">
+            <span className="text-caption font-medium text-neutral-500 block">Available Stock on Hand</span>
+            <span className="font-data text-data-lg font-extrabold text-primary-800">{totalStockKg} kg</span>
+          </div>
+          <Link
+            href="/collector/stock"
+            className="inline-flex min-h-[48px] items-center gap-2 rounded-xl border border-[#C5E3D4] bg-white/90 px-4 text-body-sm font-semibold text-neutral-800 hover:bg-white"
+          >
+            <Package className="h-4 w-4 text-primary-700" />
+            <span>View Stock / Municipal Handover</span>
+          </Link>
+        </div>
+      </section>
+
+      {error && <ErrorBanner>{error}</ErrorBanner>}
+      {successMsg && (
+        <div className="rounded-2xl border border-primary-300 bg-primary-50 p-4 text-body-sm font-semibold text-primary-900 flex items-center gap-2">
+          <CheckCircle2 className="h-5 w-5 text-primary-700 shrink-0" />
+          <span>{successMsg}</span>
+        </div>
+      )}
+
+      {/* Sale Modal / Drawer Card when Dealer is Selected */}
+      {selectedDealer && (
+        <section className="rounded-2xl border-2 border-primary-600 bg-white p-5 sm:p-6 shadow-md">
+          <div className="flex items-start justify-between gap-4 border-b border-neutral-200 pb-4 mb-4">
+            <div>
+              <span className="text-xs font-bold uppercase tracking-wider text-primary-700">
+                Record Commercial Sale (Pathway A)
+              </span>
+              <h2 className="font-heading text-h3 font-bold text-neutral-900 mt-1">
+                Sell Stock to {selectedDealer.businessName}
+              </h2>
+              <p className="text-body-sm text-neutral-600">{selectedDealer.formattedAddress}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setSelectedDealer(null)}
+              className="rounded-lg border border-neutral-200 px-3 py-1 text-body-sm font-semibold text-neutral-600 hover:bg-neutral-100"
+            >
+              Cancel
+            </button>
+          </div>
+
+          {stock.length === 0 ? (
+            <div className="rounded-xl bg-neutral-50 p-4 text-body-sm text-neutral-600">
+              You currently have 0 kg of collected stock on hand. Complete household pickups first to accumulate stock.
+            </div>
+          ) : (
+            <form onSubmit={(e) => void handleSubmitSale(e)} className="space-y-4">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {stock.map((item) => {
+                  const rate = selectedDealer.buyingRates[item.material] ?? 20;
+                  const maxSellable = item.availableKg ?? item.weightKg;
+                  const val = selectedWeights[item.material] ?? 0;
+                  return (
+                    <div key={item.material} className="rounded-2xl border border-[#DCEFE4] bg-[#F7FCF9] p-4">
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="inline-flex items-center gap-2 font-heading text-body-sm font-bold text-neutral-900">
+                          <MaterialCategorySticker category={item.material} className="h-6 w-6 shrink-0" />
+                          <span>{item.material}</span>
+                        </span>
+                        <span className="rounded-full bg-primary-50 px-2.5 py-1 font-data text-caption font-bold text-primary-700 border border-[#C6E7D7]">
+                          ৳{rate}/kg
+                        </span>
+                      </div>
+                      <p className="text-caption text-neutral-500 mb-2">
+                        Available: <strong className="font-data">{maxSellable} kg</strong>
+                        {(item.committedKg ?? 0) > 0 && (
+                          <span className="ml-1 text-warning-700">
+                            ({item.committedKg} kg committed)
+                          </span>
+                        )}
+                      </p>
+                      <label className="block text-caption font-semibold text-neutral-700 mb-1">
+                        Weight to Sell (kg)
+                      </label>
+                      <input
+                        type="number"
+                        step="0.1"
+                        min="0"
+                        max={maxSellable}
+                        value={val}
+                        onChange={(e) =>
+                          setSelectedWeights((prev) => ({
+                            ...prev,
+                            [item.material]: Math.min(maxSellable, Math.max(0, Number(e.target.value))),
+                          }))
+                        }
+                        className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 font-data text-body-sm text-neutral-900"
+                      />
+                      <p className="mt-2 text-right font-data text-caption font-bold text-primary-700">
+                        Subtotal: ৳{Math.round(val * rate)}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="block text-body-sm font-semibold text-neutral-800 mb-1">
+                    Preferred Settlement Method
+                  </label>
+                  <select
+                    value={paymentMethod}
+                    onChange={(e) => setPaymentMethod(e.target.value as "CASH" | "MOBILE_BANKING")}
+                    className="w-full rounded-xl border border-neutral-300 bg-white px-3 py-3 text-body-sm text-neutral-900"
+                  >
+                    <option value="CASH">Cash on Handover</option>
+                    <option value="MOBILE_BANKING">bKash / Nagad Transfer</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-body-sm font-semibold text-neutral-800 mb-1">
+                    Notes (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    placeholder="e.g., Sorted PET bales, arriving at 4 PM"
+                    className="w-full rounded-xl border border-neutral-300 bg-white px-3 py-3 text-body-sm text-neutral-900"
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-3 pt-2">
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-primary-600 px-6 text-body-sm font-semibold text-white hover:bg-primary-700 disabled:opacity-50"
+                >
+                  <span>{isSubmitting ? "Submitting..." : "Submit Sale to Dealer"}</span>
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+              </div>
+            </form>
+          )}
+        </section>
+      )}
+
+      {/* Dealers Directory Grid */}
+      <section aria-labelledby="dealers-grid-heading">
+        <h2 id="dealers-grid-heading" className="font-heading text-h3 font-bold text-neutral-900 mb-4">
+          Verified Scrap Dealers &amp; Recyclers ({dealers.length})
+        </h2>
+
+        {isLoading ? (
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {[0, 1].map((i) => (
+              <div key={i} className="h-48 animate-pulse rounded-2xl border border-neutral-200 bg-white p-5" />
+            ))}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {dealers.map((dealer) => (
+              <div
+                key={dealer.id}
+                className="flex flex-col justify-between rounded-3xl border border-[#DFECE5] bg-gradient-to-b from-white via-white to-[#F4FAF7] p-5 sm:p-6 shadow-sm hover:border-primary-300 transition-all"
+              >
+                <div>
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#E6F6EE] text-[#147D64]">
+                        <Building2 className="h-6 w-6" />
+                      </div>
+                      <div>
+                        <h3 className="font-heading text-h4 font-bold text-neutral-900">
+                          {dealer.businessName}
+                        </h3>
+                        <div className="flex flex-wrap items-center gap-2 mt-1">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-primary-50 px-2 py-1 text-[11px] font-bold text-primary-700">
+                            <ShieldCheck className="h-3 w-3" />
+                            {dealer.verificationStatus === "APPROVED" ? "Verified Buyer" : "Registered Buyer"}
+                          </span>
+                          <span className="text-caption text-neutral-500">{dealer.businessType}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="mt-4 space-y-1 text-body-sm text-neutral-600">
+                    <p className="flex items-center gap-2">
+                      <MapPin className="h-4 w-4 text-primary-600 shrink-0" />
+                      <span>{dealer.serviceArea} · {dealer.formattedAddress}</span>
+                    </p>
+                    {dealer.phone && (
+                      <p className="flex items-center gap-2">
+                        <Phone className="h-4 w-4 text-primary-600 shrink-0" />
+                        <span className="font-data">{dealer.phone}</span>
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Buying Rates Chips with Stickers */}
+                  <div className="mt-4 pt-3 border-t border-neutral-100">
+                    <span className="text-caption font-semibold text-neutral-500 block mb-2">
+                      Indicative Buying Rates (BDT / kg):
+                    </span>
+                    <div className="grid grid-cols-2 gap-2">
+                      {Object.entries(dealer.buyingRates).map(([cat, rate]) => (
+                        <div
+                          key={cat}
+                          className="flex items-center gap-2 rounded-xl border border-[#DFECE5] bg-white px-2 py-1 shadow-sm"
+                        >
+                          <MaterialCategorySticker category={cat} className="h-8 w-9" />
+                          <div className="min-w-0">
+                            <span className="block text-[11px] font-bold text-neutral-700 truncate">{cat}</span>
+                            <strong className="font-data text-caption font-extrabold text-[#15803D]">৳{rate}/kg</strong>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mt-5 pt-3 border-t border-neutral-100 flex items-center justify-between gap-3">
+                  <button
+                    type="button"
+                    onClick={() => handleOpenSaleModal(dealer)}
+                    className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-primary-600 px-4 text-body-sm font-semibold text-white hover:bg-primary-700 transition-colors"
+                  >
+                    <span>Sell Collected Stock</span>
+                    <ArrowRight className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* Recent Commercial Sales History */}
+      <section className="rounded-2xl border border-neutral-200 bg-white shadow-sm overflow-hidden">
+        <div className="border-b border-neutral-200 px-5 py-4">
+          <h2 className="font-heading text-h3 font-bold text-neutral-900">
+            Recent Commercial Sales (Pathway A)
+          </h2>
+          <p className="text-caption text-neutral-500">
+            Direct sales of collected stock to scrap dealers and recyclers
+          </p>
+        </div>
+
+        {transactions.length === 0 ? (
+          <div className="p-6 text-center text-body-sm text-neutral-500">
+            No commercial sales recorded yet. Select a buyer above to sell your collected stock.
+          </div>
+        ) : (
+          <div className="divide-y divide-neutral-200">
+            {transactions.map((tx) => (
+              <div key={tx.id} className="flex flex-col gap-2 p-5 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-heading text-body font-bold text-neutral-900">
+                      {tx.dealer?.dealerProfile?.businessName || tx.dealer?.fullName || "Scrap Buyer"}
+                    </span>
+                    <span
+                      className={cn(
+                        "inline-flex items-center gap-1 rounded-full px-3 py-1 text-caption font-bold",
+                        tx.status === "ACCEPTED"
+                          ? "bg-primary-50 text-primary-700"
+                          : tx.status === "REJECTED"
+                            ? "bg-error-50 text-error-700"
+                            : "bg-warning-50 text-warning-700",
+                      )}
+                    >
+                      {tx.status === "ACCEPTED" && <CheckCircle2 className="h-3 w-3" />}
+                      {tx.status === "PENDING" && <Clock className="h-3 w-3" />}
+                      {tx.status === "REJECTED" && <XCircle className="h-3 w-3" />}
+                      {tx.status}
+                    </span>
+                  </div>
+                  <p className="text-body-sm text-neutral-600 mt-1">
+                    {Array.isArray(tx.materials)
+                      ? tx.materials.map((m) => `${m.material}: ${m.weightKg} kg (৳${m.pricePerKg}/kg)`).join(" · ")
+                      : ""}
+                  </p>
+                </div>
+                <div className="text-left sm:text-right">
+                  <span className="font-data text-data-base font-bold text-primary-700 block">
+                    ৳{tx.totalAmountBdt}
+                  </span>
+                  <span className="font-data text-caption text-neutral-500">
+                    {tx.totalWeightKg} kg · {tx.paymentMethod}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+    </CollectorMain>
+  );
+}

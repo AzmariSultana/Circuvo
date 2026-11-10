@@ -34,11 +34,9 @@ export function VerifyEmailForm() {
   const [isResending, setIsResending] = React.useState(false);
   const [cooldown, setCooldown] = React.useState(0);
 
-  const needsVerification = user
-    ? user.requiresEmailVerification !== undefined
-      ? user.requiresEmailVerification
-      : !user.isEmailVerified
-    : false;
+  // When a user explicitly navigates to /verify-email (including PIN users who
+  // added an email in Profile Settings), let them verify any unverified email.
+  const needsVerification = Boolean(user?.email && !user.isEmailVerified);
 
   React.useEffect(() => {
     let rafId: number;

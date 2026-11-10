@@ -53,6 +53,10 @@ model User {
   rewardsEmailNotificationsEnabled Boolean                         @default(true)
   collectorProfile                 CollectorProfile?               @relation("CollectorProfileUser")
   collectorVerificationsReviewed   CollectorProfile[]              @relation("CollectorVerificationReviewer")
+  dealerProfile                    DealerProfile?                  @relation("DealerProfileUser")
+  dealerVerificationsReviewed      DealerProfile[]                 @relation("DealerVerificationReviewer")
+  dealerTransactionsAsCollector    DealerTransaction[]             @relation("CollectorDealerTransactions")
+  dealerTransactionsAsDealer       DealerTransaction[]             @relation("DealerIncomingTransactions")
   profileUpdateRequests            CollectorProfileUpdateRequest[] @relation("ProfileUpdateRequestCollector")
   reviewedProfileUpdates           CollectorProfileUpdateRequest[] @relation("ProfileUpdateReviewer")
   complaintsAgainst                Complaint[]                     @relation("ComplaintTarget")
@@ -178,6 +182,7 @@ model CollectorProfile {
   serviceAreaLongitude          Float?
   serviceAreaRadiusKm           Float?
   nidNumber                     String             @default("")
+  isAvailable                   Boolean            @default(true)
   user                          User               @relation("CollectorProfileUser", fields: [userId], references: [id], onDelete: Cascade)
   verificationReviewedByAdmin   User?              @relation("CollectorVerificationReviewer", fields: [verificationReviewedByAdminId], references: [id])
 
@@ -571,6 +576,7 @@ model MobileUploadSession {
 enum Role {
   USER
   COLLECTOR
+  DEALER
   ADMIN
   GOVERNMENT
 }
@@ -886,4 +892,72 @@ model PushSubscription {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, updatedAt])
+}
+
+model DealerProfile {
+  id                            String             @id @default(cuid())
+  userId                        String             @unique
+  businessName                  String             @default("")
+  businessType                  String             @default("SCRAP_DEALER")
+  tradeLicenseNumber            String             @default("")
+  serviceArea                   String             @default("")
+  formattedAddress              String?
+  latitude                      Float?
+  longitude                     Float?
+  acceptedCategories            WasteCategory[]    @default([])
+  buyingRates                   Json?
+  verificationStatus            VerificationStatus @default(PENDING)
+  verificationDocumentUrl       String?
+  verificationReviewedAt        DateTime?
+  verificationReviewedByAdminId String?
+  verificationRejectionReason   String?
+  createdAt                     DateTime           @default(now())
+  updatedAt                     DateTime           @updatedAt
+  user                          User               @relation("DealerProfileUser", fields: [userId], references: [id], onDelete: Cascade)
+  verificationReviewedByAdmin   User?              @relation("DealerVerificationReviewer", fields: [verificationReviewedByAdminId], references: [id])
+
+  @@index([verificationStatus, updatedAt])
+  @@index([verificationStatus, createdAt])
+}
+
+model DealerTransaction {
+  id              String         @id @default(cuid())
+  collectorId     String
+  dealerId        String
+  status          HandoverStatus @default(PENDING)
+  totalWeightKg   Float
+  totalAmountBdt  Float
+  paymentMethod   PaymentMethod  @default(CASH)
+  materials       Json
+  notes           String?
+  rejectionReason String?
+  completedAt     DateTime?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  collector User @relation("CollectorDealerTransactions", fields: [collectorId], references: [id], onDelete: Cascade)
+  dealer    User @relation("DealerIncomingTransactions", fields: [dealerId], references: [id], onDelete: Cascade)
+
+  @@index([collectorId, status, createdAt])
+  @@index([dealerId, status, createdAt])
+  @@index([status, createdAt])
+}
+
+model GovernmentProgram {
+  id                String           @id @default(cuid())
+  title             String
+  description       String?
+  agency            String
+  cityCorporation   CityCorporation?
+  targetArea        String
+  targetWeightKg    Float            @default(500)
+  collectedWeightKg Float            @default(0)
+  status            String           @default("ONGOING")
+  startDate         DateTime
+  endDate           DateTime
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+
+  @@index([status, startDate])
+  @@index([cityCorporation, status])
 }

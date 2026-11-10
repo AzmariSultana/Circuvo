@@ -30,6 +30,7 @@ import { useTranslations, useLocale } from "next-intl";
 
 import { MembershipNotification } from "@/components/MembershipNotification";
 import { PlatinumGiftModal } from "@/components/PlatinumGiftModal";
+import { MaterialCategorySticker } from "@/components/illustrations/EcoIllustrations";
 
 type LoadState = "loading" | "ready" | "error";
 
@@ -348,57 +349,57 @@ export function RewardsSection() {
           )}
 
           {/* Tier Progress & Benefits Card */}
-          <div className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
-            <div className="border-b border-neutral-200 bg-neutral-50/80 p-5 sm:p-6">
+          <div className="overflow-hidden rounded-3xl border border-[#DFECE5] bg-white shadow-sm">
+            <div className="border-b border-[#DFECE5] bg-gradient-to-br from-[#FFFFFF] via-[#EFF9F4] to-[#DCF2E7] p-5 sm:p-6">
               <div className="flex flex-wrap items-center justify-between gap-4">
-                <div className="flex items-center gap-3 min-w-0">
+                <div className="flex items-center gap-3.5 min-w-0">
                   {membershipLevel === "BRONZE" && (
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-warning-500/30 bg-warning-50 text-warning-700">
-                      <Award className="h-5 w-5" />
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-warning-500/30 bg-warning-50 text-warning-700 shadow-sm">
+                      <Award className="h-6 w-6" />
                     </div>
                   )}
                   {membershipLevel === "SILVER" && (
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-neutral-300 bg-neutral-200 text-neutral-800">
-                      <Award className="h-5 w-5" />
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-neutral-300 bg-white text-neutral-800 shadow-sm">
+                      <Award className="h-6 w-6" />
                     </div>
                   )}
                   {membershipLevel === "GOLD" && (
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-warning-500/50 bg-warning-50 text-warning-700">
-                      <Award className="h-5 w-5" />
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-warning-500/50 bg-warning-50 text-warning-700 shadow-sm">
+                      <Award className="h-6 w-6" />
                     </div>
                   )}
                   {membershipLevel === "PLATINUM" && (
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-neutral-900 bg-neutral-900 text-white">
-                      <Diamond className="h-5 w-5" />
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[#147D64] bg-[#147D64] text-white shadow-sm">
+                      <Diamond className="h-6 w-6" />
                     </div>
                   )}
                   <div className="min-w-0">
-                    <h3 className="font-heading text-h4 font-bold text-neutral-900">
+                    <h3 className="font-heading text-h4 font-bold text-[#152822]">
                       {membershipLevel !== "PLATINUM"
                         ? t("progressToNext", { level: t(`levels.${nextLevelKey}`) })
                         : t("maxMembershipAchieved")}
                     </h3>
                     {membershipLevel !== "PLATINUM" && (
-                      <p className="mt-1 font-data text-body-sm font-semibold tabular-nums text-neutral-600">
+                      <p className="mt-1 font-data text-body-sm font-semibold tabular-nums text-[#526B62]">
                         {nf.format(totalPoints)} / {nf.format(nextLevelPoints)} {t("pts")}
                       </p>
                     )}
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-neutral-200 bg-white px-4 py-3">
-                  <p className="text-caption font-medium text-neutral-500">{t("totalLifetimePoints")}</p>
-                  <p className="mt-1 font-data text-data-lg font-bold tabular-nums text-neutral-900 leading-none">
+                <div className="rounded-2xl border border-[#CBEAD9] bg-white/95 px-4 py-3 shadow-sm">
+                  <p className="text-caption font-medium text-[#526B62]">{t("totalLifetimePoints")}</p>
+                  <p className="mt-1 font-data text-data-lg font-bold tabular-nums text-[#147D64] leading-none">
                     {nf.format(totalPoints)}{" "}
-                    <span className="text-caption font-semibold text-neutral-600">{t("pts")}</span>
+                    <span className="text-caption font-semibold text-[#526B62]">{t("pts")}</span>
                   </p>
                 </div>
               </div>
 
               {membershipLevel !== "PLATINUM" && (
-                <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-neutral-200">
+                <div className="mt-4 h-2.5 w-full overflow-hidden rounded-full bg-white/80 ring-1 ring-[#CBEAD9]">
                   <div
-                    className="h-2 rounded-full bg-primary-700 transition-all duration-1000"
+                    className="h-2.5 rounded-full bg-[#147D64] transition-all duration-1000"
                     style={{ width: `${progressPercentage}%` }}
                   />
                 </div>
@@ -407,14 +408,14 @@ export function RewardsSection() {
 
             {/* Tier Benefits Strip */}
             <div className="p-5 sm:p-6">
-              <h4 className="font-heading text-body font-bold text-neutral-900 mb-3">{t("benefits")}</h4>
+              <h4 className="font-heading text-body font-bold text-[#152822] mb-3">{t("benefits")}</h4>
               <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {benefits.map((b, i) => (
                   <li
                     key={i}
-                    className="flex items-center gap-3 rounded-xl border border-neutral-200 bg-neutral-50/70 px-4 py-3 text-body-sm font-medium text-neutral-800"
+                    className="flex items-center gap-3 rounded-2xl border border-[#E6EFEA] bg-[#F7FCF9] px-4 py-3 text-body-sm font-medium text-[#152822]"
                   >
-                    <CheckCircle2 className="h-5 w-5 text-success-700 shrink-0" />
+                    <CheckCircle2 className="h-5 w-5 text-[#147D64] shrink-0" />
                     <span>{b}</span>
                   </li>
                 ))}
@@ -693,21 +694,24 @@ export function RewardsSection() {
                                       <p className="text-caption font-semibold uppercase tracking-wide text-neutral-500 mb-2">
                                         {t("materials")}
                                       </p>
-                                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                                         {tx.rewardReason.materials.map((mat, i) => (
                                           <div
                                             key={i}
-                                            className="flex items-center justify-between rounded-xl border border-neutral-200 bg-white px-3 py-2 text-body-sm font-semibold text-neutral-800"
+                                            className="flex items-center justify-between gap-2 rounded-xl border border-[#DFECE5] bg-white px-3 py-2.5 text-body-sm font-semibold text-[#152822]"
                                           >
-                                            <span>
-                                              {((tCats as unknown as (k: string) => string)(`${mat.category}.label`) ||
-                                                mat.category
-                                              ).replace(`${mat.category}.label`, mat.category)}{" "}
-                                              <span className="font-normal text-neutral-600">
-                                                ({nf.format(mat.weight)} {t("unitKg")})
+                                            <span className="flex items-center gap-2 min-w-0">
+                                              <MaterialCategorySticker category={mat.category} className="h-7 w-8 shrink-0" />
+                                              <span className="truncate">
+                                                {((tCats as unknown as (k: string) => string)(`${mat.category}.label`) ||
+                                                  mat.category
+                                                ).replace(`${mat.category}.label`, mat.category)}{" "}
+                                                <span className="font-normal text-[#526B62]">
+                                                  ({nf.format(mat.weight)} {t("unitKg")})
+                                                </span>
                                               </span>
                                             </span>
-                                            <span className="font-data text-neutral-900 tabular-nums">
+                                            <span className="font-data text-[#147D64] tabular-nums shrink-0">
                                               +{nf.format(mat.points)} {t("pts")}
                                             </span>
                                           </div>

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { ClipboardList, Star } from "lucide-react";
 import { ErrorBanner } from "@/components/ErrorBanner";
+import { MaterialCategorySticker } from "@/components/illustrations/EcoIllustrations";
 import { LoadMoreButton } from "@/components/LoadMoreButton";
 import { CollectorRatingModal } from "@/components/CollectorRatingModal";
 import { ReceiptModal } from "@/components/ReceiptModal";
@@ -84,18 +85,18 @@ export function PastSalesSection() {
           <p className="max-w-md text-body-sm text-neutral-600">{t("empty")}</p>
         </div>
       ) : (
-        <ul className="flex flex-col divide-y divide-neutral-200 overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
+        <ul className="flex flex-col divide-y divide-[#E8F2EC] overflow-hidden rounded-3xl border border-[#DFECE5] bg-white shadow-sm">
           {finished.map((p) => {
             const done = p.status === "COMPLETED";
             const canRepeat = done && Boolean(p.collector?.id && p.collector.canRequestAgain);
             return (
               <li
                 key={p.id}
-                className="flex flex-col gap-4 p-5 transition-colors hover:bg-neutral-50/60 md:flex-row md:items-center md:justify-between"
+                className="flex flex-col gap-4 p-5 transition-colors hover:bg-[#F8FCFA] md:flex-row md:items-center md:justify-between"
               >
-                <div className="min-w-0 space-y-1">
+                <div className="min-w-0 space-y-2">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-md bg-neutral-100 px-2 py-1 font-data text-caption font-semibold text-neutral-700">
+                    <span className="rounded-lg bg-[#EAF8F2] px-2.5 py-1 font-data text-caption font-bold text-[#147D64] border border-[#CBEAD9]">
                       {t("order", { number: orderNumber(p.id) })}
                     </span>
                     <span
@@ -109,9 +110,17 @@ export function PastSalesSection() {
                       {done ? t("done") : t("cancelled")}
                     </span>
                   </div>
-                  <p className="text-body font-semibold text-neutral-900">
-                    {p.items.map((i) => tSell(`items.${i.category}`)).join(", ")}
-                  </p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {p.items.map((i) => (
+                      <span
+                        key={i.id ?? i.category}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-[#DFECE5] bg-[#F7FCF9] px-2.5 py-1 text-body-sm font-bold text-neutral-900"
+                      >
+                        <MaterialCategorySticker category={i.category} className="h-6 w-7" />
+                        <span>{tSell(`items.${i.category}`)}</span>
+                      </span>
+                    ))}
+                  </div>
                   <p className="text-body-sm text-neutral-600">{formatDate(p.updatedAt)}</p>
                 </div>
 

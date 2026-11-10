@@ -22,18 +22,8 @@ const config: Config = {
   content: ["./app/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}"],
   theme: {
     screens,
-    // Full override (not `extend`), see docs/design-system.md §3: the 4px-grid
-    // spacing scale is deliberately restricted, and merging it under
-    // `extend.spacing` would leave Tailwind's default fractional keys (0.5,
-    // 1.5, 2.5, 3.5, ...) available, which are exactly the off-grid values
-    // this scale exists to make impossible. Only the documented steps in
-    // `tokens.spacing` are valid spacing utilities project-wide.
-    // CONSEQUENCE (docs/design-system.md §3/§9): this override also removes Tailwind's
-    // implicit `px` (1px) key, so `h-px`/`w-px` resolve to nothing here. Hairline dividers
-    // must use `border-t`/`border-b`/`border` (Tailwind's separate `borderWidth` scale)
-    // instead, never `h-px`/`w-px`.
-    spacing,
     extend: {
+      spacing,
       colors: {
         primary: colors.primary,
         neutral: colors.neutral,
@@ -44,7 +34,9 @@ const config: Config = {
         // Role accents: one per Circuvo role, see docs/design-system.md §1.4
         "role-user": colors.role.user,
         "role-collector": colors.role.collector,
+        "role-dealer": colors.role.dealer,
         "role-admin": colors.role.admin,
+        "role-government": colors.role.government,
         // Category-only hue families that back waste-category chips, see §1.5
         slate: colors.categoryOnly.slate,
         violet: colors.categoryOnly.violet,
@@ -59,10 +51,10 @@ const config: Config = {
       // `var(--font-*)` is populated by next/font in web/app/layout.tsx; the remaining entries
       // are the fallback stack from web/lib/tokens.ts (docs/design-system.md §2.1), unchanged.
       fontFamily: {
-        heading: ["var(--font-heading)", ...fontFamily.heading.slice(1)],
-        body: ["var(--font-body)", ...fontFamily.body.slice(1)],
-        data: ["var(--font-data)", ...fontFamily.data.slice(1)],
-        brand: ["var(--font-brand)", ...fontFamily.heading.slice(1)],
+        heading: ["var(--font-heading)", "var(--font-bengali)", ...fontFamily.heading.slice(1)],
+        body: ["var(--font-body)", "var(--font-bengali)", ...fontFamily.body.slice(1)],
+        data: ["var(--font-data)", "var(--font-bengali)", ...fontFamily.data.slice(1)],
+        brand: ["var(--font-brand)", "var(--font-bengali)", ...fontFamily.heading.slice(1)],
       },
       fontSize: {
         // Headings & eyebrows: Space Grotesk (see docs/design-system.md §2.2)

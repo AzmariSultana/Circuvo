@@ -119,6 +119,16 @@ export interface AdminOverview {
       newInPeriod: PeriodDelta;
     };
     collectorsWaitingApproval: number;
+    dealersApproved?: {
+      total: number;
+      newInPeriod: PeriodDelta;
+      recyclersCount: number;
+      scrapDealersCount: number;
+    };
+    dealersWaitingApproval?: number;
+    governmentAccounts?: {
+      total: number;
+    };
   };
   pickups: {
     requested: PeriodDelta;
@@ -179,6 +189,7 @@ export interface AdminOverview {
     waitingNoOffer24h: number;
     pastDateIncomplete: number;
     pendingCollectors: number;
+    pendingDealers?: number;
     openComplaints: number;
     cashDisputes: number;
     pendingWasteReviews: number;
@@ -204,7 +215,27 @@ export interface AdminOverview {
       pendingKg: number;
       acceptedKgInPeriod: PeriodDelta;
     };
+    dealerTransactions?: {
+      pendingCount: number;
+      pendingKg: number;
+      acceptedCountInPeriod: PeriodDelta;
+      acceptedKgInPeriod: PeriodDelta;
+      acceptedValueBdtInPeriod: PeriodDelta;
+      verifiedRecycledKg: number;
+      aggregatedTradedKg: number;
+    };
+    governmentPrograms?: {
+      activeCount: number;
+      completedCount: number;
+      totalTargetKg: number;
+      totalCollectedKg: number;
+    };
   };
+  trends?: {
+    date: string;
+    completedCount: number;
+    weightKg: number;
+  }[];
 }
 
 export function getOverview(params?: {
@@ -1371,5 +1402,60 @@ export function getAdminInbox(params?: {
   if (params?.includeCounts === false) qs.set("includeCounts", "false");
   const query = qs.toString();
   return authFetch<AdminInboxResponse>(`/admin/inbox${query ? `?${query}` : ""}`);
+}
+
+export interface AdminDealerRow {
+  id: string;
+  fullName: string;
+  email: string | null;
+  phone: string | null;
+  isBanned: boolean;
+  cityCorporation: string | null;
+  createdAt: string;
+  dealerProfile: {
+    id: string;
+    businessName: string;
+    businessType: string;
+    tradeLicenseNumber: string;
+    serviceArea: string;
+    formattedAddress: string | null;
+    acceptedCategories: string[];
+    buyingRates: Record<string, number> | null;
+    verificationStatus: VerificationStatus;
+    verificationReviewedAt: string | null;
+    verificationRejectionReason: string | null;
+  } | null;
+  _count: {
+    dealerTransactionsAsDealer: number;
+  };
+  stats?: {
+    acceptedKg: number;
+    acceptedBdt: number;
+    acceptedCount: number;
+    pendingCount: number;
+  };
+}
+
+export function getAdminDealers(): Promise<{ dealers: AdminDealerRow[] }> {
+  return authFetch<{ dealers: AdminDealerRow[] }>("/admin/dealers");
+}
+
+export function verifyAdminDealer(
+  userId: string,
+  action: "APPROVE" | "REJECT",
+  rejectionReason?: string,
+): Promise<{ dealerProfile: AdminDealerRow["dealerProfile"] }> {
+  return authFetch<{ dealerProfile: AdminDealerRow["dealerProfile"] }>(
+    `/admin/dealers/${userId}/verify`,
+    {
+      method: "POST",
+      body: JSON.stringify({ action, rejectionReason }),
+      headers: { "x-csrf-token": readCsrfToken() },
+    },
+  );
+}
+
+export function getAdminGlobalAuditLogs(limit = 50): Promise<{ logs: AdminAuditLogEntry[] }> {
+  return authFetch<{ logs: AdminAuditLogEntry[] }>(`/admin/audit-logs?limit=${limit}`);
 }
 

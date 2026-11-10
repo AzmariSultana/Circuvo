@@ -47,15 +47,15 @@ export function LanguageSwitcher({ className, comfortable = false }: { className
       type="button"
       onClick={toggleLanguage}
       className={cn(
-        "flex items-center gap-2 rounded-full font-medium transition-colors",
-        comfortable ? "min-h-[48px] px-4 text-[16px]" : "min-h-[48px] px-3 py-2 text-[14px]",
-        className || "text-neutral-700 hover:text-neutral-900 hover:bg-black/5 dark:hover:bg-white/10"
+        "inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#DFECE5] bg-[#F7FCF9] font-semibold text-[#152822] transition-colors hover:border-[#B6E2CC] hover:bg-[#EFF9F4]",
+        comfortable ? "h-11 px-4 text-[15px]" : "h-10 px-3.5 text-[13px]",
+        className,
       )}
       title={tCommon("switchLanguage")}
       aria-label={tCommon("switchLanguage")}
     >
-      <Globe size={comfortable ? 18 : 16} />
-      <span>{currentLocale === "bn" ? "বাংলা" : "EN"}</span>
+      <Globe size={comfortable ? 17 : 15} className="shrink-0 text-[#147D64]" />
+      <span className="whitespace-nowrap">{currentLocale === "bn" ? "বাংলা" : "EN"}</span>
     </button>
   );
 }

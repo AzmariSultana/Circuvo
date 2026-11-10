@@ -66,6 +66,7 @@ export function LoginForm() {
             .then((user) => {
               const destination =
                 user.role === "COLLECTOR" ? "/collector"
+                : user.role === "DEALER" ? "/dealer"
                 : user.role === "ADMIN" ? "/admin"
                 : user.role === "GOVERNMENT" ? "/government"
                 : "/dashboard";
@@ -96,6 +97,7 @@ export function LoginForm() {
           .then((user) => {
             const destination =
               user.role === "COLLECTOR" ? "/collector"
+              : user.role === "DEALER" ? "/dealer"
               : user.role === "ADMIN" ? "/admin"
               : user.role === "GOVERNMENT" ? "/government"
               : "/dashboard";

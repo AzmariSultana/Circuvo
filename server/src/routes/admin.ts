@@ -1426,3 +1426,185 @@ adminRouter.patch(
     sendData(res, 200, { thread });
   }),
 );
+
+// Admin Dealers / Recyclers Management
+adminRouter.get(
+  "/dealers",
+  requireAuth,
+  requireRole("ADMIN"),
+  asyncHandler(async (_req: Request, res: Response) => {
+    const [dealers, txAggregates] = await Promise.all([
+      prisma.user.findMany({
+        where: { role: "DEALER" },
+        select: {
+          id: true,
+          fullName: true,
+          email: true,
+          phone: true,
+          isBanned: true,
+          cityCorporation: true,
+          createdAt: true,
+          dealerProfile: true,
+          _count: {
+            select: {
+              dealerTransactionsAsDealer: true,
+            },
+          },
+        },
+        orderBy: { createdAt: "desc" },
+        take: 100,
+      }),
+      prisma.dealerTransaction.groupBy({
+        by: ["dealerId", "status"],
+        _sum: { totalWeightKg: true, totalAmountBdt: true },
+        _count: { _all: true },
+      }),
+    ]);
+
+    const statsByDealer = new Map<
+      string,
+      { acceptedKg: number; acceptedBdt: number; acceptedCount: number; pendingCount: number }
+    >();
+    for (const row of txAggregates) {
+      const cur = statsByDealer.get(row.dealerId) ?? {
+        acceptedKg: 0,
+        acceptedBdt: 0,
+        acceptedCount: 0,
+        pendingCount: 0,
+      };
+      if (row.status === "ACCEPTED") {
+        cur.acceptedKg = Math.round((row._sum.totalWeightKg ?? 0) * 100) / 100;
+        cur.acceptedBdt = Math.round(row._sum.totalAmountBdt ?? 0);
+        cur.acceptedCount = row._count._all;
+      } else if (row.status === "PENDING") {
+        cur.pendingCount = row._count._all;
+      }
+      statsByDealer.set(row.dealerId, cur);
+    }
+
+    const enrichedDealers = dealers.map((d) => ({
+      ...d,
+      stats: statsByDealer.get(d.id) ?? {
+        acceptedKg: 0,
+        acceptedBdt: 0,
+        acceptedCount: 0,
+        pendingCount: 0,
+      },
+    }));
+
+    sendData(res, 200, { dealers: enrichedDealers });
+  }),
+);
+
+adminRouter.post(
+  "/dealers/:userId/verify",
+  requireAuth,
+  requireRole("ADMIN"),
+  requireCsrf,
+  asyncHandler(async (req: Request, res: Response) => {
+    const parsed = verifySchema.safeParse(req.body);
+    if (!parsed.success) {
+      sendValidationError(res, parsed.error);
+      return;
+    }
+
+    const { userId } = req.params;
+    const { action, rejectionReason } = parsed.data;
+    const newStatus =
+      action === "APPROVE" ? VerificationStatus.APPROVED : VerificationStatus.REJECTED;
+
+    const updated = await prisma.dealerProfile.update({
+      where: { userId },
+      data: {
+        verificationStatus: newStatus,
+        verificationReviewedAt: new Date(),
+        verificationReviewedByAdminId: req.user!.id,
+        verificationRejectionReason: action === "REJECT" ? (rejectionReason ?? "Not approved") : null,
+      },
+    });
+
+    await recordAdminAudit(prisma, {
+      adminId: req.user!.id,
+      action: action === "APPROVE" ? "DEALER_APPROVE" : "DEALER_REJECT",
+      entityType: "DEALER",
+      entityId: userId,
+      reason: rejectionReason ?? null,
+    });
+
+    void invalidateAdminOverviewCache();
+    void createNotification({
+      userId,
+      type: "GENERIC",
+      title:
+        action === "APPROVE"
+          ? "Dealer & Recycler Account Verified"
+          : "Dealer Verification Update",
+      message:
+        action === "APPROVE"
+          ? "Your business trade license and dealer profile have been approved by Circuvo Admin. You are now listed as a verified buyer."
+          : `Your dealer verification was not approved: ${rejectionReason ?? "Please review your trade license details."}`,
+      url: "/dealer/profile",
+    });
+
+    sendData(res, 200, { dealerProfile: updated });
+  }),
+);
+
+// Admin Government Programs Management
+adminRouter.get(
+  "/programs",
+  requireAuth,
+  requireRole("ADMIN"),
+  asyncHandler(async (_req: Request, res: Response) => {
+    const programs = await prisma.governmentProgram.findMany({
+      orderBy: [{ status: "asc" }, { startDate: "desc" }],
+    });
+    sendData(res, 200, { programs });
+  }),
+);
+
+adminRouter.patch(
+  "/programs/:id/status",
+  requireAuth,
+  requireRole("ADMIN"),
+  requireCsrf,
+  asyncHandler(async (req: Request, res: Response) => {
+    const statusSchema = z.object({
+      status: z.enum(["PLANNED", "ONGOING", "COMPLETED"]),
+    });
+    const parsed = statusSchema.safeParse(req.body);
+    if (!parsed.success) {
+      sendValidationError(res, parsed.error);
+      return;
+    }
+
+    const updated = await prisma.governmentProgram.update({
+      where: { id: req.params.id },
+      data: { status: parsed.data.status },
+    });
+
+    void invalidateAdminOverviewCache();
+    sendData(res, 200, { program: updated });
+  }),
+);
+
+// Admin Audit Logs Viewer
+adminRouter.get(
+  "/audit-logs",
+  requireAuth,
+  requireRole("ADMIN"),
+  asyncHandler(async (req: Request, res: Response) => {
+    const limit = Math.min(Number(req.query.limit) || 50, 100);
+    const logs = await prisma.adminAuditLog.findMany({
+      orderBy: { createdAt: "desc" },
+      take: limit,
+      include: {
+        admin: {
+          select: { id: true, fullName: true, email: true },
+        },
+      },
+    });
+
+    sendData(res, 200, { logs });
+  }),
+);

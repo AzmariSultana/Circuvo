@@ -5,11 +5,12 @@ import type { Role } from "./api/auth";
  * the browser, so all four can be signed in at once. Every API call names its
  * portal (x-circuvo-portal) and the server picks that portal's cookies.
  */
-export type Portal = "user" | "collector" | "admin" | "government";
+export type Portal = "user" | "collector" | "dealer" | "admin" | "government";
 
 const PORTAL_BY_ROLE: Record<Role, Portal> = {
   USER: "user",
   COLLECTOR: "collector",
+  DEALER: "dealer",
   ADMIN: "admin",
   GOVERNMENT: "government",
 };
@@ -23,6 +24,7 @@ export function portalFromPath(pathname: string): Portal | null {
   if (pathname.startsWith("/admin")) return "admin";
   if (pathname.startsWith("/government")) return "government";
   if (pathname.startsWith("/collector")) return "collector";
+  if (pathname.startsWith("/dealer")) return "dealer";
   if (/^\/(dashboard|profile|referrals|vision-ai)(\/|$)/.test(pathname)) return "user";
   return null;
 }
@@ -42,7 +44,9 @@ export function rememberPortal(portal: Portal): void {
 function rememberedPortal(): Portal | null {
   try {
     const value = sessionStorage.getItem(KEY) ?? localStorage.getItem(KEY);
-    return value === "user" || value === "collector" || value === "admin" || value === "government" ? value : null;
+    return value === "user" || value === "collector" || value === "dealer" || value === "admin" || value === "government"
+      ? value
+      : null;
   } catch {
     return null;
   }

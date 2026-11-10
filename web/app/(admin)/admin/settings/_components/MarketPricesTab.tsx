@@ -8,6 +8,7 @@ import { resolveApiError } from "@/lib/apiError";
 import { Button } from "@/components/Button";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { Input } from "@/components/Input";
+import { MaterialCategorySticker } from "@/components/illustrations/EcoIllustrations";
 import { cn } from "@/lib/utils";
 
 const CATEGORIES = ["PLASTIC", "PAPER", "ORGANIC", "GLASS", "METAL", "ELECTRONIC", "OTHER"] as const;
@@ -195,13 +196,18 @@ export function MarketPricesTab() {
               return (
                 <div key={category} className="p-4 space-y-3">
                   <div className="flex items-center justify-between gap-3">
-                    <div>
-                      <p className="text-body font-semibold text-neutral-900">{label}</p>
-                      {!isEditing && (
-                        <p className="font-data tabular-nums text-body font-semibold text-primary-700 mt-1">
-                          {range ? formatPriceRange(range) : t("notSet")}
-                        </p>
-                      )}
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#F2FAF6] border border-[#D4ECE0] p-1.5">
+                        <MaterialCategorySticker category={category} className="h-9 w-9" />
+                      </div>
+                      <div>
+                        <p className="text-body font-semibold text-neutral-900">{label}</p>
+                        {!isEditing && (
+                          <p className="font-data tabular-nums text-body font-semibold text-primary-700 mt-0.5">
+                            {range ? formatPriceRange(range) : t("notSet")}
+                          </p>
+                        )}
+                      </div>
                     </div>
                     {!isEditing && (
                       <Button
@@ -270,23 +276,30 @@ export function MarketPricesTab() {
             })}
           </div>
 
-          <div className="hidden md:block rounded-xl border border-neutral-200 bg-white overflow-hidden">
+          <div className="hidden md:block rounded-3xl border border-[#DCEFE4] bg-white overflow-hidden shadow-[0_8px_24px_rgba(11,36,24,0.04)]">
             <table className="w-full text-left">
-              <thead className="border-b border-neutral-200 bg-neutral-50 text-caption font-semibold uppercase text-neutral-600">
+              <thead className="border-b border-[#DCEFE4] bg-gradient-to-r from-[#F4FBF7] to-[#FFFFFF] text-caption font-semibold uppercase text-neutral-600">
                 <tr>
-                  <th className="px-4 py-3">{t("table.category")}</th>
-                  <th className="px-4 py-3 text-right">{t("table.pricePerKg")}</th>
-                  <th className="px-4 py-3 text-right">{t("table.action")}</th>
+                  <th className="px-5 py-3.5">{t("table.category")}</th>
+                  <th className="px-5 py-3.5 text-right">{t("table.pricePerKg")}</th>
+                  <th className="px-5 py-3.5 text-right">{t("table.action")}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-neutral-200">
+              <tbody className="divide-y divide-neutral-100">
                 {CATEGORIES.map((category) => {
                   const label = t(`categories.${category}` as Parameters<typeof t>[0]);
                   const isEditing = editingCategory === category;
                   const range = prices[category];
                   return (
-                    <tr key={category} className="hover:bg-neutral-50">
-                      <td className="px-4 py-3 text-body-sm font-semibold text-neutral-900">{label}</td>
+                    <tr key={category} className="hover:bg-[#F7FCF9] transition-colors">
+                      <td className="px-5 py-3.5 text-body-sm font-semibold text-neutral-900">
+                        <div className="flex items-center gap-3">
+                          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#F2FAF6] border border-[#D4ECE0] p-1.5">
+                            <MaterialCategorySticker category={category} className="h-8 w-8" />
+                          </div>
+                          <span>{label}</span>
+                        </div>
+                      </td>
                       <td className="px-4 py-3 text-right">
                         {isEditing ? (
                           <div className="inline-flex items-center gap-2">

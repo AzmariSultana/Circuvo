@@ -1,6 +1,6 @@
 import { Router, type Request, type Response } from "express";
 import multer, { MulterError } from "multer";
-import { Prisma, type CollectorProfile, type User, type CollectorProfileUpdateRequest } from "@prisma/client";
+import { Prisma, type CollectorProfile, type DealerProfile, type User, type CollectorProfileUpdateRequest } from "@prisma/client";
 import { releaseActiveWork } from "../lib/releaseActiveWork";
 import { dhakaDayKey, startOfTodayInDhaka } from "../lib/dhakaTime";
 import { prisma } from "../lib/prisma";
@@ -11,6 +11,7 @@ import { sendData, sendError } from "../lib/apiResponse";
 import { sendValidationError } from "../lib/validationError";
 import { clearAuthCookies, cookieNames, requestPortal, setAccessCookie } from "../lib/cookies";
 import { requiresEmailVerification, signAccessTokenFor } from "../lib/authTokens";
+import { issueEmailVerificationCode } from "../lib/emailVerification";
 import { logger } from "../lib/logger";
 import { sha256Hex } from "../lib/hash";
 import { deleteAvatarImage, isCloudinaryConfigured, uploadAvatarImage, uploadImage } from "../lib/cloudinary";
@@ -54,6 +55,7 @@ export function toPublicCollectorProfile(profile: CollectorProfile) {
     verificationReviewedAt: profile.verificationReviewedAt,
     averageRating: profile.averageRating,
     totalRatings: profile.totalRatings,
+    isAvailable: profile.isAvailable,
   };
 }
 
@@ -61,6 +63,7 @@ export function toPublicCollectorProfile(profile: CollectorProfile) {
 function toPublicProfile(
   user: User & {
     collectorProfile?: CollectorProfile | null;
+    dealerProfile?: DealerProfile | null;
     profileUpdateRequests?: CollectorProfileUpdateRequest[] | null;
   },
 ) {
@@ -93,6 +96,7 @@ function toPublicProfile(
     updatedAt: user.updatedAt,
     cityCorporation: user.cityCorporation,
     collectorProfile: user.collectorProfile ? toPublicCollectorProfile(user.collectorProfile) : null,
+    dealerProfile: user.dealerProfile ?? null,
     pendingProfileUpdate,
     latestRejectedProfileUpdate,
   };
@@ -190,6 +194,7 @@ usersRouter.get(
       where: { id: req.user!.id },
       include: {
         collectorProfile: true,
+        dealerProfile: true,
         profileUpdateRequests: {
           orderBy: { createdAt: "desc" },
           take: 5,
@@ -203,6 +208,21 @@ usersRouter.get(
     }
 
     sendData(res, 200, { user: toPublicProfile(user) });
+  }),
+);
+
+usersRouter.patch(
+  "/me/collector-availability",
+  requireAuth,
+  requireRole("COLLECTOR"),
+  requireCsrf,
+  asyncHandler(async (req, res) => {
+    const isAvailable = Boolean(req.body?.isAvailable);
+    const updated = await prisma.collectorProfile.update({
+      where: { userId: req.user!.id },
+      data: { isAvailable },
+    });
+    sendData(res, 200, { isAvailable: updated.isAvailable, collectorProfile: toPublicCollectorProfile(updated) });
   }),
 );
 
@@ -557,6 +577,18 @@ usersRouter.patch(
 
     if (emailChanged) {
       setAccessCookie(res, signAccessTokenFor(user), requestPortal(req));
+      if (user.email) {
+        try {
+          await issueEmailVerificationCode(
+            user.id,
+            user.email,
+            user.fullName,
+            normalizeLocale(user.preferredLocale),
+          );
+        } catch (err) {
+          logger.warn({ err, userId: user.id }, "Failed to issue verification code on profile email update");
+        }
+      }
     }
 
     if (phoneIsChanging && normalizedPhone) {
@@ -715,6 +747,8 @@ usersRouter.get(
       paidSummary,
       stockSummary,
       pendingHandoverSummary,
+      pendingDealerSaleSummary,
+      acceptedDealerSaleSummary,
     ] = await Promise.all([
       prisma.pickupRequestItem.groupBy({
         by: ["category"],
@@ -755,6 +789,14 @@ usersRouter.get(
         where: { collectorId, status: "PENDING" },
         _sum: { totalWeightKg: true },
       }),
+      prisma.dealerTransaction.aggregate({
+        where: { collectorId, status: "PENDING" },
+        _sum: { totalWeightKg: true },
+      }),
+      prisma.dealerTransaction.aggregate({
+        where: { collectorId, status: "ACCEPTED" },
+        _sum: { totalWeightKg: true, totalAmountBdt: true },
+      }),
     ]);
 
     const categoryStats: Record<string, number> = {};
@@ -794,6 +836,9 @@ usersRouter.get(
         totalPaidBdt: Math.round((paidSummary._sum.amount ?? 0) * 100) / 100,
         currentStockKg: Math.round((stockSummary._sum.weightKg ?? 0) * 100) / 100,
         pendingHandoverKg: Math.round((pendingHandoverSummary._sum.totalWeightKg ?? 0) * 100) / 100,
+        pendingDealerSaleKg: Math.round((pendingDealerSaleSummary._sum.totalWeightKg ?? 0) * 100) / 100,
+        dealerSalesKg: Math.round((acceptedDealerSaleSummary._sum.totalWeightKg ?? 0) * 100) / 100,
+        dealerSalesRevenueBdt: Math.round((acceptedDealerSaleSummary._sum.totalAmountBdt ?? 0) * 100) / 100,
       },
     });
   }),

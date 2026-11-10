@@ -96,6 +96,23 @@ export interface MunicipalInsightItem {
   weightKg?: number;
 }
 
+export interface MunicipalTransferRow {
+  id: string;
+  code: string;
+  pathway: "COMMERCIAL_DEALER" | "GOVERNMENT_HANDOVER";
+  collectorName: string | null;
+  collectorArea: string | null;
+  receivingFacility: string;
+  processingStage: "VERIFIED_RECYCLING" | "AGGREGATED_TRADED" | "GOVERNMENT_COLLECTION";
+  primaryMaterial: string;
+  materials: { material: string; weightKg: number }[];
+  totalWeightKg: number;
+  amountBdt: number | null;
+  status: "PENDING" | "ACCEPTED" | "REJECTED";
+  createdAt: string;
+  reviewedAt: string | null;
+}
+
 export interface MunicipalAnalyticsData {
   meta: {
     city: AnalyticsCity;
@@ -129,6 +146,23 @@ export interface MunicipalAnalyticsData {
     acceptedHandoversCount: number;
     acceptedHandoversKg: number;
     rejectedHandoversCount: number;
+    dealerTransfersPendingCount: number;
+    dealerTransfersPendingKg: number;
+    dealerTransfersAcceptedCount: number;
+    dealerTransfersAcceptedKg: number;
+    dealerTransfersValueBdt: number;
+    verifiedRecycledKg: number;
+    aggregatedTradedKg: number;
+    totalVerifiedTransfersCount: number;
+    totalVerifiedTransfersKg: number;
+    activeAreasCount: number;
+    authorizedFacilitiesCount: number;
+    approvedRecyclersCount: number;
+    approvedScrapDealersCount: number;
+    activeProgramsCount: number;
+    completedProgramsCount: number;
+    programTargetKg: number;
+    programCollectedKg: number;
   };
   comparison: {
     completedPickupsCurrent: number;
@@ -153,6 +187,7 @@ export interface MunicipalAnalyticsData {
   categories: AnalyticsCategoryRow[];
   hotspots: AnalyticsHotspotRow[];
   insights: MunicipalInsightItem[];
+  recentTransfers: MunicipalTransferRow[];
 }
 
 function roundTo(value: number, decimals: number): number {
@@ -397,6 +432,11 @@ async function computeMunicipalAnalytics(
     comparisonWeightRows,
     monthSnapshotRows,
     allTimeSnapshotRows,
+    dealerTransferSummaryRows,
+    dealerFacilitiesRows,
+    govProgramsRows,
+    recentHandoversList,
+    recentDealerTxList,
   ] = await Promise.all([
     prisma.$queryRaw<{ count: number }[]>`
       SELECT COUNT(*)::int AS count
@@ -677,6 +717,113 @@ async function computeMunicipalAnalytics(
             AND (${cityParam}::text IS NULL OR c."cityCorporation"::text = ${cityParam})
         ) AS "acceptedHandoversKg"
     `,
+    prisma.$queryRaw<{
+      pendingCount: number;
+      pendingKg: number;
+      acceptedCount: number;
+      acceptedKg: number;
+      acceptedValueBdt: number;
+      verifiedRecycledKg: number;
+      aggregatedTradedKg: number;
+    }[]>`
+      SELECT
+        COUNT(*) FILTER (WHERE dt.status = 'PENDING')::int AS "pendingCount",
+        COALESCE(SUM(dt."totalWeightKg") FILTER (WHERE dt.status = 'PENDING'), 0)::float8 AS "pendingKg",
+        COUNT(*) FILTER (
+          WHERE dt.status = 'ACCEPTED'
+            AND COALESCE(dt."completedAt", dt."createdAt") < ${endBoundary}
+            AND (${startBoundary}::timestamptz IS NULL OR COALESCE(dt."completedAt", dt."createdAt") >= ${startBoundary})
+        )::int AS "acceptedCount",
+        COALESCE(SUM(dt."totalWeightKg") FILTER (
+          WHERE dt.status = 'ACCEPTED'
+            AND COALESCE(dt."completedAt", dt."createdAt") < ${endBoundary}
+            AND (${startBoundary}::timestamptz IS NULL OR COALESCE(dt."completedAt", dt."createdAt") >= ${startBoundary})
+        ), 0)::float8 AS "acceptedKg",
+        COALESCE(SUM(dt."totalAmountBdt") FILTER (
+          WHERE dt.status = 'ACCEPTED'
+            AND COALESCE(dt."completedAt", dt."createdAt") < ${endBoundary}
+            AND (${startBoundary}::timestamptz IS NULL OR COALESCE(dt."completedAt", dt."createdAt") >= ${startBoundary})
+        ), 0)::float8 AS "acceptedValueBdt",
+        COALESCE(SUM(dt."totalWeightKg") FILTER (
+          WHERE dt.status = 'ACCEPTED'
+            AND dp."businessType" = 'RECYCLER'
+            AND COALESCE(dt."completedAt", dt."createdAt") < ${endBoundary}
+            AND (${startBoundary}::timestamptz IS NULL OR COALESCE(dt."completedAt", dt."createdAt") >= ${startBoundary})
+        ), 0)::float8 AS "verifiedRecycledKg",
+        COALESCE(SUM(dt."totalWeightKg") FILTER (
+          WHERE dt.status = 'ACCEPTED'
+            AND COALESCE(dp."businessType", 'SCRAP_DEALER') <> 'RECYCLER'
+            AND COALESCE(dt."completedAt", dt."createdAt") < ${endBoundary}
+            AND (${startBoundary}::timestamptz IS NULL OR COALESCE(dt."completedAt", dt."createdAt") >= ${startBoundary})
+        ), 0)::float8 AS "aggregatedTradedKg"
+      FROM "DealerTransaction" dt
+      JOIN "User" c ON c.id = dt."collectorId"
+      LEFT JOIN "DealerProfile" dp ON dp."userId" = dt."dealerId"
+      WHERE ${cityParam}::text IS NULL OR c."cityCorporation"::text = ${cityParam}
+    `,
+    prisma.$queryRaw<{
+      approvedTotal: number;
+      recyclersCount: number;
+      scrapDealersCount: number;
+    }[]>`
+      SELECT
+        COUNT(*) FILTER (WHERE dp."verificationStatus" = 'APPROVED')::int AS "approvedTotal",
+        COUNT(*) FILTER (WHERE dp."verificationStatus" = 'APPROVED' AND dp."businessType" = 'RECYCLER')::int AS "recyclersCount",
+        COUNT(*) FILTER (WHERE dp."verificationStatus" = 'APPROVED' AND dp."businessType" <> 'RECYCLER')::int AS "scrapDealersCount"
+      FROM "DealerProfile" dp
+      JOIN "User" u ON u.id = dp."userId"
+      WHERE u.role = 'DEALER'
+        AND u."isBanned" = false
+        AND (${cityParam}::text IS NULL OR u."cityCorporation"::text = ${cityParam} OR u."cityCorporation" IS NULL)
+    `,
+    prisma.$queryRaw<{
+      activeCount: number;
+      completedCount: number;
+      targetKg: number;
+      collectedKg: number;
+    }[]>`
+      SELECT
+        COUNT(*) FILTER (WHERE gp.status = 'ONGOING')::int AS "activeCount",
+        COUNT(*) FILTER (WHERE gp.status = 'COMPLETED')::int AS "completedCount",
+        COALESCE(SUM(gp."targetWeightKg"), 0)::float8 AS "targetKg",
+        COALESCE(SUM(gp."collectedWeightKg"), 0)::float8 AS "collectedKg"
+      FROM "GovernmentProgram" gp
+      WHERE ${cityParam}::text IS NULL OR gp."cityCorporation"::text = ${cityParam} OR gp."cityCorporation" IS NULL
+    `,
+    prisma.handoverRequest.findMany({
+      where: cityParam ? { collector: { cityCorporation: cityParam as "DNCC" | "DSCC" } } : {},
+      orderBy: { createdAt: "desc" },
+      take: 10,
+      include: {
+        collector: {
+          select: {
+            fullName: true,
+            cityCorporation: true,
+            collectorProfile: { select: { serviceArea: true } },
+          },
+        },
+      },
+    }),
+    prisma.dealerTransaction.findMany({
+      where: cityParam ? { collector: { cityCorporation: cityParam as "DNCC" | "DSCC" } } : {},
+      orderBy: { createdAt: "desc" },
+      take: 10,
+      include: {
+        collector: {
+          select: {
+            fullName: true,
+            cityCorporation: true,
+            collectorProfile: { select: { serviceArea: true } },
+          },
+        },
+        dealer: {
+          select: {
+            fullName: true,
+            dealerProfile: { select: { businessName: true, businessType: true } },
+          },
+        },
+      },
+    }),
   ]);
 
   const registeredCityHouseholds = registeredHouseholdsRows[0]?.count ?? 0;
@@ -745,6 +892,87 @@ async function computeMunicipalAnalytics(
 
   const monthRow = monthSnapshotRows[0];
   const allRow = allTimeSnapshotRows[0];
+  const dealerSummary = dealerTransferSummaryRows[0] ?? {
+    pendingCount: 0,
+    pendingKg: 0,
+    acceptedCount: 0,
+    acceptedKg: 0,
+    acceptedValueBdt: 0,
+    verifiedRecycledKg: 0,
+    aggregatedTradedKg: 0,
+  };
+  const dealerFacilities = dealerFacilitiesRows[0] ?? {
+    approvedTotal: 0,
+    recyclersCount: 0,
+    scrapDealersCount: 0,
+  };
+  const govPrograms = govProgramsRows[0] ?? {
+    activeCount: 0,
+    completedCount: 0,
+    targetKg: 0,
+    collectedKg: 0,
+  };
+
+  const acceptedHandoversCount = handoverRow?.acceptedCount ?? 0;
+  const acceptedHandoversKg = roundTo(handoverRow?.acceptedKg ?? 0, 2);
+  const dealerTransfersAcceptedCount = dealerSummary.acceptedCount ?? 0;
+  const dealerTransfersAcceptedKg = roundTo(dealerSummary.acceptedKg ?? 0, 2);
+
+  const normalizeMaterialsList = (raw: unknown): { material: string; weightKg: number }[] => {
+    if (!Array.isArray(raw)) return [];
+    return raw
+      .filter((m) => m && typeof m === "object" && "material" in m)
+      .map((m) => ({
+        material: String((m as { material: unknown }).material),
+        weightKg: roundTo(Number((m as { weightKg?: unknown }).weightKg) || 0, 2),
+      }));
+  };
+
+  const combinedTransfers: MunicipalTransferRow[] = [
+    ...recentHandoversList.map((h) => {
+      const mats = normalizeMaterialsList(h.materials);
+      const cityLabel = h.collector.cityCorporation ?? (city !== "ALL" ? city : "Municipal");
+      return {
+        id: h.id,
+        code: `HND-${h.id.slice(-4).toUpperCase()}`,
+        pathway: "GOVERNMENT_HANDOVER" as const,
+        collectorName: h.collector.fullName,
+        collectorArea: h.collector.collectorProfile?.serviceArea ?? null,
+        receivingFacility: `${cityLabel} Authorized Collection Point`,
+        processingStage: "GOVERNMENT_COLLECTION" as const,
+        primaryMaterial: mats[0]?.material ?? "MIXED",
+        materials: mats,
+        totalWeightKg: roundTo(h.totalWeightKg, 2),
+        amountBdt: null,
+        status: h.status as "PENDING" | "ACCEPTED" | "REJECTED",
+        createdAt: h.createdAt.toISOString(),
+        reviewedAt: h.reviewedAt ? h.reviewedAt.toISOString() : null,
+      };
+    }),
+    ...recentDealerTxList.map((dt) => {
+      const mats = normalizeMaterialsList(dt.materials);
+      const bType = dt.dealer.dealerProfile?.businessType ?? "SCRAP_DEALER";
+      return {
+        id: dt.id,
+        code: `DLR-${dt.id.slice(-4).toUpperCase()}`,
+        pathway: "COMMERCIAL_DEALER" as const,
+        collectorName: dt.collector.fullName,
+        collectorArea: dt.collector.collectorProfile?.serviceArea ?? null,
+        receivingFacility: dt.dealer.dealerProfile?.businessName || dt.dealer.fullName,
+        processingStage:
+          bType === "RECYCLER" ? ("VERIFIED_RECYCLING" as const) : ("AGGREGATED_TRADED" as const),
+        primaryMaterial: mats[0]?.material ?? "MIXED",
+        materials: mats,
+        totalWeightKg: roundTo(dt.totalWeightKg, 2),
+        amountBdt: roundTo(dt.totalAmountBdt, 0),
+        status: dt.status as "PENDING" | "ACCEPTED" | "REJECTED",
+        createdAt: dt.createdAt.toISOString(),
+        reviewedAt: dt.completedAt ? dt.completedAt.toISOString() : null,
+      };
+    }),
+  ]
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .slice(0, 12);
 
   return {
     meta: {
@@ -777,9 +1005,26 @@ async function computeMunicipalAnalytics(
       collectorStockOnHandKg: roundTo(collectorStockRows[0]?.stockKg ?? 0, 2),
       pendingHandoversCount,
       pendingHandoversKg,
-      acceptedHandoversCount: handoverRow?.acceptedCount ?? 0,
-      acceptedHandoversKg: roundTo(handoverRow?.acceptedKg ?? 0, 2),
+      acceptedHandoversCount,
+      acceptedHandoversKg,
       rejectedHandoversCount: handoverRow?.rejectedCount ?? 0,
+      dealerTransfersPendingCount: dealerSummary.pendingCount ?? 0,
+      dealerTransfersPendingKg: roundTo(dealerSummary.pendingKg ?? 0, 2),
+      dealerTransfersAcceptedCount,
+      dealerTransfersAcceptedKg,
+      dealerTransfersValueBdt: roundTo(dealerSummary.acceptedValueBdt ?? 0, 0),
+      verifiedRecycledKg: roundTo(dealerSummary.verifiedRecycledKg ?? 0, 2),
+      aggregatedTradedKg: roundTo(dealerSummary.aggregatedTradedKg ?? 0, 2),
+      totalVerifiedTransfersCount: acceptedHandoversCount + dealerTransfersAcceptedCount,
+      totalVerifiedTransfersKg: roundTo(acceptedHandoversKg + dealerTransfersAcceptedKg, 2),
+      activeAreasCount: hotspots.length,
+      authorizedFacilitiesCount: dealerFacilities.approvedTotal ?? 0,
+      approvedRecyclersCount: dealerFacilities.recyclersCount ?? 0,
+      approvedScrapDealersCount: dealerFacilities.scrapDealersCount ?? 0,
+      activeProgramsCount: govPrograms.activeCount ?? 0,
+      completedProgramsCount: govPrograms.completedCount ?? 0,
+      programTargetKg: roundTo(govPrograms.targetKg ?? 0, 2),
+      programCollectedKg: roundTo(govPrograms.collectedKg ?? 0, 2),
     },
     comparison: {
       completedPickupsCurrent: compCurrent,
@@ -804,5 +1049,6 @@ async function computeMunicipalAnalytics(
     categories,
     hotspots,
     insights,
+    recentTransfers: combinedTransfers,
   };
 }

@@ -4,6 +4,10 @@ import * as React from "react";
 import { Archive, CalendarDays, CheckCircle2, History, Package, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { CollectorMain } from "@/components/collector/CollectorMain";
+import {
+  CollectorLogisticsArtwork,
+  MaterialCategorySticker,
+} from "@/components/illustrations/EcoIllustrations";
 import { LoadMoreButton } from "@/components/LoadMoreButton";
 import { Modal } from "@/components/Modal";
 import { authFetch, readCsrfToken } from "@/lib/api/auth";
@@ -261,11 +265,16 @@ export default function CollectorStockPage() {
   return (
     <CollectorMain>
       {/* Header Card */}
-      <section className="rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6 shadow-sm">
-        <h1 className="font-heading text-h2 sm:text-h1 font-bold text-neutral-900 tracking-tight">
-          {t("title")}
-        </h1>
-        <p className="mt-1 text-body-sm sm:text-body text-neutral-600">{t("subtitle")}</p>
+      <section className="relative overflow-hidden rounded-3xl border border-[#D4ECE0] bg-gradient-to-br from-[#FFFFFF] via-[#F2FAF6] to-[#E2F4EB] p-6 lg:p-7 shadow-[0_8px_28px_rgba(11,36,24,0.06)] flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="max-w-xl">
+          <h1 className="font-heading text-h2 sm:text-h1 font-bold text-neutral-900 tracking-tight">
+            {t("title")}
+          </h1>
+          <p className="mt-1 text-body-sm sm:text-body text-neutral-600">{t("subtitle")}</p>
+        </div>
+        <div className="hidden md:block w-[220px] shrink-0 -my-3 pointer-events-none select-none">
+          <CollectorLogisticsArtwork className="w-full h-auto" />
+        </div>
       </section>
 
       {/* Inline Status / Error Feedback */}
@@ -367,9 +376,14 @@ export default function CollectorStockPage() {
             <div className="divide-y divide-neutral-200">
               {stock.map((item) => (
                 <div key={item.id} className="flex items-center justify-between gap-4 px-5 py-4 sm:px-6">
-                  <span className="text-body-sm sm:text-body font-semibold text-neutral-800">
-                    {formatMaterial(item.material)}
-                  </span>
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#F2FAF6] border border-[#D4ECE0] p-1.5">
+                      <MaterialCategorySticker category={item.material} className="h-7 w-7" />
+                    </div>
+                    <span className="text-body-sm sm:text-body font-semibold text-neutral-800">
+                      {formatMaterial(item.material)}
+                    </span>
+                  </div>
                   <span className="font-data text-body font-bold text-neutral-900 tabular-nums shrink-0">
                     {nf.format(item.weightKg)} {t("stats.unitKg")}
                   </span>
@@ -459,11 +473,19 @@ export default function CollectorStockPage() {
                       </span>
                     </div>
 
-                    <p className="mt-1 text-body-sm text-neutral-600 break-words">
-                      {h.materials
-                        .map((m) => `${formatMaterial(m.material)} (${nf.format(m.weightKg)} ${t("stats.unitKg")})`)
-                        .join(", ")}
-                    </p>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {h.materials.map((m) => (
+                        <span
+                          key={m.material}
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-[#DCEFE4] bg-[#F4FBF7] px-2.5 py-1 text-caption font-semibold text-neutral-800"
+                        >
+                          <MaterialCategorySticker category={m.material} className="h-4 w-4 shrink-0" />
+                          <span>
+                            {formatMaterial(m.material)} ({nf.format(m.weightKg)} {t("stats.unitKg")})
+                          </span>
+                        </span>
+                      ))}
+                    </div>
 
                     {h.status === "REJECTED" && h.rejectionReason && (
                       <p className="mt-2 rounded-xl border border-error-500/30 bg-error-50 px-3 py-2 text-body-sm font-semibold text-error-700">

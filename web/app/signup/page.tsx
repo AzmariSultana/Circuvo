@@ -12,6 +12,8 @@ const roleParamToChoice: Record<string, SignupRoleChoice> = {
   USER: "HOUSEHOLD",
   INDIVIDUAL: "HOUSEHOLD",
   COLLECTOR: "COLLECTOR",
+  DEALER: "DEALER",
+  RECYCLER: "DEALER",
 };
 
 function resolveDefaultRoleChoice(roleParam: string | string[] | undefined): SignupRoleChoice {

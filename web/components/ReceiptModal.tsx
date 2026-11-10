@@ -19,9 +19,22 @@ export function ReceiptModal({ pickupId, onClose, onRateCollector }: { pickupId:
   }, [onClose]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-900/50 p-4" onClick={onClose} role="dialog" aria-modal="true">
-      <div className="relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-xl shadow-lg" onClick={(e) => e.stopPropagation()}>
-        <button type="button" onClick={onClose} aria-label={tCommon("close")} className="absolute right-3 top-3 z-10 flex h-12 w-12 items-center justify-center rounded-full bg-white/90 text-neutral-700">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-900/50 p-4 backdrop-blur-xs"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+    >
+      <div
+        className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl border border-[#CBEAD9] bg-white shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label={tCommon("close")}
+          className="absolute right-4 top-4 z-10 flex h-10 w-10 items-center justify-center rounded-full border border-[#CBEAD9] bg-white/95 text-neutral-700 shadow-xs hover:bg-neutral-50 transition-colors print:hidden"
+        >
           <Icon icon={X} size="sm" aria-hidden />
         </button>
         <ReceiptContent pickupId={pickupId} onRateCollector={onRateCollector} />

@@ -1,12 +1,16 @@
 import { SiteNavBar } from "@/components/SiteNavBar";
-import { BrandLogo } from "@/components/BrandLogo";
+import { SiteFooter } from "@/components/SiteFooter";
 import { PageContainer } from "@/components/PageContainer";
-import { Leaf, Users, ShieldCheck, Target, Globe } from "lucide-react";
+import { SustainabilitySection } from "@/components/SustainabilitySection";
+import { RecyclingHeroArtwork, BangladeshMapArtwork } from "@/components/illustrations/EcoIllustrations";
+import { Leaf, Users, ShieldCheck, Target, Globe, Sparkles } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { Metadata } from "next";
 
-export const metadata: Metadata = { title: "About", description: "How Circuvo connects households with verified recycling collectors." };
-
+export const metadata: Metadata = {
+  title: "About",
+  description: "How Circuvo connects households, collectors, commercial recyclers, and city corporations across Bangladesh.",
+};
 
 export default function AboutPage() {
   const t = useTranslations("about");
@@ -14,108 +18,119 @@ export default function AboutPage() {
   return (
     <>
       <SiteNavBar />
-      <main className="flex flex-col min-h-screen bg-stone-50 pb-24">
+      <main className="flex flex-col min-h-screen bg-[#F8FAF9] pb-16">
         {/* HEADER SECTION */}
-        <section className="relative bg-gradient-to-b from-stone-50 to-white py-10 md:py-12 lg:py-16 border-b border-neutral-100 overflow-hidden">
-          <div className="absolute top-0 right-1/4 w-[500px] h-[500px] bg-emerald-400/5 rounded-full blur-[100px] pointer-events-none"></div>
-          <div className="absolute bottom-0 left-1/4 w-[400px] h-[400px] bg-blue-400/5 rounded-full blur-[100px] pointer-events-none"></div>
-          <PageContainer className="flex flex-col items-center text-center max-w-3xl mx-auto px-6 md:px-12 lg:px-16">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 text-[14px] font-semibold mb-4 shadow-sm border border-emerald-100/50">
-              {t("hero.badge")}
+        <section className="relative bg-gradient-to-br from-[#FFFFFF] via-[#EFF9F4] to-[#DCF2E7] py-12 md:py-16 lg:py-20 border-b border-[#DFECE5] overflow-hidden">
+          <PageContainer className="px-6 md:px-12 lg:px-16 max-w-7xl mx-auto">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+              <div className="lg:col-span-7 flex flex-col items-start text-left">
+                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/90 text-[#147D64] text-[13px] font-bold uppercase tracking-wider mb-4 shadow-sm border border-[#B6E2CC]">
+                  <Sparkles className="h-3.5 w-3.5" />
+                  <span>{t("hero.badge")}</span>
+                </div>
+                <h1 className="font-heading text-3xl md:text-4xl lg:text-5xl font-extrabold text-[#152822] mb-4 tracking-tight leading-tight">
+                  {t.rich("hero.headline", {
+                    highlight: (chunks) => (
+                      <span className="text-[#147D64]">{chunks}</span>
+                    ),
+                  })}
+                </h1>
+                <p className="font-body text-[15px] md:text-lg text-[#526B62] leading-relaxed max-w-2xl">
+                  {t("hero.description")}
+                </p>
+              </div>
+              <div className="lg:col-span-5 flex justify-center lg:justify-end">
+                <div className="rounded-3xl border border-[#CBEAD9] bg-white/85 p-4 shadow-sm">
+                  <RecyclingHeroArtwork className="h-36 w-56 sm:h-44 sm:w-64" />
+                </div>
+              </div>
             </div>
-            <h1 className="font-heading text-2xl md:text-3xl lg:text-4xl font-bold text-neutral-900 mb-4 tracking-tight leading-tight">
-              {t.rich("hero.headline", {
-                highlight: (chunks) => (
-                  <span className="text-emerald-700">{chunks}</span>
-                ),
-              })}
-            </h1>
-            <p className="font-body text-[15px] md:text-base text-neutral-600 leading-relaxed max-w-xl mx-auto mb-2">
-              {t("hero.description")}
-            </p>
           </PageContainer>
         </section>
 
         {/* MISSION & VISION */}
-        <section className="py-10 md:py-12 lg:py-16 bg-stone-50 border-b border-neutral-100">
+        <section className="py-12 md:py-16 bg-[#F8FAF9] border-b border-[#DFECE5]">
           <PageContainer className="px-6 md:px-12 lg:px-16 max-w-7xl mx-auto">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
-              
               {/* Mission Card */}
-              <div className="bg-white/80 backdrop-blur-sm rounded-[24px] p-6 md:p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:shadow-[0_8px_30px_rgb(0,0,0,0.08)] border border-neutral-200/60 transition-all duration-300 group relative overflow-hidden">
-                <div className="absolute inset-0 bg-gradient-to-br from-emerald-500/[0.02] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+              <div className="rounded-3xl bg-gradient-to-br from-[#FFFFFF] via-[#F7FCF9] to-[#E6F6EE] p-6 md:p-8 shadow-sm border border-[#CBEAD9] transition-all duration-300 group relative overflow-hidden">
                 <div className="relative z-10">
-                  <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-50 to-emerald-100/50 text-emerald-600 flex items-center justify-center mb-6 group-hover:scale-105 transition-transform border border-emerald-100/50 shadow-sm">
-                    <Target size={28} />
+                  <div className="w-14 h-14 rounded-2xl bg-white text-[#147D64] flex items-center justify-center mb-6 border border-[#CBEAD9] shadow-sm">
+                    <Target size={26} />
                   </div>
-                  <h2 className="font-heading text-xl md:text-2xl lg:text-3xl font-bold text-neutral-900 mb-3 tracking-tight leading-tight">{t("mission.title")}</h2>
-                  <p className="font-body text-[15px] md:text-base text-neutral-600 leading-relaxed">
+                  <h2 className="font-heading text-xl md:text-2xl font-bold text-[#152822] mb-3 tracking-tight leading-tight">
+                    {t("mission.title")}
+                  </h2>
+                  <p className="font-body text-[15px] text-[#526B62] leading-relaxed">
                     {t("mission.description")}
                   </p>
                 </div>
               </div>
 
               {/* Vision Card */}
-              <div className="bg-white/80 backdrop-blur-sm rounded-[24px] p-6 md:p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:shadow-[0_8px_30px_rgb(0,0,0,0.08)] border border-neutral-200/60 transition-all duration-300 group relative overflow-hidden">
-                <div className="absolute inset-0 bg-gradient-to-br from-blue-500/[0.02] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+              <div className="rounded-3xl bg-gradient-to-br from-[#FFFFFF] via-[#F5F9FF] to-[#EBF3FF] p-6 md:p-8 shadow-sm border border-[#D4E3FC] transition-all duration-300 group relative overflow-hidden">
                 <div className="relative z-10">
-                  <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-50 to-blue-100/50 text-blue-600 flex items-center justify-center mb-6 group-hover:scale-105 transition-transform border border-blue-100/50 shadow-sm">
-                    <Globe size={28} />
+                  <div className="w-14 h-14 rounded-2xl bg-white text-[#2563EB] flex items-center justify-center mb-6 border border-[#D4E3FC] shadow-sm">
+                    <Globe size={26} />
                   </div>
-                  <h2 className="font-heading text-xl md:text-2xl lg:text-3xl font-bold text-neutral-900 mb-3 tracking-tight leading-tight">{t("vision.title")}</h2>
-                  <p className="font-body text-[15px] md:text-base text-neutral-600 leading-relaxed">
+                  <h2 className="font-heading text-xl md:text-2xl font-bold text-[#152822] mb-3 tracking-tight leading-tight">
+                    {t("vision.title")}
+                  </h2>
+                  <p className="font-body text-[15px] text-[#526B62] leading-relaxed">
                     {t("vision.description")}
                   </p>
                 </div>
+                <BangladeshMapArtwork className="pointer-events-none absolute -bottom-4 -right-4 h-36 w-36 opacity-25" />
               </div>
-
             </div>
           </PageContainer>
         </section>
 
         {/* GOALS & IMPACT */}
-        <section className="py-10 md:py-12 lg:py-16 bg-gradient-to-b from-white to-stone-50 relative overflow-hidden border-t border-neutral-100">
-          <div className="absolute inset-0 overflow-hidden pointer-events-none">
-            <div className="absolute top-[-50%] right-[-10%] w-[500px] h-[500px] bg-blue-400/5 blur-[100px] rounded-full" />
-            <div className="absolute bottom-[-50%] left-[-10%] w-[500px] h-[500px] bg-emerald-400/5 blur-[100px] rounded-full" />
-          </div>
+        <section className="py-12 md:py-16 bg-white relative overflow-hidden border-b border-[#DFECE5]">
           <PageContainer className="px-6 md:px-12 lg:px-16 relative z-10 max-w-7xl mx-auto">
             <div className="text-center mb-10 md:mb-12">
-              <h2 className="font-heading text-2xl md:text-3xl font-bold text-neutral-900 mb-3 tracking-tight leading-tight">
+              <h2 className="font-heading text-2xl md:text-3xl font-bold text-[#152822] mb-3 tracking-tight leading-tight">
                 {t("goals.title")}
               </h2>
-              <p className="font-body text-[15px] md:text-base text-neutral-600 max-w-2xl mx-auto leading-relaxed">
+              <p className="font-body text-[15px] md:text-base text-[#526B62] max-w-2xl mx-auto leading-relaxed">
                 {t("goals.subtitle")}
               </p>
             </div>
-            
+
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="bg-stone-50 rounded-[20px] p-6 border border-neutral-200 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all group">
-                <div className="w-12 h-12 rounded-xl bg-white border border-neutral-100 text-emerald-600 flex items-center justify-center mb-5 group-hover:scale-105 transition-transform duration-300 shadow-sm">
-                  <Leaf size={24} />
+              <div className="rounded-3xl bg-gradient-to-b from-[#FFFFFF] to-[#F2FAF6] p-6 border border-[#DFECE5] shadow-sm hover:shadow-md transition-all">
+                <div className="w-12 h-12 rounded-2xl bg-white border border-[#CBEAD9] text-[#147D64] flex items-center justify-center mb-5 shadow-sm">
+                  <Leaf size={22} />
                 </div>
-                <h3 className="font-heading text-lg md:text-xl font-bold text-neutral-900 mb-2 group-hover:text-emerald-700 transition-colors tracking-tight">{t("goals.carbon.title")}</h3>
-                <p className="text-sm md:text-[15px] text-neutral-600 leading-relaxed">
+                <h3 className="font-heading text-lg font-bold text-[#152822] mb-2 tracking-tight">
+                  {t("goals.carbon.title")}
+                </h3>
+                <p className="text-sm md:text-[15px] text-[#526B62] leading-relaxed">
                   {t("goals.carbon.description")}
                 </p>
               </div>
-              
-              <div className="bg-stone-50 rounded-[20px] p-6 border border-neutral-200 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all group">
-                <div className="w-12 h-12 rounded-xl bg-white border border-neutral-100 text-emerald-600 flex items-center justify-center mb-5 group-hover:scale-105 transition-transform duration-300 shadow-sm">
-                  <Users size={24} />
+
+              <div className="rounded-3xl bg-gradient-to-b from-[#FFFFFF] to-[#F2FAF6] p-6 border border-[#DFECE5] shadow-sm hover:shadow-md transition-all">
+                <div className="w-12 h-12 rounded-2xl bg-white border border-[#CBEAD9] text-[#147D64] flex items-center justify-center mb-5 shadow-sm">
+                  <Users size={22} />
                 </div>
-                <h3 className="font-heading text-lg md:text-xl font-bold text-neutral-900 mb-2 group-hover:text-emerald-700 transition-colors tracking-tight">{t("goals.collectors.title")}</h3>
-                <p className="text-sm md:text-[15px] text-neutral-600 leading-relaxed">
+                <h3 className="font-heading text-lg font-bold text-[#152822] mb-2 tracking-tight">
+                  {t("goals.collectors.title")}
+                </h3>
+                <p className="text-sm md:text-[15px] text-[#526B62] leading-relaxed">
                   {t("goals.collectors.description")}
                 </p>
               </div>
-              
-              <div className="bg-stone-50 rounded-[20px] p-6 border border-neutral-200 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all group">
-                <div className="w-12 h-12 rounded-xl bg-white border border-neutral-100 text-emerald-600 flex items-center justify-center mb-5 group-hover:scale-105 transition-transform duration-300 shadow-sm">
-                  <ShieldCheck size={24} />
+
+              <div className="rounded-3xl bg-gradient-to-b from-[#FFFFFF] to-[#F2FAF6] p-6 border border-[#DFECE5] shadow-sm hover:shadow-md transition-all">
+                <div className="w-12 h-12 rounded-2xl bg-white border border-[#CBEAD9] text-[#147D64] flex items-center justify-center mb-5 shadow-sm">
+                  <ShieldCheck size={22} />
                 </div>
-                <h3 className="font-heading text-lg md:text-xl font-bold text-neutral-900 mb-2 group-hover:text-emerald-700 transition-colors tracking-tight">{t("goals.transparency.title")}</h3>
-                <p className="text-sm md:text-[15px] text-neutral-600 leading-relaxed">
+                <h3 className="font-heading text-lg font-bold text-[#152822] mb-2 tracking-tight">
+                  {t("goals.transparency.title")}
+                </h3>
+                <p className="text-sm md:text-[15px] text-[#526B62] leading-relaxed">
                   {t("goals.transparency.description")}
                 </p>
               </div>
@@ -123,20 +138,11 @@ export default function AboutPage() {
           </PageContainer>
         </section>
 
+        {/* CIRCULAR ECONOMY & 6 UN SDG GOALS */}
+        <SustainabilitySection />
       </main>
 
-      {/* FOOTER */}
-      <footer className="bg-white py-6 md:py-8 border-t border-neutral-200">
-        <PageContainer className="px-6 md:px-12 lg:px-16 max-w-[800px] mx-auto flex flex-col items-center justify-center text-center gap-1.5">
-          <BrandLogo footer />
-          <p className="text-[14px] text-neutral-600 leading-tight">
-            {t("footer.tagline")}
-          </p>
-          <p className="text-[14px] text-neutral-600 leading-tight mt-1">
-            {t("footer.copyright", { year: new Date().getFullYear() })}
-          </p>
-        </PageContainer>
-      </footer>
+      <SiteFooter />
     </>
   );
 }

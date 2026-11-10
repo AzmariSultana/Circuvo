@@ -1180,7 +1180,11 @@ function CollectorProfileInner() {
           aria-labelledby="collector-settings-tab-security"
           className="flex flex-col gap-6"
         >
-          <ChangePasswordSection hasPassword={user.hasPassword} variant="collector" />
+          <ChangePasswordSection
+            hasPassword={user.hasPassword}
+            variant="collector"
+            onChanged={() => void refetchUser()}
+          />
           <DeleteAccountSection hasPassword={user.hasPassword} hideDetails variant="collector" />
         </div>
       )}

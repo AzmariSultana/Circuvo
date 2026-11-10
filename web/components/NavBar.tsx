@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 
-export type RoleAccent = "user" | "collector" | "admin" | "government";
+export type RoleAccent = "user" | "collector" | "dealer" | "admin" | "government";
 
 interface NavLink {
   label: string;
@@ -30,27 +30,31 @@ export interface NavBarProps {
   edgeToEdge?: boolean;
   /** Breakpoint at which to hide the brand when no top-nav links exist (because the sidebar shows it). Defaults to "md". */
   hideBrandFrom?: "md" | "lg";
+  mobileFooter?: React.ReactNode;
 }
 
 const accentActiveTextClasses: Record<RoleAccent, string> = {
-  user: "text-role-user-700",
-  collector: "text-role-collector-700",
-  admin: "text-role-admin-700",
-  government: "text-[#166534]",
+  user: "text-primary-700",
+  collector: "text-primary-700",
+  dealer: "text-primary-700",
+  admin: "text-primary-700",
+  government: "text-primary-700",
 };
 
 const accentUnderlineClasses: Record<RoleAccent, string> = {
-  user: "border-role-user-500",
-  collector: "border-role-collector-500",
-  admin: "border-role-admin-500",
-  government: "border-[#166534]",
+  user: "border-primary-600",
+  collector: "border-primary-600",
+  dealer: "border-primary-600",
+  admin: "border-primary-600",
+  government: "border-primary-600",
 };
 
 const accentHoverTextClasses: Record<RoleAccent, string> = {
-  user: "hover:text-role-user-700",
-  collector: "hover:text-role-collector-700",
-  admin: "hover:text-role-admin-700",
-  government: "hover:text-[#166534]",
+  user: "hover:text-primary-700",
+  collector: "hover:text-primary-700",
+  dealer: "hover:text-primary-700",
+  admin: "hover:text-primary-700",
+  government: "hover:text-primary-700",
 };
 
 export function NavBar({
@@ -62,6 +66,7 @@ export function NavBar({
   className,
   edgeToEdge = false,
   hideBrandFrom = "md",
+  mobileFooter,
 }: NavBarProps) {
   const t = useTranslations("topNav");
   const [mobileOpen, setMobileOpen] = React.useState(false);
@@ -113,17 +118,17 @@ export function NavBar({
 
   return (
     <header className={cn(
-      "sticky top-0 z-50 w-full py-2 transition-all duration-300 border-b border-neutral-200",
+      "sticky top-0 z-50 w-full transition-all duration-300 border-b border-[#DFECE5]",
       scrolled ? "bg-white/95 backdrop-blur-md shadow-sm" : "bg-white",
       className
     )}>
       <div className={cn(
-        "flex h-[72px] w-full items-center justify-between",
-        edgeToEdge ? "px-4 md:px-6 lg:px-8 mx-auto max-w-6xl" : "px-6 md:px-12 lg:px-16 mx-auto max-w-content"
+        "flex h-[72px] w-full items-center justify-between gap-3 sm:gap-4",
+        edgeToEdge ? "px-4 md:px-6 lg:px-8 w-full" : "px-4 sm:px-6 md:px-12 lg:px-16 mx-auto max-w-content"
       )}>
         <div
           className={cn(
-            "flex items-center gap-8 min-w-0",
+            "flex items-center gap-6 lg:gap-8 min-w-0 shrink-0",
             !hasLinks && !desktopContext && (hideBrandFrom === "lg" ? "lg:hidden" : "md:hidden"),
           )}
         >
@@ -148,7 +153,7 @@ export function NavBar({
           )}
 
           {hasLinks && (
-            <nav aria-label={t("primaryNavLabel")} className="hidden md:block">
+            <nav aria-label={t("primaryNavLabel")} className="hidden lg:block">
               <ul className="flex items-center gap-6">
               {links.map((link) => {
                 const hash = link.href.includes("#") ? link.href.split("#")[1] : null;
@@ -191,26 +196,26 @@ export function NavBar({
         )}
         </div>
 
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0 ml-auto">
+        <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0 ml-auto">
           {actions}
 
           {hasLinks && (
             <button
               type="button"
-              className="min-h-[48px] min-w-[48px] flex items-center justify-center text-neutral-700 md:hidden ml-2"
+              className="h-10 w-10 flex items-center justify-center rounded-full border border-[#DFECE5] bg-[#F7FCF9] text-[#152822] hover:bg-[#EFF9F4] lg:hidden shrink-0"
               aria-expanded={mobileOpen}
               aria-controls={mobileMenuId}
               aria-label={mobileOpen ? t("closeMenu") : t("openMenu")}
               onClick={() => setMobileOpen((open) => !open)}
             >
-              <Icon icon={mobileOpen ? X : Menu} size="lg" />
+              <Icon icon={mobileOpen ? X : Menu} size="md" />
             </button>
           )}
         </div>
       </div>
 
       {mobileOpen && hasLinks && (
-        <nav id={mobileMenuId} aria-label={t("primaryNavLabel")} className="border-t border-neutral-200 bg-neutral-0 md:hidden absolute w-full left-0 top-16 shadow-lg">
+        <nav id={mobileMenuId} aria-label={t("primaryNavLabel")} className="border-t border-[#DFECE5] bg-white lg:hidden absolute w-full left-0 top-full shadow-lg">
           <ul className="flex flex-col gap-1 px-4 py-3">
             {links.map((link) => {
               const hash = link.href.includes("#") ? link.href.split("#")[1] : null;
@@ -235,9 +240,9 @@ export function NavBar({
                       setMobileOpen(false);
                     }}
                     className={cn(
-                      "flex min-h-[48px] items-center rounded-md px-3 py-2 text-[16px] text-neutral-700 transition-colors",
+                      "flex min-h-[44px] items-center rounded-xl px-3.5 py-2.5 text-[15px] text-[#152822] transition-colors",
                       accentHoverTextClasses[accent],
-                      isActive && [accentActiveTextClasses[accent], accent === "user" ? "bg-role-user-50 font-semibold" : "bg-neutral-50 font-semibold"]
+                      isActive && [accentActiveTextClasses[accent], "bg-[#EFF9F4] font-semibold"]
                     )}
                   >
                     {link.label}
@@ -246,6 +251,7 @@ export function NavBar({
               );
             })}
           </ul>
+          {mobileFooter && <div onClick={() => setMobileOpen(false)}>{mobileFooter}</div>}
         </nav>
       )}
     </header>

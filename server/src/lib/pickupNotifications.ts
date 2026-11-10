@@ -21,6 +21,7 @@ export async function notifyNearbyCollectors(
   const candidateCollectors = await prisma.collectorProfile.findMany({
     where: {
       verificationStatus: VerificationStatus.APPROVED,
+      isAvailable: true,
       // Only collectors based within the max match distance can possibly cover it.
       ...(({ latitude, longitude }) => ({ serviceAreaLatitude: latitude, serviceAreaLongitude: longitude }))(
         boundingBox(pickupLocation, MAX_COLLECTOR_MATCH_DISTANCE_KM),

@@ -444,9 +444,9 @@ function ProfileViewInner() {
   return (
     <HouseholdMain>
       {/* Page Header Card */}
-      <section className="rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6 shadow-sm">
-        <h1 className="font-heading text-h1 text-neutral-900 tracking-tight">{t("title")}</h1>
-        <p className="mt-1 text-body-sm sm:text-body text-neutral-600 max-w-2xl">
+      <section className="rounded-3xl border border-[#CBEAD9] bg-gradient-to-br from-[#FFFFFF] via-[#EFF9F4] to-[#D7F0E3] p-5 sm:p-6 shadow-sm">
+        <h1 className="font-heading text-h1 text-[#152822] tracking-tight">{t("title")}</h1>
+        <p className="mt-1 text-body-sm sm:text-body text-[#526B62] max-w-2xl">
           {t("subtitle")}
         </p>
       </section>
@@ -670,6 +670,11 @@ function ProfileViewInner() {
                   errorText={emailSave.error}
                   comfortable
                 />
+                {!user.email && (
+                  <p className="mt-2 text-body-sm text-neutral-600">
+                    {t("emailOptionalHint")}
+                  </p>
+                )}
                 {user.email && !user.isEmailVerified && (
                   <p className="mt-2 text-body-sm text-neutral-600">
                     {t("emailUnverifiedHint")}{" "}
@@ -874,9 +879,11 @@ function ProfileViewInner() {
               variant="user"
               onChanged={() => void refetchUser()}
             />
-            {user.hasPassword && (
-              <ChangePasswordSection hasPassword={user.hasPassword} variant="user" />
-            )}
+            <ChangePasswordSection
+              hasPassword={user.hasPassword}
+              variant="user"
+              onChanged={() => void refetchUser()}
+            />
           </div>
 
           <DeleteAccountSection

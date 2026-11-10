@@ -14,9 +14,14 @@ import { cn } from "@/lib/utils";
 export interface ChangePasswordSectionProps {
   hasPassword: boolean;
   variant?: "default" | "user" | "collector";
+  onChanged?: () => void;
 }
 
-export function ChangePasswordSection({ hasPassword, variant = "default" }: ChangePasswordSectionProps) {
+export function ChangePasswordSection({
+  hasPassword,
+  variant = "default",
+  onChanged,
+}: ChangePasswordSectionProps) {
   const isModern = variant === "user" || variant === "collector";
   const isCollector = variant === "collector";
   const t = useTranslations("changePasswordSection");
@@ -49,6 +54,7 @@ export function ChangePasswordSection({ hasPassword, variant = "default" }: Chan
       setNewPassword("");
       setConfirmPassword("");
       setSuccess(true);
+      onChanged?.();
     } catch (err) {
       setError(resolveApiError(err, tErrors, tFields, t("genericError")));
     } finally {
@@ -58,13 +64,11 @@ export function ChangePasswordSection({ hasPassword, variant = "default" }: Chan
 
   const formContent = (
     <>
-      {!isModern && (
-        <p className="text-body text-neutral-600 mb-6">
-          {hasPassword
-            ? t("updatePasswordDescription")
-            : t("setPasswordDescription")}
-        </p>
-      )}
+      <p className={cn("text-neutral-600", isModern ? "mb-4 text-[16px]" : "mb-6 text-body")}>
+        {hasPassword
+          ? t("updatePasswordDescription")
+          : t("setPasswordDescription")}
+      </p>
 
       <form onSubmit={(event) => void handleSubmit(event)} className={cn("flex flex-col gap-5", !isModern && "max-w-md")}>
         {error && <ErrorBanner>{error}</ErrorBanner>}

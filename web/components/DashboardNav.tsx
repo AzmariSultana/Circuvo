@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
@@ -43,24 +44,27 @@ export interface DashboardNavProps {
 }
 
 const sidebarFillClasses: Record<RoleAccent, string> = {
-  user: "bg-role-user-900 border-r border-white/10 shadow-2xl",
-  collector: "bg-role-collector-900 border-r border-white/10 shadow-2xl",
-  admin: "bg-[#3C096C] border-r border-white/10",
-  government: "bg-[#0F172A] border-r border-[#1E293B] shadow-2xl",
+  user: "bg-primary-900 border-r border-white/10 shadow-xl",
+  collector: "bg-primary-900 border-r border-white/10 shadow-xl",
+  dealer: "bg-primary-900 border-r border-white/10 shadow-xl",
+  admin: "bg-primary-900 border-r border-white/10 shadow-xl",
+  government: "bg-primary-900 border-r border-white/10 shadow-xl",
 };
 
 const activePillFillClasses: Record<RoleAccent, string> = {
-  user: "bg-white/[0.14] shadow-sm ring-1 ring-white/15 relative overflow-hidden before:absolute before:inset-y-2 before:left-0 before:w-1 before:rounded-r-full before:bg-primary-400",
-  collector: "bg-[#243B5A] shadow-sm relative overflow-hidden before:absolute before:inset-y-0 before:left-0 before:w-1 before:bg-[#3B82F6]",
-  admin: "bg-[#7B2CBF] ring-1 ring-white/20",
-  government: "bg-[#166534] shadow-sm",
+  user: "bg-primary-600 shadow-sm ring-1 ring-white/15 relative overflow-hidden before:absolute before:inset-y-2 before:left-0 before:w-1 before:rounded-r-full before:bg-primary-300",
+  collector: "bg-primary-600 shadow-sm ring-1 ring-white/15 relative overflow-hidden before:absolute before:inset-y-2 before:left-0 before:w-1 before:rounded-r-full before:bg-primary-300",
+  dealer: "bg-primary-600 shadow-sm ring-1 ring-white/15 relative overflow-hidden before:absolute before:inset-y-2 before:left-0 before:w-1 before:rounded-r-full before:bg-primary-300",
+  admin: "bg-primary-600 shadow-sm ring-1 ring-white/15 relative overflow-hidden before:absolute before:inset-y-2 before:left-0 before:w-1 before:rounded-r-full before:bg-primary-300",
+  government: "bg-primary-600 shadow-sm ring-1 ring-white/15 relative overflow-hidden before:absolute before:inset-y-2 before:left-0 before:w-1 before:rounded-r-full before:bg-primary-300",
 };
 
 const ringOffsetClasses: Record<RoleAccent, string> = {
-  user: "focus-visible:ring-offset-role-user-900",
-  collector: "focus-visible:ring-offset-role-collector-900",
-  admin: "focus-visible:ring-offset-[#3C096C]",
-  government: "focus-visible:ring-offset-[#0F172A]",
+  user: "focus-visible:ring-offset-primary-900",
+  collector: "focus-visible:ring-offset-primary-900",
+  dealer: "focus-visible:ring-offset-primary-900",
+  admin: "focus-visible:ring-offset-primary-900",
+  government: "focus-visible:ring-offset-primary-900",
 };
 
 const darkSurfaceFocusRing =
@@ -140,11 +144,13 @@ export function DashboardNav({
     profileHref ??
     (accent === "collector"
       ? "/collector/profile"
-      : accent === "admin"
-        ? "/admin/settings"
-        : accent === "government"
-          ? "/government/settings"
-          : "/profile");
+      : accent === "dealer"
+        ? "/dealer/profile"
+        : accent === "admin"
+          ? "/admin/settings"
+          : accent === "government"
+            ? "/government/settings"
+            : "/profile");
 
   const handleLogout = () => {
     setOpenForPathname(null);
@@ -193,32 +199,29 @@ export function DashboardNav({
         aria-label={tCommon("navPrimary")}
         className={cn(
           "fixed top-0 bottom-0 left-0 z-50 hidden shrink-0 flex-col overflow-y-auto overflow-x-hidden overscroll-contain",
-          tabletSidebarMode === "expanded" ? "md:flex md:w-[208px] lg:w-sidebar" : "lg:flex w-sidebar",
+          tabletSidebarMode === "expanded" ? "md:flex md:w-[212px] lg:w-sidebar" : "lg:flex w-sidebar",
           sidebarFillClasses[accent],
           className,
         )}
       >
         <div
           className={cn(
-            "flex shrink-0 items-center justify-between h-[88px] border-b",
+            "flex shrink-0 items-center justify-between h-[72px] border-b border-white/10",
             tabletSidebarMode === "expanded" ? "px-4 lg:px-6" : "px-6",
-            accent === "admin"
-              ? "border-white/10"
-              : accent === "government"
-                ? "border-[#1E293B]"
-                : "border-white/10",
           )}
         >
           <div className="flex flex-col justify-center min-w-0">
-            <Link href="/" className="font-brand text-3xl font-bold tracking-wide text-white leading-none">
-              {tCommon("circuvo")}
+            <Link href="/" className="flex items-center gap-2 font-brand text-2xl font-bold tracking-wide text-white leading-none">
+              <Image
+                src="/images/circuvo.png"
+                alt="Circuvo Logo"
+                width={120}
+                height={32}
+                className="h-6 w-auto rounded-sm"
+              />
+              <span>{tCommon("circuvo")}</span>
             </Link>
-            <span
-              className={cn(
-                "text-[14px] uppercase tracking-wider mt-1 font-semibold truncate",
-                accent === "government" ? "text-[#10B981]" : "text-white/80",
-              )}
-            >
+            <span className="text-[11px] uppercase tracking-wider mt-1 font-semibold truncate text-primary-300">
               {roleLabel}
             </span>
           </div>
@@ -227,16 +230,7 @@ export function DashboardNav({
           {sections.map((section, sIdx) => (
             <div key={sIdx} className="mb-6 last:mb-0">
               {section.section && (
-                <h3
-                  className={cn(
-                    "px-6 mb-3 uppercase opacity-100",
-                    accent === "admin"
-                      ? "!text-white/80 tracking-wider text-[14px] font-semibold"
-                      : accent === "government"
-                        ? "text-[#94A3B8] tracking-wider font-semibold text-[14px]"
-                        : "text-[14px] text-white/70 tracking-wider font-semibold",
-                  )}
-                >
+                <h3 className="px-6 mb-3 uppercase text-[12px] text-white/60 tracking-wider font-semibold">
                   {section.section}
                 </h3>
               )}
@@ -263,39 +257,16 @@ export function DashboardNav({
                           darkSurfaceFocusRing,
                           ringOffsetClasses[accent],
                           isActive
-                            ? cn(
-                                activePillFillClasses[accent],
-                                accent === "admin" || accent === "government" ? "text-[#FFFFFF]" : "text-neutral-0 font-semibold",
-                              )
-                            : accent === "user"
-                              ? "text-white/80 hover:text-white hover:bg-white/[0.08]"
-                              : accent === "admin"
-                                ? "text-[#FFFFFF] hover:text-[#FFFFFF] hover:bg-[#5A189A]"
-                                : accent === "government"
-                                  ? "text-[#94A3B8] hover:bg-[#1E293B] hover:text-white"
-                                  : "text-neutral-0/80 hover:text-neutral-0 hover:bg-white/5",
+                            ? cn(activePillFillClasses[accent], "text-neutral-0 font-semibold")
+                            : "text-white/80 hover:text-white hover:bg-white/[0.08]",
                         )}
                       >
                         <div
                           className={cn(
                             "flex items-center justify-center h-8 w-8 shrink-0 transition-colors rounded-lg",
                             isActive
-                              ? accent === "user"
-                                ? "bg-primary-500/25 text-primary-300"
-                                : accent === "collector"
-                                  ? "text-[#60A5FA]"
-                                  : accent === "admin" || accent === "government"
-                                    ? "text-[#FFFFFF]"
-                                    : "bg-white/20 rounded-full"
-                              : accent === "user"
-                                ? "text-white/60 group-hover:text-white"
-                                : accent === "collector"
-                                  ? "text-white/50 group-hover:text-white/90"
-                                  : accent === "admin"
-                                    ? "text-[#EDE9FE] group-hover:text-[#FFFFFF]"
-                                    : accent === "government"
-                                      ? "text-[#64748B] group-hover:text-white"
-                                      : "bg-white/5 group-hover:bg-white/10 rounded-full",
+                              ? "bg-white/15 text-primary-200"
+                              : "text-white/60 group-hover:text-white",
                           )}
                         >
                           <Icon icon={item.icon} size="sm" />
@@ -309,17 +280,8 @@ export function DashboardNav({
             </div>
           ))}
         </div>
-        <div className="mt-auto px-3 lg:px-4 pb-4 border-t border-white/10 pt-2">
-          <div
-            className={cn(
-              "flex items-center justify-between p-2 lg:p-3 rounded-xl transition-colors group mt-2 border border-transparent",
-              accent === "admin"
-                ? "hover:bg-[#4C1D95] hover:border-white/10"
-                : accent === "government"
-                  ? "hover:bg-[#1E293B]"
-                  : "hover:bg-white/5 hover:border-white/5",
-            )}
-          >
+        <div className="mt-auto px-3 lg:px-4 pb-12 border-t border-white/10 pt-2">
+          <div className="flex items-center justify-between p-2 lg:p-3 rounded-xl transition-colors group mt-2 border border-transparent hover:bg-white/[0.06] hover:border-white/10">
             <Link href={resolvedProfileHref} className="flex items-center gap-3 overflow-hidden flex-1 min-h-[48px]">
               <Avatar
                 name={user?.fullName || tCommon("userFallback")}
@@ -333,7 +295,7 @@ export function DashboardNav({
                   {user?.fullName || tCommon("userFallback")}
                 </span>
                 {(user?.email || user?.phone) && (
-                  <span className="text-[14px] text-white/75 truncate tracking-wide">
+                  <span className="text-[13px] text-white/70 truncate tracking-wide">
                     {user.email || user.phone}
                   </span>
                 )}
@@ -361,17 +323,8 @@ export function DashboardNav({
             sidebarFillClasses[accent],
           )}
         >
-          <div
-            className={cn(
-              "flex h-16 w-full shrink-0 items-center justify-center border-b",
-              accent === "admin"
-                ? "border-white/10"
-                : accent === "government"
-                  ? "border-[#1E293B]"
-                  : "border-white/10",
-            )}
-          >
-            <Link href="/" className="font-brand text-3xl font-bold text-white" aria-label={tCommon("navHome")}>
+          <div className="flex h-[72px] w-full shrink-0 items-center justify-center border-b border-white/10">
+            <Link href="/" className="font-brand text-2xl font-bold text-white" aria-label={tCommon("navHome")}>
               C
             </Link>
           </div>
@@ -396,33 +349,11 @@ export function DashboardNav({
                       darkSurfaceFocusRing,
                       ringOffsetClasses[accent],
                       isActive
-                        ? cn(
-                            activePillFillClasses[accent],
-                            accent === "user"
-                              ? "text-primary-300"
-                              : accent === "collector"
-                                ? "text-[#60A5FA]"
-                                : accent === "admin" || accent === "government"
-                                  ? "text-[#FFFFFF]"
-                                  : "text-neutral-0",
-                          )
-                        : accent === "user"
-                          ? "text-white/75 hover:text-white hover:bg-white/[0.08]"
-                          : accent === "admin"
-                            ? "text-[#D8D4FE] hover:text-[#FFFFFF] hover:bg-[#4C1D95]"
-                            : accent === "government"
-                              ? "text-[#94A3B8] hover:bg-[#1E293B] hover:text-white"
-                              : "text-neutral-0/80 hover:text-neutral-0 hover:bg-white/5",
+                        ? cn(activePillFillClasses[accent], "text-primary-200")
+                        : "text-white/75 hover:text-white hover:bg-white/[0.08]",
                     )}
                   >
-                    <Icon
-                      icon={item.icon}
-                      size="md"
-                      className={cn(
-                        (accent === "admin" || accent === "government") && !isActive && "text-[#EDE9FE] group-hover:text-[#FFFFFF]",
-                        (accent === "admin" || accent === "government") && isActive && "text-[#FFFFFF]",
-                      )}
-                    />
+                    <Icon icon={item.icon} size="md" />
                   </Link>
                   <span
                     role="tooltip"
@@ -435,17 +366,10 @@ export function DashboardNav({
               );
             })}
           </ul>
-          <div className="mt-auto pb-4 flex flex-col items-center gap-2">
+          <div className="mt-auto pb-14 flex flex-col items-center gap-2">
             <Link
               href={resolvedProfileHref}
-              className={cn(
-                "group relative flex h-12 w-12 items-center justify-center rounded-full transition-colors border border-transparent",
-                accent === "admin"
-                  ? "hover:bg-[#4C1D95] hover:border-white/10"
-                  : accent === "government"
-                    ? "hover:bg-[#1E293B]"
-                    : "hover:bg-white/10 hover:border-white/5",
-              )}
+              className="group relative flex h-12 w-12 items-center justify-center rounded-full transition-colors border border-transparent hover:bg-white/10 hover:border-white/10"
               title={profileLabel}
               aria-label={profileLabel}
             >
@@ -468,14 +392,7 @@ export function DashboardNav({
             <button
               type="button"
               onClick={handleLogout}
-              className={cn(
-                "group relative flex h-12 w-12 items-center justify-center rounded-full text-white/80 transition-colors border border-transparent",
-                accent === "admin"
-                  ? "hover:bg-[#4C1D95] hover:border-white/10 hover:text-[#FFFFFF]"
-                  : accent === "government"
-                    ? "hover:bg-[#1E293B] hover:text-white"
-                    : "hover:bg-white/10 hover:text-white hover:border-white/5",
-              )}
+              className="group relative flex h-12 w-12 items-center justify-center rounded-full text-white/80 transition-colors border border-transparent hover:bg-white/10 hover:text-white hover:border-white/10"
               title={logoutLabel}
               aria-label={logoutLabel}
             >
@@ -523,27 +440,11 @@ export function DashboardNav({
           <div className="w-10 h-1 rounded-full bg-white/30" />
         </div>
 
-        <div
-          className={cn(
-            "px-4 pt-2 pb-4 border-b",
-            accent === "admin"
-              ? "border-white/10"
-              : accent === "government"
-                ? "border-[#1E293B]"
-                : "border-white/10",
-          )}
-        >
+        <div className="px-4 pt-2 pb-4 border-b border-white/10">
           <Link
             href={resolvedProfileHref}
             onClick={() => setOpenForPathname(null)}
-            className={cn(
-              "flex min-h-[48px] items-center gap-3 p-3 rounded-2xl transition-colors",
-              accent === "admin"
-                ? "hover:bg-[#4C1D95] active:bg-[#4C1D95]"
-                : accent === "government"
-                  ? "hover:bg-[#1E293B] active:bg-[#1E293B]"
-                  : "hover:bg-white/5 active:bg-white/10",
-            )}
+            className="flex min-h-[48px] items-center gap-3 p-3 rounded-2xl transition-colors hover:bg-white/[0.08] active:bg-white/10"
           >
             <Avatar
               name={user?.fullName || tCommon("userFallback")}
@@ -566,14 +467,7 @@ export function DashboardNav({
           {drawerSections.map((section, sIdx) => (
             <div key={sIdx}>
               {section.section && (
-                <h3
-                  className={cn(
-                    "px-3 mb-3 uppercase opacity-100",
-                    accent === "admin"
-                      ? "!text-white/80 tracking-wider text-[14px] font-semibold"
-                      : "text-[14px] text-white/70 tracking-wider font-semibold",
-                  )}
-                >
+                <h3 className="px-3 mb-3 uppercase text-[12px] text-white/60 tracking-wider font-semibold">
                   {section.section}
                 </h3>
               )}
@@ -592,27 +486,14 @@ export function DashboardNav({
                           darkSurfaceFocusRing,
                           ringOffsetClasses[accent],
                           isActive
-                            ? cn(
-                                activePillFillClasses[accent],
-                                accent === "admin" || accent === "government" ? "text-[#FFFFFF]" : "text-white",
-                              )
-                            : accent === "admin"
-                              ? "text-[#FFFFFF] hover:text-[#FFFFFF] hover:bg-[#5A189A] active:bg-[#5A189A]"
-                              : accent === "government"
-                                ? "text-[#94A3B8] hover:text-white hover:bg-[#1E293B] active:bg-[#1E293B]"
-                                : "text-white/70 hover:text-white hover:bg-white/5 active:bg-white/10",
+                            ? cn(activePillFillClasses[accent], "text-white")
+                            : "text-white/75 hover:text-white hover:bg-white/[0.08] active:bg-white/10",
                         )}
                       >
                         <div
                           className={cn(
                             "flex items-center justify-center h-8 w-8 shrink-0",
-                            isActive
-                              ? accent === "admin" || accent === "government"
-                                ? "text-[#FFFFFF]"
-                                : "text-white"
-                              : accent === "admin" || accent === "government"
-                                ? "text-[#EDE9FE] group-hover:text-[#FFFFFF]"
-                                : "text-white/40",
+                            isActive ? "text-primary-200" : "text-white/50",
                           )}
                         >
                           <Icon icon={item.icon} size="sm" />
@@ -629,27 +510,11 @@ export function DashboardNav({
         </div>
 
         {showLogoutInDrawer && (
-          <div
-            className={cn(
-              "px-4 pb-3 pt-2 border-t flex flex-col gap-2",
-              accent === "admin"
-                ? "border-white/10"
-                : accent === "government"
-                  ? "border-[#1E293B]"
-                  : "border-white/10",
-            )}
-          >
+          <div className="px-4 pb-3 pt-2 border-t border-white/10 flex flex-col gap-2">
             <button
               type="button"
               onClick={handleLogout}
-              className={cn(
-                "flex min-h-[48px] w-full items-center gap-4 px-3 py-3 rounded-xl transition-colors text-sm font-medium",
-                accent === "admin"
-                  ? "text-[#FFFFFF] hover:text-[#FFFFFF] hover:bg-[#5A189A] active:bg-[#5A189A]"
-                  : accent === "government"
-                    ? "text-[#94A3B8] hover:text-white hover:bg-[#1E293B] active:bg-[#1E293B]"
-                    : "text-white/60 hover:text-white hover:bg-white/5 active:bg-white/10",
-              )}
+              className="flex min-h-[48px] w-full items-center gap-4 px-3 py-3 rounded-xl transition-colors text-sm font-medium text-white/70 hover:text-white hover:bg-white/[0.08] active:bg-white/10"
             >
               <div className="flex items-center justify-center h-8 w-8 shrink-0 text-white/60">
                 <Icon icon={LogOut} size="sm" />
@@ -663,26 +528,15 @@ export function DashboardNav({
       {/* Bottom tab bar (mobile, and tablet when tabletSidebarMode="bottomBar") */}
       <div
         className={cn(
-          "fixed bottom-4 z-50",
+          "fixed bottom-3 sm:bottom-4 z-50",
           tabletSidebarMode === "bottomBar"
             ? "inset-x-2 sm:inset-x-4 md:inset-x-0 md:mx-auto md:max-w-[640px] md:px-4 lg:hidden"
-            : "inset-x-4 md:hidden",
+            : "inset-x-2 sm:inset-x-4 md:hidden",
         )}
       >
         <nav
           aria-label={tCommon("navPrimaryMobile")}
-          className={cn(
-            "flex h-16 items-stretch rounded-2xl overflow-hidden",
-            accent === "admin"
-              ? "bg-[#3C096C] border border-white/20 shadow-md"
-              : accent === "user"
-                ? "bg-role-user-900 border border-role-user-700 shadow-lg"
-                : accent === "collector"
-                  ? "bg-role-collector-900 border border-role-collector-700 shadow-lg"
-                  : accent === "government"
-                    ? "bg-[#0F172A] border border-[#334155] shadow-lg"
-                    : "bg-neutral-900 border border-neutral-800 shadow-lg",
-          )}
+          className="flex h-16 items-stretch rounded-2xl overflow-hidden bg-primary-900 border border-primary-700 shadow-lg"
         >
           <ul className="flex w-full items-stretch">
             {primaryMobileItems.map((item, index) => {
@@ -699,37 +553,17 @@ export function DashboardNav({
                     }}
                     aria-current={isActive ? "page" : undefined}
                     className={cn(
-                      "flex h-full w-full flex-col items-center justify-center gap-1 text-[14px] transition-colors overflow-hidden px-1",
+                      "flex h-full w-full flex-col items-center justify-center gap-0.5 sm:gap-1 text-[11px] sm:text-[13px] transition-colors overflow-hidden px-1",
                       lightSurfaceFocusRing,
                       isActive
-                        ? accent === "user"
-                          ? "text-white bg-white/[0.14] border-t-2 border-primary-400 font-semibold"
-                          : accent === "collector"
-                            ? "text-white bg-[#243B5A] border-t-2 border-[#3B82F6]"
-                            : accent === "government"
-                              ? "text-white bg-[#166534] border-t-2 border-[#22C55E]"
-                              : accent === "admin"
-                                ? "text-white bg-[#7B2CBF] border-t-2 border-white"
-                                : "text-white bg-white/10"
-                        : accent === "user"
-                          ? "text-white/80 hover:text-white hover:bg-white/[0.08]"
-                          : accent === "government"
-                            ? "text-[#94A3B8] hover:text-white hover:bg-[#1E293B]"
-                            : "text-white/80 hover:text-white hover:bg-white/10",
+                        ? "text-white bg-primary-700/80 border-t-2 border-primary-300 font-semibold"
+                        : "text-white/80 hover:text-white hover:bg-white/[0.08]",
                     )}
                   >
                     <div
                       className={cn(
-                        "flex items-center justify-center h-8 w-8 shrink-0 transition-colors",
-                        isActive
-                          ? accent === "user"
-                            ? "text-primary-300"
-                            : accent === "collector"
-                              ? "text-[#60A5FA]"
-                              : accent === "government"
-                                ? "text-[#22C55E]"
-                                : "text-white"
-                          : "bg-transparent",
+                        "flex items-center justify-center h-6 w-6 sm:h-7 sm:w-7 shrink-0 transition-colors",
+                        isActive ? "text-primary-300" : "bg-transparent",
                       )}
                     >
                       <Icon icon={item.icon} size="sm" className="shrink-0" />
@@ -737,7 +571,7 @@ export function DashboardNav({
                     <span
                       className={cn(
                         "w-full truncate text-center leading-tight",
-                        simpleMobile ? "text-[14px] font-semibold" : "text-[14px] font-medium",
+                        simpleMobile ? "text-[11px] sm:text-[13px] font-semibold" : "text-[11px] sm:text-[13px] font-medium",
                       )}
                     >
                       {item.label}
@@ -758,27 +592,17 @@ export function DashboardNav({
                   aria-haspopup="dialog"
                   aria-label={moreLabel}
                   className={cn(
-                    "flex h-full w-full flex-col items-center justify-center gap-1 text-[14px] transition-colors overflow-hidden px-1",
+                    "flex h-full w-full flex-col items-center justify-center gap-0.5 sm:gap-1 text-[11px] sm:text-[13px] transition-colors overflow-hidden px-1",
                     lightSurfaceFocusRing,
                     isMoreOpen
-                      ? accent === "user"
-                        ? "text-white bg-role-user-700/50 border-t-2 border-role-user-500"
-                        : accent === "government"
-                          ? "text-white bg-[#166534] border-t-2 border-[#22C55E]"
-                          : accent === "admin"
-                            ? "text-white bg-[#7B2CBF] border-t-2 border-white"
-                            : "text-white bg-white/10 border-t-2 border-white/30"
-                      : accent === "user"
-                        ? "text-white/90 hover:text-white hover:bg-role-user-700/30"
-                        : accent === "government"
-                          ? "text-[#94A3B8] hover:text-white hover:bg-[#1E293B]"
-                          : "text-white/80 hover:text-white hover:bg-white/10",
+                      ? "text-white bg-primary-700/80 border-t-2 border-primary-300"
+                      : "text-white/90 hover:text-white hover:bg-primary-800/50",
                   )}
                 >
-                  <div className="flex items-center justify-center h-8 w-8 shrink-0">
+                  <div className="flex items-center justify-center h-6 w-6 sm:h-7 sm:w-7 shrink-0">
                     <Icon icon={isMoreOpen ? X : MoreHorizontal} size="sm" className="shrink-0" />
                   </div>
-                  <span className="w-full truncate text-center text-[14px] font-medium leading-tight">{moreLabel}</span>
+                  <span className="w-full truncate text-center text-[11px] sm:text-[13px] font-medium leading-tight">{moreLabel}</span>
                 </button>
               </li>
             )}

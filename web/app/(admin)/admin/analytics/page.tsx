@@ -49,6 +49,10 @@ import { Button } from "@/components/Button";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { PageContainer } from "@/components/PageContainer";
 import { PageHeader } from "@/components/PageHeader";
+import {
+  BangladeshMapArtwork,
+  MaterialCategorySticker,
+} from "@/components/illustrations/EcoIllustrations";
 import { formatAdminDate, formatAdminDateTime, formatAdminNumber } from "../_lib/format";
 
 const CITIES: OverviewCity[] = ["ALL", "DNCC", "DSCC"];
@@ -362,7 +366,7 @@ function AdminAnalyticsContent() {
         ...pt,
         metricValue: trendMetric === "pickups" ? pt.completedCount : Number(pt.weightKg ?? 0),
       })),
-    [data?.trends, trendMetric],
+    [data, trendMetric],
   );
 
   const sortedCategories = React.useMemo(() => {
@@ -370,7 +374,7 @@ function AdminAnalyticsContent() {
     return list.sort((a, b) =>
       categoryMode === "weight" ? b.totalWeightKg - a.totalWeightKg : b.itemCount - a.itemCount,
     );
-  }, [data?.categories, categoryMode]);
+  }, [data, categoryMode]);
 
   const maxCategoryVal = React.useMemo(() => {
     if (sortedCategories.length === 0) return 1;
@@ -380,21 +384,23 @@ function AdminAnalyticsContent() {
 
   const totalCatWeight = React.useMemo(
     () => (data?.categories ?? []).reduce((sum, item) => sum + item.totalWeightKg, 0),
-    [data?.categories],
+    [data],
   );
   const totalCatItems = React.useMemo(
     () => (data?.categories ?? []).reduce((sum, item) => sum + item.itemCount, 0),
-    [data?.categories],
+    [data],
   );
 
-  const topHotspotsChart = React.useMemo(() => (data?.hotspots ?? []).slice(0, 10), [data?.hotspots]);
+  const topHotspotsChart = React.useMemo(() => (data?.hotspots ?? []).slice(0, 10), [data]);
 
   return (
     <PageContainer className="py-6 lg:py-8 max-w-7xl space-y-6">
       {/* Header + Actions */}
-      <div className="flex flex-col gap-4 border-b border-neutral-200 pb-6 print:hidden">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-          <PageHeader title={t("title")} subtitle={t("subtitle")} className="mb-0" />
+      <div className="relative overflow-hidden rounded-3xl border border-[#D4ECE0] bg-gradient-to-br from-[#FFFFFF] via-[#F2FAF6] to-[#E2F4EB] p-6 lg:p-7 shadow-[0_8px_28px_rgba(11,36,24,0.06)] flex flex-col gap-5 print:hidden">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between relative z-10">
+          <div className="max-w-2xl">
+            <PageHeader title={t("title")} subtitle={t("subtitle")} className="mb-0" />
+          </div>
           <div className="flex flex-wrap items-center gap-2">
             <Button
               variant="secondary"
@@ -426,7 +432,7 @@ function AdminAnalyticsContent() {
         </div>
 
         {/* Filter Toolbar */}
-        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between border-t border-[#D4ECE0]/80 pt-4 relative z-10">
           <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t("controls.cityLabel")}>
             {CITIES.map((item) => (
               <button
@@ -987,44 +993,49 @@ function AdminAnalyticsContent() {
 
               {data.hotspots.length > 0 ? (
                 <div className="p-5 space-y-5">
-                  <div className="h-[240px]">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart
-                        data={topHotspotsChart}
-                        layout="vertical"
-                        margin={{ top: 0, right: 16, left: 16, bottom: 0 }}
-                      >
-                        <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#E2E8F0" />
-                        <XAxis
-                          type="number"
-                          axisLine={false}
-                          tickLine={false}
-                          tickFormatter={(val: number) => formatNum(val)}
-                          tick={{ fontSize: 12, fill: "#475569" }}
-                        />
-                        <YAxis
-                          dataKey="area"
-                          type="category"
-                          width={120}
-                          axisLine={false}
-                          tickLine={false}
-                          tick={{ fontSize: 12, fill: "#1E1B2E", fontWeight: 500 }}
-                        />
-                        <RechartsTooltip
-                          contentStyle={{
-                            borderRadius: "12px",
-                            border: "1px solid #E2E8F0",
-                            fontSize: "13px",
-                          }}
-                          formatter={(value: unknown) => [formatNum(Number(value ?? 0)), t("hotspots.requests")]}
-                        />
-                        <Bar dataKey="totalRequests" radius={[0, 6, 6, 0]} barSize={20}>
-                          {topHotspotsChart.map((entry, idx) => (
-                            <Cell key={entry.area} fill={idx === 0 ? "#7E22CE" : "#A855F7"} />
-                          ))}
-                        </Bar>
-                      </BarChart>
-                    </ResponsiveContainer>
+                  <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+                    <div className="md:col-span-5 flex items-center justify-center rounded-2xl border border-[#DCEFE4] bg-gradient-to-br from-[#F7FCF9] to-[#EBF7F0] p-3">
+                      <BangladeshMapArtwork className="w-full max-w-[180px] h-auto" />
+                    </div>
+                    <div className="md:col-span-7 h-[220px]">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <BarChart
+                          data={topHotspotsChart}
+                          layout="vertical"
+                          margin={{ top: 0, right: 16, left: 16, bottom: 0 }}
+                        >
+                          <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#E2E8F0" />
+                          <XAxis
+                            type="number"
+                            axisLine={false}
+                            tickLine={false}
+                            tickFormatter={(val: number) => formatNum(val)}
+                            tick={{ fontSize: 12, fill: "#475569" }}
+                          />
+                          <YAxis
+                            dataKey="area"
+                            type="category"
+                            width={100}
+                            axisLine={false}
+                            tickLine={false}
+                            tick={{ fontSize: 12, fill: "#1E1B2E", fontWeight: 500 }}
+                          />
+                          <RechartsTooltip
+                            contentStyle={{
+                              borderRadius: "12px",
+                              border: "1px solid #E2E8F0",
+                              fontSize: "13px",
+                            }}
+                            formatter={(value: unknown) => [formatNum(Number(value ?? 0)), t("hotspots.requests")]}
+                          />
+                          <Bar dataKey="totalRequests" radius={[0, 6, 6, 0]} barSize={20}>
+                            {topHotspotsChart.map((entry, idx) => (
+                              <Cell key={entry.area} fill={idx === 0 ? "#7E22CE" : "#A855F7"} />
+                            ))}
+                          </Bar>
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </div>
                   </div>
 
                   <div className="space-y-2 max-h-[280px] overflow-y-auto">
@@ -1110,13 +1121,12 @@ function AdminAnalyticsContent() {
                       const share = base > 0 ? (val / base) * 100 : 0;
                       const color = CATEGORY_PALETTE[idx % CATEGORY_PALETTE.length];
                       return (
-                        <div key={cat.category} className="space-y-1">
+                        <div key={cat.category} className="space-y-1.5">
                           <div className="flex items-center justify-between gap-2 text-body-sm">
-                            <span className="font-semibold text-neutral-900 flex items-center gap-2">
-                              <span
-                                className="inline-block h-3 w-3 rounded-full shrink-0"
-                                style={{ backgroundColor: color }}
-                              />
+                            <span className="font-semibold text-neutral-900 flex items-center gap-2.5">
+                              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#F2FAF6] border border-[#D4ECE0] p-1">
+                                <MaterialCategorySticker category={cat.category} className="h-6 w-6" />
+                              </span>
                               <span>{formatCategoryName(cat.category)}</span>
                             </span>
                             <span className="font-data tabular-nums text-neutral-700">
@@ -1150,8 +1160,13 @@ function AdminAnalyticsContent() {
                       <tbody className="divide-y divide-neutral-100">
                         {sortedCategories.map((cat) => (
                           <tr key={cat.category}>
-                            <td className="py-2 pr-3 font-medium text-neutral-900">
-                              {formatCategoryName(cat.category)}
+                            <td className="py-2.5 pr-3 font-medium text-neutral-900">
+                              <div className="flex items-center gap-2.5">
+                                <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#F2FAF6] border border-[#D4ECE0] p-1">
+                                  <MaterialCategorySticker category={cat.category} className="h-5 w-5" />
+                                </div>
+                                <span>{formatCategoryName(cat.category)}</span>
+                              </div>
                             </td>
                             <td className="py-2 px-3 text-right font-data tabular-nums text-neutral-700">
                               {formatNum(cat.itemCount)}

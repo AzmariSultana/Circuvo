@@ -26,7 +26,7 @@ export function DashboardLayout({
 }: DashboardLayoutProps) {
   const sidebarOffsetClass = sidebar
     ? tabletSidebarMode === "expanded"
-      ? "md:pl-[208px] lg:pl-sidebar"
+      ? "md:pl-[212px] lg:pl-sidebar"
       : tabletSidebarMode === "bottomBar"
         ? "lg:pl-sidebar"
         : "md:pl-rail lg:pl-sidebar"
