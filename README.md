@@ -19,7 +19,7 @@ npm install
 npm run dev
 ```
 
-Web runs on http://localhost:3000, the API on http://localhost:4000.
+Web runs on http://localhost:3000, the API on http://localhost:4000 .
 
 ## Mobile
 
