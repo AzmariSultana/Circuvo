@@ -17,6 +17,7 @@ interface NavLink {
 
 export interface NavBarProps {
   brand?: React.ReactNode;
+  desktopContext?: React.ReactNode;
   links?: NavLink[];
   actions?: React.ReactNode;
   accent?: RoleAccent;
@@ -27,6 +28,8 @@ export interface NavBarProps {
    * actions and the real right edge on wide viewports. Set true to render edge-to-edge instead.
    */
   edgeToEdge?: boolean;
+  /** Breakpoint at which to hide the brand when no top-nav links exist (because the sidebar shows it). Defaults to "md". */
+  hideBrandFrom?: "md" | "lg";
 }
 
 const accentActiveTextClasses: Record<RoleAccent, string> = {
@@ -50,7 +53,16 @@ const accentHoverTextClasses: Record<RoleAccent, string> = {
   government: "hover:text-[#166534]",
 };
 
-export function NavBar({ brand, links = [], actions, accent = "user", className, edgeToEdge = false }: NavBarProps) {
+export function NavBar({
+  brand,
+  desktopContext,
+  links = [],
+  actions,
+  accent = "user",
+  className,
+  edgeToEdge = false,
+  hideBrandFrom = "md",
+}: NavBarProps) {
   const t = useTranslations("topNav");
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const mobileMenuId = React.useId();
@@ -109,8 +121,31 @@ export function NavBar({ brand, links = [], actions, accent = "user", className,
         "flex h-[72px] w-full items-center justify-between",
         edgeToEdge ? "px-4 md:px-6 lg:px-8 mx-auto max-w-6xl" : "px-6 md:px-12 lg:px-16 mx-auto max-w-content"
       )}>
-        <div className={cn("flex items-center gap-8 min-w-0", !hasLinks && "md:hidden")}>
-          <div className="flex items-center min-w-0 shrink-0">{brand}</div>
+        <div
+          className={cn(
+            "flex items-center gap-8 min-w-0",
+            !hasLinks && !desktopContext && (hideBrandFrom === "lg" ? "lg:hidden" : "md:hidden"),
+          )}
+        >
+          <div
+            className={cn(
+              "flex items-center min-w-0 shrink-0",
+              !hasLinks && Boolean(desktopContext) && (hideBrandFrom === "lg" ? "lg:hidden" : "md:hidden"),
+            )}
+          >
+            {brand}
+          </div>
+
+          {desktopContext && (
+            <div
+              className={cn(
+                "hidden min-w-0 items-center gap-3",
+                hideBrandFrom === "lg" ? "lg:flex" : "md:flex",
+              )}
+            >
+              {desktopContext}
+            </div>
+          )}
 
           {hasLinks && (
             <nav aria-label={t("primaryNavLabel")} className="hidden md:block">
@@ -162,7 +197,7 @@ export function NavBar({ brand, links = [], actions, accent = "user", className,
           {hasLinks && (
             <button
               type="button"
-              className="text-neutral-700 md:hidden ml-2"
+              className="min-h-[48px] min-w-[48px] flex items-center justify-center text-neutral-700 md:hidden ml-2"
               aria-expanded={mobileOpen}
               aria-controls={mobileMenuId}
               aria-label={mobileOpen ? t("closeMenu") : t("openMenu")}
@@ -200,7 +235,7 @@ export function NavBar({ brand, links = [], actions, accent = "user", className,
                       setMobileOpen(false);
                     }}
                     className={cn(
-                      "block rounded-md px-3 py-2 text-body-sm text-neutral-600 transition-colors",
+                      "flex min-h-[48px] items-center rounded-md px-3 py-2 text-[16px] text-neutral-700 transition-colors",
                       accentHoverTextClasses[accent],
                       isActive && [accentActiveTextClasses[accent], accent === "user" ? "bg-role-user-50 font-semibold" : "bg-neutral-50 font-semibold"]
                     )}

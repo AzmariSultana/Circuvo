@@ -42,6 +42,7 @@ function AnimatedCounter({ value, duration = 2 }: { value: number; duration?: nu
 export function ImpactSection({ initialStats }: { initialStats?: LandingStats | null }) {
   const t = useTranslations("impactSection");
   const [clientStats, setClientStats] = useState<LandingStats | null>(null);
+  const [statsUnavailable, setStatsUnavailable] = useState(false);
 
   useEffect(() => {
     // Only fetch on client if we didn't get stats from the server
@@ -59,9 +60,9 @@ export function ImpactSection({ initialStats }: { initialStats?: LandingStats | 
             verifiedCollectors: typeof json.data?.verifiedCollectors === 'number' ? json.data.verifiedCollectors : 0,
             co2Reduced: typeof json.data?.co2Reduced === 'number' ? json.data.co2Reduced : 0,
           });
-        } catch (err) {
-          console.error("Failed to load impact stats:", err);
-          setClientStats(DEFAULT_STATS);
+        } catch {
+          // Show "-" rather than misleading zeros when the numbers can't load.
+          setStatsUnavailable(true);
         }
       }
       fetchStats();
@@ -74,35 +75,32 @@ export function ImpactSection({ initialStats }: { initialStats?: LandingStats | 
     {
       title: t("stats.wasteRecycled"),
       value: stats.totalWasteRecycled,
-      icon: <Recycle size={24} className="text-emerald-600" />,
+      icon: <Recycle size={24} className="text-primary-700" />,
       suffix: "+",
     },
     {
       title: t("stats.pickups"),
       value: stats.completedPickups,
-      icon: <Truck size={24} className="text-emerald-600" />,
+      icon: <Truck size={24} className="text-primary-700" />,
       suffix: "+",
     },
     {
       title: t("stats.partners"),
       value: stats.verifiedCollectors,
-      icon: <Users size={24} className="text-emerald-600" />,
+      icon: <Users size={24} className="text-primary-700" />,
       suffix: "+",
     },
     {
       title: t("stats.co2Reduced"),
       value: stats.co2Reduced,
-      icon: <Leaf size={24} className="text-emerald-600" />,
+      icon: <Leaf size={24} className="text-primary-700" />,
       suffix: "",
     },
   ];
 
   return (
-    <section id="impact" className="py-16 md:py-20 lg:py-24 flex flex-col justify-center bg-gradient-to-b from-stone-50 to-white relative overflow-hidden border-t border-neutral-100">
-      <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-gradient-to-bl from-blue-400/5 to-transparent rounded-bl-full pointer-events-none -translate-y-1/4 translate-x-1/4"></div>
-      <div className="absolute bottom-0 left-0 w-[400px] h-[400px] bg-gradient-to-tr from-emerald-400/5 to-transparent rounded-tr-full pointer-events-none translate-y-1/4 -translate-x-1/4"></div>
-
-      <PageContainer className="px-6 md:px-12 lg:px-16 max-w-7xl mx-auto relative z-10">
+    <section id="impact" className="py-16 md:py-20 lg:py-24 flex flex-col justify-center bg-neutral-50 border-t border-neutral-200">
+      <PageContainer className="px-6 md:px-12 lg:px-16 max-w-7xl mx-auto">
         <div className="text-center mb-10 md:mb-12">
           <h2 className="font-heading text-2xl md:text-3xl lg:text-4xl font-bold text-neutral-900 mb-3 tracking-tight leading-tight">{t("heading.title")}</h2>
           <p className="font-body text-[15px] md:text-base text-neutral-600 max-w-xl mx-auto leading-relaxed">
@@ -116,18 +114,17 @@ export function ImpactSection({ initialStats }: { initialStats?: LandingStats | 
               key={idx}
               initial={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: idx * 0.1 }}
-              className="bg-white/80 backdrop-blur-sm rounded-[24px] p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:shadow-[0_8px_30px_rgb(0,0,0,0.08)] border border-neutral-200/60 transition-all group flex flex-col items-center justify-center text-center relative overflow-hidden"
+              className="bg-white rounded-[24px] p-8 shadow-sm hover:shadow-md border border-neutral-200 transition-colors group flex flex-col items-center justify-center text-center"
             >
-              <div className="absolute inset-0 bg-gradient-to-br from-emerald-500/[0.02] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-              <div className="relative z-10 flex flex-col items-center">
-                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-neutral-50 to-neutral-100 text-neutral-600 flex items-center justify-center mb-6 group-hover:scale-110 group-hover:text-emerald-600 group-hover:from-emerald-50 group-hover:to-emerald-100/50 transition-all duration-300 shadow-sm border border-neutral-200/50 group-hover:border-emerald-200/50 [&>svg]:w-7 [&>svg]:h-7">
+              <div className="flex flex-col items-center">
+                <div className="w-14 h-14 rounded-2xl bg-neutral-50 text-neutral-700 flex items-center justify-center mb-6 group-hover:text-primary-700 group-hover:bg-primary-50 transition-colors border border-neutral-200 group-hover:border-primary-200 [&>svg]:w-7 [&>svg]:h-7">
                   {stat.icon}
                 </div>
-                <div className="text-[32px] md:text-[40px] font-bold text-neutral-900 mb-1 flex items-center justify-center tracking-tight leading-none group-hover:text-emerald-600 transition-colors">
-                  <AnimatedCounter value={stat.value} />
-                  <span className="text-neutral-400 text-[24px] md:text-[28px] ml-1">{stat.suffix}</span>
+                <div className="text-[32px] md:text-[40px] font-bold text-neutral-900 mb-1 flex items-center justify-center tracking-tight leading-none group-hover:text-primary-700 transition-colors">
+                  {statsUnavailable ? "-" : <AnimatedCounter value={stat.value} />}
+                  <span className="text-neutral-600 text-[24px] md:text-[28px] ml-1">{stat.suffix}</span>
                 </div>
-                <h3 className="font-heading text-xs md:text-sm font-bold text-neutral-500 tracking-wide uppercase">{stat.title}</h3>
+                <h3 className="font-heading text-[14px] font-bold text-neutral-600 tracking-wide uppercase">{stat.title}</h3>
               </div>
             </motion.div>
           ))}

@@ -26,63 +26,80 @@ export function startRecyclingReminderScheduler(): NodeJS.Timeout {
   return setInterval(sweep, SWEEP_INTERVAL_MS);
 }
 
+const BATCH_SIZE = 500;
+/** Only recent history shapes the pattern, and it bounds the rows read per user. */
+const PATTERN_LOOKBACK_DAYS = 365;
+
+/**
+ * Walks households in fixed-size batches (keyset pagination) so memory and
+ * query size stay flat at millions of users.
+ */
 async function runReminderSweep() {
-  const users = await prisma.user.findMany({
-    where: { role: Role.USER },
-    select: { id: true },
-  });
-  const userIds = users.map((u: { id: string }) => u.id);
-  const completedPickups = await prisma.pickupRequest.findMany({
-    where: { requesterId: { in: userIds }, status: PickupStatus.COMPLETED },
-    select: { requesterId: true, updatedAt: true },
-  });
-  const pickupDatesByUser = new Map<string, Date[]>();
-  for (const p of completedPickups) {
-    const arr = pickupDatesByUser.get(p.requesterId);
-    if (arr) arr.push(p.updatedAt);
-    else pickupDatesByUser.set(p.requesterId, [p.updatedAt]);
-  }
+  const since = new Date(Date.now() - PATTERN_LOOKBACK_DAYS * 24 * 60 * 60 * 1000);
+  const reminderWindowStart = new Date(Date.now() - MIN_HOURS_BETWEEN_REMINDER_NOTIFICATIONS * 60 * 60 * 1000);
+  let cursor: string | undefined;
+  let checked = 0;
+  let notified = 0;
 
-  const candidates = userIds
-    .map((userId: string) => ({
-      userId,
-      reminder: computeRecyclingReminder(pickupDatesByUser.get(userId) ?? []),
-    }))
-    .filter((c: { reminder: ReturnType<typeof computeRecyclingReminder> }) => c.reminder.isDue && c.reminder.message);
-
-  if (candidates.length === 0) {
-    logger.debug({ usersChecked: userIds.length }, "Smart Pickup Reminder sweep complete");
-    return;
-  }
-  const candidateIds = candidates.map((c: { userId: string }) => c.userId);
-  const recentReminders = await prisma.notification.findMany({
-    where: { userId: { in: candidateIds }, type: NotificationType.REMINDER },
-    orderBy: { createdAt: "desc" },
-    select: { userId: true, createdAt: true },
-  });
-  const lastReminderByUser = new Map<string, Date>();
-  for (const n of recentReminders) {
-    if (!lastReminderByUser.has(n.userId)) lastReminderByUser.set(n.userId, n.createdAt);
-  }
-
-  const now = Date.now();
-  const dueCandidates = candidates.filter((c: { userId: string }) => {
-    const lastReminderAt = lastReminderByUser.get(c.userId);
-    if (!lastReminderAt) return true;
-    const hoursSinceLastReminder = (now - lastReminderAt.getTime()) / (1000 * 60 * 60);
-    return hoursSinceLastReminder >= MIN_HOURS_BETWEEN_REMINDER_NOTIFICATIONS;
-  });
-  for (const candidate of dueCandidates) {
-    await createNotification({
-      userId: candidate.userId,
-      type: NotificationType.REMINDER,
-      title: "Time to schedule your next pickup?",
-      message: candidate.reminder.message!,
+  for (;;) {
+    const users = await prisma.user.findMany({
+      where: {
+        role: Role.USER,
+        isBanned: false,
+        pickupRequestsMade: { some: { status: PickupStatus.COMPLETED, completedAt: { gte: since } } },
+      },
+      select: { id: true },
+      orderBy: { id: "asc" },
+      take: BATCH_SIZE,
+      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
     });
+    if (users.length === 0) break;
+    cursor = users[users.length - 1].id;
+    checked += users.length;
+    const userIds = users.map((u) => u.id);
+
+    const [completed, recentReminders] = await Promise.all([
+      prisma.pickupRequest.findMany({
+        where: { requesterId: { in: userIds }, status: PickupStatus.COMPLETED, completedAt: { gte: since } },
+        select: { requesterId: true, completedAt: true },
+        orderBy: { completedAt: "asc" },
+      }),
+      // Only reminders inside the quiet window matter — not the user's whole history.
+      prisma.notification.findMany({
+        where: { userId: { in: userIds }, type: NotificationType.REMINDER, createdAt: { gte: reminderWindowStart } },
+        select: { userId: true },
+      }),
+    ]);
+    const recentlyReminded = new Set(recentReminders.map((n) => n.userId));
+    const datesByUser = new Map<string, Date[]>();
+    for (const p of completed) {
+      const list = datesByUser.get(p.requesterId) ?? [];
+      list.push(p.completedAt!);
+      datesByUser.set(p.requesterId, list);
+    }
+
+    for (const userId of userIds) {
+      if (recentlyReminded.has(userId)) continue;
+      const reminder = computeRecyclingReminder(datesByUser.get(userId) ?? []);
+      if (
+        !reminder.isDue ||
+        reminder.averageIntervalDays === null ||
+        reminder.daysSinceLastPickup === null
+      ) {
+        continue;
+      }
+      await createNotification({
+        userId,
+        type: NotificationType.REMINDER,
+        template: {
+          kind: "RECYCLING_REMINDER",
+          averageIntervalDays: reminder.averageIntervalDays,
+          daysSinceLastPickup: reminder.daysSinceLastPickup,
+        },
+      });
+      notified++;
+    }
   }
 
-  logger.debug(
-    { usersChecked: userIds.length, notified: dueCandidates.length },
-    "Smart Pickup Reminder sweep complete",
-  );
+  logger.debug({ usersChecked: checked, notified }, "Smart Pickup Reminder sweep complete");
 }

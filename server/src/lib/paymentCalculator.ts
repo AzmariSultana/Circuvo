@@ -11,7 +11,7 @@ export async function calculateSmartPickupAmount(pickupId: string): Promise<{ am
   });
 
   if (!offer || !offer.bidAmountsPerKg) {
-    throw new Error("No accepted offer or bid amounts found for this pickup.");
+    return { amount: 0, customerId: pickup.requesterId };
   }
 
   const bidAmountsPerKg = offer.bidAmountsPerKg as Record<string, number>;
@@ -23,6 +23,8 @@ export async function calculateSmartPickupAmount(pickupId: string): Promise<{ am
     }
   }
 
-  return { amount: totalAmount, customerId: pickup.requesterId };
+  // Money is stored as Float; round to the paisa at the one place it's computed
+  // so floating-point dust (e.g. 12.299999) never reaches the gateway or UI.
+  return { amount: Math.round(totalAmount * 100) / 100, customerId: pickup.requesterId };
 }
 

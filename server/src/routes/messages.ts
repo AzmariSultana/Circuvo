@@ -1,3 +1,4 @@
+import { requireCsrf } from "../lib/csrf";
 import { Router } from "express";
 import { requireAuth } from "../lib/rbac";
 import { prisma } from "../lib/prisma";
@@ -20,7 +21,7 @@ messagesRouter.get("/unread-senders", requireAuth, async (req, res, next) => {
   }
 });
 
-messagesRouter.patch("/chat/:userId/read", requireAuth, async (req, res, next) => {
+messagesRouter.patch("/chat/:userId/read", requireAuth, requireCsrf, async (req, res, next) => {
   try {
     await prisma.message.updateMany({
       where: { senderId: req.params.userId, receiverId: req.user!.id, isRead: false },

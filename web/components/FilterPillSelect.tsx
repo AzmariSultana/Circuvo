@@ -109,7 +109,7 @@ export function FilterPillSelect({
         onBlur={scheduleClose}
         onKeyDown={handleKeyDown}
         className={cn(
-          "inline-flex items-center gap-2 rounded-full border py-2 pl-4 pr-3 text-body-sm transition-colors",
+          "inline-flex min-h-[48px] items-center gap-2 rounded-full border py-2 pl-4 pr-3 text-body-sm transition-colors",
           "focus:outline-none focus-visible:shadow-focus",
           active
             ? "border-primary-500 bg-primary-50 text-primary-700"

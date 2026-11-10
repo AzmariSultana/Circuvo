@@ -1,7 +1,7 @@
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import * as WebBrowser from "expo-web-browser";
 
-import { listPayments, payCash, startOnlinePayment } from "@/api/payments";
+import { answerCashPayment, listPayments, payCash, startOnlinePayment } from "@/api/payments";
 import type { PickupSummary } from "@/api/pickups";
 import { queryKeys } from "@/features/queryKeys";
 
@@ -26,7 +26,7 @@ export function amountOwed(pickup: PickupSummary): number {
 export type PayMethod = "cash" | "online";
 
 /**
- * Cash is recorded immediately. Online opens the SSLCommerz checkout in an in-app
+ * Cash is reported now and completes once the household confirms receipt. Online opens the SSLCommerz checkout in an in-app
  * browser; its result arrives through the gateway's server callback, so both lists
  * are refreshed once the browser closes.
  */
@@ -44,6 +44,17 @@ export function usePayForPickup() {
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.payments });
       void queryClient.invalidateQueries({ queryKey: queryKeys.jobs.history() });
+    },
+  });
+}
+
+/** Household answers a collector's "paid in cash" claim. */
+export function useAnswerCashPayment() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ pickupId, received }: { pickupId: string; received: boolean }) => answerCashPayment(pickupId, received),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.payments });
     },
   });
 }

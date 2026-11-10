@@ -3,7 +3,9 @@ import { cookies } from 'next/headers';
 
 export default getRequestConfig(async () => {
   const cookieStore = await cookies();
-  const locale = cookieStore.get('NEXT_LOCALE')?.value || 'en';
+  // Bangla first: most of our users read Bangla; English is one tap away.
+  const rawLocale = cookieStore.get('NEXT_LOCALE')?.value;
+  const locale = rawLocale === 'en' ? 'en' : 'bn';
 
   return {
     locale,

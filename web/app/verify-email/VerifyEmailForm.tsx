@@ -8,25 +8,20 @@ import { Input } from "@/components/Input";
 import { Button } from "@/components/Button";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { useAuth } from "@/lib/auth/AuthContext";
-import { verifyEmail, resendVerificationEmail, AuthApiError } from "@/lib/api/auth";
+import { verifyEmail, resendVerificationEmail } from "@/lib/api/auth";
+import { resolveApiError } from "@/lib/apiError";
+import { normalizeDigits } from "@/lib/phoneNumber";
 import { useTranslations } from "next-intl";
 
 import Link from "next/link";
 
 const RESEND_COOLDOWN_SECONDS = 60;
 
-function resolveErrorMessage(err: unknown, fallback: string, t: ReturnType<typeof useTranslations>): string {
-  if (err instanceof AuthApiError) {
-    if (err.code === "INVALID_CODE") return t("errors.INVALID_CODE");
-    if (err.code === "VALIDATION_ERROR") return t("errors.VALIDATION_ERROR");
-    return err.message ?? fallback;
-  }
-  return fallback;
-}
-
 export function VerifyEmailForm() {
   const t = useTranslations("verifyEmail");
   const tCommon = useTranslations("common");
+  const tErrors = useTranslations("apiErrors");
+  const tFields = useTranslations("apiErrorFields");
   const { user, isLoading, refetchUser } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -39,19 +34,25 @@ export function VerifyEmailForm() {
   const [isResending, setIsResending] = React.useState(false);
   const [cooldown, setCooldown] = React.useState(0);
 
+  const needsVerification = user
+    ? user.requiresEmailVerification !== undefined
+      ? user.requiresEmailVerification
+      : !user.isEmailVerified
+    : false;
+
   React.useEffect(() => {
     let rafId: number;
     if (!isLoading) {
       if (!user) {
         rafId = requestAnimationFrame(() => router.replace("/login"));
-      } else if (user.isEmailVerified) {
+      } else if (!needsVerification || !user.email) {
         rafId = requestAnimationFrame(() => router.replace(redirectTarget));
       }
     }
     return () => {
       if (rafId) cancelAnimationFrame(rafId);
     };
-  }, [isLoading, user, redirectTarget, router]);
+  }, [isLoading, user, needsVerification, redirectTarget, router]);
 
   React.useEffect(() => {
     if (cooldown <= 0) return;
@@ -68,7 +69,7 @@ export function VerifyEmailForm() {
       await refetchUser();
       router.push(redirectTarget);
     } catch (err) {
-      setErrorMessage(resolveErrorMessage(err, t("errors.verifyFailed"), t));
+      setErrorMessage(resolveApiError(err, tErrors, tFields, t("errors.verifyFailed")));
       setIsSubmitting(false);
     }
   }
@@ -82,16 +83,16 @@ export function VerifyEmailForm() {
       setResendMessage(t("resendMessage"));
       setCooldown(RESEND_COOLDOWN_SECONDS);
     } catch (err) {
-      setErrorMessage(resolveErrorMessage(err, t("errors.resendFailed"), t));
+      setErrorMessage(resolveApiError(err, tErrors, tFields, t("errors.resendFailed")));
     } finally {
       setIsResending(false);
     }
   }
 
-  if (isLoading || !user || user.isEmailVerified) {
+  if (isLoading || !user || !needsVerification || !user.email) {
     return (
       <PageContainer className="flex min-h-[60vh] items-center justify-center py-16">
-        <p className="text-body-sm text-neutral-500">{t("loading")}</p>
+        <p className="text-body-sm text-neutral-600">{t("loading")}</p>
       </PageContainer>
     );
   }
@@ -107,10 +108,10 @@ export function VerifyEmailForm() {
 
         <Card>
           <h1 className="text-h3 text-neutral-900">{t("title")}</h1>
-          <p className="mt-1 text-body-sm text-neutral-500">
+          <p className="mt-1 text-body-sm text-neutral-600">
             {t.rich("description", {
               email: user.email,
-              highlight: (chunks) => <span className="font-medium text-neutral-700">{chunks}</span>,
+              highlight: (chunks) => <span className="font-medium text-neutral-800">{chunks}</span>,
             })}
           </p>
 
@@ -128,12 +129,13 @@ export function VerifyEmailForm() {
               maxLength={6}
               placeholder=""
               value={code}
-              onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
+              onChange={(event) => setCode(normalizeDigits(event.target.value).replace(/\D/g, "").slice(0, 6))}
+              comfortable
               disabled={isSubmitting}
               required
             />
 
-            <Button type="submit" fullWidth disabled={isSubmitting || code.length !== 6}>
+            <Button type="submit" size="xl" fullWidth disabled={isSubmitting || code.length !== 6}>
               {isSubmitting ? t("verifying") : t("verifyButton")}
             </Button>
           </form>
@@ -143,7 +145,7 @@ export function VerifyEmailForm() {
               type="button"
               onClick={() => void handleResend()}
               disabled={isResending || cooldown > 0}
-              className="text-body-sm text-primary-700 hover:text-primary-800 disabled:text-neutral-400 disabled:cursor-not-allowed underline"
+              className="min-h-[48px] px-4 text-body-sm text-primary-700 hover:text-primary-800 disabled:text-neutral-500 disabled:cursor-not-allowed underline"
             >
               {cooldown > 0 ? t("resendCodeIn", { cooldown }) : isResending ? t("sending") : t("resendCode")}
             </button>

@@ -1,10 +1,15 @@
 import { Router } from "express";
-import { OfferStatus, PickupStatus, Prisma, VerificationStatus } from "@prisma/client";
+import { OfferStatus, PickupStatus, Prisma, VerificationStatus, WasteAnalysisReviewStatus } from "@prisma/client";
+import { distanceKm, MAX_COLLECTOR_MATCH_DISTANCE_KM } from "../lib/geoDistance";
+import { writeRateLimiter } from "../middleware/security";
+import { estimateOfferRange, estimateOfferTotal } from "../lib/weightEstimate";
 import type { Offer } from "@prisma/client";
 import { requireAuth, requireRole } from "../lib/rbac";
 import { requireCsrf } from "../lib/csrf";
 import { asyncHandler } from "../lib/asyncHandler";
 import { sendData, sendError } from "../lib/apiResponse";
+import { sendValidationError } from "../lib/validationError";
+import { formatOrderNumber } from "../lib/orderCode";
 import { prisma } from "../lib/prisma";
 import { logger } from "../lib/logger";
 import { createNotification } from "../lib/notifications";
@@ -35,14 +40,15 @@ offersRouter.post(
   "/",
   requireAuth,
   requireRole("COLLECTOR"),
+  writeRateLimiter,
   requireCsrf,
   asyncHandler(async (req, res) => {
     const parsed = submitOfferSchema.safeParse(req.body);
     if (!parsed.success) {
-      sendError(res, 400, "VALIDATION_ERROR", parsed.error.issues[0]?.message ?? "Invalid input");
+      sendValidationError(res, parsed.error);
       return;
     }
-    const { pickupRequestId, bidAmount, bidAmountsPerKg, message } = parsed.data;
+    const { pickupRequestId, bidAmountsPerKg, message } = parsed.data;
 
     const collectorProfile = await prisma.collectorProfile.findUnique({
       where: { userId: req.user!.id },
@@ -57,7 +63,13 @@ offersRouter.post(
       return;
     }
 
-    if (!req.user!.cityCorporation) {
+    // Read from the DB, not the token: an admin may have just approved a profile change.
+    const collectorUser = await prisma.user.findUnique({ where: { id: req.user!.id }, select: { cityCorporation: true, isBanned: true } });
+    if (!collectorUser || collectorUser.isBanned) {
+      sendError(res, 403, "FORBIDDEN", "Your account can't submit offers.");
+      return;
+    }
+    if (!collectorUser.cityCorporation) {
       sendError(
         res,
         403,
@@ -67,8 +79,32 @@ offersRouter.post(
       return;
     }
 
-    const pickup = await prisma.pickupRequest.findUnique({ where: { id: pickupRequestId } });
-    if (!pickup) {
+    const pickup = await prisma.pickupRequest.findUnique({
+      where: { id: pickupRequestId },
+      include: {
+        items: { select: { category: true, exactWeightKg: true, quantity: true, quantityUnit: true } },
+        preferredCollectors: { where: { id: req.user!.id }, select: { id: true } },
+        ignoredByCollectors: { where: { id: req.user!.id }, select: { id: true } },
+        wasteAnalysisReport: { select: { needsAdminReview: true, reviewStatus: true } },
+      },
+    });
+    // Same visibility rules as the open-jobs board — a collector can't bid on
+    // something they can't see by guessing its id.
+    const heldForReview =
+      !!pickup?.wasteAnalysisReport?.needsAdminReview &&
+      pickup.wasteAnalysisReport.reviewStatus !== WasteAnalysisReviewStatus.REVIEWED;
+    const notInvited = !!pickup?.isExclusiveToPreferred && pickup.preferredCollectors.length === 0;
+    const outOfRange =
+      !!pickup &&
+      pickup.latitude !== null &&
+      pickup.longitude !== null &&
+      collectorProfile.serviceAreaLatitude !== null &&
+      collectorProfile.serviceAreaLongitude !== null &&
+      distanceKm(
+        { lat: pickup.latitude, lng: pickup.longitude },
+        { lat: collectorProfile.serviceAreaLatitude, lng: collectorProfile.serviceAreaLongitude },
+      ) > Math.min(collectorProfile.serviceAreaRadiusKm ?? MAX_COLLECTOR_MATCH_DISTANCE_KM, MAX_COLLECTOR_MATCH_DISTANCE_KM);
+    if (!pickup || heldForReview || notInvited || outOfRange || pickup.ignoredByCollectors.length > 0) {
       sendError(res, 404, "NOT_FOUND", "Pickup not found.");
       return;
     }
@@ -78,9 +114,25 @@ offersRouter.post(
         409,
         "PICKUP_NOT_OPEN",
         `This pickup is no longer open for offers (current status: ${pickup.status}).`,
+        { status: pickup.status },
       );
       return;
     }
+
+    // Every requested category needs a rate, and the headline total is derived
+    // here from those rates; never taken from the client.
+    const missingRate = pickup.items.find((i) => !(bidAmountsPerKg[i.category] && bidAmountsPerKg[i.category]! > 0));
+    if (missingRate) {
+      sendError(
+        res,
+        400,
+        "MISSING_CATEGORY_RATE",
+        `Enter a price per kg for ${missingRate.category}.`,
+        { category: missingRate.category },
+      );
+      return;
+    }
+    const estimatedTotal = estimateOfferTotal(pickup.items, bidAmountsPerKg);
 
     let offer: Offer & { collector: { fullName: string; avatarUrl: string | null } };
     try {
@@ -88,7 +140,7 @@ offersRouter.post(
         data: {
           pickupRequestId,
           collectorId: req.user!.id,
-          bidAmount,
+          bidAmount: estimatedTotal,
           bidAmountsPerKg,
           message,
         },
@@ -113,6 +165,7 @@ offersRouter.post(
         pickupRequestId: offer.pickupRequestId,
         bidAmount: offer.bidAmount,
         bidAmountsPerKg: offer.bidAmountsPerKg as Record<string, number> | null,
+        estimatedTotal: estimateOfferRange(pickup.items, bidAmountsPerKg),
         message: offer.message,
         status: offer.status,
         createdAt: offer.createdAt,
@@ -122,6 +175,8 @@ offersRouter.post(
           fullName: offer.collector.fullName,
           vehicleType: collectorProfile.vehicleType,
           avatarUrl: offer.collector.avatarUrl,
+          averageRating: collectorProfile.averageRating,
+          totalRatings: collectorProfile.totalRatings,
         },
       });
     } catch (err) {
@@ -129,11 +184,11 @@ offersRouter.post(
     }
 
     // Notify the requester about the new offer
+    const pickupOrderCode = formatOrderNumber(pickup.id);
     void createNotification({
       userId: pickup.requesterId,
       type: "OFFER_RECEIVED",
-      title: "New Offer Received",
-      message: `A collector has submitted a new bid on your pickup request.`,
+      template: { kind: "NEW_OFFER_RECEIVED", orderCode: pickupOrderCode },
       relatedPickupRequestId: pickup.id,
       emailPreference: "emailNotificationsEnabled",
     });
@@ -167,11 +222,20 @@ offersRouter.post(
         409,
         "PICKUP_NOT_OPEN",
         `This pickup is no longer open for offers (current status: ${offer.pickupRequest.status}).`,
+        { status: offer.pickupRequest.status },
       );
       return;
     }
     if (offer.status !== OfferStatus.PENDING) {
       sendError(res, 409, "OFFER_NOT_PENDING", "This offer is no longer pending.");
+      return;
+    }
+    const bidder = await prisma.user.findUnique({
+      where: { id: offer.collectorId },
+      select: { isBanned: true, collectorProfile: { select: { verificationStatus: true } } },
+    });
+    if (!bidder || bidder.isBanned || bidder.collectorProfile?.verificationStatus !== VerificationStatus.APPROVED) {
+      sendError(res, 409, "COLLECTOR_UNAVAILABLE", "This collector is no longer available. Please choose another offer.");
       return;
     }
 
@@ -254,12 +318,12 @@ offersRouter.post(
 
     void attachPickupToActiveRouteIfAny(offer.collectorId, offer.pickupRequestId);
 
+    const acceptOrderCode = formatOrderNumber(offer.pickupRequestId);
     // Notify the collector that their offer was accepted
     void createNotification({
       userId: offer.collectorId,
       type: "PICKUP_STATUS_UPDATE",
-      title: "Offer Accepted!",
-      message: `Your bid for the pickup request has been accepted. You have been assigned the pickup.`,
+      template: { kind: "OFFER_ACCEPTED", orderCode: acceptOrderCode },
       relatedPickupRequestId: offer.pickupRequestId,
       emailPreference: "emailNotificationsEnabled",
     });
@@ -269,8 +333,7 @@ offersRouter.post(
       void createNotification({
         userId: collectorId,
         type: "GENERIC",
-        title: "Offer Not Selected",
-        message: "The household chose another collector for this pickup request.",
+        template: { kind: "OFFER_NOT_SELECTED", orderCode: acceptOrderCode },
         relatedPickupRequestId: offer.pickupRequestId,
       });
     }

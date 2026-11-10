@@ -15,16 +15,21 @@ export interface PaymentRecord {
   status: PaymentStatus;
   transactionId: string | null;
   createdAt: string;
-  customer: { fullName: string; email: string };
-  payer: { fullName: string; email: string };
+  /** Emails are only included for admins. */
+  customer: { fullName: string; email?: string };
+  payer: { fullName: string; email?: string };
 }
 
 export const listPayments = (params?: PageParams) =>
   request<Paginated<PaymentRecord>>("/payments/history", { query: { ...params } });
 
-/** Records a cash payment for a completed pickup. */
+/** Reports a cash payment; it completes once the household confirms receipt. */
 export const payCash = (pickupId: string) => request<unknown>("/payments/cod", { method: "POST", body: { pickupId } });
 
 /** Starts an SSLCommerz session; open `gatewayUrl` in a browser to pay. */
 export const startOnlinePayment = (pickupId: string) =>
   request<{ gatewayUrl: string }>("/payments/initiate", { method: "POST", body: { pickupId } });
+
+/** Household confirms (or denies) receiving the collector's cash. */
+export const answerCashPayment = (pickupId: string, received: boolean) =>
+  request<{ success: boolean }>(`/payments/${encodeURIComponent(pickupId)}/${received ? "confirm-cash" : "reject-cash"}`, { method: "POST" });

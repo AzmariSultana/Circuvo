@@ -26,7 +26,7 @@ export default function UserRouteError({
     <PageContainer className="flex min-h-[60vh] items-center justify-center py-16">
       <Card className="w-full max-w-md text-center">
         <h1 className="text-h2 text-neutral-900">{t("title")}</h1>
-        <p className="mt-3 text-body-sm text-neutral-500">
+        <p className="mt-3 text-body-lg text-neutral-600">
           {t("description")}
         </p>
         <ErrorBanner className="mt-4 text-left">

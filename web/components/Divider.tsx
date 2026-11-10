@@ -13,7 +13,7 @@ export function Divider({ label, className }: DividerProps) {
   return (
     <div role="separator" aria-orientation="horizontal" className={cn("flex items-center gap-3", className)}>
       <div className="flex-1 rounded-none border-t border-neutral-200" />
-      <span className="text-caption text-neutral-500">{label}</span>
+      <span className="text-[14px] text-neutral-600">{label}</span>
       <div className="flex-1 rounded-none border-t border-neutral-200" />
     </div>
   );

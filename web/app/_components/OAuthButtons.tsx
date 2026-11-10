@@ -24,11 +24,11 @@ function GoogleIcon() {
   );
 }
 
-export function OAuthButtons({ roleChoice }: { roleChoice?: string }) {
+export function OAuthButtons({ roleChoice, locale }: { roleChoice?: string; locale?: string }) {
   return (
     <div className="grid grid-cols-1 gap-3">
       <Button
-        href={getGoogleOAuthUrl(roleChoice)}
+        href={getGoogleOAuthUrl(roleChoice, locale)}
         variant="secondary"
         fullWidth
         className="gap-2"

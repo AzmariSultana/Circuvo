@@ -16,20 +16,34 @@ export interface CollectorProfileSummary {
   serviceAreaLongitude: number | null;
   serviceAreaRadiusKm: number | null;
   verificationStatus: VerificationStatus;
+  verificationDocumentUrl?: string | null;
   verificationRejectionReason: string | null;
+  verificationReviewedAt?: string | null;
   averageRating: number | null;
   totalRatings: number;
 }
 
+export interface ProfileUpdateRequestSummary {
+  id: string;
+  status: "PENDING" | "APPROVED" | "REJECTED";
+  requestedChanges: Record<string, unknown>;
+  rejectionReason?: string | null;
+  reviewedAt?: string | null;
+  createdAt: string;
+}
+
 export interface UserProfile {
   id: string;
-  email: string;
+  email: string | null;
   phone: string | null;
   fullName: string;
   role: Role;
   accountType: AccountType | null;
   isEmailVerified: boolean;
+  requiresEmailVerification?: boolean;
+  hasPin?: boolean;
   hasPassword: boolean;
+  preferredLocale?: "bn" | "en";
   formattedAddress: string | null;
   latitude: number | null;
   longitude: number | null;
@@ -41,12 +55,8 @@ export interface UserProfile {
   updatedAt: string;
   cityCorporation?: CityCorporation | null;
   collectorProfile: CollectorProfileSummary | null;
-  pendingProfileUpdate: {
-    id: string;
-    status: "PENDING" | "APPROVED" | "REJECTED";
-    requestedChanges: Record<string, any>;
-    createdAt: string;
-  } | null;
+  pendingProfileUpdate: ProfileUpdateRequestSummary | null;
+  latestRejectedProfileUpdate?: ProfileUpdateRequestSummary | null;
 }
 
 export function getMyProfile(): Promise<{ user: UserProfile }> {
@@ -55,14 +65,18 @@ export function getMyProfile(): Promise<{ user: UserProfile }> {
 
 export interface UpdateProfileInput {
   fullName?: string;
-  email?: string;
-  phone?: string;
+  email?: string | null;
+  phone?: string | null;
+  cityCorporation?: CityCorporation | null;
   placeId?: string;
   formattedAddress?: string;
   latitude?: number;
   longitude?: number;
   emailNotificationsEnabled?: boolean;
   rewardsEmailNotificationsEnabled?: boolean;
+  preferredLocale?: "bn" | "en";
+  currentPin?: string;
+  currentPassword?: string;
 }
 
 export function updateMyProfile(input: UpdateProfileInput): Promise<{ user: UserProfile }> {
@@ -108,8 +122,40 @@ export interface UpdateCollectorProfileInput {
 
 export function updateCollectorProfile(
   input: UpdateCollectorProfileInput,
-): Promise<{ collectorProfile: CollectorProfileSummary }> {
-  return authFetch<{ collectorProfile: CollectorProfileSummary }>("/users/me/collector-profile", {
+): Promise<{ collectorProfile: CollectorProfileSummary; mode?: "DIRECT" | "UPDATE_REQUEST" }> {
+  return authFetch<{ collectorProfile: CollectorProfileSummary; mode?: "DIRECT" | "UPDATE_REQUEST" }>(
+    "/users/me/collector-profile",
+    {
+      method: "PATCH",
+      body: JSON.stringify(input),
+      headers: { "x-csrf-token": readCsrfToken() },
+    },
+  );
+}
+
+export function uploadVerificationDocument(
+  file: File,
+): Promise<{ verificationDocumentUrl: string; collectorProfile: CollectorProfileSummary }> {
+  const formData = new FormData();
+  formData.append("document", file);
+  return authFetch<{ verificationDocumentUrl: string; collectorProfile: CollectorProfileSummary }>(
+    "/users/me/verification-document",
+    {
+      method: "POST",
+      body: formData,
+      headers: { "x-csrf-token": readCsrfToken() },
+    },
+  );
+}
+
+export interface ChangePinInput {
+  currentPin?: string;
+  currentPassword?: string;
+  newPin: string;
+}
+
+export function changeMyPin(input: ChangePinInput): Promise<{ success: boolean; user: UserProfile }> {
+  return authFetch<{ success: boolean; user: UserProfile }>("/users/me/pin", {
     method: "PATCH",
     body: JSON.stringify(input),
     headers: { "x-csrf-token": readCsrfToken() },
@@ -131,6 +177,7 @@ export function changeMyPassword(input: ChangePasswordInput): Promise<{ success:
 
 export interface DeleteAccountInput {
   password?: string;
+  pin?: string;
 }
 
 export function deleteMyAccount(input: DeleteAccountInput = {}): Promise<{ success: boolean }> {
@@ -146,6 +193,7 @@ export interface CollectorRating {
   score: number;
   comment: string | null;
   createdAt: string;
+  reviewer?: { fullName: string } | null;
 }
 
 export function getMyRatings(): Promise<{ ratings: CollectorRating[] }> {
@@ -164,8 +212,25 @@ export interface CollectorDailyStat {
   weight: number;
 }
 
-export function getMyStats(): Promise<{ categoryStats: CollectorCategoryStat[]; dailyStats: CollectorDailyStat[] }> {
-  return authFetch<{ categoryStats: CollectorCategoryStat[]; dailyStats: CollectorDailyStat[] }>("/users/me/stats", {
+export interface CollectorStatsSummary {
+  completedPickupsCount: number;
+  activePickupsCount: number;
+  awaitingPaymentCount: number;
+  disputedPaymentsCount: number;
+  pendingOffersCount: number;
+  totalPaidBdt: number;
+  currentStockKg: number;
+  pendingHandoverKg: number;
+}
+
+export interface CollectorStatsResponse {
+  categoryStats: CollectorCategoryStat[];
+  dailyStats: CollectorDailyStat[];
+  summary?: CollectorStatsSummary;
+}
+
+export function getMyStats(): Promise<CollectorStatsResponse> {
+  return authFetch<CollectorStatsResponse>("/users/me/stats", {
     method: "GET",
   });
 }

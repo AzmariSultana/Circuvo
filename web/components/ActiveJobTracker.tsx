@@ -1,56 +1,73 @@
 "use client";
 
 import * as React from "react";
-import { Ban, Clock, Compass, MapPin, Navigation, Scale, Package, ChevronRight, ChevronDown, ChevronUp, CheckCircle2, Phone, Sparkles, X } from "lucide-react";
+import Image from "next/image";
+import Link from "next/link";
+import {
+  AlertTriangle,
+  Ban,
+  Camera,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Compass,
+  CreditCard,
+  MapPin,
+  Navigation,
+  Phone,
+  Scale,
+  Search,
+  ShieldCheck,
+  X,
+} from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+import { Avatar } from "@/components/Avatar";
+import { formatDate } from "@/components/AvailableJobListItem";
 import { Button } from "@/components/Button";
+import { ChatWidget } from "@/components/ChatWidget";
 import { CollectorEmptyState } from "@/components/CollectorEmptyState";
 import { ErrorBanner } from "@/components/ErrorBanner";
-import { formatDate } from "@/components/AvailableJobListItem";
-import { Icon } from "@/components/Icon";
+import { describeWhen } from "@/components/household/WhenPicker";
 import { Input } from "@/components/Input";
-import { ChatWidget } from "@/components/ChatWidget";
-import { Avatar } from "@/components/Avatar";
-import { Modal } from "@/components/Modal";
-import { formatAddressParts, cn } from "@/lib/utils";
-
-import { StatusPill } from "@/components/StatusPill";
-import { StatusTimeline, type PickupTrackingStatus } from "@/components/StatusTimeline";
-import { SummaryRow } from "@/components/SummaryPanel";
+import { MakePaymentModal } from "@/components/MakePaymentModal";
 import { Map as MapView } from "@/components/Map";
-import { AuthApiError } from "@/lib/api/auth";
+import { Modal } from "@/components/Modal";
 import {
+  formatEstimatedWeightRange,
+  getPickupDetail,
   listAssignedPickups,
   stopPickupRequest,
-  formatEstimatedWeightRange,
+  verifyHandoverCode,
   type PickupRequestSummary,
   type PickupStatus,
   type PickupStopReason,
 } from "@/lib/api/pickups";
 import { getActiveRoute } from "@/lib/api/routes";
-import { publicEnv } from "@/lib/env";
 import { resolveAvatarUrl } from "@/lib/api/users";
-import { PICKUP_STATUS_TONE, usePickupStatusLabel, usePickupStopReasonLabel } from "@/lib/pickupStatus";
+import { uploadWastePhotos } from "@/lib/api/wastePhotos";
+import { resolveApiError, resolveSocketError } from "@/lib/apiError";
+import { publicEnv } from "@/lib/env";
+import { orderNumber } from "@/lib/orderNumber";
+import { isValidPin, normalizeDigits, normalizePin } from "@/lib/phoneNumber";
+import { usePickupStatusLabel, usePickupStopReasonLabel } from "@/lib/pickupStatus";
 import {
   getTrackingSocket,
   JOB_ASSIGNED_EVENT,
   PICKUP_ERROR_EVENT,
   PICKUP_JOIN_EVENT,
-  PICKUP_LOCATION_EVENT,
   PICKUP_LOCATION_UPDATE_EVENT,
   PICKUP_STATUS_EVENT,
   PICKUP_STATUS_UPDATE_EVENT,
   PICKUP_SUBMIT_WEIGHTS_EVENT,
   type JobAssignedPayload,
   type PickupErrorPayload,
-  type PickupLocationPayload,
   type PickupStatusPayload,
 } from "@/lib/socket";
-import { useTranslations } from "next-intl";
+import { cn, formatAddressParts } from "@/lib/utils";
+import { isWasteCategory } from "@/lib/wasteCategories";
 
 type LoadState = "loading" | "ready" | "error";
 
-/** Future-dated assigned pickups aren't due yet — the backend won't let them into today's
- * route, so the collector shouldn't be able to Start or Stop them here either. */
 function isPickupDueToday(pickupDateIso: string): boolean {
   const startOfTomorrow = new Date();
   startOfTomorrow.setHours(0, 0, 0, 0);
@@ -67,17 +84,11 @@ const STOP_REASONS: PickupStopReason[] = [
   "OTHER",
 ];
 
-function resolveLoadErrorMessage(err: unknown, t: ReturnType<typeof useTranslations>): string {
-  if (err instanceof AuthApiError) {
-    if (err.code === "FORBIDDEN") return t("loadErrors.FORBIDDEN");
-    return t("loadErrors.fallback");
-  }
-  return t("loadErrors.generic");
-}
-
 export function ActiveJobTracker() {
   const t = useTranslations("activeJobTracker");
-  const PICKUP_STATUS_LABEL = usePickupStatusLabel();
+  const tErrors = useTranslations("apiErrors");
+  const tFields = useTranslations("apiErrorFields");
+  const tCommon = useTranslations("common");
   const [loadState, setLoadState] = React.useState<LoadState>("loading");
   const [loadError, setLoadError] = React.useState<string | null>(null);
   const [jobs, setJobs] = React.useState<PickupRequestSummary[]>([]);
@@ -90,7 +101,7 @@ export function ActiveJobTracker() {
         const queuedStops = routePlan?.stops.filter((s) => s.status === "QUEUED") ?? [];
         const sequenceByPickupId = new Map(queuedStops.map((s) => [s.pickup.id, s.sequence]));
         setRouteSequenceByPickupId(sequenceByPickupId.size > 0 ? sequenceByPickupId : null);
-        setRouteStopsTotal(routePlan?.stops.length || 0); // Include completed for total count
+        setRouteStopsTotal(routePlan?.stops.length || 0);
         setJobs(
           [...pickups].sort((a, b) => {
             const seqA = sequenceByPickupId.get(a.id);
@@ -111,10 +122,10 @@ export function ActiveJobTracker() {
     return loadJobs()
       .then(() => setLoadState("ready"))
       .catch((err: unknown) => {
-        setLoadError(resolveLoadErrorMessage(err, t));
+        setLoadError(resolveApiError(err, tErrors, tFields, t("loadErrors.generic")));
         setLoadState("error");
       });
-  }, [loadJobs]);
+  }, [loadJobs, t, tErrors, tFields]);
 
   React.useEffect(() => {
     void fetchJobs();
@@ -123,7 +134,7 @@ export function ActiveJobTracker() {
   React.useEffect(() => {
     function handleFocusOrVisible() {
       if (document.visibilityState !== "visible") return;
-      void loadJobs().catch(() => { });
+      void loadJobs().catch(() => {});
     }
     document.addEventListener("visibilitychange", handleFocusOrVisible);
     window.addEventListener("focus", handleFocusOrVisible);
@@ -133,13 +144,10 @@ export function ActiveJobTracker() {
     };
   }, [loadJobs]);
 
-  // Pull in newly-assigned pickups the instant a household accepts this
-  // collector's offer, so the job (and its chat) shows up without a manual
-  // refresh instead of waiting until the collector happens to reload.
   React.useEffect(() => {
     const socket = getTrackingSocket();
     function handleJobAssigned(_payload: JobAssignedPayload) {
-      void loadJobs().catch(() => { });
+      void loadJobs().catch(() => {});
     }
     socket.on(JOB_ASSIGNED_EVENT, handleJobAssigned);
     return () => {
@@ -147,29 +155,40 @@ export function ActiveJobTracker() {
     };
   }, [loadJobs]);
 
-  // A completed job truly leaves the assigned set, so a local filter is enough.
   const handleJobRemoved = React.useCallback((pickupId: string) => {
     setJobs((prev) => prev.filter((job) => job.id !== pickupId));
   }, []);
 
-  // A stopped job stays assigned (just drops back to ASSIGNED) and may also
-  // reshuffle who's "current" on the route, so re-fetch everything rather than
-  // trying to patch the list locally.
   const handleJobStopped = React.useCallback(() => {
-    void loadJobs().catch(() => { });
+    void loadJobs().catch(() => {});
   }, [loadJobs]);
 
   if (loadState === "loading") {
     return (
-      <div className="flex flex-col items-center justify-center p-12 bg-white rounded-md border border-[#E2E8F0] w-full">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-role-collector-500 mb-4"></div>
-        <p className="text-[12px] font-bold text-neutral-500">{t("loadingActiveJob")}</p>
+      <div
+        role="status"
+        aria-label={t("loadingActiveJob")}
+        className="flex w-full flex-col items-center justify-center rounded-2xl border border-neutral-200 bg-white p-12 shadow-sm"
+      >
+        <div className="mb-4 h-8 w-8 animate-spin rounded-full border-b-2 border-role-collector-700" />
+        <p className="text-body-sm font-semibold text-neutral-600">{t("loadingActiveJob")}</p>
       </div>
     );
   }
 
   if (loadState === "error") {
-    return <ErrorBanner className="mt-8">{loadError}</ErrorBanner>;
+    return (
+      <div className="flex flex-col gap-3 rounded-2xl border border-error-500/30 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+        <ErrorBanner>{loadError}</ErrorBanner>
+        <button
+          type="button"
+          onClick={() => void fetchJobs()}
+          className="min-h-[48px] shrink-0 self-start rounded-xl border border-role-collector-700 px-4 text-body-sm font-semibold text-role-collector-700 transition-colors hover:bg-role-collector-50 sm:self-auto"
+        >
+          {tCommon("retry")}
+        </button>
+      </div>
+    );
   }
 
   if (loadState === "ready" && jobs.length === 0) {
@@ -179,68 +198,95 @@ export function ActiveJobTracker() {
         title={t("empty.title")}
         description={t("empty.description")}
       >
-        <Button href="/collector/jobs" className="px-8 bg-role-collector-500 hover:bg-role-collector-700 text-white border-0">{t("empty.browseJobs")}</Button>
-        <Button variant="secondary" onClick={() => void fetchJobs()} className="px-8 border-neutral-200">
+        <Link
+          href="/collector/jobs"
+          className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-role-collector-700 px-6 text-body-sm font-semibold text-white transition-colors hover:bg-role-collector-900"
+        >
+          <Search className="h-4 w-4" aria-hidden="true" />
+          <span>{t("empty.browseJobs")}</span>
+        </Link>
+        <button
+          type="button"
+          onClick={() => void fetchJobs()}
+          className="min-h-[48px] rounded-xl border border-neutral-300 bg-white px-6 text-body-sm font-semibold text-neutral-800 transition-colors hover:bg-neutral-50"
+        >
           {t("empty.checkForUpdates")}
-        </Button>
+        </button>
       </CollectorEmptyState>
     );
   }
 
-  // Future-dated pickups aren't actionable yet — keep them out of hero/current
-  // selection entirely so a collector can't Start or Stop a job that isn't due.
-  const dueJobs = jobs.filter(j => isPickupDueToday(j.pickupDate));
-  const notDueJobs = jobs.filter(j => !isPickupDueToday(j.pickupDate));
+  const dueJobs = jobs.filter((j) => isPickupDueToday(j.pickupDate));
+  const notDueJobs = jobs.filter((j) => !isPickupDueToday(j.pickupDate));
 
-  // Determine current hero job and others
   const inProgressStatuses = ["EN_ROUTE", "ARRIVED", "VERIFYING_WEIGHTS"];
-  let currentJob = dueJobs.find(j => inProgressStatuses.includes(j.status));
+  let currentJob = dueJobs.find((j) => inProgressStatuses.includes(j.status));
   if (!currentJob) {
-    // fallback to first assigned job in route
-    currentJob = dueJobs.find(j => j.status === "ASSIGNED" && routeSequenceByPickupId?.has(j.id)) || dueJobs[0];
+    currentJob =
+      dueJobs.find((j) => j.status === "ASSIGNED" && routeSequenceByPickupId?.has(j.id)) ||
+      dueJobs[0];
   }
 
-  const upcomingRouteJobs = dueJobs.filter(j => j.id !== currentJob?.id && routeSequenceByPickupId?.has(j.id));
-  const otherJobs = dueJobs.filter(j => j.id !== currentJob?.id && !routeSequenceByPickupId?.has(j.id));
+  const upcomingRouteJobs = dueJobs.filter(
+    (j) => j.id !== currentJob?.id && routeSequenceByPickupId?.has(j.id),
+  );
+  const otherJobs = dueJobs.filter(
+    (j) => j.id !== currentJob?.id && !routeSequenceByPickupId?.has(j.id),
+  );
 
   return (
-    <div className="w-full flex flex-col gap-4 pb-8">
+    <div className="flex w-full flex-col gap-6 pb-6">
       {currentJob && (
-        <div className="flex flex-col gap-3">
-          <h2 className="text-[10px] font-bold text-neutral-400 uppercase tracking-widest">{t("currentStop")}</h2>
+        <section className="flex flex-col gap-3" aria-labelledby="active-current-stop-heading">
+          <h2 id="active-current-stop-heading" className="font-heading text-h3 font-semibold text-neutral-900">
+            {t("currentStop")}
+          </h2>
           <ActiveJobCard
+            key={currentJob.id}
             job={currentJob}
             onRemoved={handleJobRemoved}
             onStopped={handleJobStopped}
-            routeBadge={routeSequenceByPickupId?.has(currentJob.id) ? { sequence: routeSequenceByPickupId.get(currentJob.id)!, total: routeStopsTotal } : null}
+            routeBadge={
+              routeSequenceByPickupId?.has(currentJob.id)
+                ? { sequence: routeSequenceByPickupId.get(currentJob.id)!, total: routeStopsTotal }
+                : null
+            }
             isHero={true}
           />
-        </div>
+        </section>
       )}
 
       {upcomingRouteJobs.length > 0 && (
-        <div className="flex flex-col gap-3 mt-2">
-          <h2 className="text-[10px] font-bold text-neutral-400 uppercase tracking-widest">{t("nextUp")}</h2>
+        <section className="flex flex-col gap-3" aria-labelledby="active-next-up-heading">
+          <h2 id="active-next-up-heading" className="font-heading text-h4 font-semibold text-neutral-900">
+            {t("nextUp")}
+          </h2>
           <div className="flex flex-col gap-3">
-            {upcomingRouteJobs.map(job => (
+            {upcomingRouteJobs.map((job) => (
               <ActiveJobCard
                 key={job.id}
                 job={job}
                 onRemoved={handleJobRemoved}
                 onStopped={handleJobStopped}
-                routeBadge={routeSequenceByPickupId?.has(job.id) ? { sequence: routeSequenceByPickupId.get(job.id)!, total: routeStopsTotal } : null}
+                routeBadge={
+                  routeSequenceByPickupId?.has(job.id)
+                    ? { sequence: routeSequenceByPickupId.get(job.id)!, total: routeStopsTotal }
+                    : null
+                }
                 isHero={false}
               />
             ))}
           </div>
-        </div>
+        </section>
       )}
 
       {otherJobs.length > 0 && (
-        <div className="flex flex-col gap-3 mt-4 pt-4 border-t border-[#E2E8F0]">
-          <h2 className="text-[10px] font-bold text-neutral-400 uppercase tracking-widest">{t("otherAssignedPickups")}</h2>
-          <div className="flex flex-col gap-3 opacity-80 hover:opacity-100 transition-opacity">
-            {otherJobs.map(job => (
+        <section className="flex flex-col gap-3 border-t border-neutral-200 pt-5" aria-labelledby="active-other-heading">
+          <h2 id="active-other-heading" className="font-heading text-h4 font-semibold text-neutral-900">
+            {t("otherAssignedPickups")}
+          </h2>
+          <div className="flex flex-col gap-3">
+            {otherJobs.map((job) => (
               <ActiveJobCard
                 key={job.id}
                 job={job}
@@ -251,14 +297,16 @@ export function ActiveJobTracker() {
               />
             ))}
           </div>
-        </div>
+        </section>
       )}
 
       {notDueJobs.length > 0 && (
-        <div className="flex flex-col gap-3 mt-4 pt-4 border-t border-[#E2E8F0]">
-          <h2 className="text-[10px] font-bold text-neutral-400 uppercase tracking-widest">{t("notDueYet")}</h2>
-          <div className="flex flex-col gap-3 opacity-70">
-            {notDueJobs.map(job => (
+        <section className="flex flex-col gap-3 border-t border-neutral-200 pt-5" aria-labelledby="active-not-due-heading">
+          <h2 id="active-not-due-heading" className="font-heading text-h4 font-semibold text-neutral-900">
+            {t("notDueYet")}
+          </h2>
+          <div className="flex flex-col gap-3">
+            {notDueJobs.map((job) => (
               <ActiveJobCard
                 key={job.id}
                 job={job}
@@ -270,7 +318,7 @@ export function ActiveJobTracker() {
               />
             ))}
           </div>
-        </div>
+        </section>
       )}
     </div>
   );
@@ -312,25 +360,6 @@ function geolocationErrorMessage(error: GeolocationPositionError, t: ReturnType<
   }
 }
 
-const socketErrorCodes = ["FORBIDDEN", "NOT_FOUND", "VALIDATION_ERROR", "COLLECTOR_PROFILE_NOT_FOUND"] as const;
-
-function resolveSocketErrorMessage(code: string, t: ReturnType<typeof useTranslations>): string {
-  if ((socketErrorCodes as readonly string[]).includes(code)) {
-    return t(`socketErrors.${code}` as "socketErrors.FORBIDDEN");
-  }
-  return t("socketErrors.fallback");
-}
-
-function resolveStopPickupErrorMessage(err: unknown, t: ReturnType<typeof useTranslations>): string {
-  if (err instanceof AuthApiError) {
-    if (err.code === "INVALID_STATUS_TRANSITION") return t("stopErrors.INVALID_STATUS_TRANSITION");
-    if (err.code === "FORBIDDEN") return t("stopErrors.FORBIDDEN");
-    if (err.code === "NOT_FOUND") return t("stopErrors.NOT_FOUND");
-    return t("stopErrors.UNKNOWN");
-  }
-  return t("stopErrors.UNKNOWN");
-}
-
 function ActiveJobCard({
   job,
   onRemoved,
@@ -344,23 +373,97 @@ function ActiveJobCard({
   onStopped: () => void;
   routeBadge?: { sequence: number; total: number } | null;
   isHero: boolean;
-  /** False for a future-dated assigned pickup — hides Start/Stop, since it isn't actionable yet. */
   isDueToday?: boolean;
 }) {
   const t = useTranslations("activeJobTracker");
+  const tSell = useTranslations("sell");
+  const tWaste = useTranslations("wasteCategories");
+  const tErrors = useTranslations("apiErrors");
+  const tFields = useTranslations("apiErrorFields");
+  const locale = useLocale();
+  const nf = new Intl.NumberFormat(locale === "bn" ? "bn-BD" : "en-BD", { maximumFractionDigits: 2 });
+  const intFmt = new Intl.NumberFormat(locale === "bn" ? "bn-BD" : "en-BD");
+  const categoryLabel = React.useCallback(
+    (category: string) => (isWasteCategory(category) ? tWaste(`${category}.label`) : category),
+    [tWaste],
+  );
   const PICKUP_STATUS_LABEL = usePickupStatusLabel();
   const STOP_REASON_LABEL = usePickupStopReasonLabel();
-  const [status, setStatus] = React.useState<PickupStatus>(job.status);
+
+  const [liveUpdate, setLiveUpdate] = React.useState<{
+    forUpdatedAt: string;
+    status: PickupStatus;
+    handoverVerified?: boolean;
+    rejectionCount?: number;
+    rejectionReason?: string | null;
+  } | null>(null);
+  const activeLive = liveUpdate?.forUpdatedAt === job.updatedAt ? liveUpdate : null;
+  const status = activeLive?.status ?? job.status;
+  const handoverVerified =
+    activeLive?.handoverVerified !== undefined
+      ? activeLive.handoverVerified
+      : Boolean(job.handoverVerified);
+  const rejectionCount = activeLive?.rejectionCount ?? (job.weightRejectionCount ?? 0);
+  const rejectionReason =
+    activeLive?.rejectionReason !== undefined
+      ? activeLive.rejectionReason
+      : (job.lastWeightRejectionReason ?? null);
+  const weightsLocked = rejectionCount >= 3;
+
   const [isExpanded, setIsExpanded] = React.useState(false);
+  const [showEnRouteMap, setShowEnRouteMap] = React.useState(false);
   const [selectedImageUrl, setSelectedImageUrl] = React.useState<string | null>(null);
-  const statusRef = React.useRef<PickupStatus>(job.status);
+  const statusRef = React.useRef<PickupStatus>(status);
+  const jobUpdatedAtRef = React.useRef<string>(job.updatedAt);
   React.useEffect(() => {
     statusRef.current = status;
-  }, [status]);
+    jobUpdatedAtRef.current = job.updatedAt;
+  }, [status, job.updatedAt]);
 
   const [advancing, setAdvancing] = React.useState(false);
+  const [handoverCodeInput, setHandoverCodeInput] = React.useState("");
+  const [verifyingHandover, setVerifyingHandover] = React.useState(false);
+  const [handoverError, setHandoverError] = React.useState<string | null>(null);
   const [submittingWeights, setSubmittingWeights] = React.useState(false);
-  const [exactWeights, setExactWeights] = React.useState<Record<string, string>>({});
+  const [exactWeights, setExactWeights] = React.useState<Record<string, string>>(() => {
+    const initial: Record<string, string> = {};
+    for (const item of job.items) {
+      if (typeof item.exactWeightKg === "number" && item.exactWeightKg > 0) {
+        initial[item.category] = String(item.exactWeightKg);
+      }
+    }
+    return initial;
+  });
+
+  const liveTotalPayable = React.useMemo(() => {
+    if (!job.bidAmountsPerKg) return 0;
+    let total = 0;
+    for (const item of job.items) {
+      const rate = job.bidAmountsPerKg[item.category] ?? 0;
+      if (rate <= 0) continue;
+      const entered = Number(normalizeDigits(exactWeights[item.category] ?? ""));
+      const kg = Number.isFinite(entered) && entered > 0 ? entered : (item.exactWeightKg ?? 0);
+      if (kg > 0) total += kg * rate;
+    }
+    return Math.round(total * 100) / 100;
+  }, [job.bidAmountsPerKg, job.items, exactWeights]);
+  const liveTotalPayableRef = React.useRef(liveTotalPayable);
+  React.useEffect(() => {
+    liveTotalPayableRef.current = liveTotalPayable;
+  }, [liveTotalPayable]);
+
+  const [completedUnpaidAmount, setCompletedUnpaidAmount] = React.useState<number | null>(null);
+  const [showPaymentModal, setShowPaymentModal] = React.useState(false);
+  const [uploadedScalePhotos, setUploadedScalePhotos] = React.useState<{
+    forJobId: string;
+    urls: Record<string, string>;
+  }>({ forJobId: job.id, urls: {} });
+  const scalePhotos: Record<string, string> = {
+    ...(job.scalePhotoUrls ?? {}),
+    ...(uploadedScalePhotos.forJobId === job.id ? uploadedScalePhotos.urls : {}),
+  };
+  const [uploadingCategory, setUploadingCategory] = React.useState<string | null>(null);
+  const [scaleUploadError, setScaleUploadError] = React.useState<string | null>(null);
   const [statusError, setStatusError] = React.useState<string | null>(null);
 
   const [isStopModalOpen, setIsStopModalOpen] = React.useState(false);
@@ -395,20 +498,22 @@ function ActiveJobCard({
       })
       .catch((err: unknown) => {
         setIsStopping(false);
-        setStopError(resolveStopPickupErrorMessage(err, t));
+        setStopError(resolveApiError(err, tErrors, tFields, t("stopErrors.UNKNOWN")));
       });
   }
 
   const stopModal = (
     <Modal isOpen={isStopModalOpen} onClose={() => !isStopping && setIsStopModalOpen(false)} title={t("stopModal.title")}>
-      <p className="text-[12px] font-medium text-neutral-500 mb-4">{t("stopModal.description")}</p>
-      <div className="flex flex-col gap-2 mb-4">
+      <p className="mb-4 text-body-sm text-neutral-600">{t("stopModal.description")}</p>
+      <div className="mb-4 flex flex-col gap-2">
         {STOP_REASONS.map((r) => (
           <label
             key={r}
             className={cn(
-              "flex items-center gap-2.5 p-3 rounded-md border cursor-pointer transition-colors",
-              stopReason === r ? "border-role-collector-500 bg-role-collector-500/5" : "border-neutral-200 hover:bg-neutral-50",
+              "flex min-h-[48px] cursor-pointer items-center gap-3 rounded-xl border p-3 transition-colors",
+              stopReason === r
+                ? "border-role-collector-500 bg-role-collector-50"
+                : "border-neutral-200 hover:bg-neutral-50",
             )}
           >
             <input
@@ -417,34 +522,41 @@ function ActiveJobCard({
               value={r}
               checked={stopReason === r}
               onChange={() => setStopReason(r)}
-              className="accent-role-collector-500"
+              className="h-5 w-5 accent-role-collector-700"
             />
-            <span className="text-[12px] font-medium text-neutral-800">{STOP_REASON_LABEL[r]}</span>
+            <span className="text-body-sm font-medium text-neutral-900">{STOP_REASON_LABEL[r]}</span>
           </label>
         ))}
       </div>
 
       {stopReason === "OTHER" && (
         <div className="mb-4">
-          <label className="block text-[11px] font-bold text-neutral-600 mb-1">{t("stopModal.customReasonLabel")}</label>
+          <label className="mb-1 block text-body-sm font-semibold text-neutral-800">
+            {t("stopModal.customReasonLabel")}
+          </label>
           <textarea
             rows={3}
             value={stopCustomReason}
             onChange={(e) => setStopCustomReason(e.target.value)}
             placeholder={t("stopModal.customReasonPlaceholder")}
-            className="w-full rounded-md border-neutral-300 shadow-sm focus:border-role-collector-500 focus:ring-role-collector-500 text-[12px]"
+            className="w-full rounded-xl border border-neutral-300 bg-white px-3 py-2 text-body-sm text-neutral-900 focus:border-role-collector-500 focus:outline-none"
             disabled={isStopping}
           />
         </div>
       )}
 
-      {stopError && <ErrorBanner className="mb-4 text-xs p-2">{stopError}</ErrorBanner>}
+      {stopError && <ErrorBanner className="mb-4">{stopError}</ErrorBanner>}
 
       <div className="flex justify-end gap-3">
-        <Button variant="secondary" onClick={() => setIsStopModalOpen(false)} disabled={isStopping}>
+        <Button variant="secondary" onClick={() => setIsStopModalOpen(false)} disabled={isStopping} className="rounded-xl">
           {t("stopModal.cancel")}
         </Button>
-        <Button variant="destructive" onClick={handleStopPickup} disabled={isStopping || !stopReason}>
+        <Button
+          variant="destructive"
+          onClick={handleStopPickup}
+          disabled={isStopping || !stopReason}
+          className="rounded-xl"
+        >
           {isStopping ? t("stopModal.submitting") : t("stopModal.submit")}
         </Button>
       </div>
@@ -477,9 +589,17 @@ function ActiveJobCard({
         setMyLocation({ lat: latitude, lng: longitude });
 
         if (statusRef.current === "EN_ROUTE") {
-          const distanceToUser = haversineDistanceMeters(latitude, longitude, job.latitude || 0, job.longitude || 0);
+          const distanceToUser = haversineDistanceMeters(
+            latitude,
+            longitude,
+            job.latitude || 0,
+            job.longitude || 0,
+          );
           if (distanceToUser <= 50) {
-            getTrackingSocket().emit(PICKUP_STATUS_UPDATE_EVENT, { pickupRequestId: job.id, status: "ARRIVED" });
+            getTrackingSocket().emit(PICKUP_STATUS_UPDATE_EVENT, {
+              pickupRequestId: job.id,
+              status: "ARRIVED",
+            });
           }
         }
 
@@ -516,11 +636,67 @@ function ActiveJobCard({
 
     function handleStatus(payload: PickupStatusPayload) {
       if (payload.pickupRequestId !== job.id) return;
-      setStatus(payload.status);
+      setLiveUpdate((prev) => ({
+        forUpdatedAt: jobUpdatedAtRef.current,
+        status: payload.status,
+        handoverVerified:
+          payload.handoverVerified !== undefined
+            ? payload.handoverVerified
+            : payload.status === "EN_ROUTE"
+              ? false
+              : prev?.forUpdatedAt === jobUpdatedAtRef.current
+                ? prev.handoverVerified
+                : undefined,
+        rejectionCount:
+          payload.weightRejectionCount !== undefined
+            ? payload.weightRejectionCount
+            : prev?.forUpdatedAt === jobUpdatedAtRef.current
+              ? prev.rejectionCount
+              : undefined,
+        rejectionReason:
+          payload.lastWeightRejectionReason !== undefined
+            ? payload.lastWeightRejectionReason
+            : prev?.forUpdatedAt === jobUpdatedAtRef.current
+              ? prev.rejectionReason
+              : undefined,
+      }));
       setAdvancing(false);
       setSubmittingWeights(false);
-      if (payload.status === "COMPLETED") {
+      if (payload.status === "CANCELLED" || payload.status === "PENDING") {
         onRemoved(job.id);
+        return;
+      }
+      if (payload.status === "COMPLETED") {
+        if (payload.hasPayment !== false) {
+          onRemoved(job.id);
+          return;
+        }
+        const immediateAmount = liveTotalPayableRef.current;
+        if (immediateAmount > 0) {
+          setCompletedUnpaidAmount(immediateAmount);
+        }
+        void getPickupDetail(job.id)
+          .then(({ pickup }) => {
+            if (pickup.hasPayment) {
+              onRemoved(job.id);
+              return;
+            }
+            const verifiedTotal = pickup.bidAmountsPerKg
+              ? pickup.items.reduce(
+                  (sum, it) => sum + (it.exactWeightKg ?? 0) * (pickup.bidAmountsPerKg?.[it.category] ?? 0),
+                  0,
+                )
+              : 0;
+            const rounded = Math.round(verifiedTotal * 100) / 100;
+            if (rounded > 0) {
+              setCompletedUnpaidAmount(rounded);
+            } else if (immediateAmount <= 0) {
+              onRemoved(job.id);
+            }
+          })
+          .catch(() => {
+            if (immediateAmount <= 0) onRemoved(job.id);
+          });
       }
     }
 
@@ -529,21 +705,25 @@ function ActiveJobCard({
       if (payload.event === PICKUP_STATUS_UPDATE_EVENT || payload.event === PICKUP_SUBMIT_WEIGHTS_EVENT) {
         setAdvancing(false);
         setSubmittingWeights(false);
-        setStatusError(resolveSocketErrorMessage(payload.error.code, t));
+        setStatusError(resolveSocketError(payload.error, tErrors, tFields, t("socketErrors.fallback")));
       } else if (payload.event === PICKUP_LOCATION_UPDATE_EVENT) {
-        setGeoError(resolveSocketErrorMessage(payload.error.code, t));
+        setGeoError(resolveSocketError(payload.error, tErrors, tFields, t("socketErrors.fallback")));
       }
     }
 
+    const joinRoom = () => socket.emit(PICKUP_JOIN_EVENT, { pickupRequestId: job.id });
+
     socket.on(PICKUP_STATUS_EVENT, handleStatus);
     socket.on(PICKUP_ERROR_EVENT, handleError);
-    socket.emit(PICKUP_JOIN_EVENT, { pickupRequestId: job.id });
+    socket.on("connect", joinRoom);
+    joinRoom();
 
     return () => {
       socket.off(PICKUP_STATUS_EVENT, handleStatus);
       socket.off(PICKUP_ERROR_EVENT, handleError);
+      socket.off("connect", joinRoom);
     };
-  }, [job.id, onRemoved, t]);
+  }, [job.id, onRemoved, t, tErrors, tFields]);
 
   React.useEffect(() => {
     if (status === "EN_ROUTE") {
@@ -564,69 +744,127 @@ function ActiveJobCard({
     getTrackingSocket().emit(PICKUP_STATUS_UPDATE_EVENT, { pickupRequestId: job.id, status: next });
   }
 
+  async function handleVerifyHandover(event: React.FormEvent) {
+    event.preventDefault();
+    const cleanCode = normalizePin(handoverCodeInput);
+    if (!isValidPin(cleanCode)) {
+      setHandoverError(t("handover.invalidFormat"));
+      return;
+    }
+
+    setHandoverError(null);
+    setVerifyingHandover(true);
+    try {
+      await verifyHandoverCode(job.id, cleanCode);
+      setLiveUpdate((prev) => ({
+        forUpdatedAt: jobUpdatedAtRef.current,
+        status: prev?.status ?? statusRef.current,
+        handoverVerified: true,
+        rejectionCount: prev?.rejectionCount,
+        rejectionReason: prev?.rejectionReason,
+      }));
+      setHandoverCodeInput("");
+    } catch (err) {
+      setHandoverError(resolveApiError(err, tErrors, tFields, t("handover.verifyFailed")));
+    } finally {
+      setVerifyingHandover(false);
+    }
+  }
+
+  async function handleScalePhotoUpload(category: string, file: File | undefined) {
+    if (!file) return;
+    setScaleUploadError(null);
+    setUploadingCategory(category);
+    try {
+      const { urls } = await uploadWastePhotos([file]);
+      if (urls[0]) {
+        setUploadedScalePhotos((prev) => ({
+          forJobId: job.id,
+          urls: {
+            ...(prev.forJobId === job.id ? prev.urls : {}),
+            [category]: urls[0],
+          },
+        }));
+      }
+    } catch (err) {
+      setScaleUploadError(resolveApiError(err, tErrors, tFields, t("scalePhotoUploadFailed")));
+    } finally {
+      setUploadingCategory(null);
+    }
+  }
+
   function handleSubmitWeights() {
+    if (!handoverVerified) {
+      setStatusError(t("handover.requiredBeforeSubmit"));
+      return;
+    }
+
     const weights: Record<string, number> = {};
+    const verifiedScalePhotos: Record<string, string> = {};
     for (const item of job.items) {
-      const raw = exactWeights[item.category] ?? "";
+      const raw = normalizeDigits(exactWeights[item.category] ?? "");
       const num = Number(raw);
       if (!raw.trim() || !Number.isFinite(num) || num <= 0) {
-        setStatusError(t("enterValidWeight", { category: item.category }));
+        setStatusError(t("enterValidWeight", { category: categoryLabel(item.category) }));
+        return;
+      }
+      const scalePhotoUrl = scalePhotos[item.category];
+      if (!scalePhotoUrl) {
+        setStatusError(t("scalePhotoRequired", { category: categoryLabel(item.category) }));
         return;
       }
       weights[item.category] = num;
+      verifiedScalePhotos[item.category] = scalePhotoUrl;
     }
     setStatusError(null);
     setSubmittingWeights(true);
-    getTrackingSocket().emit(PICKUP_SUBMIT_WEIGHTS_EVENT, { pickupRequestId: job.id, weights });
+    getTrackingSocket().emit(PICKUP_SUBMIT_WEIGHTS_EVENT, {
+      pickupRequestId: job.id,
+      weights,
+      scalePhotos: verifiedScalePhotos,
+    });
   }
 
   const nextStatus = nextStatusInSequence(status);
-
   const resolvePhotoUrl = (url: string) =>
     url.startsWith("http") ? url : `${publicEnv.NEXT_PUBLIC_API_URL.replace("/api/v1", "")}${url}`;
+  const conditionNote =
+    job.aiConditionReport?.aiSummary || job.aiConditionReport?.visualCondition || null;
 
-  const photosAndAiReport = (job.photoUrls.length > 0 || job.aiConditionReport || job.wasteDescription) && (
+  const photosAndNotes = (job.photoUrls.length > 0 || conditionNote || job.wasteDescription) && (
     <div className="flex flex-col gap-3">
       {job.photoUrls.length > 0 && (
-        <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
+        <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
           {job.photoUrls.map((url, i) => (
-            <div
+            <button
+              type="button"
               key={i}
+              aria-label={t("aiReport.wasteItemAlt")}
               onClick={() => setSelectedImageUrl(resolvePhotoUrl(url))}
-              className="w-20 h-20 flex-shrink-0 rounded-md overflow-hidden border border-[#E2E8F0] cursor-pointer hover:opacity-80 transition-opacity"
+              className="h-20 w-20 shrink-0 overflow-hidden rounded-xl border border-neutral-200 bg-neutral-50 transition-opacity hover:opacity-80"
             >
-              <img src={resolvePhotoUrl(url)} alt={t("aiReport.wasteItemAlt")} className="w-full h-full object-cover" />
-            </div>
+              <Image
+                src={resolvePhotoUrl(url)}
+                alt={t("aiReport.wasteItemAlt")}
+                width={80}
+                height={80}
+                unoptimized
+                className="h-full w-full object-cover"
+              />
+            </button>
           ))}
         </div>
       )}
-      {job.aiConditionReport && (
-        <div className="bg-role-collector-50 border border-role-collector-500/20 rounded-md p-4 shadow-sm">
-          <div className="flex items-center gap-2 mb-3">
-            <Icon icon={Sparkles} size="sm" className="text-role-collector-700" />
-            <h3 className="text-[11px] font-bold text-role-collector-700 uppercase tracking-wide">{t("aiReport.title")}</h3>
-          </div>
-          <div className="grid grid-cols-2 gap-3 mb-3">
-            <div className="bg-white p-3 rounded-md border border-role-collector-500/20 shadow-sm">
-              <p className="text-[10px] text-neutral-500 uppercase font-bold mb-1">{t("aiReport.visualCondition")}</p>
-              <p className="text-[12px] font-bold text-neutral-900">{job.aiConditionReport.visualCondition || t("aiReport.unknown")}</p>
-            </div>
-            <div className="bg-white p-3 rounded-md border border-role-collector-500/20 shadow-sm">
-              <p className="text-[10px] text-neutral-500 uppercase font-bold mb-1">{t("aiReport.visibleDamage")}</p>
-              <p className="text-[12px] font-bold text-red-600 line-clamp-2">{job.aiConditionReport.visibleDamage || t("aiReport.noneVisible")}</p>
-            </div>
-          </div>
-          {job.aiConditionReport.aiSummary && (
-            <p className="text-[11px] font-medium text-neutral-600 leading-relaxed italic border-l-2 border-role-collector-500 pl-3">
-              &quot;{job.aiConditionReport.aiSummary}&quot;
-            </p>
-          )}
+      {conditionNote && (
+        <div className="rounded-xl border border-neutral-200 bg-neutral-50 px-4 py-3 text-body-sm text-neutral-700">
+          <span className="font-semibold text-neutral-900">{t("aiReport.conditionLabel")} </span>
+          <span>{conditionNote}</span>
         </div>
       )}
-      {!job.aiConditionReport && job.wasteDescription && (
-        <div className="bg-[#F8FAFC] p-3 rounded-md border border-[#E2E8F0]">
-          <p className="text-[11px] font-bold text-neutral-900 mb-1">{t("aiReport.descriptionNotes")}</p>
-          <p className="text-[12px] font-medium text-neutral-700">{job.wasteDescription}</p>
+      {job.wasteDescription && (
+        <div className="rounded-xl border border-neutral-200 bg-neutral-50 px-4 py-3 text-body-sm text-neutral-700">
+          <p className="font-semibold text-neutral-900 mb-1">{t("aiReport.descriptionNotes")}</p>
+          <p>{job.wasteDescription}</p>
         </div>
       )}
     </div>
@@ -638,114 +876,139 @@ function ActiveJobCard({
       onClick={() => setSelectedImageUrl(null)}
     >
       <button
-        className="absolute top-6 right-6 p-2 bg-white/10 hover:bg-white/20 rounded-md transition-colors text-white"
+        type="button"
+        aria-label={t("stopModal.cancel")}
+        className="absolute right-6 top-6 flex h-12 w-12 items-center justify-center rounded-xl bg-white/10 text-white transition-colors hover:bg-white/20"
         onClick={() => setSelectedImageUrl(null)}
       >
-        <X size={24} />
+        <X className="h-6 w-6" aria-hidden="true" />
       </button>
-      <img
+      <Image
         src={selectedImageUrl}
         alt={t("aiReport.fullPreviewAlt")}
-        className="max-w-full max-h-full object-contain rounded-md shadow-2xl"
+        width={1200}
+        height={1200}
+        unoptimized
+        className="h-auto max-h-[85vh] w-auto max-w-full rounded-xl object-contain shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       />
     </div>
   );
 
-  if (!isHero) {
-    // Compact View for Queue
+  const customerName = job.requester?.fullName ?? t("requesterFallback");
+  const addressTitle = formatAddressParts(job.pickupFormattedAddress, job.serviceArea).title;
+
+  if (!isHero && status !== "COMPLETED") {
     return (
       <>
-        <div className="bg-white border border-[#E2E8F0] rounded-md p-4 shadow-sm flex flex-col gap-3">
-          <div className="flex items-center justify-between cursor-pointer group" onClick={() => setIsExpanded(!isExpanded)}>
-            <div className="flex items-center gap-3">
-              {routeBadge ? (
-                <div className="flex shrink-0 items-center justify-center w-8 h-8 rounded-full font-bold text-[11px] bg-neutral-100 text-neutral-500">
-                  {routeBadge.sequence < 10 ? `0${routeBadge.sequence}` : routeBadge.sequence}
+        <div className="flex flex-col gap-3 rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm">
+          <div className="flex items-center justify-between gap-2">
+            <button
+              type="button"
+              aria-expanded={isExpanded}
+              onClick={() => setIsExpanded((v) => !v)}
+              className="flex min-h-[48px] min-w-0 flex-1 items-center justify-between gap-3 text-left"
+            >
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-neutral-100 font-data text-body-sm font-bold text-neutral-700">
+                  {routeBadge ? intFmt.format(routeBadge.sequence) : "-"}
                 </div>
-              ) : (
-                <div className="flex shrink-0 items-center justify-center w-8 h-8 rounded-full font-bold text-[11px] bg-neutral-100 text-neutral-500">
-                  -
-                </div>
-              )}
 
-              <div className="flex flex-col">
-                <h3 className="text-[12px] font-bold text-[#0F172A] truncate">{formatAddressParts(job.pickupFormattedAddress).title}</h3>
-                <div className="flex items-center gap-2 text-[10px] font-medium text-neutral-500 mt-0.5">
-                  <span>{job.items.map(i => i.category).join(" · ")}</span>
-                  {formatEstimatedWeightRange(job.estimatedMinKg, job.estimatedMaxKg, job.items) && (
-                    <>
-                      <span>•</span>
-                      <span>{formatEstimatedWeightRange(job.estimatedMinKg, job.estimatedMaxKg, job.items)}</span>
-                    </>
-                  )}
+                <div className="flex min-w-0 flex-col">
+                  <h3 className="truncate text-body-sm font-semibold text-neutral-900">
+                    {addressTitle}
+                  </h3>
+                  <div className="mt-1 flex flex-wrap items-center gap-2 text-caption text-neutral-600">
+                    <span className="font-data font-semibold text-neutral-800">{orderNumber(job.id)}</span>
+                    <span>·</span>
+                    <span>{job.items.map((i) => categoryLabel(i.category)).join(" · ")}</span>
+                    {formatEstimatedWeightRange(job.estimatedMinKg, job.estimatedMaxKg, job.items) && (
+                      <>
+                        <span>·</span>
+                        <span>
+                          {formatEstimatedWeightRange(job.estimatedMinKg, job.estimatedMaxKg, job.items)}
+                        </span>
+                      </>
+                    )}
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <div className="flex items-center gap-2">
+              <div className="shrink-0 p-2 text-neutral-500">
+                {isExpanded ? (
+                  <ChevronUp className="h-5 w-5" aria-hidden="true" />
+                ) : (
+                  <ChevronDown className="h-5 w-5" aria-hidden="true" />
+                )}
+              </div>
+            </button>
+
+            <div className="flex shrink-0 items-center gap-2">
               {!isDueToday && (
-                <span className="text-[10px] font-bold uppercase tracking-wide text-amber-700 bg-amber-50 border border-amber-100 rounded-md px-2 py-1">
-                  {t("notDueYetBadge", { date: formatDate(job.pickupDate) })}
+                <span className="rounded-full border border-warning-500/30 bg-warning-50 px-3 py-1 text-caption font-semibold text-warning-700">
+                  {t("notDueYetBadge", { date: formatDate(job.pickupDate, locale) })}
                 </span>
               )}
               {isDueToday && status === "ASSIGNED" && nextStatus && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={(e) => { e.stopPropagation(); handleAdvanceStatus(); }}
+                <button
+                  type="button"
+                  onClick={handleAdvanceStatus}
                   disabled={advancing}
-                  className="text-role-collector-700 hover:bg-role-collector-50 text-[10px] font-bold uppercase tracking-wide"
+                  className="min-h-[48px] rounded-xl bg-role-collector-700 px-4 text-body-sm font-semibold text-white transition-colors hover:bg-role-collector-900 disabled:bg-neutral-200 disabled:text-neutral-500"
                 >
                   {advancing ? t("startBusy") : t("start")}
-                </Button>
+                </button>
               )}
-              <div className="p-1 text-neutral-400 group-hover:text-neutral-600 transition-colors">
-                <Icon icon={isExpanded ? ChevronUp : ChevronDown} />
-              </div>
             </div>
           </div>
 
           {isExpanded && (
-            <div className="flex flex-col gap-3 border-t border-[#E2E8F0] pt-3 mt-1 animate-in fade-in slide-in-from-top-2">
+            <div className="flex flex-col gap-3 border-t border-neutral-200 pt-3">
               {job.requester && (
-                <div className="flex items-center gap-3 mb-1">
-                  <Avatar src={resolveAvatarUrl(job.requester.avatarUrl ?? null)} name={job.requester.fullName} size="md" />
-                  <div className="flex flex-col">
-                    <span className="text-[12px] font-bold text-[#0F172A]">{job.requester.fullName}</span>
-                    {job.requester.phone ? (
-                      <div className="flex items-center gap-1 text-[11px]">
-                        <Icon icon={Phone} size="sm" className="text-role-collector-500" />
-                        <a href={`tel:${job.requester.phone}`} onClick={e => e.stopPropagation()} className="text-role-collector-700 hover:underline font-bold">
-                          {job.requester.phone}
-                        </a>
-                      </div>
-                    ) : (
-                      <span className="text-[11px] text-neutral-400 italic">{t("noPhoneProvided")}</span>
-                    )}
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <Avatar
+                      src={resolveAvatarUrl(job.requester.avatarUrl ?? null)}
+                      name={customerName}
+                      size="md"
+                    />
+                    <div className="flex flex-col">
+                      <span className="text-body-sm font-semibold text-neutral-900">{customerName}</span>
+                      {job.requester.phone ? (
+                        <span className="font-data text-caption text-neutral-600">{job.requester.phone}</span>
+                      ) : (
+                        <span className="text-caption text-neutral-500">{t("noPhoneProvided")}</span>
+                      )}
+                    </div>
                   </div>
+                  {job.requester.phone && (
+                    <a
+                      href={`tel:${job.requester.phone}`}
+                      onClick={(e) => e.stopPropagation()}
+                      className="inline-flex min-h-[48px] items-center gap-2 rounded-xl border border-role-collector-500/30 bg-role-collector-50 px-4 text-body-sm font-semibold text-role-collector-700 transition-colors hover:bg-role-collector-700 hover:text-white"
+                    >
+                      <Phone className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>{t("callButton")}</span>
+                    </a>
+                  )}
                 </div>
               )}
 
-              {photosAndAiReport}
+              {photosAndNotes}
 
               <ChatWidget
                 targetUserId={job.requesterId}
-                targetUserName={job.requester?.fullName ?? t("requesterFallback")}
-                isActive={status !== "COMPLETED" && status !== "CANCELLED"}
+                targetUserName={customerName}
+                isActive={status !== "CANCELLED"}
                 showHeader={false}
-                className="border border-[#E2E8F0] rounded-md bg-[#F8FAFC] max-h-[350px]"
+                className="max-h-[320px] rounded-xl border border-neutral-200 bg-neutral-50"
               />
 
-              {isDueToday && status !== "ASSIGNED" && status !== "COMPLETED" && status !== "CANCELLED" && (
-                <div className="flex items-center justify-end pt-1">
-                  <Button
-                    variant="destructive"
-                    size="sm"
-                    onClick={(e) => { e.stopPropagation(); openStopModal(); }}
-                  >
-                    <Icon icon={Ban} size="sm" className="w-4 h-4" />
-                    {t("stopPickup")}
+              {isDueToday && status !== "ASSIGNED" && status !== "CANCELLED" && (
+                <div className="flex justify-end">
+                  <Button variant="destructive" onClick={openStopModal} className="min-h-[48px] rounded-xl px-5">
+                    <Ban className="h-4 w-4" aria-hidden="true" />
+                    <span>{t("stopPickup")}</span>
                   </Button>
                 </div>
               )}
@@ -758,230 +1021,569 @@ function ActiveJobCard({
     );
   }
 
-  // Hero View for Current Job
+  // Hero Step Indicator (1 -> 4)
+  const currentStep =
+    status === "ASSIGNED"
+      ? 1
+      : status === "EN_ROUTE" || (status === "ARRIVED" && !handoverVerified)
+        ? 2
+        : status === "ARRIVED" && handoverVerified
+          ? 3
+          : 4;
+
+  const steps = [
+    { num: 1, label: t("steps.start") },
+    { num: 2, label: t("steps.pin") },
+    { num: 3, label: t("steps.weight") },
+    { num: 4, label: t("steps.pay") },
+  ];
+
   return (
     <>
-      <div className="bg-white border border-[#E2E8F0] shadow-sm flex flex-col rounded-md overflow-hidden">
-        {/* Header Info */}
-        <div className="p-4 md:p-5 flex flex-col md:flex-row items-start justify-between gap-4 border-b border-[#E2E8F0]">
-          <div className="flex items-start gap-4">
-            <div className="flex flex-col w-full">
-              {job.requester ? (
-                <div className="flex items-start gap-3 mb-3">
-                  <Avatar src={resolveAvatarUrl(job.requester.avatarUrl ?? null)} name={job.requester.fullName} size="md" />
-                  <div className="flex flex-col gap-1">
-                    <h1 className="text-[15px] font-bold text-[#0F172A] leading-tight">
-                      {job.requester.fullName}
-                    </h1>
-                    {job.requester.phone ? (
-                      <div className="flex items-center gap-1 text-[12px]">
-                        <Icon icon={Phone} size="sm" className="text-role-collector-500" />
-                        <a href={`tel:${job.requester.phone}`} className="text-role-collector-700 hover:underline font-bold">
-                          {job.requester.phone}
-                        </a>
-                      </div>
-                    ) : (
-                      <span className="text-[12px] text-neutral-400 italic">{t("noPhoneProvided")}</span>
-                    )}
-                    <div className="flex items-center gap-1 text-[11px] font-medium text-neutral-500">
-                      <Icon icon={MapPin} size="sm" />
-                      <span className="line-clamp-1">{formatAddressParts(job.pickupFormattedAddress).title}</span>
-                    </div>
-                  </div>
+      <div className="flex flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
+        {/* Top Header */}
+        <div className="flex flex-col gap-4 border-b border-neutral-200 p-5">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="flex items-start gap-3 min-w-0">
+              <Avatar
+                src={resolveAvatarUrl(job.requester?.avatarUrl ?? null)}
+                name={customerName}
+                size="md"
+                className="shrink-0"
+              />
+              <div className="min-w-0 space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-data rounded-md bg-neutral-100 px-2 py-1 text-caption font-semibold text-neutral-700">
+                    {orderNumber(job.id)}
+                  </span>
+                  <span className="rounded-full border border-role-collector-500/20 bg-role-collector-50 px-3 py-1 text-caption font-semibold text-role-collector-700">
+                    {PICKUP_STATUS_LABEL[status]}
+                  </span>
                 </div>
-              ) : (
-                <div className="flex flex-col gap-1 mb-3">
-                  <h1 className="text-[15px] font-bold text-[#0F172A]">{t("pickupRequestFallback")}</h1>
-                  <div className="flex items-center gap-1 text-[11px] font-medium text-neutral-500">
-                    <Icon icon={MapPin} size="sm" />
-                    <span className="line-clamp-1">{formatAddressParts(job.pickupFormattedAddress).title}</span>
+                <h3 className="font-heading text-h4 font-bold text-neutral-900 truncate">
+                  {job.requester ? customerName : t("pickupRequestFallback")}
+                </h3>
+                <p className="flex items-center gap-1 text-body-sm text-neutral-600">
+                  <MapPin className="h-4 w-4 shrink-0 text-neutral-500" aria-hidden="true" />
+                  <span className="truncate">{addressTitle}</span>
+                </p>
+              </div>
+            </div>
+
+            {job.requester?.phone && (
+              <a
+                href={`tel:${job.requester.phone}`}
+                className="inline-flex min-h-[48px] shrink-0 items-center justify-center gap-2 rounded-xl border border-role-collector-500/30 bg-role-collector-50 px-4 text-body-sm font-semibold text-role-collector-700 transition-colors hover:bg-role-collector-700 hover:text-white"
+              >
+                <Phone className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{t("callButton")}</span>
+              </a>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 rounded-xl border border-neutral-200 bg-neutral-50/70 p-4 text-body-sm sm:grid-cols-3">
+            <div>
+              <p className="text-caption font-medium text-neutral-500">{t("materialsLabel")}</p>
+              <p className="mt-1 font-semibold text-neutral-900">
+                {job.items.map((i) => categoryLabel(i.category)).join(" · ")}
+              </p>
+            </div>
+            <div>
+              <p className="text-caption font-medium text-neutral-500">{t("amount")}</p>
+              <p className="mt-1 font-data font-semibold text-neutral-900">
+                {formatEstimatedWeightRange(job.estimatedMinKg, job.estimatedMaxKg, job.items) || "-"}
+              </p>
+            </div>
+            <div>
+              <p className="text-caption font-medium text-neutral-500">{t("window")}</p>
+              <p className="mt-1 font-semibold text-neutral-900">
+                {describeWhen(job.pickupDate, (k) => tSell(k), locale)}
+              </p>
+            </div>
+          </div>
+
+          {/* 4-Step Progress Bar */}
+          <ol aria-label={t("stepsAriaLabel")} className="grid grid-cols-4 gap-2">
+            {steps.map((s) => {
+              const done = s.num < currentStep;
+              const active = s.num === currentStep;
+              return (
+                <li
+                  key={s.num}
+                  className={cn(
+                    "flex flex-col items-center gap-1 rounded-xl border px-2 py-2 text-center",
+                    done
+                      ? "border-success-500/30 bg-success-50 text-success-700"
+                      : active
+                        ? "border-role-collector-700 bg-role-collector-700 text-white"
+                        : "border-neutral-200 bg-neutral-50 text-neutral-500",
+                  )}
+                >
+                  <span className="font-data text-caption font-bold">{intFmt.format(s.num)}</span>
+                  <span className="text-caption font-semibold leading-tight">{s.label}</span>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+
+        {photosAndNotes && <div className="px-5 pt-4">{photosAndNotes}</div>}
+        {statusError && (
+          <div className="px-5 pt-4">
+            <ErrorBanner>{statusError}</ErrorBanner>
+          </div>
+        )}
+        {geoError && (
+          <div className="px-5 pt-4">
+            <ErrorBanner>{geoError}</ErrorBanner>
+          </div>
+        )}
+
+        {/* Step Body */}
+        <div className="flex flex-col">
+          {status === "ASSIGNED" && (
+            <div className="flex flex-col items-center justify-center gap-4 bg-neutral-50/70 px-5 py-8 text-center">
+              <div>
+                <h4 className="font-heading text-h4 font-semibold text-neutral-900">
+                  {t("readyToCollectTitle")}
+                </h4>
+                <p className="mt-1 text-body-sm text-neutral-600">{t("readyToCollectDescription")}</p>
+              </div>
+              <button
+                type="button"
+                disabled={advancing}
+                onClick={handleAdvanceStatus}
+                className="min-h-[56px] w-full rounded-xl bg-role-collector-700 px-8 text-body font-semibold text-white shadow-sm transition-colors hover:bg-role-collector-900 disabled:bg-neutral-200 disabled:text-neutral-500 sm:w-auto"
+              >
+                {advancing ? t("startingEllipsis") : t("startDriving")}
+              </button>
+            </div>
+          )}
+
+          {status === "EN_ROUTE" && (
+            <div className="flex flex-col gap-4 p-5">
+              {routeInfo && (
+                <div className="flex items-center gap-3 rounded-xl border border-role-collector-500/20 bg-role-collector-50 px-4 py-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-role-collector-700 border border-role-collector-500/20">
+                    <Navigation className="h-5 w-5" aria-hidden="true" />
+                  </div>
+                  <div>
+                    <p className="text-body font-bold text-neutral-900">{routeInfo.duration}</p>
+                    <p className="text-caption font-medium text-neutral-600">
+                      {t("away", { distance: routeInfo.distance })}
+                    </p>
                   </div>
                 </div>
               )}
 
-              <div className="flex items-center gap-3 pt-3 border-t border-[#E2E8F0]">
-                <span className={`text-[10px] font-bold px-2 py-1 rounded uppercase tracking-wide ${status === "EN_ROUTE" || status === "ARRIVED" || status === "VERIFYING_WEIGHTS" ? "bg-role-collector-50 text-role-collector-700 border border-role-collector-500/20" :
-                      "bg-neutral-100 text-neutral-600"
-                  }`}>
-                  {PICKUP_STATUS_LABEL[status]}
-                </span>
-                <span className="text-[11px] font-bold text-neutral-700 bg-neutral-100 px-2 py-0.5 rounded-md">
-                  {job.items.map(i => i.category).join(" · ")}
-                </span>
-              </div>
-            </div>
-          </div>
+              {/* Primary Arrived CTA always above the map on mobile */}
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <button
+                  type="button"
+                  disabled={advancing}
+                  onClick={handleAdvanceStatus}
+                  className="min-h-[56px] w-full rounded-xl bg-role-collector-700 px-8 text-body font-semibold text-white shadow-sm transition-colors hover:bg-role-collector-900 disabled:bg-neutral-200 disabled:text-neutral-500 sm:w-auto"
+                >
+                  {advancing ? t("updatingEllipsis") : t("arrived")}
+                </button>
 
-          <div className="flex flex-col md:items-end gap-1 text-[11px] font-medium bg-[#F8FAFC] border border-[#E2E8F0] px-4 py-2 rounded-md w-full md:w-auto">
-            <div className="flex justify-between md:justify-start w-full gap-4">
-              <span className="text-neutral-500">{t("amount")}</span>
-              <span className="font-bold text-[#0F172A]">{formatEstimatedWeightRange(job.estimatedMinKg, job.estimatedMaxKg, job.items) || "—"}</span>
-            </div>
-            <div className="flex justify-between md:justify-start w-full gap-4">
-              <span className="text-neutral-500">{t("window")}</span>
-              <span className="font-bold text-[#0F172A]">{formatDate(job.pickupDate)}</span>
-            </div>
-          </div>
-        </div>
-
-        {photosAndAiReport && <div className="px-4 md:px-5 pt-4">{photosAndAiReport}</div>}
-
-        {statusError && <div className="px-6 py-2"><ErrorBanner>{statusError}</ErrorBanner></div>}
-        {geoError && <div className="px-6 py-2"><ErrorBanner>{geoError}</ErrorBanner></div>}
-
-        {/* Hero Body */}
-        <div className="flex flex-col">
-          {status === "EN_ROUTE" && job.latitude != null && job.longitude != null && (
-            <div className="flex flex-col gap-4">
-              <div className="relative h-[300px] w-full bg-neutral-100 rounded-b-md overflow-hidden">
-                <MapView
-                  center={myLocation ?? { lat: job.latitude, lng: job.longitude }}
-                  marker={myLocation ? { ...myLocation, label: t("youMarkerLabel") } : undefined}
-                  routeOrigin={myLocation ?? undefined}
-                  routeDestination={{ lat: job.latitude, lng: job.longitude }}
-                  onRouteCalculated={setRouteInfo}
-                  className="absolute inset-0 w-full h-full border-0"
-                />
-
-                {/* Live Navigation Overlay */}
-                {routeInfo && (
-                  <div className="absolute top-4 left-4 right-4 md:right-auto bg-white/95 backdrop-blur-md p-4 rounded-md shadow-lg border border-[#E2E8F0] flex items-center gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-role-collector-50 text-role-collector-700 border border-role-collector-500/20">
-                      <Navigation className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <p className="text-xl font-bold text-[#0F172A] leading-none">{routeInfo.duration}</p>
-                      <p className="text-[11px] font-medium text-neutral-500 mt-1">{t("away", { distance: routeInfo.distance })}</p>
-                    </div>
-                  </div>
+                {job.latitude != null && job.longitude != null && (
+                  <button
+                    type="button"
+                    onClick={() => setShowEnRouteMap((v) => !v)}
+                    className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-neutral-300 bg-white px-4 text-body-sm font-semibold text-neutral-800 md:hidden"
+                  >
+                    <MapPin className="h-4 w-4 text-role-collector-700" aria-hidden="true" />
+                    <span>{showEnRouteMap ? t("hideMap") : t("showMap")}</span>
+                  </button>
                 )}
               </div>
 
-              <div className="flex justify-center p-4 bg-[#F8FAFC] border-t border-[#E2E8F0]">
-                <Button
-                  size="lg"
-                  disabled={advancing}
-                  onClick={handleAdvanceStatus}
-                  className="bg-role-collector-500 hover:bg-role-collector-700 text-white font-bold px-12 border-0 shadow-sm w-full sm:w-auto"
+              {job.latitude != null && job.longitude != null && (
+                <div
+                  className={cn(
+                    "relative h-[280px] w-full overflow-hidden rounded-2xl border border-neutral-200 bg-neutral-100 md:block md:h-[320px]",
+                    showEnRouteMap ? "block" : "hidden",
+                  )}
                 >
-                  {advancing ? t("updatingEllipsis") : t("arrived")}
-                </Button>
-              </div>
+                  <MapView
+                    center={myLocation ?? { lat: job.latitude, lng: job.longitude }}
+                    marker={myLocation ? { ...myLocation, label: t("youMarkerLabel") } : undefined}
+                    routeOrigin={myLocation ?? undefined}
+                    routeDestination={{ lat: job.latitude, lng: job.longitude }}
+                    onRouteCalculated={setRouteInfo}
+                    className="h-full w-full border-0"
+                  />
+                </div>
+              )}
             </div>
           )}
 
           {status === "ARRIVED" && (
-            <div className="p-4 md:p-5 bg-[#F8FAFC] flex flex-col items-center">
-              <div className="w-full max-w-2xl bg-white border border-[#E2E8F0] p-4 md:p-5 rounded-md shadow-sm">
-                <div className="flex flex-col items-center text-center mb-6">
-                  <div className="w-12 h-12 bg-role-collector-50 text-role-collector-700 border border-role-collector-500/20 rounded-md flex items-center justify-center mb-3">
-                    <Scale className="w-6 h-6" />
+            <div className="bg-neutral-50/70 p-5">
+              <div className="mx-auto w-full max-w-2xl rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
+                {rejectionCount > 0 && (
+                  <div
+                    role="status"
+                    className={cn(
+                      "mb-5 flex items-start gap-3 rounded-xl border p-4 text-left",
+                      rejectionCount >= 2
+                        ? "border-error-500 bg-error-50 text-neutral-900"
+                        : "border-warning-500 bg-warning-50 text-neutral-900",
+                    )}
+                  >
+                    <AlertTriangle
+                      className={cn(
+                        "mt-1 h-5 w-5 shrink-0",
+                        rejectionCount >= 2 ? "text-error-700" : "text-warning-700",
+                      )}
+                      aria-hidden="true"
+                    />
+                    <div className="flex flex-col gap-1">
+                      <p className="text-body-sm font-bold">
+                        {weightsLocked
+                          ? t("weightsLockedTitle")
+                          : rejectionCount >= 2
+                            ? t("weightsEscalatedTitle")
+                            : t("weightsRejectedTitle", { count: rejectionCount })}
+                      </p>
+                      <p className="text-body-sm font-medium text-neutral-800">
+                        {rejectionReason
+                          ? t("weightsRejectedReason", { reason: rejectionReason })
+                          : t("weightsRejectedNoReason")}
+                      </p>
+                      <p className="text-caption text-neutral-700">
+                        {weightsLocked
+                          ? t("weightsLockedHint")
+                          : rejectionCount >= 2
+                            ? t("weightsEscalatedHint")
+                            : t("weightsRejectedHint")}
+                      </p>
+                    </div>
                   </div>
-                  <h2 className="text-lg font-bold text-[#0F172A]">{t("recordWeightTitle")}</h2>
-                  <p className="text-[12px] font-medium text-neutral-500 mt-1">{t("recordWeightSubtitle")}</p>
-                </div>
+                )}
 
-                <div className="flex flex-col gap-3 mb-6">
-                  {job.items.map((item) => {
-                    const quantityLabel = item.exactWeightKg ? `${item.exactWeightKg} kg` : (item.quantity && item.quantityUnit ? `${item.quantity} ${item.quantityUnit}` : t("pending"));
-                    return (
-                      <div key={item.category} className="flex flex-col sm:flex-row sm:items-center justify-between p-3 bg-[#F8FAFC] border border-[#E2E8F0] rounded-md gap-4">
-                        <div className="flex flex-col">
-                          <span className="text-[12px] font-bold text-[#0F172A]">{item.category}</span>
-                          <span className="text-[11px] font-medium text-neutral-500">{quantityLabel}</span>
-                        </div>
-                        <div className="w-full sm:w-48">
-                          <Input
-                            type="number"
-                            inputMode="decimal"
-                            min={0}
-                            step="any"
-                            placeholder="0.0"
-                            className="bg-white text-right font-bold text-lg"
-                            value={exactWeights[item.category] ?? ""}
-                            onChange={(e) => setExactWeights(prev => ({ ...prev, [item.category]: e.target.value }))}
-                            icon={<span className="text-neutral-400 font-bold">kg</span>}
-                            iconPosition="right"
-                          />
-                        </div>
+                {!handoverVerified ? (
+                  <form onSubmit={(event) => void handleVerifyHandover(event)} className="flex flex-col gap-5">
+                    <div className="flex flex-col items-center text-center">
+                      <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-role-collector-500/20 bg-role-collector-50 text-role-collector-700">
+                        <ShieldCheck className="h-6 w-6" aria-hidden="true" />
                       </div>
-                    );
-                  })}
-                </div>
+                      <h4 className="font-heading text-h3 font-semibold text-neutral-900">
+                        {t("handover.title")}
+                      </h4>
+                      <p className="mt-1 max-w-md text-body-sm text-neutral-600">
+                        {t("handover.subtitle")}
+                      </p>
+                    </div>
 
-                <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
-                  <Button
-                    variant="ghost"
-                    onClick={() => getTrackingSocket().emit(PICKUP_STATUS_UPDATE_EVENT, { pickupRequestId: job.id, status: "EN_ROUTE" })}
-                    className="text-neutral-500 w-full sm:w-auto"
-                  >
-                    {t("backToEnRoute")}
-                  </Button>
-                  <Button
-                    size="lg"
-                    disabled={submittingWeights}
-                    onClick={handleSubmitWeights}
-                    className="bg-role-collector-500 hover:bg-role-collector-700 text-white font-bold w-full sm:w-auto px-8 border-0"
-                  >
-                    {submittingWeights ? t("submittingEllipsis") : t("submitWeights")}
-                  </Button>
-                </div>
+                    {handoverError && <ErrorBanner>{handoverError}</ErrorBanner>}
+
+                    <div className="mx-auto w-full max-w-xs">
+                      <Input
+                        label={t("handover.codeLabel")}
+                        type="text"
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        maxLength={4}
+                        placeholder="0000"
+                        comfortable
+                        value={handoverCodeInput}
+                        onChange={(event) =>
+                          setHandoverCodeInput(
+                            normalizeDigits(event.target.value).replace(/\D/g, "").slice(0, 4),
+                          )
+                        }
+                        disabled={verifyingHandover}
+                        className="text-center font-data text-2xl font-bold tracking-[0.35em]"
+                        required
+                      />
+                    </div>
+
+                    <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">
+                      <button
+                        type="button"
+                        disabled={verifyingHandover}
+                        onClick={() =>
+                          getTrackingSocket().emit(PICKUP_STATUS_UPDATE_EVENT, {
+                            pickupRequestId: job.id,
+                            status: "EN_ROUTE",
+                          })
+                        }
+                        className="min-h-[48px] rounded-xl border border-neutral-300 bg-white px-5 text-body-sm font-semibold text-neutral-700 hover:bg-neutral-50"
+                      >
+                        {t("backToEnRoute")}
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={verifyingHandover || !isValidPin(handoverCodeInput)}
+                        className="min-h-[56px] rounded-xl bg-role-collector-700 px-8 text-body font-semibold text-white transition-colors hover:bg-role-collector-900 disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-500"
+                      >
+                        {verifyingHandover ? t("handover.verifying") : t("handover.verifyButton")}
+                      </button>
+                    </div>
+                  </form>
+                ) : (
+                  <div className="flex flex-col gap-5">
+                    <div className="flex items-center justify-center gap-2 rounded-xl border border-success-500/30 bg-success-50 px-4 py-3 text-body-sm font-semibold text-success-700">
+                      <ShieldCheck className="h-5 w-5 shrink-0" aria-hidden="true" />
+                      <span>{t("handover.verifiedBadge")}</span>
+                    </div>
+
+                    <div className="flex flex-col items-center text-center">
+                      <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-role-collector-500/20 bg-role-collector-50 text-role-collector-700">
+                        <Scale className="h-6 w-6" aria-hidden="true" />
+                      </div>
+                      <h4 className="font-heading text-h3 font-semibold text-neutral-900">
+                        {t("recordWeightTitle")}
+                      </h4>
+                      <p className="mt-1 text-body-sm text-neutral-600">{t("recordWeightSubtitle")}</p>
+                    </div>
+
+                    {scaleUploadError && <ErrorBanner>{scaleUploadError}</ErrorBanner>}
+
+                    <div className="flex flex-col gap-3">
+                      {job.items.map((item) => {
+                        const quantityLabel = item.exactWeightKg
+                          ? `${item.exactWeightKg} kg`
+                          : item.quantity && item.quantityUnit
+                            ? `${item.quantity} ${item.quantityUnit}`
+                            : t("pending");
+                        const agreedRate = job.bidAmountsPerKg?.[item.category];
+                        const scalePhotoUrl = scalePhotos[item.category];
+                        const isUploadingThis = uploadingCategory === item.category;
+                        const fileInputId = `scale-photo-${job.id}-${item.category}`;
+
+                        return (
+                          <div
+                            key={item.category}
+                            className="flex flex-col gap-4 rounded-2xl border border-neutral-200 bg-neutral-50/70 p-4"
+                          >
+                            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                              <div>
+                                <p className="text-body font-semibold text-neutral-900">
+                                  {categoryLabel(item.category)}
+                                </p>
+                                <p className="mt-1 text-caption font-medium text-neutral-600">
+                                  {quantityLabel}
+                                  {typeof agreedRate === "number" && agreedRate > 0
+                                    ? ` · ${t("ratePerKg", { rate: nf.format(agreedRate) })}`
+                                    : ""}
+                                </p>
+                              </div>
+
+                              <div className="w-full sm:w-48">
+                                <Input
+                                  type="text"
+                                  inputMode="decimal"
+                                  placeholder="0.0"
+                                  comfortable
+                                  disabled={weightsLocked}
+                                  className="bg-white text-right font-data text-h4 font-bold"
+                                  value={exactWeights[item.category] ?? ""}
+                                  onChange={(e) => {
+                                    const cleaned = normalizeDigits(e.target.value)
+                                      .replace(/[^0-9.]/g, "")
+                                      .replace(/(\..*)\./g, "$1");
+                                    setExactWeights((prev) => ({
+                                      ...prev,
+                                      [item.category]: cleaned,
+                                    }));
+                                  }}
+                                  icon={<span className="font-bold text-neutral-500">kg</span>}
+                                  iconPosition="right"
+                                />
+                              </div>
+                            </div>
+
+                            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-neutral-200 pt-3">
+                              <div className="flex items-center gap-3">
+                                {scalePhotoUrl ? (
+                                  <>
+                                    <button
+                                      type="button"
+                                      onClick={() => setSelectedImageUrl(resolvePhotoUrl(scalePhotoUrl))}
+                                      className="h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-neutral-200 bg-white"
+                                    >
+                                      <Image
+                                        src={resolvePhotoUrl(scalePhotoUrl)}
+                                        alt={t("scalePhotoAlt", { category: categoryLabel(item.category) })}
+                                        width={48}
+                                        height={48}
+                                        unoptimized
+                                        className="h-full w-full object-cover"
+                                      />
+                                    </button>
+                                    <span className="text-body-sm font-semibold text-success-700">
+                                      {t("scalePhotoAttached")}
+                                    </span>
+                                  </>
+                                ) : (
+                                  <span className="text-body-sm text-neutral-600">
+                                    {t("scalePhotoPrompt")}
+                                  </span>
+                                )}
+                              </div>
+
+                              <label
+                                htmlFor={fileInputId}
+                                className={cn(
+                                  "inline-flex min-h-[48px] cursor-pointer items-center gap-2 rounded-xl border px-4 py-2 text-body-sm font-semibold transition-colors",
+                                  weightsLocked || (uploadingCategory !== null && !isUploadingThis)
+                                    ? "pointer-events-none border-neutral-200 bg-neutral-100 text-neutral-400"
+                                    : "border-role-collector-500/40 bg-white text-role-collector-700 hover:bg-role-collector-50",
+                                )}
+                              >
+                                <Camera className="h-4 w-4 shrink-0" aria-hidden="true" />
+                                <span>
+                                  {isUploadingThis
+                                    ? t("uploadingScalePhoto")
+                                    : scalePhotoUrl
+                                      ? t("retakeScalePhoto")
+                                      : t("takeScalePhoto")}
+                                </span>
+                              </label>
+                              <input
+                                id={fileInputId}
+                                type="file"
+                                accept="image/*"
+                                capture="environment"
+                                disabled={weightsLocked || uploadingCategory !== null}
+                                className="sr-only"
+                                onChange={(event) => {
+                                  const file = event.target.files?.[0];
+                                  event.target.value = "";
+                                  void handleScalePhotoUpload(item.category, file);
+                                }}
+                              />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {liveTotalPayable > 0 && (
+                      <div className="flex items-center justify-between gap-3 rounded-xl border border-role-collector-500/20 bg-role-collector-50 px-4 py-3">
+                        <span className="text-body-sm font-semibold text-neutral-800">
+                          {t("estimatedTotalPayableLabel")}
+                        </span>
+                        <span className="font-data text-data-xl font-bold tabular-nums text-role-collector-700">
+                          {t("currencyAmount", { amount: nf.format(liveTotalPayable) })}
+                        </span>
+                      </div>
+                    )}
+
+                    <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          getTrackingSocket().emit(PICKUP_STATUS_UPDATE_EVENT, {
+                            pickupRequestId: job.id,
+                            status: "EN_ROUTE",
+                          })
+                        }
+                        className="min-h-[48px] rounded-xl border border-neutral-300 bg-white px-5 text-body-sm font-semibold text-neutral-700 hover:bg-neutral-50"
+                      >
+                        {t("backToEnRoute")}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={submittingWeights || weightsLocked || uploadingCategory !== null}
+                        onClick={handleSubmitWeights}
+                        className="min-h-[56px] rounded-xl bg-role-collector-700 px-8 text-body font-semibold text-white transition-colors hover:bg-role-collector-900 disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-500"
+                      >
+                        {submittingWeights ? t("submittingEllipsis") : t("submitWeights")}
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           )}
 
           {status === "VERIFYING_WEIGHTS" && (
-            <div className="p-8 md:p-10 bg-[#F8FAFC] flex flex-col items-center justify-center min-h-[300px]">
-              <div className="w-12 h-12 bg-role-collector-50 text-role-collector-700 border border-role-collector-500/20 rounded-md flex items-center justify-center mb-4 animate-pulse">
-                <CheckCircle2 className="w-6 h-6" />
+            <div className="flex flex-col items-center justify-center gap-3 bg-neutral-50/70 px-5 py-10 text-center">
+              <div className="flex h-12 w-12 animate-pulse items-center justify-center rounded-2xl border border-role-collector-500/20 bg-role-collector-50 text-role-collector-700">
+                <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
               </div>
-              <h2 className="text-lg font-bold text-[#0F172A] mb-1 text-center">{t("waitingConfirmationTitle")}</h2>
-              <p className="text-[12px] font-medium text-neutral-500 text-center max-w-md">
+              <h4 className="font-heading text-h3 font-semibold text-neutral-900">
+                {t("waitingConfirmationTitle")}
+              </h4>
+              <p className="max-w-md text-body-sm text-neutral-600">
                 {t("waitingConfirmationDescription")}
               </p>
             </div>
           )}
 
-          {status === "ASSIGNED" && (
-            <div className="p-4 md:p-5 bg-[#F8FAFC] flex flex-col items-center justify-center min-h-[250px] border-t border-[#E2E8F0]">
-              <h3 className="text-[15px] font-bold text-[#0F172A] mb-1">{t("readyToCollectTitle")}</h3>
-              <p className="text-[12px] font-medium text-neutral-500 mb-4">{t("readyToCollectDescription")}</p>
-              <Button
-                size="lg"
-                disabled={advancing}
-                onClick={handleAdvanceStatus}
-                className="bg-role-collector-500 hover:bg-role-collector-700 text-white font-bold px-12 border-0 shadow-sm"
-              >
-                {advancing ? t("startingEllipsis") : t("startDriving")}
-              </Button>
+          {status === "COMPLETED" && completedUnpaidAmount !== null && completedUnpaidAmount > 0 && (
+            <div className="flex flex-col items-center justify-center gap-4 border-t border-success-500/20 bg-success-50 px-5 py-8 text-center">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-success-500/30 bg-white text-success-700">
+                <CreditCard className="h-6 w-6" aria-hidden="true" />
+              </div>
+              <div>
+                <h4 className="font-heading text-h3 font-semibold text-neutral-900">
+                  {t("completedPayTitle")}
+                </h4>
+                <p className="mt-1 max-w-md text-body-sm text-neutral-700">
+                  {t("completedPayDescription", { amount: nf.format(completedUnpaidAmount) })}
+                </p>
+              </div>
+              <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+                <button
+                  type="button"
+                  onClick={() => setShowPaymentModal(true)}
+                  className="min-h-[56px] rounded-xl bg-role-collector-700 px-8 text-body font-semibold text-white transition-colors hover:bg-role-collector-900"
+                >
+                  {t("completedPayButton")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onRemoved(job.id)}
+                  className="min-h-[48px] rounded-xl border border-neutral-300 bg-white px-6 text-body-sm font-semibold text-neutral-800 hover:bg-neutral-50"
+                >
+                  {t("completedPayLaterButton")}
+                </button>
+              </div>
             </div>
           )}
         </div>
 
+        {/* Direct Household Chat */}
         <ChatWidget
           targetUserId={job.requesterId}
-          targetUserName={job.requester?.fullName ?? t("requesterFallback")}
+          targetUserName={customerName}
           isActive={status !== "COMPLETED" && status !== "CANCELLED"}
           showHeader={false}
-          className="mt-4 border-t-0 border-x-0 border-b-0 rounded-none bg-[#F8FAFC]"
+          className="rounded-none border-x-0 border-b-0 border-t border-neutral-200 bg-neutral-50/70"
         />
 
         {status !== "ASSIGNED" && status !== "COMPLETED" && status !== "CANCELLED" && (
-          <div className="flex flex-col items-stretch sm:items-end gap-2 px-4 md:px-5 py-3 border-t border-[#E2E8F0]">
+          <div className="flex flex-col items-stretch border-t border-neutral-200 px-5 py-4 sm:items-end">
             <Button
               variant="destructive"
               size="md"
               onClick={openStopModal}
-              className="w-full sm:w-auto"
+              className="w-full rounded-xl sm:w-auto"
             >
-              <Icon icon={Ban} size="sm" className="w-4 h-4" />
-              {t("stopPickup")}
+              <Ban className="h-4 w-4" aria-hidden="true" />
+              <span>{t("stopPickup")}</span>
             </Button>
           </div>
         )}
       </div>
       {stopModal}
       {photoLightbox}
+      {showPaymentModal && completedUnpaidAmount !== null && completedUnpaidAmount > 0 && (
+        <MakePaymentModal
+          pickupId={job.id}
+          amount={completedUnpaidAmount}
+          onClose={() => setShowPaymentModal(false)}
+          onSuccess={() => {
+            setShowPaymentModal(false);
+            onRemoved(job.id);
+          }}
+        />
+      )}
     </>
   );
 }

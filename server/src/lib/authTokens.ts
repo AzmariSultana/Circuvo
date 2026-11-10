@@ -13,8 +13,31 @@ function hashRefreshToken(rawToken: string): string {
   return sha256Hex(rawToken);
 }
 
-export async function issueTokenPair(user: Pick<User, "id" | "role" | "cityCorporation">): Promise<TokenPair> {
-  const accessToken = signAccessToken({ sub: user.id, role: user.role, cityCorporation: user.cityCorporation || undefined });
+export function requiresEmailVerification(
+  user: Pick<User, "role" | "email" | "isEmailVerified" | "pinHash">,
+): boolean {
+  if (!user.email || user.isEmailVerified) return false;
+  if (user.role === "USER" && Boolean(user.pinHash)) return false;
+  return true;
+}
+
+export type TokenUser = Pick<
+  User,
+  "id" | "role" | "cityCorporation" | "email" | "isEmailVerified" | "pinHash" | "mustChangePassword"
+>;
+
+export function signAccessTokenFor(user: TokenUser): string {
+  return signAccessToken({
+    sub: user.id,
+    role: user.role,
+    cityCorporation: user.cityCorporation || undefined,
+    ev: !requiresEmailVerification(user),
+    pwc: user.mustChangePassword,
+  });
+}
+
+export async function issueTokenPair(user: TokenUser): Promise<TokenPair> {
+  const accessToken = signAccessTokenFor(user);
 
   const jti = randomUUID();
   const refreshToken = signRefreshToken({ sub: user.id, jti });
@@ -30,6 +53,8 @@ export async function issueTokenPair(user: Pick<User, "id" | "role" | "cityCorpo
 
   return { accessToken, refreshToken };
 }
+
+const REFRESH_REUSE_GRACE_MS = 30_000;
 
 export class RefreshTokenError extends Error { }
 
@@ -49,6 +74,17 @@ export async function rotateRefreshToken(rawToken: string): Promise<TokenPair> {
   }
 
   if (existing.revokedAt) {
+    // Two tabs (or app + widget) refreshing at the same instant both present
+    // the same token; the loser arrives a moment after the winner rotated it.
+    // That is not theft — let it through within a short grace window.
+    const isConcurrentRefresh =
+      existing.replacedByTokenId !== null && Date.now() - existing.revokedAt.getTime() < REFRESH_REUSE_GRACE_MS;
+    if (isConcurrentRefresh) {
+      const user = await prisma.user.findUnique({ where: { id: existing.userId } });
+      if (!user || user.isBanned) throw new RefreshTokenError("Session no longer valid");
+      return issueTokenPair(user);
+    }
+    // Genuine reuse of an old token = likely stolen: revoke the whole family.
     await prisma.refreshToken.updateMany({
       where: { userId: existing.userId, revokedAt: null },
       data: { revokedAt: new Date() },
@@ -71,8 +107,8 @@ export async function rotateRefreshToken(rawToken: string): Promise<TokenPair> {
   const newPair = await issueTokenPair(user);
   const newJti = verifyRefreshToken(newPair.refreshToken).jti;
 
-  await prisma.refreshToken.update({
-    where: { id: existing.id },
+  await prisma.refreshToken.updateMany({
+    where: { id: existing.id, revokedAt: null },
     data: { revokedAt: new Date(), replacedByTokenId: newJti },
   });
 

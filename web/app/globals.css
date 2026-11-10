@@ -2,7 +2,7 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Base app-shell styles — see docs/design-system.md §1.2 (neutral scale) and §2 (typography).
+/* Base app-shell styles: see docs/design-system.md §1.2 (neutral scale) and §2 (typography).
    Every value here resolves to a Tailwind utility class backed by web/lib/tokens.ts; nothing
    below is a raw hex/px value. */
 @layer base {
@@ -17,20 +17,6 @@
   h5,
   h6 {
     @apply font-heading;
-  }
-}
-
-@layer components {
-  .glass-panel {
-    @apply bg-white/70 backdrop-blur-md border border-white/40 shadow-sm;
-  }
-  
-  .glass-panel-dark {
-    @apply bg-neutral-900/70 backdrop-blur-md border border-white/10 shadow-sm;
-  }
-
-  .gradient-primary {
-    @apply bg-gradient-to-br from-primary-400 to-primary-600;
   }
 }
 
@@ -82,4 +68,19 @@ input[type=number] {
 
 .admin-portal-theme .border-neutral-200 {
   border-color: #DDD6F3 !important;
+}
+
+@media print {
+  body {
+    background: #FFFFFF !important;
+  }
+  nav,
+  aside,
+  header {
+    display: none !important;
+  }
+  main {
+    padding: 0 !important;
+    margin: 0 !important;
+  }
 }

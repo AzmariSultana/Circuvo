@@ -3,7 +3,7 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 
 type ButtonVariant = "primary" | "secondary" | "ghost" | "destructive";
-type ButtonSize = "sm" | "md" | "lg";
+type ButtonSize = "sm" | "md" | "lg" | "xl";
 
 interface SharedButtonProps {
   variant?: ButtonVariant;
@@ -21,21 +21,22 @@ export type ButtonProps = SharedButtonProps &
   >;
 
 const sizeClasses: Record<ButtonSize, string> = {
-  sm: "h-8 px-3 text-label gap-1",
-  md: "h-10 px-5 text-body-sm gap-2",
-  lg: "h-12 px-6 text-body gap-2",
+  sm: "min-h-[48px] px-4 text-[14px] gap-1.5",
+  md: "min-h-[48px] px-5 text-body-sm gap-2",
+  lg: "min-h-[48px] px-6 text-body gap-2",
+  xl: "h-14 px-6 text-body-lg gap-2 font-semibold",
 };
 
 const variantClasses: Record<ButtonVariant, string> = {
-  primary: "bg-primary-600 text-neutral-0 hover:bg-primary-700 active:bg-primary-800",
+  primary: "bg-primary-700 text-neutral-0 hover:bg-primary-800 active:bg-primary-900",
   secondary:
     "bg-neutral-0 text-neutral-900 border border-neutral-800 hover:bg-neutral-50 active:bg-neutral-100",
-  ghost: "bg-transparent text-primary-600 hover:bg-primary-50 active:bg-primary-100",
+  ghost: "bg-transparent text-primary-700 hover:bg-primary-50 active:bg-primary-100",
   destructive:
-    "bg-neutral-0 text-error-500 border border-error-500 hover:bg-error-50 active:bg-error-50",
+    "bg-neutral-0 text-error-700 border border-error-500 hover:bg-error-50 active:bg-error-50",
 };
 
-const disabledClasses = "bg-neutral-200 text-neutral-400 border-transparent cursor-not-allowed pointer-events-none";
+const disabledClasses = "bg-neutral-200 text-neutral-600 border-transparent cursor-not-allowed pointer-events-none";
 
 const baseClasses =
   "inline-flex items-center justify-center rounded-md transition-colors " +

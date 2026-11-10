@@ -2,296 +2,616 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Camera, Package, Truck, BadgeCheck, Clock, CheckCircle2, ChevronRight, Gift, Banknote } from "lucide-react";
-import { PageContainer } from "@/components/PageContainer";
-import { DashboardFeatureTile } from "@/components/DashboardFeatureTile";
-import { StatusPill } from "@/components/StatusPill";
-import { Card } from "@/components/Card";
-import { listPickups, type PickupRequestSummary } from "@/lib/api/pickups";
-import { PICKUP_STATUS_TONE, usePickupStatusLabel } from "@/lib/pickupStatus";
-import { getRewardsBalance } from "@/lib/api/rewards";
-import { getTrackingSocket, PICKUP_JOIN_EVENT, PICKUP_STATUS_EVENT, type PickupStatusPayload } from "@/lib/socket";
+import { useLocale, useTranslations } from "next-intl";
+import {
+  ArrowRight,
+  Award,
+  ChevronRight,
+  ClipboardList,
+  Cpu,
+  Gift,
+  Milk,
+  Newspaper,
+  Package,
+  Recycle,
+  Sparkles,
+  TrendingUp,
+  Wallet,
+  Wine,
+  Wrench,
+  AlertTriangle,
+} from "lucide-react";
+import { ErrorBanner } from "@/components/ErrorBanner";
+import { HouseholdMain } from "@/components/household/HouseholdMain";
+import { describeWhen } from "@/components/household/WhenPicker";
 import { useAuth } from "@/lib/auth/AuthContext";
-import { Icon } from "@/components/Icon";
-import { PrimaryAction } from "@/components/PrimaryAction";
-import { ImpactSnapshot } from "@/components/ImpactSnapshot";
-import { useTranslations } from 'next-intl';
+import { resolveApiError } from "@/lib/apiError";
+import { orderNumber } from "@/lib/orderNumber";
+import {
+  getMarketPrices,
+  getPickupOffers,
+  listPickups,
+  type MarketPrice,
+  type PickupRequestSummary,
+  type PickupStatus,
+} from "@/lib/api/pickups";
+import {
+  isAwaitingCashConfirmation,
+  listPaymentsHistory,
+  type PaymentRecord,
+} from "@/lib/api/payments";
+import { getRewardsBalance, type RewardsBalance } from "@/lib/api/rewards";
+import type { WasteCategory } from "@/lib/api/wasteAnalysis";
+import { cn } from "@/lib/utils";
 
-export default function UserDashboardPage() {
+const ONGOING: PickupStatus[] = ["PENDING", "ASSIGNED", "EN_ROUTE", "ARRIVED", "VERIFYING_WEIGHTS"];
+const DHAKA_OFFSET_MS = 6 * 60 * 60 * 1000;
+
+type Todo = { key: string; text: string; href: string };
+
+const CATEGORY_META: Record<WasteCategory, { icon: typeof Newspaper; badgeClass: string }> = {
+  PAPER: { icon: Newspaper, badgeClass: "bg-category-paper-bg text-category-paper-text" },
+  PLASTIC: { icon: Milk, badgeClass: "bg-category-plastic-bg text-category-plastic-text" },
+  METAL: { icon: Wrench, badgeClass: "bg-category-metal-bg text-category-metal-text" },
+  GLASS: { icon: Wine, badgeClass: "bg-category-glass-bg text-category-glass-text" },
+  ELECTRONIC: { icon: Cpu, badgeClass: "bg-category-ewaste-bg text-category-ewaste-text" },
+  ORGANIC: { icon: Package, badgeClass: "bg-category-organic-bg text-category-organic-text" },
+  MIXED: { icon: Package, badgeClass: "bg-neutral-100 text-neutral-700" },
+  OTHER: { icon: Package, badgeClass: "bg-neutral-100 text-neutral-700" },
+};
+
+const SELL_ITEM_CATEGORIES = new Set<WasteCategory>([
+  "PAPER",
+  "PLASTIC",
+  "METAL",
+  "GLASS",
+  "ELECTRONIC",
+  "OTHER",
+]);
+
+const emptySubscribe = () => () => {};
+const getServerGreeting = (): "morning" | "afternoon" | "evening" => "afternoon";
+
+const STATUS_BADGE_CLASSES: Record<PickupStatus, string> = {
+  PENDING: "bg-warning-50 text-warning-700 border-warning-500/30",
+  ASSIGNED: "bg-info-50 text-info-700 border-info-500/30",
+  EN_ROUTE: "bg-info-50 text-info-700 border-info-500/30",
+  ARRIVED: "bg-primary-50 text-primary-800 border-primary-200",
+  VERIFYING_WEIGHTS: "bg-warning-50 text-warning-700 border-warning-500/40",
+  COMPLETED: "bg-success-50 text-success-700 border-success-500/30",
+  CANCELLED: "bg-neutral-100 text-neutral-600 border-neutral-200",
+};
+
+function computeDhakaGreetingKey(): "morning" | "afternoon" | "evening" {
+  const h = new Date(Date.now() + DHAKA_OFFSET_MS).getUTCHours();
+  return h < 12 ? "morning" : h < 17 ? "afternoon" : "evening";
+}
+
+function getTierGoal(rewards: RewardsBalance | null): { nextLevel: "SILVER" | "GOLD" | "PLATINUM" | null; remaining: number; pct: number } {
+  if (!rewards) return { nextLevel: "SILVER", remaining: 501, pct: 0 };
+  const total = rewards.totalGreenPoints;
+  if (rewards.membershipLevel === "BRONZE") {
+    return { nextLevel: "SILVER", remaining: Math.max(0, 501 - total), pct: Math.min(100, (total / 501) * 100) };
+  }
+  if (rewards.membershipLevel === "SILVER") {
+    return { nextLevel: "GOLD", remaining: Math.max(0, 1501 - total), pct: Math.min(100, (total / 1501) * 100) };
+  }
+  if (rewards.membershipLevel === "GOLD") {
+    return { nextLevel: "PLATINUM", remaining: Math.max(0, 3000 - total), pct: Math.min(100, (total / 3000) * 100) };
+  }
+  return { nextLevel: null, remaining: 0, pct: 100 };
+}
+
+export default function HomePage() {
+  const t = useTranslations("home2");
+  const tSell = useTranslations("sell");
+  const tCats = useTranslations("wasteCategories");
+  const tMoney = useTranslations("moneyList");
+  const tStatus = useTranslations("home2.status");
+  const tErrors = useTranslations("apiErrors");
+  const tFields = useTranslations("apiErrorFields");
+  const locale = useLocale();
+  const intlLocale = locale === "bn" ? "bn-BD" : "en-BD";
   const { user } = useAuth();
-  const t = useTranslations('dashboard');
-  const PICKUP_STATUS_LABEL = usePickupStatusLabel();
-  const [pickups, setPickups] = React.useState<PickupRequestSummary[]>([]);
-  const [rewardsBalance, setRewardsBalance] = React.useState(0);
-  const [isLoading, setIsLoading] = React.useState(true);
-  const [rewardsData, setRewardsData] = React.useState<any>(null);
 
-  const fetchData = React.useCallback(async () => {
-    try {
-      const [pickupsData, fetchedRewards] = await Promise.all([
-        listPickups().catch(() => ({ items: [], nextCursor: null })),
-        getRewardsBalance().catch(() => ({ greenPointsBalance: 0, membershipLevel: user?.membershipLevel || "BRONZE" })),
-      ]);
-      setPickups(pickupsData.items);
-      setRewardsBalance(fetchedRewards.greenPointsBalance);
-      setRewardsData(fetchedRewards);
-    } catch (err) {
-      console.error("Failed to load dashboard stats", err);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [user?.membershipLevel]);
+  const greeting = React.useSyncExternalStore(
+    emptySubscribe,
+    computeDhakaGreetingKey,
+    getServerGreeting,
+  );
+  const [pickups, setPickups] = React.useState<PickupRequestSummary[] | null>(null);
+  const [payments, setPayments] = React.useState<PaymentRecord[] | null>(null);
+  const [withOffers, setWithOffers] = React.useState<Set<string>>(new Set());
+  const [rewards, setRewards] = React.useState<RewardsBalance | null>(null);
+  const [marketPrices, setMarketPrices] = React.useState<MarketPrice[]>([]);
+  const [loadError, setLoadError] = React.useState<string | null>(null);
+  const [retryKey, setRetryKey] = React.useState(0);
 
   React.useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+    let active = true;
+    Promise.allSettled([
+      listPickups({ limit: 20 }),
+      listPaymentsHistory({ limit: 20 }),
+      getRewardsBalance(),
+      getMarketPrices(),
+    ])
+      .then(async ([pickupsRes, paymentsRes, balanceRes, pricesRes]) => {
+        if (!active) return;
 
-  // Live status updates: a full refetch on COMPLETED so weights/earnings/points
-  // (not just the status label) reflect what the collector/household just did.
-  React.useEffect(() => {
-    const socket = getTrackingSocket();
+        let nextError: string | null = null;
+        if (pickupsRes.status === "fulfilled") {
+          const items = pickupsRes.value.items;
+          setPickups(items);
+          const pending = items.filter((p) => p.status === "PENDING");
+          if (pending.length > 0) {
+            const counts = await Promise.all(
+              pending.map((p) =>
+                getPickupOffers(p.id, { limit: 1 })
+                  .then((r) => [p.id, r.items.length] as const)
+                  .catch(() => [p.id, 0] as const),
+              ),
+            );
+            if (!active) return;
+            setWithOffers(new Set(counts.filter(([, n]) => n > 0).map(([id]) => id)));
+          } else {
+            setWithOffers(new Set());
+          }
+        } else {
+          nextError = resolveApiError(pickupsRes.reason, tErrors, tFields, t("loadError"));
+        }
 
-    function handleStatus(payload: PickupStatusPayload) {
-      if (payload.status === "COMPLETED") {
-        void fetchData();
-        return;
-      }
-      setPickups((prev) => prev.map((p) => (p.id === payload.pickupRequestId ? { ...p, status: payload.status } : p)));
-    }
+        if (paymentsRes.status === "fulfilled") {
+          setPayments(paymentsRes.value.items);
+        } else if (!nextError) {
+          nextError = resolveApiError(paymentsRes.reason, tErrors, tFields, t("loadError"));
+        }
 
-    socket.on(PICKUP_STATUS_EVENT, handleStatus);
+        if (balanceRes.status === "fulfilled") {
+          setRewards(balanceRes.value);
+        } else if (!nextError) {
+          nextError = resolveApiError(balanceRes.reason, tErrors, tFields, t("loadError"));
+        }
+
+        if (pricesRes.status === "fulfilled") {
+          setMarketPrices(pricesRes.value.prices);
+        }
+
+        setLoadError(nextError);
+      })
+      .catch((err: unknown) => {
+        if (!active) return;
+        setLoadError(resolveApiError(err, tErrors, tFields, t("loadError")));
+      });
+
     return () => {
-      socket.off(PICKUP_STATUS_EVENT, handleStatus);
+      active = false;
     };
-  }, [fetchData]);
+  }, [retryKey, t, tErrors, tFields]);
 
-  // Join the tracking room for all active pickups so the listener above actually
-  // receives their status broadcasts.
-  React.useEffect(() => {
-    const socket = getTrackingSocket();
-    pickups
-      .filter((p) => p.status !== "COMPLETED" && p.status !== "CANCELLED")
-      .forEach((p) => socket.emit(PICKUP_JOIN_EVENT, { pickupRequestId: p.id }));
-  }, [pickups]);
+  const paymentList = payments ?? [];
+  const completedPayments = paymentList.filter((p) => p.status === "COMPLETED" && p.customerId === user?.id);
+  const ongoing = (pickups ?? []).filter((p) => ONGOING.includes(p.status));
+  const earned = completedPayments.reduce((sum, p) => sum + p.amount, 0);
 
-  const displayName = user?.fullName?.trim() || t('greeting.defaultUser');
-  const firstName = displayName.split(" ")[0];
+  const todos: Todo[] = [
+    ...ongoing
+      .filter((p) => p.status === "PENDING" && withOffers.has(p.id))
+      .map((p) => ({ key: `o-${p.id}`, text: t("todo.chooseOffer"), href: "/dashboard/pickups" })),
+    ...ongoing
+      .filter((p) => p.status === "VERIFYING_WEIGHTS")
+      .map((p) => ({ key: `w-${p.id}`, text: t("todo.checkWeights"), href: "/dashboard/pickups" })),
+    ...paymentList
+      .filter((p) => isAwaitingCashConfirmation(p) && p.customerId === user?.id)
+      .map((p) => ({
+        key: `c-${p.id}`,
+        text: t("todo.confirmCash", { amount: Math.round(p.amount) }),
+        href: "/dashboard/money",
+      })),
+  ];
 
-  const hour = new Date().getHours();
-  let greeting = t('greeting.evening');
-  if (hour >= 5 && hour < 12) {
-    greeting = t('greeting.morning');
-  } else if (hour >= 12 && hour < 17) {
-    greeting = t('greeting.afternoon');
-  }
+  const isLoadingHome = pickups === null && !loadError;
+  const nf = new Intl.NumberFormat(intlLocale, { maximumFractionDigits: 0 });
+  const tierGoal = getTierGoal(rewards);
 
-  // Activity & Impact Calculation
-  const completedPickups = pickups.filter(p => p.status === "COMPLETED");
-  let totalRecycled = 0;
-  let co2OffsetBase = 0;
-  let treesSavedBase = 0;
-  let totalEarnings = 0;
-
-  completedPickups.forEach(p => {
-    p.items.forEach(item => {
-      const w = item.exactWeightKg || 0;
-      const bidPerKg = p.bidAmountsPerKg?.[item.category] || 0;
-      totalRecycled += w;
-      totalEarnings += w * bidPerKg;
-      switch (item.category) {
-        case "PAPER": treesSavedBase += w * 0.017; co2OffsetBase += w * 1.0; break;
-        case "PLASTIC": co2OffsetBase += w * 1.5; break;
-        case "METAL": co2OffsetBase += w * 2.5; break;
-        case "GLASS": co2OffsetBase += w * 0.3; break;
-        case "ORGANIC": co2OffsetBase += w * 0.5; break;
-        case "ELECTRONIC": co2OffsetBase += w * 1.0; break;
-        default: co2OffsetBase += w * 0.5; break;
-      }
-    });
-  });
-
-  // Next active pickup
-  const activePickupList = pickups.filter((p) => !["COMPLETED", "CANCELLED"].includes(p.status));
-  const statusPriority: Record<string, number> = {
-    VERIFYING_WEIGHTS: 4,
-    ARRIVED: 3,
-    EN_ROUTE: 2,
-    ASSIGNED: 1,
-    PENDING: 0,
-  };
-  const sortedActivePickups = [...activePickupList].sort((a, b) => {
-    return (statusPriority[b.status] || 0) - (statusPriority[a.status] || 0);
-  });
-  const nextActivePickup = sortedActivePickups.length > 0 ? sortedActivePickups[0] : null;
-
-  // Timeline (mixed recent and active)
-  const timelinePickups = [...pickups]
-    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-    .slice(0, 3);
-
-  if (isLoading) {
-    return (
-      <PageContainer className="py-8 lg:py-10 animate-pulse space-y-6">
-        <div className="h-8 bg-neutral-200 rounded w-1/4 mb-8" />
-        <div className="h-32 bg-neutral-200 rounded-2xl w-full" />
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          <div className="lg:col-span-2 h-64 bg-neutral-200 rounded-2xl" />
-          <div className="h-64 bg-neutral-200 rounded-2xl" />
-        </div>
-      </PageContainer>
-    );
-  }
+  const formatPaymentDate = (iso: string) =>
+    new Intl.DateTimeFormat(intlLocale, {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      timeZone: "Asia/Dhaka",
+    }).format(new Date(iso));
 
   return (
-    <PageContainer>
-    <div className="flex flex-col gap-4 animate-slide-up bg-[#F8FAFC] -mx-4 md:-mx-6 lg:-mx-8 p-4 md:p-5 min-h-[calc(100vh-4rem)] font-sans">
-      {/* 1. Header (Compact) */}
-      <div className="flex justify-between items-end bg-white p-4 rounded-md border border-[#E2E8F0] shadow-sm mb-2">
-        <div>
-          <h1 className="text-lg font-bold text-[#0F172A] tracking-tight">
-            {greeting}, {firstName}
+    <HouseholdMain>
+      {/* Hero Banner */}
+      <section className="flex flex-col gap-5 rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6 shadow-sm lg:flex-row lg:items-center lg:justify-between">
+        <div className="min-w-0">
+          <h1 className="font-heading text-h1 text-neutral-900 tracking-tight leading-tight">
+            {t(`greeting.${greeting}`)}
+            {user?.fullName ? `, ${user.fullName}` : ""}
           </h1>
-          <p className="text-[11px] font-medium text-[#64748B] mt-1">
-            {t('greeting.subtitle')}
+          <p className="mt-1 text-body-sm sm:text-body text-neutral-600 max-w-2xl">
+            {t("subtitle")}
           </p>
         </div>
-      </div>
 
-      {/* 2. Primary Action */}
-      <PrimaryAction activePickup={nextActivePickup} />
+        <Link
+          href="/dashboard/sell"
+          className="inline-flex min-h-[48px] shrink-0 items-center justify-center gap-2 self-start rounded-xl bg-primary-700 px-5 text-body font-semibold text-white shadow-sm transition-colors hover:bg-primary-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 lg:self-auto"
+        >
+          <Recycle className="h-5 w-5 shrink-0" aria-hidden="true" />
+          <span>{t("sell")}</span>
+        </Link>
+      </section>
 
-      {/* Grid Layout: Main vs Sidebar */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-6 mt-2 w-full">
-        
-        {/* Main Column */}
-        <div className="lg:col-span-2 flex flex-col gap-4">
-          
-          {/* 3. Impact */}
-          <ImpactSnapshot 
-            totalRecycledKg={totalRecycled}
-            co2OffsetKg={co2OffsetBase}
-            treesPlanted={treesSavedBase}
-          />
-
-          {/* 4. Quick Actions */}
-          <div className="bg-white rounded-md shadow-sm border border-[#E2E8F0] overflow-hidden">
-            <div className="px-4 py-3 border-b border-[#E2E8F0] bg-[#F1F5F9]">
-              <h2 className="text-[12px] font-bold text-[#1E293B] uppercase tracking-wide">{t('quickActions.title')}</h2>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#E2E8F0]">
-              <Link href="/dashboard/analyze" className="p-4 flex flex-col items-start gap-3 hover:bg-[#F8FAFC] transition-colors group">
-                <div className="flex h-10 w-10 items-center justify-center rounded-md bg-primary-50 text-primary-600 transition-transform duration-300 group-hover:scale-110 border border-primary-100">
-                  <Truck className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="text-[12px] font-bold text-[#0F172A]">{t('quickActions.schedulePickup.label')}</h3>
-                  <p className="text-[10px] text-[#64748B] mt-0.5">{t('quickActions.schedulePickup.description')}</p>
-                </div>
-              </Link>
-              
-              <Link href="/vision-ai" className="p-4 flex flex-col items-start gap-3 hover:bg-[#F8FAFC] transition-colors group">
-                <div className="flex h-10 w-10 items-center justify-center rounded-md bg-purple-50 text-purple-600 transition-transform duration-300 group-hover:scale-110 border border-purple-100">
-                  <Camera className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="text-[12px] font-bold text-[#0F172A]">{t('quickActions.scanWaste.label')}</h3>
-                  <p className="text-[10px] text-[#64748B] mt-0.5">{t('quickActions.scanWaste.description')}</p>
-                </div>
-              </Link>
-
-              <Link href="/dashboard/collectors" className="p-4 flex flex-col items-start gap-3 hover:bg-[#F8FAFC] transition-colors group">
-                <div className="flex h-10 w-10 items-center justify-center rounded-md bg-indigo-50 text-indigo-600 transition-transform duration-300 group-hover:scale-110 border border-indigo-100">
-                  <BadgeCheck className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="text-[12px] font-bold text-[#0F172A]">{t('quickActions.findCollector.label')}</h3>
-                  <p className="text-[10px] text-[#64748B] mt-0.5">{t('quickActions.findCollector.description')}</p>
-                </div>
-              </Link>
-            </div>
-          </div>
+      {loadError && (
+        <div className="flex flex-col gap-3 rounded-2xl border border-error-500/30 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+          <ErrorBanner>{loadError}</ErrorBanner>
+          <button
+            type="button"
+            onClick={() => {
+              setLoadError(null);
+              setRetryKey((k) => k + 1);
+            }}
+            className="min-h-[48px] shrink-0 rounded-xl border border-primary-700 px-4 text-body-sm font-semibold text-primary-800 hover:bg-primary-50 transition-colors"
+          >
+            {t("retry")}
+          </button>
         </div>
+      )}
 
-        {/* Sidebar Column */}
-        <div className="flex flex-col gap-4">
-          
-          {/* 5. Rewards & Earnings (Compact) */}
-          <div className="grid grid-cols-2 gap-4">
-            <div className="bg-white shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)] border border-[#E2E8F0] border-t-2 border-t-primary-500 rounded-md p-4 flex flex-col justify-center h-[85px] hover:bg-[#F8FAFC] transition-colors group cursor-pointer" onClick={() => window.location.href = '/dashboard/rewards'}>
-              <div className="flex justify-between items-start mb-1">
-                <p className="text-[10px] font-bold text-[#64748B] uppercase tracking-widest">{t('sidebar.points')}</p>
-                <Gift className="w-3.5 h-3.5 text-primary-500 group-hover:scale-110 transition-transform" />
-              </div>
-              <div className="flex items-end gap-1.5 mb-1.5">
-                <h3 className="text-xl font-bold text-[#0F172A] leading-none">{rewardsBalance}</h3>
-              </div>
-            </div>
-
-            <div className="bg-white shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)] border border-[#E2E8F0] border-t-2 border-t-emerald-500 rounded-md p-4 flex flex-col justify-center h-[85px] hover:bg-[#F8FAFC] transition-colors group cursor-pointer" onClick={() => window.location.href = '/dashboard/payments'}>
-              <div className="flex justify-between items-start mb-1">
-                <p className="text-[10px] font-bold text-[#64748B] uppercase tracking-widest">{t('sidebar.earned')}</p>
-                <Banknote className="w-3.5 h-3.5 text-emerald-500 group-hover:scale-110 transition-transform" />
-              </div>
-              <div className="flex items-end gap-1.5 mb-1.5">
-                <h3 className="text-xl font-bold text-[#0F172A] leading-none">৳{totalEarnings.toFixed(0)}</h3>
-              </div>
-            </div>
+      {/* Urgent Actions Strip */}
+      {todos.length > 0 && (
+        <section aria-labelledby="home-todo" className="rounded-2xl border border-warning-500/40 bg-warning-50 p-4 sm:p-5">
+          <div className="mb-3 flex items-center gap-2">
+            <AlertTriangle className="h-5 w-5 text-warning-700 shrink-0" aria-hidden="true" />
+            <h2 id="home-todo" className="font-heading text-h4 font-semibold text-neutral-900">
+              {t("todo.title")}
+            </h2>
           </div>
-
-          {/* 6. Current Activity Timeline */}
-          <div className="bg-white rounded-md shadow-sm border border-[#E2E8F0] overflow-hidden">
-            <div className="px-4 py-3 border-b border-[#E2E8F0] bg-[#F1F5F9] flex items-center justify-between">
-              <h2 className="text-[12px] font-bold text-[#1E293B] uppercase tracking-wide">{t('sidebar.activityTitle')}</h2>
-              <Link href="/dashboard/pickups" className="text-[10px] font-bold uppercase tracking-widest text-primary-600 hover:text-primary-700">
-                {t('sidebar.viewAll')}
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            {todos.map((todo) => (
+              <Link
+                key={todo.key}
+                href={todo.href}
+                className="flex min-h-[56px] items-center justify-between gap-3 rounded-xl border border-warning-500/40 bg-white px-4 py-3 text-body-sm font-semibold text-neutral-900 transition-colors hover:border-warning-700 hover:bg-neutral-50"
+              >
+                <span>{todo.text}</span>
+                <ChevronRight className="h-5 w-5 shrink-0 text-warning-700" aria-hidden="true" />
               </Link>
-            </div>
-            
-            <div className="p-4">
-              {timelinePickups.length > 0 ? (
-                <div className="space-y-4">
-                  {timelinePickups.map((rp) => {
-                    const isCompleted = rp.status === "COMPLETED";
-                    const isPending = rp.status === "PENDING";
-                    return (
-                      <div key={rp.id} className="flex gap-4">
-                        <div className="flex flex-col items-center">
-                          <div className={`flex h-6 w-6 items-center justify-center rounded-full shrink-0 ${isCompleted ? 'bg-neutral-100 text-neutral-500' : 'bg-primary-50 text-primary-600 border border-primary-100'}`}>
-                            <Icon icon={isCompleted ? CheckCircle2 : Clock} size="sm" className="w-3.5 h-3.5" />
-                          </div>
-                          <div className="w-px h-full bg-[#E2E8F0] my-1" />
-                        </div>
-                        <div className="pb-4 pt-0.5">
-                          <div className="text-[11px] font-bold text-[#0F172A] mb-1 flex items-center gap-2">
-                            {t('sidebar.smartPickup')}
-                            {!isCompleted && (
-                              <span className={`text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border ${isPending ? 'bg-amber-50 text-amber-700 border-amber-100' : 'bg-primary-50 text-primary-700 border-primary-100'}`}>
-                                {PICKUP_STATUS_LABEL[rp.status]}
-                              </span>
-                            )}
-                          </div>
-                          <div className="text-[10px] font-bold text-[#64748B]">
-                            {rp.items.map(i => i.category).join(', ')} &bull; {new Date(rp.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
-                          </div>
-                        </div>
-                      </div>
-                    );
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Top 4 KPI Cards */}
+      <section aria-label={t("earned")} className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Link
+          href="/dashboard/money"
+          className="group flex flex-col justify-between rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm transition-all hover:border-primary-300 hover:shadow-md"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-body-sm font-medium text-neutral-600">{t("earned")}</span>
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-primary-100 bg-primary-50 text-primary-700">
+              <Wallet className="h-5 w-5" aria-hidden="true" />
+            </span>
+          </div>
+          <div className="mt-3">
+            {payments === null && !loadError ? (
+              <div className="h-8 w-24 animate-pulse rounded bg-neutral-200" />
+            ) : (
+              <p className="font-data text-data-xl font-bold tabular-nums text-neutral-900">
+                {payments === null ? "—" : `৳${nf.format(Math.round(earned))}`}
+              </p>
+            )}
+            <p className="mt-1 text-caption text-neutral-500">{t("earnedSub")}</p>
+          </div>
+        </Link>
+
+        <Link
+          href="/dashboard/money#rewards"
+          className="group flex flex-col justify-between rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm transition-all hover:border-primary-300 hover:shadow-md"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-body-sm font-medium text-neutral-600">{t("points")}</span>
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-success-500/20 bg-success-50 text-success-700">
+              <Sparkles className="h-5 w-5" aria-hidden="true" />
+            </span>
+          </div>
+          <div className="mt-3">
+            {rewards === null && !loadError ? (
+              <div className="h-8 w-20 animate-pulse rounded bg-neutral-200" />
+            ) : (
+              <p className="font-data text-data-xl font-bold tabular-nums text-neutral-900">
+                {rewards === null ? "—" : nf.format(rewards.greenPointsBalance)}
+              </p>
+            )}
+            <p className="mt-1 text-caption text-neutral-500">{t("pointsSub")}</p>
+          </div>
+        </Link>
+
+        <Link
+          href="/dashboard/pickups"
+          className="group flex flex-col justify-between rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm transition-all hover:border-primary-300 hover:shadow-md"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-body-sm font-medium text-neutral-600">{t("activePickups")}</span>
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-info-500/20 bg-info-50 text-info-700">
+              <ClipboardList className="h-5 w-5" aria-hidden="true" />
+            </span>
+          </div>
+          <div className="mt-3">
+            {pickups === null && !loadError ? (
+              <div className="h-8 w-12 animate-pulse rounded bg-neutral-200" />
+            ) : (
+              <p className="font-data text-data-xl font-bold tabular-nums text-neutral-900">
+                {pickups === null ? "—" : nf.format(ongoing.length)}
+              </p>
+            )}
+            <p className="mt-1 text-caption text-neutral-500">
+              {ongoing.length > 0 ? t("activeCountSub", { count: ongoing.length }) : t("activeNoneSub")}
+            </p>
+          </div>
+        </Link>
+
+        <Link
+          href="/dashboard/money#rewards"
+          className="group flex flex-col justify-between rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm transition-all hover:border-primary-300 hover:shadow-md"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-body-sm font-medium text-neutral-600">{t("tierLabel")}</span>
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-warning-500/20 bg-warning-50 text-warning-700">
+              <Award className="h-5 w-5" aria-hidden="true" />
+            </span>
+          </div>
+          <div className="mt-3">
+            {rewards === null && !loadError ? (
+              <div className="h-8 w-24 animate-pulse rounded bg-neutral-200" />
+            ) : (
+              <p className="font-heading text-data-xl font-bold text-neutral-900">
+                {rewards ? t(`tiers.${rewards.membershipLevel}`) : "—"}
+              </p>
+            )}
+            <div className="mt-2">
+              {tierGoal.nextLevel ? (
+                <p className="text-caption text-neutral-500 truncate">
+                  {t("tierPointsNeeded", {
+                    points: tierGoal.remaining,
+                    level: t(`tiers.${tierGoal.nextLevel}`),
                   })}
-                </div>
+                </p>
               ) : (
-                <div className="rounded-md p-6 text-center border border-dashed border-[#E2E8F0] bg-[#F8FAFC]">
-                  <p className="text-[11px] text-[#64748B] mb-3">{t('sidebar.emptyActivity')}</p>
-                  <Link href="/dashboard/analyze" className="text-[11px] font-bold text-primary-600 hover:underline uppercase tracking-wide">
-                    {t('sidebar.scheduleEmpty')}
-                  </Link>
-                </div>
+                <p className="text-caption font-medium text-primary-700">{t("tierMax")}</p>
               )}
+              <div className="mt-1 h-2 w-full overflow-hidden rounded-full bg-neutral-100">
+                <div
+                  className="h-2 rounded-full bg-primary-600 transition-all duration-500"
+                  style={{ width: `${tierGoal.pct}%` }}
+                />
+              </div>
             </div>
           </div>
+        </Link>
+      </section>
 
+      {/* Main 12-Col Bento Grid */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
+        {/* Left: Ongoing Sales + Recent Payouts */}
+        <div className="flex flex-col gap-6 lg:col-span-7 xl:col-span-8">
+          <section
+            aria-labelledby="home-ongoing"
+            className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm"
+          >
+            <div className="flex items-center justify-between gap-3 border-b border-neutral-200 px-5 py-4">
+              <div className="flex items-center gap-3">
+                <h2 id="home-ongoing" className="font-heading text-h3 font-semibold text-neutral-900">
+                  {t("ongoing")}
+                </h2>
+                {ongoing.length > 0 && (
+                  <span className="inline-flex h-6 min-w-[24px] items-center justify-center rounded-full bg-primary-50 px-2 font-data text-caption font-semibold text-primary-800 border border-primary-200">
+                    {nf.format(ongoing.length)}
+                  </span>
+                )}
+              </div>
+              <Link
+                href="/dashboard/pickups"
+                className="inline-flex min-h-[48px] items-center gap-1 text-body-sm font-semibold text-primary-700 hover:text-primary-800"
+              >
+                <span>{t("viewAll")}</span>
+                <ChevronRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            </div>
+
+            {isLoadingHome ? (
+              <div aria-hidden="true" className="divide-y divide-neutral-200">
+                {[0, 1].map((i) => (
+                  <div key={i} className="flex flex-col gap-2 p-5 animate-pulse">
+                    <div className="h-4 w-[112px] rounded bg-neutral-200" />
+                    <div className="h-5 w-[224px] rounded bg-neutral-200" />
+                    <div className="h-4 w-[160px] rounded bg-neutral-100" />
+                  </div>
+                ))}
+              </div>
+            ) : ongoing.length > 0 ? (
+              <ul className="divide-y divide-neutral-200">
+                {ongoing.slice(0, 4).map((p) => {
+                  const itemNames = p.items.map((i) => tSell(`items.${i.category}`)).join(", ");
+                  return (
+                    <li key={p.id}>
+                      <Link
+                        href="/dashboard/pickups"
+                        className="flex flex-col gap-3 p-5 transition-colors hover:bg-neutral-50 sm:flex-row sm:items-center sm:justify-between"
+                      >
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="rounded-md bg-neutral-100 px-2 py-1 font-data text-caption font-semibold text-neutral-700">
+                              #{orderNumber(p.id)}
+                            </span>
+                            <span
+                              className={cn(
+                                "inline-flex items-center rounded-full border px-3 py-1 text-caption font-semibold",
+                                STATUS_BADGE_CLASSES[p.status],
+                              )}
+                            >
+                              {tStatus(p.status)}
+                            </span>
+                          </div>
+                          <p className="text-body font-semibold text-neutral-900 truncate">{itemNames}</p>
+                          <p className="text-body-sm text-neutral-600 truncate">
+                            {describeWhen(p.pickupDate, (k) => tSell(k), locale)}
+                            {p.pickupFormattedAddress || p.serviceArea
+                              ? ` · ${p.pickupFormattedAddress ?? p.serviceArea}`
+                              : ""}
+                          </p>
+                        </div>
+                        <ChevronRight className="hidden sm:block h-5 w-5 shrink-0 text-neutral-500" aria-hidden="true" />
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : !loadError ? (
+              <div className="flex flex-col items-center justify-center gap-3 px-6 py-10 text-center">
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-primary-100 bg-primary-50 text-primary-700">
+                  <Recycle className="h-6 w-6" aria-hidden="true" />
+                </div>
+                <p className="max-w-md text-body-sm text-neutral-600 leading-relaxed">{t("empty")}</p>
+              </div>
+            ) : null}
+          </section>
+
+          {/* Recent Payouts Preview */}
+          <section
+            aria-labelledby="home-recent-payouts"
+            className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm"
+          >
+            <div className="flex items-center justify-between gap-3 border-b border-neutral-200 px-5 py-4">
+              <h2 id="home-recent-payouts" className="font-heading text-h3 font-semibold text-neutral-900">
+                {t("recent.title")}
+              </h2>
+              <Link
+                href="/dashboard/money"
+                className="inline-flex min-h-[48px] items-center gap-1 text-body-sm font-semibold text-primary-700 hover:text-primary-800"
+              >
+                <span>{t("recent.viewLedger")}</span>
+                <ChevronRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            </div>
+
+            {payments === null && !loadError ? (
+              <div className="divide-y divide-neutral-200">
+                {[0, 1].map((i) => (
+                  <div key={i} className="flex items-center justify-between p-5 animate-pulse">
+                    <div className="space-y-2">
+                      <div className="h-4 w-[128px] rounded bg-neutral-200" />
+                      <div className="h-4 w-[176px] rounded bg-neutral-100" />
+                    </div>
+                    <div className="h-6 w-16 rounded bg-neutral-200" />
+                  </div>
+                ))}
+              </div>
+            ) : completedPayments.length === 0 ? (
+              <div className="px-5 py-8 text-center text-body-sm text-neutral-600">
+                {t("recent.empty")}
+              </div>
+            ) : (
+              <ul className="divide-y divide-neutral-200">
+                {completedPayments.slice(0, 4).map((p) => {
+                  const online =
+                    p.paymentMethod === "SSLCOMMERZ" ||
+                    p.paymentMethod === "CARD" ||
+                    p.paymentMethod === "MOBILE_BANKING";
+                  return (
+                    <li key={p.id} className="flex items-center justify-between gap-4 px-5 py-4">
+                      <div className="min-w-0">
+                        <p className="text-body-sm font-semibold text-neutral-900 truncate">
+                          {tMoney("from", { name: p.payer.fullName })}
+                        </p>
+                        <p className="text-caption text-neutral-500">
+                          {formatPaymentDate(p.updatedAt)}
+                          {p.pickupId ? ` · #${orderNumber(p.pickupId)}` : ""}
+                          {` · ${online ? tMoney("online") : tMoney("cash")}`}
+                        </p>
+                      </div>
+                      <span className="shrink-0 font-data text-data-base font-bold tabular-nums text-primary-700">
+                        ৳{nf.format(Math.round(p.amount))}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+        </div>
+
+        {/* Right: Market Rates Snapshot + Invite Promo */}
+        <div className="flex flex-col gap-6 lg:col-span-5 xl:col-span-4">
+          <section
+            aria-labelledby="home-rates"
+            className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm"
+          >
+            <div className="border-b border-neutral-200 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <TrendingUp className="h-5 w-5 text-primary-700 shrink-0" aria-hidden="true" />
+                <h2 id="home-rates" className="font-heading text-h3 font-semibold text-neutral-900">
+                  {t("rates.title")}
+                </h2>
+              </div>
+              <p className="mt-1 text-caption text-neutral-500">{t("rates.subtitle")}</p>
+            </div>
+
+            {marketPrices.length === 0 ? (
+              <p className="px-5 py-6 text-body-sm text-neutral-600">{t("rates.empty")}</p>
+            ) : (
+              <ul className="divide-y divide-neutral-200">
+                {marketPrices.map((price) => {
+                  const meta = CATEGORY_META[price.category] ?? CATEGORY_META.OTHER;
+                  const CatIcon = meta.icon;
+                  return (
+                    <li key={price.category} className="flex items-center justify-between gap-3 px-5 py-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-lg", meta.badgeClass)}>
+                          <CatIcon className="h-4 w-4" aria-hidden="true" />
+                        </span>
+                        <span className="truncate text-body-sm font-medium text-neutral-800">
+                          {SELL_ITEM_CATEGORIES.has(price.category)
+                            ? tSell(`items.${price.category}`)
+                            : tCats(`${price.category}.label`)}
+                        </span>
+                      </div>
+                      <span className="shrink-0 font-data text-data-sm font-semibold tabular-nums text-neutral-900">
+                        {t("rates.perKg", {
+                          min: nf.format(price.pricePerKgMin),
+                          max: nf.format(price.pricePerKgMax),
+                        })}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+
+          <section className="rounded-2xl border border-primary-200 bg-gradient-to-br from-primary-50 via-white to-white p-5 shadow-sm">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-primary-200 bg-white text-primary-700 shadow-sm">
+              <Gift className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <h2 className="mt-3 font-heading text-h4 font-semibold text-neutral-900">
+              {t("inviteCard.title")}
+            </h2>
+            <p className="mt-1 text-body-sm text-neutral-600 leading-relaxed">
+              {t("inviteCard.desc")}
+            </p>
+            <Link
+              href="/dashboard/referrals"
+              className="mt-4 inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-primary-700 px-4 text-body-sm font-semibold text-white transition-colors hover:bg-primary-800"
+            >
+              <span>{t("inviteCard.cta")}</span>
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </section>
         </div>
       </div>
-    </div>
-    </PageContainer>
+    </HouseholdMain>
   );
 }

@@ -1,12 +1,15 @@
 import { z } from "zod";
 import { PickupStatus, PickupStopReason, WasteCategory } from "@prisma/client";
+import { startOfTodayInDhaka } from "../lib/dhakaTime";
+import { env } from "../lib/env";
+import { normalizeHandoverCode } from "../lib/doorSafety";
 
 const pickupRequestItemSchema = z
   .object({
     category: z.nativeEnum(WasteCategory, { error: (issue) => (issue.input === undefined ? "category is required" : undefined) }),
-    quantity: z.number().positive().optional(),
-    quantityUnit: z.string().optional(),
-    exactWeightKg: z.number().positive().optional(),
+    quantity: z.number().positive().max(10_000).optional(),
+    quantityUnit: z.enum(["kg", "bags", "boxes", "pieces"]).optional(),
+    exactWeightKg: z.number().positive().max(1000).optional(),
   })
   .strict();
 
@@ -21,33 +24,39 @@ const isoDateTimeSchema = z.string().datetime({ message: "must be an ISO 8601 da
 
 const placeIdSchema = z.string().trim().min(1, "placeId is required").max(300);
 
+const MAX_DAYS_AHEAD = 60;
+
+// Dhaka calendar day, not the server's (UTC) day; and not absurdly far ahead
+// (stale requests clog every collector's board).
 function rejectPastPickupDate(data: { pickupDate: string }, ctx: z.RefinementCtx): void {
-  const pickup = new Date(data.pickupDate);
-  const now = new Date();
-
-  // Allow scheduling from today onwards
-  now.setHours(0, 0, 0, 0);
-  const pickupDay = new Date(pickup);
-  pickupDay.setHours(0, 0, 0, 0);
-
-  if (pickupDay < now) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      message: "pickupDate cannot be in the past",
-      path: ["pickupDate"],
-    });
+  const pickup = new Date(data.pickupDate).getTime();
+  const today = startOfTodayInDhaka().getTime();
+  if (pickup < today) {
+    ctx.addIssue({ code: "custom", message: "pickupDate cannot be in the past", path: ["pickupDate"] });
+  } else if (pickup > today + MAX_DAYS_AHEAD * 24 * 60 * 60 * 1000) {
+    ctx.addIssue({ code: "custom", message: `pickupDate must be within ${MAX_DAYS_AHEAD} days`, path: ["pickupDate"] });
   }
 }
+
+// Only images we uploaded ourselves (Cloudinary, our cloud) — never arbitrary
+// URLs, which would let anyone plant tracking pixels or hostile links in other
+// users' screens.
+const ownPhotoUrl = z
+  .string()
+  .url()
+  .max(500)
+  .refine((u) => u.startsWith(`https://res.cloudinary.com/${env.CLOUDINARY_CLOUD_NAME}/`), "Photos must be uploaded through Circuvo");
 
 export const createPickupRequestSchema = z
   .object({
     items: itemsSchema,
     pickupDate: isoDateTimeSchema,
-    placeId: placeIdSchema,
-    formattedAddress: z.string().optional(),
-    latitude: z.number().optional(),
-    longitude: z.number().optional(),
-    serviceArea: z.string().optional(),
+    placeId: placeIdSchema.optional(),
+    // Typed address (house/road/area/landmark) + GPS/map pin; both required so collectors can find the house.
+    formattedAddress: z.string().trim().min(5, "Write your house, road and area").max(300),
+    latitude: z.number().min(-90).max(90),
+    longitude: z.number().min(-180).max(180),
+    serviceArea: z.string().trim().max(120).optional(),
     preferredCollectorIds: z
       .array(z.string().cuid())
       .min(1, "Select at least one collector")
@@ -57,11 +66,9 @@ export const createPickupRequestSchema = z
       })
       .optional(),
     wasteAnalysisId: z.string().cuid().optional(),
-    photoUrls: z
-      .array(z.string())
-      .min(1, "At least one photo is required")
-      .max(4, "A maximum of 4 photos is allowed"),
-    wasteDescription: z.string().optional(),
+    // Optional: many older users can't take/upload photos; the request must still be possible.
+    photoUrls: z.array(ownPhotoUrl).max(4, "A maximum of 4 photos is allowed").optional().default([]),
+    wasteDescription: z.string().trim().max(1000).optional(),
   })
   .strict()
   .superRefine(rejectPastPickupDate);
@@ -74,6 +81,8 @@ export const reschedulePickupSchema = z
   .strict()
   .superRefine(rejectPastPickupDate);
 export type ReschedulePickupInput = z.infer<typeof reschedulePickupSchema>;
+
+export const MAX_WEIGHT_PER_CATEGORY_KG = 1000;
 
 const pickupIdSchema = z.string().trim().min(1, "pickupRequestId is required");
 
@@ -89,10 +98,11 @@ export const locationUpdateSchema = z.object({
 });
 export type LocationUpdateInput = z.infer<typeof locationUpdateSchema>;
 
+// Collectors move a job forward only. To abandon one they use POST /pickups/:id/stop,
+// which keeps the household informed and lets them cancel or report it.
 const STATUS_UPDATE_TARGETS = [
   PickupStatus.EN_ROUTE,
   PickupStatus.ARRIVED,
-  PickupStatus.CANCELLED,
 ] as const;
 
 export const statusUpdateSchema = z.object({
@@ -105,9 +115,23 @@ export type StatusUpdateInput = z.infer<typeof statusUpdateSchema>;
 
 export const submitWeightsSchema = z.object({
   pickupRequestId: pickupIdSchema,
-  weights: z.record(z.string(), z.number().positive()),
+  // Household pickups, not industrial loads: 1 t per category is a generous
+  // ceiling that still stops a typo (or abuse) inflating payment and points.
+  weights: z.partialRecord(z.nativeEnum(WasteCategory), z.number().positive().max(MAX_WEIGHT_PER_CATEGORY_KG)),
+  scalePhotos: z.partialRecord(z.nativeEnum(WasteCategory), z.string().trim().max(500)).optional(),
 });
 export type SubmitWeightsInput = z.infer<typeof submitWeightsSchema>;
+
+export const verifyHandoverSchema = z
+  .object({
+    code: z
+      .string()
+      .trim()
+      .transform((value) => normalizeHandoverCode(value))
+      .refine((value) => /^\d{4}$/.test(value), "Enter the 4-digit handover code"),
+  })
+  .strict();
+export type VerifyHandoverInput = z.infer<typeof verifyHandoverSchema>;
 
 export const acceptWeightsSchema = z.object({
   pickupRequestId: pickupIdSchema,
@@ -116,6 +140,8 @@ export type AcceptWeightsInput = z.infer<typeof acceptWeightsSchema>;
 
 export const rejectWeightsSchema = z.object({
   pickupRequestId: pickupIdSchema,
+  /** What the household says is wrong — passed to the collector, and to admin if it repeats. */
+  reason: z.string().trim().max(300).optional(),
 });
 export type RejectWeightsInput = z.infer<typeof rejectWeightsSchema>;
 
@@ -141,3 +167,10 @@ export const ratePickupSchema = z.object({
   comment: z.string().trim().max(500).optional(),
 });
 export type RatePickupInput = z.infer<typeof ratePickupSchema>;
+
+export const confirmWeightsSchema = z
+  .object({
+    cashReceived: z.boolean().optional().default(false),
+  })
+  .strict();
+export type ConfirmWeightsInput = z.infer<typeof confirmWeightsSchema>;

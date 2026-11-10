@@ -18,26 +18,27 @@ export async function runEmailVerificationReminderSweep(): Promise<void> {
 
   const dueUsers = await prisma.user.findMany({
     where: {
+      email: { not: null },
       isEmailVerified: false,
-      createdAt: { lte: cutoff },
+      pinHash: null,
+      createdAt: { lte: cutoff, gte: new Date(Date.now() - 14 * REMINDER_INTERVAL_MS) },
+      role: { in: ["USER", "COLLECTOR"] },
       OR: [{ emailVerificationReminderSentAt: null }, { emailVerificationReminderSentAt: { lte: cutoff } }],
     },
     select: { id: true },
+    // Bounded per sweep; abandoned (likely bot) signups stop being nudged after 14 days.
+    take: 1000,
   });
 
   // createNotification does a required per-row Socket.IO emit, so this
-  // stays a loop — but it already catches and logs its own errors and
-  // returns undefined on failure (see lib/notifications.ts), so track
-  // success by return value rather than a try/catch that would never
-  // actually fire on a notification-creation failure.
+  // stays a loop, tracking success by return value.
   const sweepTimestamp = new Date();
   const successUserIds: string[] = [];
   for (const user of dueUsers) {
     const created = await createNotification({
       userId: user.id,
       type: "REMINDER",
-      title: "Verify your email",
-      message: "Please verify your email address to keep your Circuvo account secure.",
+      template: { kind: "EMAIL_VERIFICATION_REMINDER" },
     });
     if (created) successUserIds.push(user.id);
   }
@@ -53,7 +54,7 @@ export async function runEmailVerificationReminderSweep(): Promise<void> {
   }
 }
 
-export function startEmailVerificationReminderScheduler(): void {
+export function startEmailVerificationReminderScheduler(): NodeJS.Timeout {
   const sweep = () => {
     void runWithLock(LOCK_KEY, LOCK_TTL_MS, runEmailVerificationReminderSweep).catch((err) => {
       logger.error({ err }, "Email verification reminder sweep failed");
@@ -61,5 +62,5 @@ export function startEmailVerificationReminderScheduler(): void {
   };
 
   sweep();
-  setInterval(sweep, 60 * 60 * 1000);
+  return setInterval(sweep, 60 * 60 * 1000);
 }

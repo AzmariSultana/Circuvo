@@ -16,17 +16,17 @@ export function cn(...inputs: ClassValue[]): string {
   return out.join(" ");
 }
 
-export function formatBdt(amount: number): string {
-  return `৳${amount.toFixed(2)}`;
-}
-
-export function formatAddressParts(address: string): { title: string; subtitle: string | null } {
-  if (!address) return { title: "", subtitle: null };
-  const segments = address.split(',').map(s => s.trim()).filter(Boolean);
+export function formatAddressParts(
+  address: string | null | undefined,
+  fallback?: string | null,
+): { title: string; subtitle: string | null } {
+  const source = address && address.trim().length > 0 ? address : (fallback ?? "");
+  if (!source.trim()) return { title: "", subtitle: null };
+  const segments = source.split(",").map((s) => s.trim()).filter(Boolean);
   const uniqueSegments = segments.filter((item, index) => segments.indexOf(item) === index);
-  
+
   return {
-    title: uniqueSegments.join(', '),
-    subtitle: null
+    title: uniqueSegments.join(", "),
+    subtitle: null,
   };
 }

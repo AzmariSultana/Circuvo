@@ -6,8 +6,8 @@ import { Loader2 } from "lucide-react";
 import { Button } from "./Button";
 import { Icon } from "./Icon";
 import { Modal } from "./Modal";
-import { publicEnv } from "../lib/env";
-import { readCsrfToken } from "../lib/api/auth";
+import { authFetch } from "../lib/api/auth";
+import { resolveApiError } from "../lib/apiError";
 import { useTranslations } from "next-intl";
 
 interface MobileUploadModalProps {
@@ -18,6 +18,9 @@ interface MobileUploadModalProps {
 
 export function MobileUploadModal({ isOpen, onClose, onComplete }: MobileUploadModalProps) {
   const t = useTranslations("wastePhotoUpload.modal");
+  const tRoot = useTranslations("wastePhotoUpload");
+  const tErrors = useTranslations("apiErrors");
+  const tFields = useTranslations("apiErrorFields");
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -29,25 +32,14 @@ export function MobileUploadModal({ isOpen, onClose, onComplete }: MobileUploadM
       // Start a new session when modal opens
       setIsLoading(true);
       setError(null);
-      fetch(`${publicEnv.NEXT_PUBLIC_API_URL}/mobile-uploads`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-csrf-token": readCsrfToken(),
-        },
-        credentials: "include",
-      })
-        .then(async (res) => {
-          if (!res.ok) {
-            const err = await res.json();
-            throw new Error(err.message || "Failed to start session");
-          }
-          const data = await res.json();
-          setSessionId(data.data.id);
-          setToken(data.data.token);
+      // authFetch: sends this portal's session, CSRF token, and refreshes if needed.
+      authFetch<{ id: string; token: string }>("/mobile-uploads", { method: "POST" })
+        .then((data) => {
+          setSessionId(data.id);
+          setToken(data.token);
         })
         .catch((err) => {
-          setError(err.message);
+          setError(resolveApiError(err, tErrors, tFields, tRoot("uploadError")));
         })
         .finally(() => {
           setIsLoading(false);
@@ -56,7 +48,7 @@ export function MobileUploadModal({ isOpen, onClose, onComplete }: MobileUploadM
       setSessionId(null);
       setToken(null);
     }
-  }, [isOpen]);
+  }, [isOpen, tErrors, tFields, tRoot]);
 
   useEffect(() => {
     if (!isOpen || !sessionId) return;
@@ -66,27 +58,20 @@ export function MobileUploadModal({ isOpen, onClose, onComplete }: MobileUploadM
 
     const interval = setInterval(async () => {
       try {
-        const res = await fetch(`${publicEnv.NEXT_PUBLIC_API_URL}/mobile-uploads/${sessionId}/status`, {
-          credentials: "include",
-        });
-        if (res.ok) {
-          consecutiveFailures = 0;
-          const data = await res.json();
-          if (data.data.status === "COMPLETED") {
-            clearInterval(interval);
-            onComplete(data.data.photoUrls, data.data.description);
-            onClose();
-          } else if (data.data.status === "EXPIRED") {
-            clearInterval(interval);
-            setError(t("sessionExpired"));
-          }
-        } else {
-          consecutiveFailures += 1;
-          console.error(`Mobile upload status check failed with ${res.status}`);
+        const data = await authFetch<{ status: string; photoUrls: string[]; description: string | null }>(
+          `/mobile-uploads/${sessionId}/status`,
+        );
+        consecutiveFailures = 0;
+        if (data.status === "COMPLETED") {
+          clearInterval(interval);
+          onComplete(data.photoUrls, data.description);
+          onClose();
+        } else if (data.status === "EXPIRED") {
+          clearInterval(interval);
+          setError(t("sessionExpired"));
         }
-      } catch (err) {
+      } catch {
         consecutiveFailures += 1;
-        console.error("Mobile upload status check failed", err);
       }
 
       if (consecutiveFailures >= MAX_CONSECUTIVE_FAILURES) {
@@ -113,13 +98,13 @@ export function MobileUploadModal({ isOpen, onClose, onComplete }: MobileUploadM
       <div className="flex flex-col items-center justify-center p-4">
         {isLoading ? (
           <div className="flex flex-col items-center justify-center py-12">
-            <Icon icon={Loader2} className="w-8 h-8 text-emerald-500 animate-spin mb-4" />
-            <p className="text-neutral-500">{t("generatingLink")}</p>
+            <Icon icon={Loader2} className="w-8 h-8 text-primary-700 animate-spin mb-4" />
+            <p className="text-neutral-600">{t("generatingLink")}</p>
           </div>
         ) : error ? (
-          <div className="bg-red-50 text-red-700 p-4 rounded-xl w-full text-center">
-            <p className="font-medium">{t("errorTitle")}</p>
-            <p className="text-sm mt-1">{error}</p>
+          <div className="bg-error-50 border border-error-500/30 text-error-700 p-4 rounded-xl w-full text-center">
+            <p className="font-semibold">{t("errorTitle")}</p>
+            <p className="text-body-sm mt-1">{error}</p>
             <Button variant="secondary" className="mt-4" onClick={onClose}>
               {t("close")}
             </Button>
@@ -134,22 +119,22 @@ export function MobileUploadModal({ isOpen, onClose, onComplete }: MobileUploadM
               <QRCodeSVG value={uploadUrl} size={200} />
             </div>
 
-            <p className="text-sm text-neutral-500 mb-2">{t("copyInstructions")}</p>
+            <p className="text-body-sm text-neutral-600 mb-2">{t("copyInstructions")}</p>
             <div className="flex items-center gap-2 w-full max-w-sm mb-6">
               <input 
                 type="text" 
                 value={uploadUrl} 
                 readOnly 
-                className="flex-1 bg-neutral-50 border border-neutral-200 rounded-lg px-3 py-2 text-sm text-neutral-600 focus:outline-none"
+                className="min-h-[48px] flex-1 bg-neutral-50 border border-neutral-200 rounded-lg px-3 py-2 text-body-sm text-neutral-700 focus:outline-none"
               />
               <Button variant="secondary" onClick={handleCopy} className="shrink-0">
                 {isCopied ? t("copied") : t("copy")}
               </Button>
             </div>
 
-            <div className="flex items-center gap-3 text-emerald-600 bg-emerald-50 px-4 py-3 rounded-lg w-full">
+            <div className="flex items-center gap-3 text-primary-800 bg-primary-50 border border-primary-500/20 px-4 py-3 rounded-lg w-full">
               <Icon icon={Loader2} className="w-5 h-5 animate-spin" />
-              <p className="text-sm font-medium">{t("waitingForUpload")}</p>
+              <p className="text-body-sm font-medium">{t("waitingForUpload")}</p>
             </div>
           </>
         ) : null}

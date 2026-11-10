@@ -1,226 +1,763 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { 
-  getGovernmentOverview, 
-  getGovernmentSustainability,
+import * as React from "react";
+import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import {
+  Download,
+  FileText,
+  Info,
+  RefreshCw,
+  Settings,
+  ShieldOff,
+} from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+import { AuthApiError } from "@/lib/api/auth";
+import {
   getGovernmentReports,
-  type GovernmentOverview,
-  type SustainabilityMetrics,
-  type GovernmentReports
+  type AnalyticsRange,
+  type GovernmentReportResponse,
 } from "@/lib/api/government";
-import { Card } from "@/components/Card";
-import { PageHeader } from "@/components/PageHeader";
+import { resolveApiError } from "@/lib/apiError";
+import { isWasteCategory } from "@/lib/wasteCategories";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/Button";
-import { FileText, FileSpreadsheet, Download } from "lucide-react";
+import { ErrorBanner } from "@/components/ErrorBanner";
 
-const ReportMetricRow = ({ label, value, highlightColor = 'gray', desc }: { label: string, value: string | number, highlightColor?: 'green' | 'blue' | 'gray', desc?: string }) => {
-  const valueColor = highlightColor === 'green' ? 'text-[#059669]' : 
-                     highlightColor === 'blue' ? 'text-[#2563EB]' : 
-                     'text-[#0F172A]';
-                     
+const RANGES: AnalyticsRange[] = ["7d", "30d", "month", "all"];
+
+function csvCell(value: string | number | null | undefined): string {
+  const raw = value === null || value === undefined ? "" : String(value);
+  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  if (/[",\n\r]/.test(safe)) {
+    return `"${safe.replace(/"/g, '""')}"`;
+  }
+  return safe;
+}
+
+function ReportMetricRow({
+  label,
+  value,
+  highlightColor = "default",
+}: {
+  label: string;
+  value: string;
+  highlightColor?: "green" | "blue" | "default";
+}) {
+  const colorClass =
+    highlightColor === "green"
+      ? "text-success-700"
+      : highlightColor === "blue"
+        ? "text-info-700"
+        : "text-neutral-900";
+
   return (
-    <div className="flex justify-between items-center py-3 border-b border-[#F1F5F9] last:border-0 hover:bg-[#F8FAFC] transition-colors -mx-4 px-4">
-      <div className="flex flex-col">
-        <span className="text-[14px] font-medium text-[#475569]">{label}</span>
-        {desc && <span className="text-[11px] text-[#94A3B8] mt-0.5">{desc}</span>}
-      </div>
-      <span className={`text-[16px] md:text-[18px] font-semibold ${valueColor}`}>{value}</span>
+    <div className="flex items-center justify-between gap-4 py-3 border-b border-neutral-100 last:border-0">
+      <span className="text-body-sm font-medium text-neutral-700">{label}</span>
+      <span className={cn("font-data tabular-nums text-body font-bold shrink-0", colorClass)}>
+        {value}
+      </span>
     </div>
   );
-};
+}
 
-export default function GovernmentReportsPage() {
-  const [overview, setOverview] = useState<GovernmentOverview | null>(null);
-  const [metrics, setMetrics] = useState<SustainabilityMetrics | null>(null);
-  const [reports, setReports] = useState<GovernmentReports | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    Promise.all([
-      getGovernmentOverview(),
-      getGovernmentSustainability(),
-      getGovernmentReports()
-    ])
-      .then(([overviewData, metricsData, reportsData]) => {
-        setOverview(overviewData);
-        setMetrics(metricsData);
-        setReports(reportsData);
-      })
-      .catch(() => {})
-      .finally(() => setIsLoading(false));
-  }, []);
-
-  if (isLoading) {
-    return (
-      <div className="min-h-[60vh] flex flex-col items-center justify-center space-y-4">
-        <div className="w-12 h-12 border-4 border-[#E2E8F0] border-t-[#166534] rounded-full animate-spin" />
-        <p className="text-[#475569] text-sm font-medium">Compiling Report Data...</p>
+function ReportsSkeleton() {
+  return (
+    <div className="space-y-6 animate-pulse" role="status" aria-busy="true">
+      <div className="h-[96px] rounded-2xl border border-neutral-200 bg-white p-5" />
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="h-[260px] rounded-2xl border border-neutral-200 bg-white p-5" />
+        <div className="h-[260px] rounded-2xl border border-neutral-200 bg-white p-5" />
       </div>
-    );
-  }
+    </div>
+  );
+}
 
-  if (!overview || !metrics || !reports) return null;
+function GovernmentReportsContent() {
+  const locale = useLocale();
+  const intlLocale = locale === "bn" ? "bn-BD" : "en-US";
+  const router = useRouter();
+  const pathname = usePathname() ?? "/government/reports";
+  const searchParams = useSearchParams();
+
+  const t = useTranslations("governmentReports");
+  const tWaste = useTranslations("wasteCategories");
+  const tCommon = useTranslations("common");
+  const tErrors = useTranslations("apiErrors");
+  const tFields = useTranslations("apiErrorFields");
+
+  const rawRange = searchParams.get("range");
+  const range: AnalyticsRange = RANGES.includes(rawRange as AnalyticsRange)
+    ? (rawRange as AnalyticsRange)
+    : "month";
+
+  const [report, setReport] = React.useState<GovernmentReportResponse | null>(null);
+  const [isLoading, setIsLoading] = React.useState(true);
+  const [isRefreshing, setIsRefreshing] = React.useState(false);
+  const [isDisabled, setIsDisabled] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+
+  const requestCounterRef = React.useRef(0);
+
+  const updateRange = (nextRange: AnalyticsRange) => {
+    const next = new URLSearchParams(searchParams.toString());
+    next.set("range", nextRange);
+    router.replace(`${pathname}?${next.toString()}`, { scroll: false });
+  };
+
+  const loadData = React.useCallback(
+    async (opts?: { silent?: boolean }) => {
+      const requestId = ++requestCounterRef.current;
+      if (!opts?.silent) {
+        setIsLoading(true);
+      } else {
+        setIsRefreshing(true);
+      }
+      setIsDisabled(false);
+      setError(null);
+
+      try {
+        const res = await getGovernmentReports(range);
+        if (requestId !== requestCounterRef.current) return;
+        setReport(res);
+      } catch (err: unknown) {
+        if (requestId !== requestCounterRef.current) return;
+        if (err instanceof AuthApiError && err.code === "REPORTS_SHARING_DISABLED") {
+          setIsDisabled(true);
+          setReport(null);
+        } else {
+          setError(resolveApiError(err, tErrors, tFields, t("loadError")));
+        }
+      } finally {
+        if (requestId === requestCounterRef.current) {
+          setIsLoading(false);
+          setIsRefreshing(false);
+        }
+      }
+    },
+    [range, t, tErrors, tFields],
+  );
+
+  React.useEffect(() => {
+    void loadData({ silent: Boolean(report) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [range]);
+
+  const nf = React.useMemo(() => new Intl.NumberFormat(intlLocale), [intlLocale]);
+  const nf1 = React.useMemo(
+    () => new Intl.NumberFormat(intlLocale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+    [intlLocale],
+  );
+  const nf2 = React.useMemo(
+    () => new Intl.NumberFormat(intlLocale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+    [intlLocale],
+  );
+  const formatDate = React.useCallback(
+    (iso: string) =>
+      new Intl.DateTimeFormat(intlLocale, {
+        dateStyle: "medium",
+        timeStyle: "short",
+        timeZone: "Asia/Dhaka",
+      }).format(new Date(iso)),
+    [intlLocale],
+  );
+
+  const formatCategory = (cat: string) => (isWasteCategory(cat) ? tWaste(`${cat}.label`) : cat);
+
+  const omittedLabels = React.useMemo(() => {
+    if (!report) return [];
+    const list: string[] = [];
+    if (!report.permissions.showOverviewSummary) list.push(t("omitted.overview"));
+    if (!report.permissions.showWasteAnalysisReport) list.push(t("omitted.waste"));
+    if (!report.permissions.showHotspotsAndTrends) list.push(t("omitted.hotspots"));
+    if (!report.permissions.showCollectorDetails) list.push(t("omitted.collectors"));
+    if (!report.permissions.showHandovers) list.push(t("omitted.handovers"));
+    return list;
+  }, [report, t]);
 
   const handleDownloadCSV = () => {
-    const headers = ["Category", "Metric", "Value"];
-    const rows = [
-      ["Network Size", "Total Households", overview.totalHouseholds],
-      ["Network Size", "Participating Households", overview.activeHouseholds],
-      ...(overview.showCollectorDetails ? [["Network Size", "Total Collectors", overview.totalCollectors ?? 0]] : []),
-      ["Network Size", "New Users (7d)", overview.newUsersLast7Days],
-      ["Operations", "Total Pickups Processed", overview.totalPickups],
-      ["Operations", "Completed Pickups", overview.completedPickups],
-      ["Operations", "Pending Requests", overview.totalPendingPickups],
-      ["Operations", "Cancelled Requests", overview.totalCancelledPickups],
-      ["Operations", "Average Completion (Hours)", overview.completedPickups > 0 ? overview.averageCompletionHours.toFixed(1) : "N/A"],
-      ["Operations", "Total Waste Recovered (kg)", overview.completedPickups > 0 ? overview.totalWasteCollected : "N/A"],
-      ["Operations", "Avg. Pickups per Household", overview.completedPickups > 0 && overview.totalHouseholds > 0 ? overview.averagePickupsPerHousehold.toFixed(1) : "N/A"],
-      ["Operations", "Pickup Completion Rate (%)", overview.totalPickups > 0 ? overview.pickupCompletionRate.toFixed(2) : "N/A"],
-      ...(overview.showCollectorDetails
-        ? [["Quality & Safety", "Average Collector Rating", (overview.averageCollectorRating ?? 0) > 0 ? overview.averageCollectorRating!.toFixed(2) : "N/A"]]
-        : []),
-      ["Sustainability", "Verified Recycling Activities", metrics.verifiedRecyclingActivities],
-      ["Sustainability", "Green Points Issued", overview.totalGreenPointsIssued],
-      ["Monthly Snapshot", "Monthly Completed Pickups", reports.monthly.completedPickups],
-      ["Monthly Snapshot", "Monthly Waste (kg)", reports.monthly.totalWasteCollectedKg],
+    if (!report) return;
+    const rows: (string | number)[][] = [
+      [t("csv.headers.section"), t("csv.headers.metric"), t("csv.headers.value")],
+      [t("csv.sections.meta"), t("csv.metrics.city"), report.meta.city],
+      [t("csv.sections.meta"), t("csv.metrics.range"), t(`ranges.${report.meta.range}` as Parameters<typeof t>[0])],
+      [t("csv.sections.meta"), t("csv.metrics.generatedAt"), formatDate(report.meta.generatedAt)],
     ];
-    
-    const csvContent = "data:text/csv;charset=utf-8," 
-      + [headers.join(","), ...rows.map(e => e.join(","))].join("\n");
-      
-    const encodedUri = encodeURI(csvContent);
+
+    if (report.participation) {
+      rows.push(
+        [t("csv.sections.network"), t("csv.metrics.participatingHouseholds"), report.participation.participatingHouseholds],
+        [t("csv.sections.network"), t("csv.metrics.registeredHouseholds"), report.participation.registeredCityHouseholds],
+        [t("csv.sections.network"), t("csv.metrics.avgPickupsPerHousehold"), report.participation.avgPickupsPerHousehold],
+      );
+    }
+    if (report.operations) {
+      rows.push(
+        [t("csv.sections.operations"), t("csv.metrics.totalPickupsRequested"), report.operations.totalPickupsRequested],
+        [t("csv.sections.operations"), t("csv.metrics.completedPickups"), report.operations.completedPickups],
+        [t("csv.sections.operations"), t("csv.metrics.inFlightPickups"), report.operations.inFlightPickups],
+        [t("csv.sections.operations"), t("csv.metrics.cancelledPickups"), report.operations.cancelledPickups],
+        [t("csv.sections.operations"), t("csv.metrics.completionRate"), report.operations.completionRatePercent],
+        [
+          t("csv.sections.operations"),
+          t("csv.metrics.avgCompletionHours"),
+          report.operations.avgCompletionHours ?? t("noData"),
+        ],
+      );
+    }
+    if (report.thisMonth && report.allTime) {
+      rows.push(
+        [t("csv.sections.periodComparison"), t("csv.metrics.thisMonthCompleted"), report.thisMonth.completedPickups],
+        [t("csv.sections.periodComparison"), t("csv.metrics.thisMonthHouseholds"), report.thisMonth.participatingHouseholds],
+        ...(report.thisMonth.totalWasteRecoveredKg !== undefined
+          ? [[t("csv.sections.periodComparison"), t("csv.metrics.thisMonthWasteKg"), report.thisMonth.totalWasteRecoveredKg]]
+          : []),
+        ...(report.thisMonth.acceptedHandoversKg !== undefined
+          ? [[t("csv.sections.periodComparison"), t("csv.metrics.thisMonthHandoversKg"), report.thisMonth.acceptedHandoversKg]]
+          : []),
+        [t("csv.sections.periodComparison"), t("csv.metrics.allTimeCompleted"), report.allTime.completedPickups],
+        [t("csv.sections.periodComparison"), t("csv.metrics.allTimeHouseholds"), report.allTime.participatingHouseholds],
+        ...(report.allTime.totalWasteRecoveredKg !== undefined
+          ? [[t("csv.sections.periodComparison"), t("csv.metrics.allTimeWasteKg"), report.allTime.totalWasteRecoveredKg]]
+          : []),
+        ...(report.allTime.acceptedHandoversKg !== undefined
+          ? [[t("csv.sections.periodComparison"), t("csv.metrics.allTimeHandoversKg"), report.allTime.acceptedHandoversKg]]
+          : []),
+      );
+    }
+    if (report.recovery) {
+      rows.push(
+        [t("csv.sections.recovery"), t("csv.metrics.totalWasteKg"), report.recovery.totalWasteRecoveredKg],
+        [t("csv.sections.recovery"), t("csv.metrics.avgWeightPerPickupKg"), report.recovery.avgWeightPerPickupKg],
+        [t("csv.sections.recovery"), t("csv.metrics.co2AvoidedKg"), report.recovery.co2AvoidedKg],
+        [t("csv.sections.recovery"), t("csv.metrics.landfillDivertedKg"), report.recovery.landfillDivertedKg],
+      );
+    }
+    if (report.collectors) {
+      rows.push(
+        [t("csv.sections.collectors"), t("csv.metrics.approvedCollectors"), report.collectors.approvedCollectors],
+        [
+          t("csv.sections.collectors"),
+          t("csv.metrics.avgCollectorRating"),
+          report.collectors.avgCollectorRating !== null ? report.collectors.avgCollectorRating.toFixed(2) : t("noData"),
+        ],
+        [t("csv.sections.collectors"), t("csv.metrics.collectorStockOnHandKg"), report.collectors.collectorStockOnHandKg],
+      );
+    }
+    if (report.handovers) {
+      rows.push(
+        [t("csv.sections.handovers"), t("csv.metrics.pendingHandoversCount"), report.handovers.pendingHandoversCount],
+        [t("csv.sections.handovers"), t("csv.metrics.pendingHandoversKg"), report.handovers.pendingHandoversKg],
+        [t("csv.sections.handovers"), t("csv.metrics.acceptedHandoversCount"), report.handovers.acceptedHandoversCount],
+        [t("csv.sections.handovers"), t("csv.metrics.acceptedHandoversKg"), report.handovers.acceptedHandoversKg],
+        [t("csv.sections.handovers"), t("csv.metrics.rejectedHandoversCount"), report.handovers.rejectedHandoversCount],
+      );
+    }
+    if (report.categories) {
+      for (const c of report.categories) {
+        rows.push([
+          t("csv.sections.categories"),
+          formatCategory(c.category),
+          `${c.totalWeightKg.toFixed(1)} kg (${c.itemCount} items, ${c.sharePercent.toFixed(1)}%)`,
+        ]);
+      }
+    }
+    if (report.hotspots) {
+      for (const h of report.hotspots) {
+        rows.push([
+          t("csv.sections.hotspots"),
+          h.area,
+          `${h.totalRequests} requests (${h.completionRatePercent.toFixed(1)}%${
+            h.recoveredKg !== null ? `, ${h.recoveredKg.toFixed(1)} kg` : ""
+          })`,
+        ]);
+      }
+    }
+
+    const csvText = rows.map((row) => row.map(csvCell).join(",")).join("\n");
+    const blob = new Blob([`\uFEFF${csvText}`], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `Circuvo_Analytics_Report_${new Date().toISOString().split('T')[0]}.csv`);
+    link.href = url;
+    link.download = `Circuvo_Municipal_Report_${report.meta.city}_${report.meta.range}_${new Date().toISOString().split("T")[0]}.csv`;
     document.body.appendChild(link);
     link.click();
-    document.body.removeChild(link);
+    link.remove();
+    URL.revokeObjectURL(url);
   };
-
-  const handlePrintPDF = () => {
-    window.print();
-  };
-
-  const calculatedCompletionRate = overview.totalPickups > 0 
-    ? `${((overview.completedPickups / overview.totalPickups) * 100).toFixed(1)}%` 
-    : "Insufficient data for calculation";
 
   return (
-    <div className="flex flex-col gap-4 animate-slide-up bg-[#F8FAFC] -m-4 md:-m-6 p-4 md:p-5 min-h-[calc(100vh-4rem)] font-sans">
-      
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 bg-white p-5 rounded-md border border-[#E2E8F0] shadow-sm print:hidden">
-        <div>
-          <h1 className="text-[28px] md:text-[32px] font-bold text-[#0F172A] leading-tight">Analytics Reports</h1>
-          <p className="text-[14px] md:text-[15px] text-[#64748B] mt-1">Generate and export system-wide operational reports.</p>
-        </div>
-        <div className="flex items-center gap-3">
-          <Button onClick={handlePrintPDF} className="bg-[#166534] hover:bg-[#14532D] text-white flex items-center gap-2 border-none px-5 py-2.5 rounded-md shadow-sm font-medium transition-colors h-10">
-            <FileText size={16} />
-            <span className="text-[13px] md:text-[14px]">Generate PDF</span>
-          </Button>
-          <Button onClick={handleDownloadCSV} variant="secondary" className="flex items-center gap-2 border border-[#E2E8F0] text-[#0F172A] hover:bg-[#F8FAFC] bg-white px-5 py-2.5 rounded-md shadow-sm font-medium transition-colors h-10">
-            <Download size={16} />
-            <span className="text-[13px] md:text-[14px]">Export CSV</span>
-          </Button>
-        </div>
-      </div>
-      
-      {/* Print-only Header */}
-      <div className="hidden print:block mb-8 border-b-2 border-[#0F172A] pb-4">
-        <h1 className="text-3xl font-bold text-[#0F172A]">Circuvo Official Analytics Report</h1>
-        <p className="text-sm text-[#475569] mt-2">Generated on: {new Date().toLocaleDateString()}</p>
-        <p className="text-sm text-[#475569]">Confidential - For internal government use only.</p>
-      </div>
+    <div className="space-y-6">
+      {/* Screen Header + Actions */}
+      <div className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm flex flex-col gap-4 print:hidden">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+          <div>
+            <h1 className="text-h2 font-bold text-neutral-900">{t("title")}</h1>
+            <p className="text-body-sm text-neutral-600 mt-1">{t("subtitle")}</p>
+          </div>
 
-      {/* Report Information Section */}
-      <Card className="p-0 bg-white border border-[#E2E8F0] shadow-sm rounded-md overflow-hidden print:border-none print:shadow-none print:rounded-none">
-        <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-[#E2E8F0]">
-          <div className="p-4 lg:p-5 bg-[#F8FAFC]">
-            <p className="text-[12px] font-bold text-[#64748B] uppercase tracking-wider mb-2">Report Period</p>
-            <p className="text-[15px] font-bold text-[#0F172A]">Last 30 Days</p>
-          </div>
-          <div className="p-4 lg:p-5 bg-[#F8FAFC]">
-            <p className="text-[12px] font-bold text-[#64748B] uppercase tracking-wider mb-2">Generated Date</p>
-            <p className="text-[15px] font-bold text-[#0F172A]">{new Date().toLocaleDateString()}</p>
-          </div>
-          <div className="p-4 lg:p-5 bg-[#F8FAFC]">
-            <p className="text-[12px] font-bold text-[#64748B] uppercase tracking-wider mb-2">Report Type</p>
-            <p className="text-[15px] font-bold text-[#0F172A]">Municipal Waste Management Analytics</p>
-          </div>
-          <div className="p-4 lg:p-5 bg-[#F8FAFC]">
-            <p className="text-[12px] font-bold text-[#64748B] uppercase tracking-wider mb-2">Data Source</p>
-            <p className="text-[15px] font-bold text-[#0F172A]">Circuvo Analytics Database</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="secondary"
+              onClick={() => void loadData({ silent: true })}
+              disabled={isLoading || isRefreshing}
+              className="min-h-[48px] bg-white gap-2"
+            >
+              <RefreshCw className={cn("h-4 w-4", (isLoading || isRefreshing) && "animate-spin")} aria-hidden="true" />
+              <span>{t("actions.refresh")}</span>
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={handleDownloadCSV}
+              disabled={!report || isDisabled}
+              className="min-h-[48px] bg-white gap-2"
+            >
+              <Download className="h-4 w-4" aria-hidden="true" />
+              <span>{t("actions.exportCsv")}</span>
+            </Button>
+            <Button
+              onClick={() => window.print()}
+              disabled={!report || isDisabled}
+              className="min-h-[48px] gap-2"
+            >
+              <FileText className="h-4 w-4" aria-hidden="true" />
+              <span>{t("actions.generatePdf")}</span>
+            </Button>
           </div>
         </div>
-      </Card>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        
-        {/* Network Overview */}
-        <Card className="p-4 bg-white border border-[#E2E8F0] shadow-sm rounded-md overflow-hidden flex flex-col h-full hover:shadow-md transition-shadow">
-          <div className="border-b border-[#F1F5F9] pb-3 mb-1">
-            <h2 className="text-[18px] md:text-[19px] font-semibold text-[#0F172A]">Network Overview</h2>
+        {!isDisabled && (
+          <div className="inline-flex flex-wrap w-fit rounded-xl border border-neutral-200 bg-neutral-50 p-1" role="group" aria-label={t("ranges.label")}>
+            {RANGES.map((item) => (
+              <button
+                key={item}
+                type="button"
+                aria-pressed={range === item}
+                onClick={() => updateRange(item)}
+                className={cn(
+                  "min-h-[40px] rounded-lg px-3 text-caption font-semibold transition-colors",
+                  range === item ? "bg-primary-700 text-white shadow-sm" : "text-neutral-700 hover:bg-white",
+                )}
+              >
+                {t(`ranges.${item}` as Parameters<typeof t>[0])}
+              </button>
+            ))}
           </div>
-          <div className="flex flex-col">
-            <ReportMetricRow label="Registered Households" value={overview.totalHouseholds.toLocaleString()} />
-            <ReportMetricRow label="Participating Households" value={overview.activeHouseholds.toLocaleString()} highlightColor="blue" desc="Households with verified recycling activity" />
-            <ReportMetricRow label="Pickup Requests" value={overview.recentPickupRequests.toLocaleString()} />
-            {overview.showCollectorDetails && (
-              <ReportMetricRow label="Registered Collectors" value={(overview.totalCollectors ?? 0).toLocaleString()} />
-            )}
-          </div>
-        </Card>
-
-        {/* Operations Summary */}
-        <Card className="p-4 bg-white border border-[#E2E8F0] shadow-sm rounded-md overflow-hidden flex flex-col h-full hover:shadow-md transition-shadow">
-          <div className="border-b border-[#F1F5F9] pb-3 mb-1">
-            <h2 className="text-[18px] md:text-[19px] font-semibold text-[#0F172A]">Operations Summary</h2>
-          </div>
-          <div className="flex flex-col">
-            <ReportMetricRow label="Total Pickup Requests" value={overview.totalPickups.toLocaleString()} />
-            <ReportMetricRow label="Completed Pickups" value={overview.completedPickups.toLocaleString()} highlightColor="blue" />
-            <ReportMetricRow label="Pending Requests" value={overview.totalPendingPickups.toLocaleString()} />
-            <ReportMetricRow label="Cancelled Requests" value={overview.totalCancelledPickups.toLocaleString()} />
-            <ReportMetricRow label="Average Completion Time" value={overview.completedPickups > 0 ? `${overview.averageCompletionHours.toFixed(1)} hrs` : "No data available"} />
-          </div>
-        </Card>
-
-        {/* Sustainability Performance */}
-        <Card className="p-4 bg-white border border-[#E2E8F0] shadow-sm rounded-md overflow-hidden flex flex-col h-full hover:shadow-md transition-shadow">
-          <div className="border-b border-[#F1F5F9] pb-3 mb-1">
-            <h2 className="text-[18px] md:text-[19px] font-semibold text-[#0F172A]">Sustainability Performance</h2>
-          </div>
-          <div className="flex flex-col">
-            <ReportMetricRow label="Total Waste Recovered" value={overview.completedPickups > 0 ? `${overview.totalWasteCollected.toLocaleString()} kg` : "No data available"} highlightColor="green" />
-            <ReportMetricRow label="Verified Recycling Activities" value={metrics.verifiedRecyclingActivities.toLocaleString()} highlightColor="green" />
-            <ReportMetricRow label="Green Points Issued" value={overview.totalGreenPointsIssued.toLocaleString()} highlightColor="green" />
-          </div>
-        </Card>
-
-        {/* Quality Metrics */}
-        <Card className="p-4 bg-white border border-[#E2E8F0] shadow-sm rounded-md overflow-hidden flex flex-col h-full hover:shadow-md transition-shadow">
-          <div className="border-b border-[#F1F5F9] pb-3 mb-1">
-            <h2 className="text-[18px] md:text-[19px] font-semibold text-[#0F172A]">Quality Metrics</h2>
-          </div>
-          <div className="flex flex-col">
-            <ReportMetricRow label="Pickup Completion Rate" value={calculatedCompletionRate} highlightColor="blue" desc="Completed Requests ÷ Total Requests" />
-            {overview.showCollectorDetails && (
-              <ReportMetricRow label="Average Collector Rating" value={(overview.averageCollectorRating ?? 0) > 0 ? `${overview.averageCollectorRating!.toFixed(2)} / 5.0` : "No data available"} />
-            )}
-          </div>
-        </Card>
-
+        )}
       </div>
-      
-      <style jsx global>{`
-        @media print {
-          body { background: white !important; }
-          nav, aside, header { display: none !important; }
-          main { padding: 0 !important; margin: 0 !important; }
-        }
-      `}</style>
+
+      {/* Print-only Briefing Header */}
+      {report && (
+        <div className="hidden print:block border-b-2 border-neutral-900 pb-4 mb-6">
+          <h1 className="text-h2 font-bold text-neutral-900">{t("print.title")}</h1>
+          <p className="text-body-sm text-neutral-700 mt-1">
+            {t("print.generatedOn", { date: formatDate(report.meta.generatedAt) })} · {report.meta.city} ·{" "}
+            {t(`ranges.${report.meta.range}` as Parameters<typeof t>[0])}
+          </p>
+          <p className="text-caption text-neutral-600 mt-1">{t("print.confidential")}</p>
+        </div>
+      )}
+
+      {error && (
+        <ErrorBanner>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span>{error}</span>
+            <Button variant="secondary" className="min-h-[48px] bg-white" onClick={() => void loadData()}>
+              {tCommon("retry")}
+            </Button>
+          </div>
+        </ErrorBanner>
+      )}
+
+      {isLoading && !report && !isDisabled ? (
+        <ReportsSkeleton />
+      ) : isDisabled ? (
+        <div className="rounded-2xl border border-neutral-200 bg-white p-10 shadow-sm flex flex-col items-center text-center gap-3">
+          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-neutral-100 text-neutral-600">
+            <ShieldOff className="h-6 w-6" aria-hidden="true" />
+          </div>
+          <h2 className="text-h4 font-bold text-neutral-900">{t("disabledTitle")}</h2>
+          <p className="text-body-sm text-neutral-600 max-w-md">{t("disabledDescription")}</p>
+          <Link
+            href="/government/settings"
+            className="inline-flex min-h-[48px] items-center gap-2 rounded-xl border border-neutral-300 bg-white px-4 text-body-sm font-semibold text-neutral-900 hover:bg-neutral-50 mt-2"
+          >
+            <Settings className="h-4 w-4" aria-hidden="true" />
+            <span>{t("settingsLink")}</span>
+          </Link>
+        </div>
+      ) : report ? (
+        <div className="space-y-6">
+          {/* Metadata Banner */}
+          <div className="rounded-2xl border border-neutral-200 bg-white overflow-hidden shadow-sm">
+            <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-neutral-200">
+              <div className="p-4">
+                <p className="text-caption font-semibold uppercase tracking-wider text-neutral-600">
+                  {t("meta.periodLabel")}
+                </p>
+                <p className="text-body-sm font-bold text-neutral-900 mt-1">
+                  {t(`ranges.${report.meta.range}` as Parameters<typeof t>[0])}
+                </p>
+              </div>
+              <div className="p-4">
+                <p className="text-caption font-semibold uppercase tracking-wider text-neutral-600">
+                  {t("meta.generatedDateLabel")}
+                </p>
+                <p className="text-body-sm font-bold text-neutral-900 mt-1">
+                  {formatDate(report.meta.generatedAt)}
+                </p>
+              </div>
+              <div className="p-4">
+                <p className="text-caption font-semibold uppercase tracking-wider text-neutral-600">
+                  {t("meta.jurisdictionLabel")}
+                </p>
+                <p className="text-body-sm font-bold text-neutral-900 mt-1">{report.meta.city}</p>
+              </div>
+              <div className="p-4">
+                <p className="text-caption font-semibold uppercase tracking-wider text-neutral-600">
+                  {t("meta.dataSourceLabel")}
+                </p>
+                <p className="text-body-sm font-bold text-neutral-900 mt-1">{t("meta.dataSourceValue")}</p>
+              </div>
+            </div>
+          </div>
+
+          {/* Admin Sharing Notice when any section is omitted */}
+          {omittedLabels.length > 0 && (
+            <div className="rounded-2xl border border-info-500 bg-info-50 p-4 flex items-start gap-3 print:hidden">
+              <Info className="h-5 w-5 text-info-700 shrink-0 mt-1" aria-hidden="true" />
+              <div className="text-body-sm text-info-700">
+                <p className="font-semibold">{t("omittedNotice.title")}</p>
+                <p className="mt-1">
+                  {t("omittedNotice.description", { sections: omittedLabels.join(", ") })}
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* Participation & Operations */}
+          {(report.participation || report.operations) && (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {report.participation && (
+                <div className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
+                  <h2 className="text-h4 font-semibold text-neutral-900 border-b border-neutral-100 pb-3 mb-2">
+                    {t("sections.network.title")}
+                  </h2>
+                  <ReportMetricRow
+                    label={t("sections.network.participatingHouseholds")}
+                    value={nf.format(report.participation.participatingHouseholds)}
+                    highlightColor="blue"
+                  />
+                  <ReportMetricRow
+                    label={t("sections.network.registeredHouseholds")}
+                    value={nf.format(report.participation.registeredCityHouseholds)}
+                  />
+                  <ReportMetricRow
+                    label={t("sections.network.avgPickupsPerHousehold")}
+                    value={nf1.format(report.participation.avgPickupsPerHousehold)}
+                  />
+                </div>
+              )}
+
+              {report.operations && (
+                <div className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
+                  <h2 className="text-h4 font-semibold text-neutral-900 border-b border-neutral-100 pb-3 mb-2">
+                    {t("sections.operations.title")}
+                  </h2>
+                  <ReportMetricRow
+                    label={t("sections.operations.totalPickups")}
+                    value={nf.format(report.operations.totalPickupsRequested)}
+                  />
+                  <ReportMetricRow
+                    label={t("sections.operations.completedPickups")}
+                    value={nf.format(report.operations.completedPickups)}
+                    highlightColor="green"
+                  />
+                  <ReportMetricRow
+                    label={t("sections.operations.pendingRequests")}
+                    value={nf.format(report.operations.inFlightPickups)}
+                  />
+                  <ReportMetricRow
+                    label={t("sections.operations.cancelledRequests")}
+                    value={nf.format(report.operations.cancelledPickups)}
+                  />
+                  <ReportMetricRow
+                    label={t("sections.operations.completionRate")}
+                    value={`${nf1.format(report.operations.completionRatePercent)}%`}
+                    highlightColor="blue"
+                  />
+                  <ReportMetricRow
+                    label={t("sections.operations.avgCompletionTime")}
+                    value={
+                      report.operations.avgCompletionHours !== null
+                        ? t("units.hrsValue", { hours: nf1.format(report.operations.avgCompletionHours) })
+                        : t("noData")
+                    }
+                  />
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* This Month vs All-Time */}
+          {report.thisMonth && report.allTime && (
+            <div className="rounded-2xl border border-neutral-200 bg-white overflow-hidden shadow-sm">
+              <div className="border-b border-neutral-200 bg-neutral-50 p-4">
+                <h2 className="text-h4 font-semibold text-neutral-900">{t("sections.comparison.title")}</h2>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse text-body-sm">
+                  <thead>
+                    <tr className="border-b border-neutral-200 text-caption font-semibold uppercase text-neutral-600">
+                      <th scope="col" className="px-5 py-3">{t("sections.comparison.metric")}</th>
+                      <th scope="col" className="px-5 py-3 text-right">{t("sections.comparison.thisMonth")}</th>
+                      <th scope="col" className="px-5 py-3 text-right">{t("sections.comparison.allTime")}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-neutral-100">
+                    <tr>
+                      <td className="px-5 py-3 font-medium text-neutral-800">{t("sections.comparison.completedPickups")}</td>
+                      <td className="px-5 py-3 text-right font-data tabular-nums font-bold text-neutral-900">
+                        {nf.format(report.thisMonth.completedPickups)}
+                      </td>
+                      <td className="px-5 py-3 text-right font-data tabular-nums font-bold text-neutral-900">
+                        {nf.format(report.allTime.completedPickups)}
+                      </td>
+                    </tr>
+                    <tr>
+                      <td className="px-5 py-3 font-medium text-neutral-800">{t("sections.comparison.participatingHouseholds")}</td>
+                      <td className="px-5 py-3 text-right font-data tabular-nums font-bold text-neutral-900">
+                        {nf.format(report.thisMonth.participatingHouseholds)}
+                      </td>
+                      <td className="px-5 py-3 text-right font-data tabular-nums font-bold text-neutral-900">
+                        {nf.format(report.allTime.participatingHouseholds)}
+                      </td>
+                    </tr>
+                    {report.thisMonth.totalWasteRecoveredKg !== undefined &&
+                      report.allTime.totalWasteRecoveredKg !== undefined && (
+                        <tr>
+                          <td className="px-5 py-3 font-medium text-neutral-800">{t("sections.comparison.wasteKg")}</td>
+                          <td className="px-5 py-3 text-right font-data tabular-nums font-bold text-success-700">
+                            {t("units.kgValue", { weight: nf1.format(report.thisMonth.totalWasteRecoveredKg) })}
+                          </td>
+                          <td className="px-5 py-3 text-right font-data tabular-nums font-bold text-success-700">
+                            {t("units.kgValue", { weight: nf1.format(report.allTime.totalWasteRecoveredKg) })}
+                          </td>
+                        </tr>
+                      )}
+                    {report.thisMonth.acceptedHandoversKg !== undefined &&
+                      report.allTime.acceptedHandoversKg !== undefined && (
+                        <tr>
+                          <td className="px-5 py-3 font-medium text-neutral-800">{t("sections.comparison.handoversKg")}</td>
+                          <td className="px-5 py-3 text-right font-data tabular-nums font-bold text-neutral-900">
+                            {t("units.kgValue", { weight: nf1.format(report.thisMonth.acceptedHandoversKg) })}
+                          </td>
+                          <td className="px-5 py-3 text-right font-data tabular-nums font-bold text-neutral-900">
+                            {t("units.kgValue", { weight: nf1.format(report.allTime.acceptedHandoversKg) })}
+                          </td>
+                        </tr>
+                      )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* Recovery + Fleet + Handovers */}
+          {(report.recovery || report.collectors || report.handovers) && (
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              {report.recovery && (
+                <div className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
+                  <h2 className="text-h4 font-semibold text-neutral-900 border-b border-neutral-100 pb-3 mb-2">
+                    {t("sections.recovery.title")}
+                  </h2>
+                  <ReportMetricRow
+                    label={t("sections.recovery.totalWasteRecovered")}
+                    value={t("units.kgValue", { weight: nf1.format(report.recovery.totalWasteRecoveredKg) })}
+                    highlightColor="green"
+                  />
+                  <ReportMetricRow
+                    label={t("sections.recovery.avgWeightPerPickup")}
+                    value={t("units.kgValue", { weight: nf1.format(report.recovery.avgWeightPerPickupKg) })}
+                  />
+                  <ReportMetricRow
+                    label={t("sections.recovery.co2Avoided")}
+                    value={t("units.kgValue", { weight: nf1.format(report.recovery.co2AvoidedKg) })}
+                    highlightColor="green"
+                  />
+                  <ReportMetricRow
+                    label={t("sections.recovery.landfillDiverted")}
+                    value={t("units.kgValue", { weight: nf1.format(report.recovery.landfillDivertedKg) })}
+                  />
+                </div>
+              )}
+
+              {report.collectors && (
+                <div className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
+                  <h2 className="text-h4 font-semibold text-neutral-900 border-b border-neutral-100 pb-3 mb-2">
+                    {t("sections.collectors.title")}
+                  </h2>
+                  <ReportMetricRow
+                    label={t("sections.collectors.approvedCollectors")}
+                    value={nf.format(report.collectors.approvedCollectors)}
+                  />
+                  <ReportMetricRow
+                    label={t("sections.collectors.avgRating")}
+                    value={
+                      report.collectors.avgCollectorRating !== null
+                        ? t("units.ratingWithCount", {
+                            rating: nf2.format(report.collectors.avgCollectorRating),
+                            count: nf.format(report.collectors.collectorRatingCount),
+                          })
+                        : t("noData")
+                    }
+                    highlightColor="blue"
+                  />
+                  <ReportMetricRow
+                    label={t("sections.collectors.stockOnHand")}
+                    value={t("units.kgValue", { weight: nf1.format(report.collectors.collectorStockOnHandKg) })}
+                  />
+                </div>
+              )}
+
+              {report.handovers && (
+                <div className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
+                  <h2 className="text-h4 font-semibold text-neutral-900 border-b border-neutral-100 pb-3 mb-2">
+                    {t("sections.handovers.title")}
+                  </h2>
+                  <ReportMetricRow
+                    label={t("sections.handovers.pending")}
+                    value={t("units.countAndKg", {
+                      count: nf.format(report.handovers.pendingHandoversCount),
+                      kg: nf1.format(report.handovers.pendingHandoversKg),
+                    })}
+                  />
+                  <ReportMetricRow
+                    label={t("sections.handovers.accepted")}
+                    value={t("units.countAndKg", {
+                      count: nf.format(report.handovers.acceptedHandoversCount),
+                      kg: nf1.format(report.handovers.acceptedHandoversKg),
+                    })}
+                    highlightColor="green"
+                  />
+                  <ReportMetricRow
+                    label={t("sections.handovers.rejected")}
+                    value={nf.format(report.handovers.rejectedHandoversCount)}
+                  />
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Categories & Hotspots Tables */}
+          {(report.categories || report.hotspots) && (
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+              {report.categories && (
+                <div className="rounded-2xl border border-neutral-200 bg-white overflow-hidden shadow-sm">
+                  <div className="border-b border-neutral-200 bg-neutral-50 p-4">
+                    <h2 className="text-h4 font-semibold text-neutral-900">{t("sections.categories.title")}</h2>
+                  </div>
+                  <div className="overflow-x-auto">
+                    {report.categories.length > 0 ? (
+                      <table className="w-full text-left border-collapse text-body-sm">
+                        <thead>
+                          <tr className="border-b border-neutral-200 text-caption font-semibold uppercase text-neutral-600">
+                            <th scope="col" className="px-4 py-3">{t("sections.categories.category")}</th>
+                            <th scope="col" className="px-4 py-3 text-right">{t("sections.categories.items")}</th>
+                            <th scope="col" className="px-4 py-3 text-right">{t("sections.categories.weight")}</th>
+                            <th scope="col" className="px-4 py-3 text-right">{t("sections.categories.share")}</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-neutral-100">
+                          {report.categories.map((cat) => (
+                            <tr key={cat.category}>
+                              <td className="px-4 py-3 font-medium text-neutral-900">
+                                {formatCategory(cat.category)}
+                              </td>
+                              <td className="px-4 py-3 text-right font-data tabular-nums text-neutral-700">
+                                {nf.format(cat.itemCount)}
+                              </td>
+                              <td className="px-4 py-3 text-right font-data tabular-nums font-semibold text-neutral-900">
+                                {t("units.kgValue", { weight: nf1.format(cat.totalWeightKg) })}
+                              </td>
+                              <td className="px-4 py-3 text-right font-data tabular-nums text-neutral-700">
+                                {nf1.format(cat.sharePercent)}%
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    ) : (
+                      <div className="p-6 text-center text-body-sm text-neutral-600">{t("noData")}</div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {report.hotspots && (
+                <div className="rounded-2xl border border-neutral-200 bg-white overflow-hidden shadow-sm">
+                  <div className="border-b border-neutral-200 bg-neutral-50 p-4">
+                    <h2 className="text-h4 font-semibold text-neutral-900">{t("sections.hotspots.title")}</h2>
+                  </div>
+                  <div className="overflow-x-auto">
+                    {report.hotspots.length > 0 ? (
+                      <table className="w-full text-left border-collapse text-body-sm">
+                        <thead>
+                          <tr className="border-b border-neutral-200 text-caption font-semibold uppercase text-neutral-600">
+                            <th scope="col" className="px-4 py-3">{t("sections.hotspots.area")}</th>
+                            <th scope="col" className="px-4 py-3 text-right">{t("sections.hotspots.requests")}</th>
+                            <th scope="col" className="px-4 py-3 text-right">{t("sections.hotspots.rate")}</th>
+                            {report.hotspots.some((h) => h.recoveredKg !== null) && (
+                              <th scope="col" className="px-4 py-3 text-right">{t("sections.hotspots.recovered")}</th>
+                            )}
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-neutral-100">
+                          {report.hotspots.map((hotspot) => (
+                            <tr key={hotspot.area}>
+                              <td className="px-4 py-3 font-medium text-neutral-900">{hotspot.area}</td>
+                              <td className="px-4 py-3 text-right font-data tabular-nums text-neutral-900">
+                                {nf.format(hotspot.totalRequests)}
+                              </td>
+                              <td className="px-4 py-3 text-right font-data tabular-nums text-neutral-700">
+                                {nf1.format(hotspot.completionRatePercent)}%
+                              </td>
+                              {report.hotspots?.some((h) => h.recoveredKg !== null) && (
+                                <td className="px-4 py-3 text-right font-data tabular-nums font-semibold text-success-700">
+                                  {hotspot.recoveredKg !== null
+                                    ? t("units.kgValue", { weight: nf1.format(hotspot.recoveredKg) })
+                                    : "-"}
+                                </td>
+                              )}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    ) : (
+                      <div className="p-6 text-center text-body-sm text-neutral-600">{t("noData")}</div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      ) : null}
     </div>
+  );
+}
+
+export default function GovernmentReportsPage() {
+  const t = useTranslations("governmentReports");
+  return (
+    <React.Suspense
+      fallback={
+        <div className="rounded-2xl border border-neutral-200 bg-white p-8 text-body-sm text-neutral-600">
+          {t("loading")}
+        </div>
+      }
+    >
+      <GovernmentReportsContent />
+    </React.Suspense>
   );
 }

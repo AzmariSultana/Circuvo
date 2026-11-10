@@ -1,60 +1,91 @@
+import { z } from "zod";
 import type { Server, Socket } from "./socket";
 import { prisma } from "../lib/prisma";
 import { logger } from "../lib/logger";
 import { userRoomName } from "./socket";
+import { formatZodError } from "../lib/validationError";
+
+const MAX_MESSAGE_LENGTH = 2000;
+
+const sendChatMessageSchema = z.object({
+  receiverId: z.string().trim().min(1).max(128),
+  content: z.string().trim().min(1).max(MAX_MESSAGE_LENGTH),
+});
 
 export function registerChatHandlers(io: Server) {
   io.on("connection", (socket: Socket) => {
-    socket.on("send_message", async (payload: { receiverId: string; content: string }, callback) => {
+    socket.on("send_message", async (payload: unknown, callback) => {
       try {
+        if (typeof callback !== "function") callback = undefined;
         const senderId = socket.data.user.id;
-        const { receiverId, content } = payload;
-
-        if (!receiverId || !content || typeof content !== "string" || content.trim().length === 0) {
-          return callback?.({ error: "Invalid payload" });
+        const parsed = sendChatMessageSchema.safeParse(payload ?? {});
+        if (!parsed.success) {
+          const formatted = formatZodError(parsed.error);
+          return callback?.({
+            ok: false,
+            error: {
+              code: formatted.code,
+              message: formatted.message,
+              params: formatted.params,
+            },
+          });
         }
 
-        // Verify active pickup exists
-        let isAllowed = false;
+        const { receiverId, content } = parsed.data;
+        if (receiverId === senderId) {
+          return callback?.({
+            ok: false,
+            error: {
+              code: "MESSAGING_NOT_ALLOWED",
+              message: "Messaging is not allowed between these accounts.",
+            },
+          });
+        }
 
-        // Check Household/Collector
+        // Verify an active pickup connects these two accounts.
         const activePickup = await prisma.pickupRequest.findFirst({
           where: {
             OR: [
               { requesterId: senderId, assignedCollectorId: receiverId },
-              { requesterId: receiverId, assignedCollectorId: senderId }
+              { requesterId: receiverId, assignedCollectorId: senderId },
             ],
             status: {
-              in: ["ASSIGNED", "EN_ROUTE", "ARRIVED", "VERIFYING_WEIGHTS"]
-            }
-          }
+              in: ["ASSIGNED", "EN_ROUTE", "ARRIVED", "VERIFYING_WEIGHTS"],
+            },
+          },
+          select: { id: true },
         });
 
-        if (activePickup) {
-          isAllowed = true;
+        if (!activePickup) {
+          return callback?.({
+            ok: false,
+            error: {
+              code: "MESSAGING_NOT_ALLOWED",
+              message: "Messaging is available only while a pickup is active.",
+            },
+          });
         }
 
-        if (!isAllowed) {
-          return callback?.({ error: "Messaging not allowed. No active pickup exists." });
-        }
-
-        // Save message to DB
         const message = await prisma.message.create({
           data: {
             senderId,
             receiverId,
-            content: content.trim(),
-          }
+            content,
+          },
         });
 
-        // Emit to receiver's room
         io.to(userRoomName(receiverId)).emit("receive_message", message);
-        
-        // Return success to sender
-        callback?.({ success: true, message });
+
+        callback?.({ ok: true, success: true, message });
       } catch (err) {
         logger.error({ err }, "Error in send_message socket handler");
-        callback?.({ error: "Internal server error" });
+        callback?.({
+          ok: false,
+          error: {
+            code: "INTERNAL_ERROR",
+            message: "Something went wrong. Please try again.",
+          },
+        });
       }
     });
   });

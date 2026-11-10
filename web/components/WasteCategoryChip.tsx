@@ -1,5 +1,5 @@
 import * as React from "react";
-import { WASTE_CATEGORIES, type WasteCategory } from "@/components/WasteCategorySelector";
+import type { WasteCategory } from "@/lib/wasteCategories";
 import { cn } from "@/lib/utils";
 
 const categoryChipClasses: Record<WasteCategory, string> = {
@@ -27,7 +27,7 @@ export function WasteCategoryChip({ category, className }: WasteCategoryChipProp
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full border px-3 py-1 text-label",
+        "inline-flex items-center rounded-full border px-3 py-1 text-[14px] font-medium",
         categoryChipClasses[category],
         className
       )}

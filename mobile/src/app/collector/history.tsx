@@ -97,7 +97,8 @@ function HistoryRow({ job }: { job: PickupSummary }) {
       <LedgerRow label={summarizeCategories(job.items, t)} value={describeWeight(job.items, job.estimatedMinKg, job.estimatedMaxKg, t) ?? "—"} />
       <LedgerRow label={t.history.collected} value={format.date(job.updatedAt)} />
       {owed > 0 && !paying && <LedgerRow label={job.hasPayment ? t.payments.paid : t.payments.owed} value={formatBdt(Math.round(owed * 100) / 100)} />}
-      {!job.hasPayment && owed > 0 &&
+      {!job.hasPayment && job.cashAwaitingConfirmation && <Text variant="small" tone="faint">{t.payments.cashReported}</Text>}
+      {!job.hasPayment && !job.cashAwaitingConfirmation && owed > 0 &&
         (paying ? (
           <PaySheet pickupId={job.id} amount={owed} onDone={() => setPaying(false)} />
         ) : (

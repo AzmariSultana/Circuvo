@@ -2,7 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import type { NextFunction, Request, Response } from "express";
 import { env } from "./env";
 import { sendError } from "./apiResponse";
-import { CSRF_COOKIE } from "./cookies";
+import { cookieNames, requestPortal } from "./cookies";
 
 const CSRF_HEADER = "x-csrf-token";
 
@@ -13,7 +13,7 @@ function tokensMatch(a: string, b: string): boolean {
 }
 
 export function requireCsrf(req: Request, res: Response, next: NextFunction): void {
-  const cookieToken = req.cookies?.[CSRF_COOKIE];
+  const cookieToken = req.cookies?.[cookieNames(requestPortal(req)).csrf];
   const headerToken = req.headers[CSRF_HEADER];
 
   if (

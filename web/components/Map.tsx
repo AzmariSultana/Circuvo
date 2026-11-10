@@ -2,469 +2,226 @@
 
 import * as React from "react";
 import { AlertTriangle } from "lucide-react";
+import { useTranslations } from "next-intl";
+import type { Map as MapLibreMap, Marker as MapLibreMarker, GeoJSONSource } from "maplibre-gl";
+import "maplibre-gl/dist/maplibre-gl.css";
 import { publicEnv } from "@/lib/env";
 import { Icon } from "@/components/Icon";
 import { cn } from "@/lib/utils";
-import { uberLikeMapStyle } from "./mapStyle";
-import { useTranslations } from "next-intl";
+import { estimateTrip, formatKm, formatMinutes, type LatLng } from "@/lib/geo";
 
-interface MapMarker {
-  lat: number;
-  lng: number;
+interface MapMarker extends LatLng {
   label?: string;
 }
 
 export interface MapProps {
-  center: { lat: number; lng: number };
+  center: LatLng;
   marker?: MapMarker;
   zoom?: number;
   className?: string;
-  routeOrigin?: { lat: number; lng: number };
-  routeDestination?: { lat: number; lng: number };
+  routeOrigin?: LatLng;
+  routeDestination?: LatLng;
   onRouteCalculated?: (info: { distance: string; duration: string } | null) => void;
-  /**
-   * Ordered stop list for a multi-stop route — last entry is the DirectionsService
-   * destination, all others are intermediate waypoints. When provided (length >= 1),
-   * takes precedence over `routeDestination`. Each stop is drawn as a numbered pin
-   * (falling back to its 1-based index when `label` is omitted).
-   */
+  /** Ordered stops for a multi-stop route (drawn as numbered pins). Takes precedence over `routeDestination`. */
   waypoints?: MapMarker[];
-  /** Per-leg breakdown, only populated when `waypoints` has more than one entry. */
+  /** Per-leg breakdown, only when `waypoints` has more than one entry. */
   onLegsCalculated?: (legs: { distance: string; duration: string }[]) => void;
-  /** Draws a coverage circle centered on `marker` (falls back to `center`). Meters. */
+  /** Coverage circle around `marker` (or `center`), in metres. */
   circleRadiusMeters?: number;
-  onMapClick?: (position: { lat: number; lng: number }) => void;
+  onMapClick?: (position: LatLng) => void;
 }
 
-function formatDistanceKm(meters: number): string {
-  return `${(meters / 1000).toFixed(1)} km`;
-}
-
-/**
- * Google's Directions API defaults to its one recommended (time-optimized)
- * route. With `provideRouteAlternatives: true` it returns a few candidates —
- * pick whichever covers the least total distance, so the drawn line favors
- * the shortest road path rather than Google's default pick.
- */
-function pickShortestRoute(routes: google.maps.DirectionsRoute[]): google.maps.DirectionsRoute {
-  return routes.reduce((shortest, candidate) => {
-    const total = (route: google.maps.DirectionsRoute) =>
-      route.legs.reduce((sum, leg) => sum + (leg.distance?.value ?? Infinity), 0);
-    return total(candidate) < total(shortest) ? candidate : shortest;
-  }, routes[0]);
-}
-
-function formatDurationMinutes(seconds: number): string {
-  const minutes = Math.round(seconds / 60);
-  if (minutes < 60) return `${minutes} min`;
-  return `${Math.floor(minutes / 60)} hr ${minutes % 60} min`;
-}
+// Free, keyless vector tiles (OpenStreetMap data). No per-load or per-request billing.
+const STYLE_URL = "https://tiles.openfreemap.org/styles/liberty";
+const ROUTE_SOURCE = "circuvo-route";
+const CIRCLE_SOURCE = "circuvo-circle";
+const BRAND_GREEN = "#1F7A4D";
 
 type LoadState = "loading" | "ready" | "error";
 
-const MAPS_SCRIPT_ID = "circuvo-google-maps-script";
-
-const CALLBACK_NAME = "__circuvoGoogleMapsInitCallback";
-
-let mapsApiPromise: Promise<typeof google.maps> | null = null;
-let isLoading = false;
-
-function loadGoogleMapsApi(apiKey: string): Promise<typeof google.maps> {
-  if (typeof window === "undefined") {
-    return Promise.reject(new Error("Google Maps can only be loaded in the browser."));
+function circlePolygon(center: LatLng, radiusM: number, steps = 64) {
+  const coords: [number, number][] = [];
+  const dLat = radiusM / 111_320;
+  const dLng = radiusM / (111_320 * Math.cos((center.lat * Math.PI) / 180));
+  for (let i = 0; i <= steps; i++) {
+    const a = (i / steps) * 2 * Math.PI;
+    coords.push([center.lng + dLng * Math.cos(a), center.lat + dLat * Math.sin(a)]);
   }
+  return { type: "Feature" as const, properties: {}, geometry: { type: "Polygon" as const, coordinates: [coords] } };
+}
 
-  if (window.google?.maps) {
-    return Promise.resolve(window.google.maps);
+function lineFeature(coords: [number, number][]) {
+  return { type: "Feature" as const, properties: {}, geometry: { type: "LineString" as const, coordinates: coords } };
+}
+
+function pin(label: string, color: string) {
+  const el = document.createElement("div");
+  el.setAttribute("role", "img");
+  el.setAttribute("aria-label", label);
+  el.style.cssText = `min-width:28px;height:28px;padding:0 6px;border-radius:14px;background:${color};color:#fff;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;font:600 13px/1 system-ui,sans-serif`;
+  el.textContent = label.length <= 2 ? label : "";
+  return el;
+}
+
+/**
+ * Road geometry: a self-hosted OSRM (free software) when NEXT_PUBLIC_OSRM_URL
+ * is set; otherwise straight segments between stops. Never a paid API.
+ */
+async function routeGeometry(points: LatLng[]): Promise<[number, number][]> {
+  const base = publicEnv.NEXT_PUBLIC_OSRM_URL;
+  const straight = points.map((p) => [p.lng, p.lat] as [number, number]);
+  if (!base) return straight;
+  try {
+    const coords = points.map((p) => `${p.lng},${p.lat}`).join(";");
+    const r = await fetch(`${base.replace(/\/$/, "")}/route/v1/driving/${coords}?overview=full&geometries=geojson`);
+    const j = (await r.json()) as { routes?: { geometry: { coordinates: [number, number][] } }[] };
+    return j.routes?.[0]?.geometry.coordinates ?? straight;
+  } catch {
+    return straight;
   }
-
-  if (mapsApiPromise) {
-    return mapsApiPromise;
-  }
-
-  mapsApiPromise = new Promise<typeof google.maps>((resolve, reject) => {
-    // If it's already loading, just hijack the callback
-    const previousCallback = (window as any)[CALLBACK_NAME];
-    
-    (window as any)[CALLBACK_NAME] = () => {
-      if (previousCallback) previousCallback();
-      resolve(window.google.maps);
-    };
-
-    if (isLoading) return; // Script already injected by another call
-
-    isLoading = true;
-
-    function handleError() {
-      isLoading = false;
-      reject(new Error("Failed to load the Google Maps script."));
-    }
-
-    const existingScript = document.getElementById(MAPS_SCRIPT_ID) as HTMLScriptElement | null;
-    if (existingScript) {
-      existingScript.addEventListener("error", handleError, { once: true });
-      return;
-    }
-
-    const script = document.createElement("script");
-    script.id = MAPS_SCRIPT_ID;
-    script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&callback=${CALLBACK_NAME}&libraries=marker,routes,geometry&loading=async&v=weekly`;
-    script.async = true;
-    script.defer = true;
-    script.addEventListener("error", handleError, { once: true });
-    document.head.appendChild(script);
-  });
-
-  mapsApiPromise.catch(() => {
-    mapsApiPromise = null;
-    isLoading = false;
-  });
-
-  return mapsApiPromise;
 }
 
 export function Map({ center, marker, zoom = 14, className, routeOrigin, routeDestination, onRouteCalculated, waypoints, onLegsCalculated, circleRadiusMeters, onMapClick }: MapProps) {
   const t = useTranslations("map");
   const containerRef = React.useRef<HTMLDivElement | null>(null);
-  const mapsApiRef = React.useRef<typeof google.maps | null>(null);
-  const mapRef = React.useRef<google.maps.Map | null>(null);
-  const markerRef = React.useRef<google.maps.marker.AdvancedMarkerElement | null>(null);
-  const circleRef = React.useRef<google.maps.Circle | null>(null);
-  const clickListenerRef = React.useRef<google.maps.MapsEventListener | null>(null);
+  const mapRef = React.useRef<MapLibreMap | null>(null);
+  const libRef = React.useRef<typeof import("maplibre-gl") | null>(null);
+  const markersRef = React.useRef<MapLibreMarker[]>([]);
   const onMapClickRef = React.useRef(onMapClick);
-  onMapClickRef.current = onMapClick;
-  const routePolylineRef = React.useRef<google.maps.Polyline | null>(null);
-  const routeOriginMarkerRef = React.useRef<google.maps.marker.AdvancedMarkerElement | null>(null);
-  const routeDestinationMarkerRef = React.useRef<google.maps.marker.AdvancedMarkerElement | null>(null);
-  const waypointMarkersRef = React.useRef<google.maps.marker.AdvancedMarkerElement[]>([]);
-  const directionsServiceRef = React.useRef<google.maps.DirectionsService | null>(null);
+  const callbacksRef = React.useRef({ onRouteCalculated, onLegsCalculated });
   const [loadState, setLoadState] = React.useState<LoadState>("loading");
 
-  const apiKey = publicEnv.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
-
   React.useEffect(() => {
-    if (!apiKey) {
-      setLoadState("error");
-      return;
-    }
+    onMapClickRef.current = onMapClick;
+    callbacksRef.current = { onRouteCalculated, onLegsCalculated };
+  });
 
+  // One-time setup. The library is loaded only on pages that actually show a map.
+  React.useEffect(() => {
+    let cancelled = false;
+    import("maplibre-gl")
+      .then((lib) => {
+        if (cancelled || !containerRef.current) return;
+        libRef.current = lib;
+        // Worker file copied to /public by scripts/copy-map-worker.mjs (predev/prebuild).
+        lib.setWorkerUrl("/maplibre-gl-worker.mjs");
+        const map = new lib.Map({
+          container: containerRef.current,
+          style: STYLE_URL,
+          center: [center.lng, center.lat],
+          zoom,
+          attributionControl: { compact: true },
+        });
+        map.addControl(new lib.NavigationControl({ showCompass: false }), "top-right");
+        map.on("click", (e) => onMapClickRef.current?.({ lat: e.lngLat.lat, lng: e.lngLat.lng }));
+        map.on("load", () => !cancelled && setLoadState("ready"));
+        map.on("error", (e) => {
+          // Only a failed style/tiles load is fatal; individual tile hiccups are not.
+          if (!map.isStyleLoaded() && !cancelled) {
+            console.error("Map failed to load", e.error);
+            setLoadState("error");
+          }
+        });
+        mapRef.current = map;
+      })
+      .catch(() => !cancelled && setLoadState("error"));
+    return () => {
+      cancelled = true;
+      mapRef.current?.remove();
+      mapRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- one-time setup; centre/zoom changes handled below
+  }, []);
+
+  // Follow centre/zoom changes (e.g. zoom in once a home pin is set).
+  React.useEffect(() => {
+    if (loadState === "ready") mapRef.current?.easeTo({ center: [center.lng, center.lat], zoom, duration: 400 });
+  }, [loadState, center.lat, center.lng, zoom]);
+
+  const waypointsKey = JSON.stringify(waypoints ?? null);
+  const stops: MapMarker[] = React.useMemo(
+    () => (waypoints && waypoints.length > 0 ? waypoints : routeDestination ? [routeDestination] : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- compare by value, not identity
+    [waypointsKey, routeDestination?.lat, routeDestination?.lng],
+  );
+
+  // Markers, route line and coverage circle.
+  React.useEffect(() => {
+    const map = mapRef.current;
+    const lib = libRef.current;
+    if (loadState !== "ready" || !map || !lib) return;
     let cancelled = false;
 
-    loadGoogleMapsApi(apiKey)
-      .then((maps) => {
-        if (cancelled || !containerRef.current) return;
-        mapsApiRef.current = maps;
-        mapRef.current = new maps.Map(containerRef.current, {
-          center,
-          zoom,
-          mapId: "DEMO_MAP_ID",
-          streetViewControl: false,
-          mapTypeControl: false,
-          fullscreenControl: false,
-          zoomControl: false,
-        });
-        setLoadState("ready");
-      })
-      .catch(() => {
-        if (!cancelled) setLoadState("error");
+    markersRef.current.forEach((m) => m.remove());
+    markersRef.current = [];
+    const add = (p: LatLng, el: HTMLElement) => markersRef.current.push(new lib.Marker({ element: el }).setLngLat([p.lng, p.lat]).addTo(map));
+
+    if (marker) add(marker, pin(marker.label ?? "", BRAND_GREEN));
+    if (routeOrigin && stops.length > 0) add(routeOrigin, pin("●", "#2563EB"));
+    stops.forEach((s, i) => add(s, pin(s.label && s.label.length <= 2 ? s.label : String(i + 1), "#B45309")));
+
+    const setData = (id: string, data: GeoJSON.Feature | GeoJSON.FeatureCollection, layer: () => void) => {
+      const src = map.getSource(id) as GeoJSONSource | undefined;
+      if (src) src.setData(data);
+      else {
+        map.addSource(id, { type: "geojson", data });
+        layer();
+      }
+    };
+    const empty: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
+
+    const circleCenter = marker ?? center;
+    setData(CIRCLE_SOURCE, circleRadiusMeters ? circlePolygon(circleCenter, circleRadiusMeters) : empty, () =>
+      map.addLayer({ id: CIRCLE_SOURCE, type: "fill", source: CIRCLE_SOURCE, paint: { "fill-color": BRAND_GREEN, "fill-opacity": 0.12 } }),
+    );
+
+    if (routeOrigin && stops.length > 0) {
+      const points = [routeOrigin, ...stops];
+      void routeGeometry(points).then((coords) => {
+        if (cancelled) return;
+        setData(ROUTE_SOURCE, lineFeature(coords), () =>
+          map.addLayer({ id: ROUTE_SOURCE, type: "line", source: ROUTE_SOURCE, paint: { "line-color": BRAND_GREEN, "line-width": 5, "line-opacity": 0.85 } }),
+        );
+        const bounds = coords.reduce((b, c) => b.extend(c), new lib.LngLatBounds(coords[0], coords[0]));
+        map.fitBounds(bounds, { padding: 60, maxZoom: 16, duration: 0 });
+
+        const total = estimateTrip(points);
+        callbacksRef.current.onRouteCalculated?.({ distance: formatKm(total.km), duration: formatMinutes(total.minutes) });
+        if (stops.length > 1) {
+          callbacksRef.current.onLegsCalculated?.(
+            points.slice(1).map((p, i) => {
+              const leg = estimateTrip([points[i], p]);
+              return { distance: formatKm(leg.km), duration: formatMinutes(leg.minutes) };
+            }),
+          );
+        }
       });
+    } else {
+      setData(ROUTE_SOURCE, empty, () => map.addLayer({ id: ROUTE_SOURCE, type: "line", source: ROUTE_SOURCE, paint: { "line-color": BRAND_GREEN, "line-width": 5 } }));
+      callbacksRef.current.onRouteCalculated?.(null);
+    }
 
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional one-time setup; see comment above.
-  }, [apiKey]);
-
-  // Registered once the map exists; reads the latest onMapClick via a ref so
-  // the listener doesn't need to be torn down/recreated on every render.
-  React.useEffect(() => {
-    if (loadState !== "ready" || !mapRef.current || !mapsApiRef.current) return;
-
-    clickListenerRef.current = mapRef.current.addListener("click", (event: google.maps.MapMouseEvent) => {
-      if (!event.latLng || !onMapClickRef.current) return;
-      onMapClickRef.current({ lat: event.latLng.lat(), lng: event.latLng.lng() });
-    });
-
-    return () => {
-      clickListenerRef.current?.remove();
-      clickListenerRef.current = null;
-    };
-  }, [loadState]);
-
-  React.useEffect(() => {
-    if (loadState !== "ready" || !mapRef.current) return;
-    mapRef.current.setCenter(center);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: track lat/lng primitives, not `center` object identity; see comment above.
-  }, [loadState, center.lat, center.lng]);
-
-  React.useEffect(() => {
-    if (loadState !== "ready" || !mapRef.current) return;
-    mapRef.current.setZoom(zoom);
-  }, [loadState, zoom]);
-
-  React.useEffect(() => {
-    if (loadState !== "ready" || !mapRef.current || !mapsApiRef.current) return;
-
-    if (!marker) {
-      if (markerRef.current) markerRef.current.map = null;
-      markerRef.current = null;
-      return;
-    }
-
-    const position = { lat: marker.lat, lng: marker.lng };
-
-    if (markerRef.current) {
-      markerRef.current.map = mapRef.current;
-      markerRef.current.position = position;
-      if (marker.label && markerRef.current.content instanceof HTMLElement) {
-        markerRef.current.content.innerText = marker.label;
-      }
-    } else {
-      let content: HTMLElement | undefined = undefined;
-      if (marker.label) {
-        const pin = new mapsApiRef.current.marker.PinElement({
-          glyph: marker.label,
-        });
-        content = pin.element;
-      }
-
-      markerRef.current = new mapsApiRef.current.marker.AdvancedMarkerElement({
-        map: mapRef.current,
-        position,
-        content,
-      });
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: track marker's primitive fields, not object identity, for the same reason as the center/zoom effect above.
-  }, [loadState, marker?.lat, marker?.lng, marker?.label]);
-
-  React.useEffect(() => {
-    if (loadState !== "ready" || !mapRef.current || !mapsApiRef.current) return;
-
-    if (!circleRadiusMeters) {
-      circleRef.current?.setMap(null);
-      circleRef.current = null;
-      return;
-    }
-
-    const circleCenter = marker ? { lat: marker.lat, lng: marker.lng } : center;
-
-    if (circleRef.current) {
-      circleRef.current.setCenter(circleCenter);
-      circleRef.current.setRadius(circleRadiusMeters);
-    } else {
-      circleRef.current = new mapsApiRef.current.Circle({
-        map: mapRef.current,
-        center: circleCenter,
-        radius: circleRadiusMeters,
-        strokeColor: "#059669", // primary-600
-        strokeOpacity: 0.8,
-        strokeWeight: 2,
-        fillColor: "#059669",
-        fillOpacity: 0.12,
-        clickable: false,
-      });
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: track primitive fields, not object identity.
-  }, [loadState, circleRadiusMeters, marker?.lat, marker?.lng, center.lat, center.lng]);
-
-  const hasWaypoints = !!waypoints && waypoints.length > 0;
-  const waypointsKey = waypoints ? waypoints.map((w) => `${w.lat},${w.lng},${w.label ?? ""}`).join("|") : "";
-
-  React.useEffect(() => {
-    if (loadState !== "ready" || !mapRef.current || !mapsApiRef.current) return;
-
-    if (!routeOrigin || (!routeDestination && !hasWaypoints)) {
-      if (routePolylineRef.current) {
-        routePolylineRef.current.setPath([]);
-      }
-      waypointMarkersRef.current.forEach((m) => { m.map = null; });
-      waypointMarkersRef.current = [];
-      return;
-    }
-
-    if (!routePolylineRef.current) {
-      routePolylineRef.current = new mapsApiRef.current.Polyline({
-        map: mapRef.current,
-        strokeColor: "#059669", // primary-600
-        strokeWeight: 4,
-      });
-    }
-
-    if (!routeOriginMarkerRef.current) {
-      const originIcon = document.createElement("div");
-      originIcon.style.width = "16px";
-      originIcon.style.height = "16px";
-      originIcon.style.backgroundColor = "#2563eb";
-      originIcon.style.border = "2px solid #ffffff";
-      originIcon.style.borderRadius = "50%";
-      originIcon.style.boxShadow = "0 2px 4px rgba(0,0,0,0.3)";
-
-      routeOriginMarkerRef.current = new mapsApiRef.current.marker.AdvancedMarkerElement({
-        map: mapRef.current,
-        content: originIcon,
-        zIndex: 2,
-      });
-    }
-    routeOriginMarkerRef.current.map = mapRef.current;
-    routeOriginMarkerRef.current.position = routeOrigin;
-
-    if (hasWaypoints) {
-      if (routeDestinationMarkerRef.current) {
-        routeDestinationMarkerRef.current.map = null;
-      }
-
-      const stops = waypoints!;
-      while (waypointMarkersRef.current.length > stops.length) {
-        const m = waypointMarkersRef.current.pop();
-        if (m) m.map = null;
-      }
-      stops.forEach((stop, index) => {
-        let stopMarker = waypointMarkersRef.current[index];
-        if (!stopMarker) {
-          const pin = new mapsApiRef.current!.marker.PinElement({
-            background: "#059669",
-            borderColor: "#ffffff",
-            glyphColor: "#ffffff",
-            glyph: stop.label ?? String(index + 1),
-            scale: 1.2
-          });
-          stopMarker = new mapsApiRef.current!.marker.AdvancedMarkerElement({
-            map: mapRef.current!,
-            content: pin.element,
-            zIndex: 3,
-          });
-          waypointMarkersRef.current[index] = stopMarker;
-        }
-        stopMarker.position = { lat: stop.lat, lng: stop.lng };
-      });
-
-      if (!directionsServiceRef.current) {
-        directionsServiceRef.current = new mapsApiRef.current.DirectionsService();
-      }
-      const directionsService = directionsServiceRef.current;
-      const travelMode = mapsApiRef.current!.TravelMode.DRIVING;
-
-      // Google only returns route alternatives for waypoint-free requests, so
-      // a single origin->...->lastStop call with intermediate waypoints would
-      // always get Google's one default (time-optimized) pick per leg. To
-      // actually favor the shortest road distance per leg, request each leg
-      // (origin->stop1, stop1->stop2, ...) separately with alternatives, and
-      // keep whichever candidate covers the least distance. The server-decided
-      // visiting order (routeService.ts/optimizeRouteAsync) is never changed —
-      // this only affects which road is drawn for that fixed order.
-      const legPoints: google.maps.LatLngLiteral[] = [routeOrigin, ...stops.map((s) => ({ lat: s.lat, lng: s.lng }))];
-
-      Promise.all(
-        legPoints.slice(0, -1).map((from, i) =>
-          directionsService
-            .route({
-              origin: from,
-              destination: legPoints[i + 1],
-              provideRouteAlternatives: true,
-              travelMode,
-            })
-            .then((result) => pickShortestRoute(result.routes)),
-        ),
-      )
-        .then((legRoutes) => {
-          const pathLatLngs = legRoutes.flatMap((r) => r.overview_path);
-          routePolylineRef.current?.setPath(pathLatLngs);
-
-          const bounds = new mapsApiRef.current!.LatLngBounds();
-          pathLatLngs.forEach((p) => bounds.extend(p));
-          mapRef.current?.fitBounds(bounds, { top: 60, bottom: 60, left: 60, right: 60 });
-
-          const legTotals = legRoutes.map((r) => ({
-            distanceMeters: r.legs.reduce((sum, leg) => sum + (leg.distance?.value ?? 0), 0),
-            durationSeconds: r.legs.reduce((sum, leg) => sum + (leg.duration?.value ?? 0), 0),
-          }));
-
-          if (onLegsCalculated) {
-            onLegsCalculated(
-              legTotals.map((t) => ({
-                distance: formatDistanceKm(t.distanceMeters),
-                duration: formatDurationMinutes(t.durationSeconds),
-              })),
-            );
-          }
-
-          if (onRouteCalculated) {
-            onRouteCalculated({
-              distance: formatDistanceKm(legTotals.reduce((sum, t) => sum + t.distanceMeters, 0)),
-              duration: formatDurationMinutes(legTotals.reduce((sum, t) => sum + t.durationSeconds, 0)),
-            });
-          }
-        })
-        .catch((err) => console.error("Google Directions route computation failed", err));
-      return;
-    }
-
-    waypointMarkersRef.current.forEach((m) => { m.map = null; });
-    waypointMarkersRef.current = [];
-
-    if (!routeDestinationMarkerRef.current) {
-      const destContainer = document.createElement("div");
-      destContainer.innerHTML = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="filter: drop-shadow(0px 2px 4px rgba(0,0,0,0.3)); transform: translate(-12px, -24px);">
-        <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z" fill="#000000" stroke="#ffffff" stroke-width="1"/>
-      </svg>`;
-
-      routeDestinationMarkerRef.current = new mapsApiRef.current.marker.AdvancedMarkerElement({
-        map: mapRef.current,
-        content: destContainer,
-        zIndex: 1,
-      });
-    }
-    routeDestinationMarkerRef.current.map = mapRef.current;
-    routeDestinationMarkerRef.current.position = routeDestination!;
-
-    if (!directionsServiceRef.current) {
-      directionsServiceRef.current = new mapsApiRef.current.DirectionsService();
-    }
-
-    directionsServiceRef.current
-      .route({
-        origin: routeOrigin,
-        destination: routeDestination!,
-        provideRouteAlternatives: true,
-        travelMode: mapsApiRef.current.TravelMode.DRIVING,
-      })
-      .then((result) => {
-        const route = pickShortestRoute(result.routes);
-        const pathLatLngs = route.overview_path;
-
-        routePolylineRef.current?.setPath(pathLatLngs);
-
-        if (onRouteCalculated) {
-          const leg = route.legs[0];
-          onRouteCalculated({
-            distance: formatDistanceKm(leg.distance?.value ?? 0),
-            duration: formatDurationMinutes(leg.duration?.value ?? 0),
-          });
-        }
-
-        const bounds = new mapsApiRef.current!.LatLngBounds();
-        pathLatLngs.forEach((p) => bounds.extend(p));
-        mapRef.current?.fitBounds(bounds, { top: 60, bottom: 60, left: 60, right: 60 });
-      })
-      .catch((err) => console.error("Google Directions route computation failed", err));
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional track primitive fields
-  }, [loadState, routeOrigin?.lat, routeOrigin?.lng, routeDestination?.lat, routeDestination?.lng, hasWaypoints, waypointsKey]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- compare positions by value
+  }, [loadState, marker?.lat, marker?.lng, marker?.label, routeOrigin?.lat, routeOrigin?.lng, stops, circleRadiusMeters]);
 
   return (
     <div className={cn("relative overflow-hidden rounded-lg border border-neutral-200 bg-neutral-50", className)}>
-      <div ref={containerRef} className={cn("h-full w-full", loadState !== "ready" && "hidden")} />
+      <div ref={containerRef} className="h-full w-full" aria-label={t("mapLabel")} role="region" />
 
       {loadState === "loading" && (
-        <div className="flex h-full w-full items-center justify-center p-6">
-          <p className="text-body-sm text-neutral-500">{t("loading")}</p>
+        <div className="absolute inset-0 flex items-center justify-center p-6">
+          <p className="text-body-sm text-neutral-600">{t("loading")}</p>
         </div>
       )}
 
       {loadState === "error" && (
-        <div className="flex h-full w-full flex-col items-center justify-center gap-2 p-6 text-center">
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-neutral-50 p-6 text-center">
           <Icon icon={AlertTriangle} size="lg" className="text-error-500" aria-hidden />
-          <p className="text-body-sm text-neutral-600">{t("loadError")}</p>
-          <p className="text-body-sm text-neutral-500">{t("checkConnection")}</p>
+          <p className="text-body-sm text-neutral-700">{t("loadError")}</p>
+          <p className="text-body-sm text-neutral-600">{t("checkConnection")}</p>
         </div>
       )}
     </div>

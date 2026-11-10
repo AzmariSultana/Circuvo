@@ -1,25 +1,32 @@
 import { VerificationStatus } from "@prisma/client";
 import { prisma } from "./prisma";
 import { createNotification } from "./notifications";
-import { isWithinRadiusKm, MAX_COLLECTOR_MATCH_DISTANCE_KM, type LatLng } from "./geoDistance";
+import { boundingBox, isWithinRadiusKm, MAX_COLLECTOR_MATCH_DISTANCE_KM, type LatLng } from "./geoDistance";
+import { formatOrderNumber } from "./orderCode";
+import { deriveGeneralArea } from "./doorSafety";
 
 /**
  * Notifies every APPROVED collector whose service radius covers the given
- * pickup location — the platform-wide broadcast used both when a household
- * posts an open (non-targeted) request and when a targeted request falls
- * back to broadcast after every preferred collector has declined.
+ * pickup location. Shares only the general neighborhood/city label (never the
+ * exact street address) before a collector is assigned (T9).
  */
 export async function notifyNearbyCollectors(
   pickupId: string,
   pickupLocation: LatLng,
   formattedAddress: string,
+  serviceArea?: string | null,
 ): Promise<void> {
+  const orderCode = formatOrderNumber(pickupId);
+  const area = deriveGeneralArea(formattedAddress, serviceArea);
   const candidateCollectors = await prisma.collectorProfile.findMany({
     where: {
       verificationStatus: VerificationStatus.APPROVED,
-      serviceAreaLatitude: { not: null },
-      serviceAreaLongitude: { not: null },
+      // Only collectors based within the max match distance can possibly cover it.
+      ...(({ latitude, longitude }) => ({ serviceAreaLatitude: latitude, serviceAreaLongitude: longitude }))(
+        boundingBox(pickupLocation, MAX_COLLECTOR_MATCH_DISTANCE_KM),
+      ),
       serviceAreaRadiusKm: { not: null },
+      user: { isBanned: false },
     },
     select: { userId: true, serviceAreaLatitude: true, serviceAreaLongitude: true, serviceAreaRadiusKm: true },
   });
@@ -35,8 +42,7 @@ export async function notifyNearbyCollectors(
     void createNotification({
       userId: collector.userId,
       type: "GENERIC",
-      title: "New Pickup Request Near You",
-      message: `A household requested a pickup at ${formattedAddress}, within your service area.`,
+      template: { kind: "NEARBY_PICKUP_REQUEST", orderCode, area },
       relatedPickupRequestId: pickupId,
     });
   }

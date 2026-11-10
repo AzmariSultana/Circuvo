@@ -451,6 +451,11 @@ const bn: Dictionary = {
     unpaid: "অপরিশোধিত",
     owed: "পাওনা",
     history: "পেমেন্টের ইতিহাস",
+    awaitingConfirmation: "নিশ্চিতকরণের অপেক্ষায়",
+    confirmPrompt: "আপনার কালেক্টর বলছেন তিনি এই টাকা নগদে দিয়েছেন। আপনি কি পেয়েছেন?",
+    confirmReceived: "আমি পেয়েছি",
+    notReceived: "পাইনি",
+    cashReported: "নগদ পেমেন্ট জানানো হয়েছে — পরিবার নিশ্চিত করার অপেক্ষায়।",
   },
 
   notifications: {

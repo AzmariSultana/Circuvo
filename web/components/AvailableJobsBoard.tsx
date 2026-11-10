@@ -1,57 +1,77 @@
 "use client";
 
 import * as React from "react";
-import { ClipboardX, ShieldAlert, Sparkles } from "lucide-react";
+import Link from "next/link";
+import { ClipboardX, Minus, Plus, ShieldAlert } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
 import { AvailableJobListItem } from "@/components/AvailableJobListItem";
-import { Button } from "@/components/Button";
-import { Card } from "@/components/Card";
 import { ErrorBanner } from "@/components/ErrorBanner";
-import { Icon } from "@/components/Icon";
-import { Input } from "@/components/Input";
-
 import { AuthApiError } from "@/lib/api/auth";
 import { submitOffer } from "@/lib/api/offers";
 import {
-  listOpenPickups,
   formatEstimatedWeightRange,
+  getMarketPrices,
   ignorePickupRequest,
+  listOpenPickups,
+  type MarketPrice,
   type PickupRequestSummary,
 } from "@/lib/api/pickups";
+import { resolveApiError } from "@/lib/apiError";
+import { normalizeDigits } from "@/lib/phoneNumber";
 import { getTrackingSocket, PICKUP_CLAIMED_EVENT, type PickupClaimedPayload } from "@/lib/socket";
-import { useTranslations } from "next-intl";
-
-const bidErrorCodes = ["COLLECTOR_NOT_VERIFIED", "CITY_CORPORATION_REQUIRED", "PICKUP_NOT_OPEN", "OFFER_ALREADY_EXISTS", "NOT_FOUND", "VALIDATION_ERROR"] as const;
-
-function resolveBidErrorMessage(err: unknown, t: ReturnType<typeof useTranslations>): string {
-  if (err instanceof AuthApiError) {
-    if ((bidErrorCodes as readonly string[]).includes(err.code)) {
-      return t(`bidErrors.${err.code}` as "bidErrors.COLLECTOR_NOT_VERIFIED");
-    }
-    return t("bidErrors.UNKNOWN");
-  }
-  return t("bidErrors.UNKNOWN");
-}
+import { cn } from "@/lib/utils";
+import { isWasteCategory } from "@/lib/wasteCategories";
 
 type LoadState = "loading" | "ready" | "error" | "unverified";
 
+function buildRatePresets(guide: MarketPrice): number[] {
+  const min = Math.max(1, Math.round(guide.pricePerKgMin));
+  const mid = Math.max(1, Math.round((guide.pricePerKgMin + guide.pricePerKgMax) / 2));
+  const max = Math.max(1, Math.round(guide.pricePerKgMax));
+  return Array.from(new Set([min, mid, max])).sort((a, b) => a - b);
+}
+
 export function AvailableJobsBoard() {
   const t = useTranslations("availableJobsBoard");
+  const tWaste = useTranslations("wasteCategories");
+  const tErrors = useTranslations("apiErrors");
+  const tFields = useTranslations("apiErrorFields");
+  const tCommon = useTranslations("common");
+  const locale = useLocale();
+  const nf = new Intl.NumberFormat(locale === "bn" ? "bn-BD" : "en-BD", {
+    maximumFractionDigits: 0,
+  });
+
+  const categoryLabel = React.useCallback(
+    (category: string) => (isWasteCategory(category) ? tWaste(`${category}.label`) : category),
+    [tWaste],
+  );
+
   const [loadState, setLoadState] = React.useState<LoadState>("loading");
   const [loadError, setLoadError] = React.useState<string | null>(null);
   const [jobs, setJobs] = React.useState<PickupRequestSummary[]>([]);
+  const [marketPrices, setMarketPrices] = React.useState<Record<string, MarketPrice>>({});
 
   const [expandedJobId, setExpandedJobId] = React.useState<string | null>(null);
   const [bidAmountsByJob, setBidAmountsByJob] = React.useState<Record<string, Record<string, string>>>({});
   const [submittingJobId, setSubmittingJobId] = React.useState<string | null>(null);
-  const [bidErrors, setBidErrors] = React.useState<Record<string, string>>({});
+  const [bidErrors, setBidErrors] = React.useState<Record<string, { message: string; code?: string }>>({});
   const [submittedJobIds, setSubmittedJobIds] = React.useState<Set<string>>(new Set());
 
   const fetchJobs = React.useCallback(() => {
     setLoadState("loading");
     setLoadError(null);
-    return listOpenPickups()
-      .then(({ pickups }) => {
+    return Promise.all([
+      listOpenPickups(),
+      getMarketPrices().catch(() => ({ prices: [] as MarketPrice[] })),
+    ])
+      .then(([{ pickups }, { prices }]) => {
         setJobs(pickups);
+        const priceMap: Record<string, MarketPrice> = {};
+        for (const p of prices) {
+          priceMap[p.category] = p;
+        }
+        setMarketPrices(priceMap);
         setLoadState("ready");
       })
       .catch((err: unknown) => {
@@ -59,14 +79,10 @@ export function AvailableJobsBoard() {
           setLoadState("unverified");
           return;
         }
-        setLoadError(
-          err instanceof AuthApiError
-            ? t("loadErrors.authApi")
-            : t("loadErrors.generic"),
-        );
+        setLoadError(resolveApiError(err, tErrors, tFields, t("loadErrors.generic")));
         setLoadState("error");
       });
-  }, []);
+  }, [t, tErrors, tFields]);
 
   React.useEffect(() => {
     void fetchJobs();
@@ -83,6 +99,30 @@ export function AvailableJobsBoard() {
       socket.off(PICKUP_CLAIMED_EVENT, handlePickupClaimed);
     };
   }, []);
+
+  function setBidForItem(pickupId: string, category: string, value: string) {
+    setBidAmountsByJob((prev) => ({
+      ...prev,
+      [pickupId]: {
+        ...(prev[pickupId] || {}),
+        [category]: value,
+      },
+    }));
+  }
+
+  function stepBidForItem(pickupId: string, category: string, delta: number, guide?: MarketPrice) {
+    const currentRaw = normalizeDigits(bidAmountsByJob[pickupId]?.[category] ?? "");
+    const current = Number(currentRaw);
+    if (!currentRaw.trim() || !Number.isFinite(current) || current <= 0) {
+      const starter = guide
+        ? Math.max(1, Math.round((guide.pricePerKgMin + guide.pricePerKgMax) / 2))
+        : 10;
+      setBidForItem(pickupId, category, String(starter));
+      return;
+    }
+    const next = Math.max(1, Math.round(current) + delta);
+    setBidForItem(pickupId, category, String(next));
+  }
 
   async function handleIgnoreJob(pickupId: string) {
     setJobs((prev) => prev.filter((j) => j.id !== pickupId));
@@ -102,19 +142,24 @@ export function AvailableJobsBoard() {
     const bidAmountsPerKg: Record<string, number> = {};
     let totalEstimatedBid = 0;
     const itemsWithoutExactWeight = job.items.filter((item) => typeof item.exactWeightKg !== "number").length;
-    // The household only enters one total weight estimate now, not a per-category
-    // breakdown — split it evenly across categories still awaiting an exact weigh-in.
-    const perItemEstimateKg = itemsWithoutExactWeight > 0 ? (job.estimatedMaxKg ?? 0) / itemsWithoutExactWeight : 0;
+    const perItemEstimateKg =
+      itemsWithoutExactWeight > 0 ? (job.estimatedMaxKg ?? 0) / itemsWithoutExactWeight : 0;
 
     for (const item of job.items) {
-      const raw = bids[item.category] ?? "";
+      const raw = normalizeDigits(bids[item.category] ?? "");
       const num = Number(raw);
       if (!raw.trim() || !Number.isFinite(num) || num <= 0 || !Number.isInteger(num)) {
-        setBidErrors((prev) => ({ ...prev, [pickupId]: t("validBidError", { category: item.category }) }));
+        setBidErrors((prev) => ({
+          ...prev,
+          [pickupId]: {
+            message: t("validBidError", { category: categoryLabel(item.category) }),
+          },
+        }));
         return;
       }
       bidAmountsPerKg[item.category] = num;
-      totalEstimatedBid += num * (typeof item.exactWeightKg === "number" ? item.exactWeightKg : perItemEstimateKg);
+      totalEstimatedBid +=
+        num * (typeof item.exactWeightKg === "number" ? item.exactWeightKg : perItemEstimateKg);
     }
 
     setBidErrors((prev) => {
@@ -123,6 +168,7 @@ export function AvailableJobsBoard() {
       return next;
     });
     setSubmittingJobId(pickupId);
+
     try {
       await submitOffer({
         pickupRequestId: pickupId,
@@ -134,11 +180,22 @@ export function AvailableJobsBoard() {
       setExpandedJobId(null);
     } catch (err) {
       setSubmittingJobId(null);
-      setBidErrors((prev) => ({ ...prev, [pickupId]: resolveBidErrorMessage(err, t) }));
+      const code = err instanceof AuthApiError ? err.code : undefined;
+      setBidErrors((prev) => ({
+        ...prev,
+        [pickupId]: {
+          message: resolveApiError(err, tErrors, tFields, t("bidErrors.UNKNOWN")),
+          code,
+        },
+      }));
       if (err instanceof AuthApiError && err.code === "OFFER_ALREADY_EXISTS") {
         setSubmittedJobIds((prev) => new Set(prev).add(pickupId));
+        setExpandedJobId(null);
       }
-      if (err instanceof AuthApiError && (err.code === "PICKUP_NOT_OPEN" || err.code === "NOT_FOUND")) {
+      if (
+        err instanceof AuthApiError &&
+        (err.code === "PICKUP_NOT_OPEN" || err.code === "NOT_FOUND")
+      ) {
         void fetchJobs();
       }
     }
@@ -147,50 +204,114 @@ export function AvailableJobsBoard() {
   return (
     <div className="w-full">
       {loadState === "loading" && (
-        <Card className="border border-[#E2E8F0] shadow-sm mt-4 text-center p-6">
-          <p className="text-[12px] font-bold text-neutral-500">{t("loading")}</p>
-        </Card>
+        <div role="status" aria-label={t("loading")} className="flex flex-col gap-4 animate-pulse">
+          {[0, 1].map((i) => (
+            <div key={i} className="h-[220px] rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm" />
+          ))}
+        </div>
       )}
 
-      {loadState === "error" && <ErrorBanner className="mt-4">{loadError}</ErrorBanner>}
+      {loadState === "error" && (
+        <div className="flex flex-col gap-3 rounded-2xl border border-error-500/30 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+          <ErrorBanner>{loadError}</ErrorBanner>
+          <button
+            type="button"
+            onClick={() => void fetchJobs()}
+            className="min-h-[48px] shrink-0 self-start rounded-xl border border-role-collector-700 px-4 text-body-sm font-semibold text-role-collector-700 transition-colors hover:bg-role-collector-50 sm:self-auto"
+          >
+            {tCommon("retry")}
+          </button>
+        </div>
+      )}
 
       {loadState === "unverified" && (
-        <Card className="mt-4 flex flex-col items-center gap-3 py-10 text-center shadow-sm border border-[#E2E8F0] rounded-md">
-          <div className="inline-flex h-10 w-10 items-center justify-center rounded-md bg-warning-50 border border-warning-100 text-warning-600">
-            <Icon icon={ShieldAlert} size="lg" aria-hidden />
+        <section className="flex flex-col items-center gap-4 rounded-2xl border border-neutral-200 bg-white px-6 py-12 text-center shadow-sm">
+          <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-warning-500/30 bg-warning-50 text-warning-700">
+            <ShieldAlert className="h-8 w-8" aria-hidden="true" />
           </div>
-          <div>
-            <p className="text-[15px] font-bold text-[#0F172A]">{t("verificationPending.title")}</p>
-            <p className="mt-1 text-[12px] font-medium text-neutral-500 max-w-sm mx-auto">
+          <div className="max-w-md">
+            <h2 className="font-heading text-h3 font-semibold text-neutral-900">
+              {t("verificationPending.title")}
+            </h2>
+            <p className="mt-1 text-body-sm text-neutral-600">
               {t("verificationPending.description")}
             </p>
           </div>
-          <Button variant="secondary" onClick={() => void fetchJobs()} className="mt-2 px-8">
-            {t("verificationPending.checkAgain")}
-          </Button>
-        </Card>
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <Link
+              href="/collector/profile"
+              className="inline-flex min-h-[48px] items-center justify-center rounded-xl bg-role-collector-700 px-5 text-body-sm font-semibold text-white transition-colors hover:bg-role-collector-900"
+            >
+              {t("verificationPending.goToProfile")}
+            </Link>
+            <button
+              type="button"
+              onClick={() => void fetchJobs()}
+              className="min-h-[48px] rounded-xl border border-neutral-300 bg-white px-5 text-body-sm font-semibold text-neutral-800 transition-colors hover:bg-neutral-50"
+            >
+              {t("verificationPending.checkAgain")}
+            </button>
+          </div>
+        </section>
       )}
 
       {loadState === "ready" && jobs.length === 0 && (
-        <Card className="mt-4 flex flex-col items-center gap-3 py-10 text-center shadow-sm border border-[#E2E8F0] rounded-md">
-          <div className="inline-flex h-10 w-10 items-center justify-center rounded-md bg-role-collector-50 border border-role-collector-500/20 text-role-collector-700">
-            <Icon icon={ClipboardX} size="lg" aria-hidden />
+        <section className="flex flex-col items-center gap-4 rounded-2xl border border-neutral-200 bg-white px-6 py-12 text-center shadow-sm">
+          <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-role-collector-500/20 bg-role-collector-50 text-role-collector-700">
+            <ClipboardX className="h-8 w-8" aria-hidden="true" />
           </div>
-          <div>
-            <p className="text-[15px] font-bold text-[#0F172A]">{t("empty.title")}</p>
-            <p className="mt-1 text-[12px] font-medium text-neutral-500 max-w-sm mx-auto">
-              {t("empty.description")}
-            </p>
+          <div className="max-w-md">
+            <h2 className="font-heading text-h3 font-semibold text-neutral-900">
+              {t("empty.title")}
+            </h2>
+            <p className="mt-1 text-body-sm text-neutral-600">{t("empty.description")}</p>
           </div>
-        </Card>
+          <button
+            type="button"
+            onClick={() => void fetchJobs()}
+            className="min-h-[48px] rounded-xl border border-role-collector-700 px-5 text-body-sm font-semibold text-role-collector-700 transition-colors hover:bg-role-collector-50"
+          >
+            {t("empty.refresh")}
+          </button>
+        </section>
       )}
 
       {loadState === "ready" && jobs.length > 0 && (
-        <div className="mt-4 flex flex-col gap-4">
+        <div className="flex flex-col gap-4">
           {jobs.map((job) => {
             const alreadySubmitted = job.hasSubmittedOffer || submittedJobIds.has(job.id);
-            const isExpanded = expandedJobId === job.id;
+            const isExpanded = expandedJobId === job.id && !alreadySubmitted;
             const isSubmitting = submittingJobId === job.id;
+            const jobBids = bidAmountsByJob[job.id] || {};
+            const bidErr = bidErrors[job.id];
+
+            const itemsWithoutExact = job.items.filter(
+              (it) => typeof it.exactWeightKg !== "number",
+            ).length;
+            const perItemMinKg =
+              itemsWithoutExact > 0 ? (job.estimatedMinKg ?? 0) / itemsWithoutExact : 0;
+            const perItemMaxKg =
+              itemsWithoutExact > 0 ? (job.estimatedMaxKg ?? 0) / itemsWithoutExact : 0;
+            let allValid = job.items.length > 0;
+            let estMin = 0;
+            let estMax = 0;
+            for (const item of job.items) {
+              const num = Number(normalizeDigits(jobBids[item.category] ?? ""));
+              if (!Number.isFinite(num) || num <= 0 || !Number.isInteger(num)) {
+                allValid = false;
+                break;
+              }
+              if (typeof item.exactWeightKg === "number") {
+                estMin += num * item.exactWeightKg;
+                estMax += num * item.exactWeightKg;
+              } else {
+                estMin += num * perItemMinKg;
+                estMax += num * perItemMaxKg;
+              }
+            }
+            const hasEstimatePreview = allValid && estMax > 0;
+            const conditionText =
+              job.aiConditionReport?.aiSummary || job.aiConditionReport?.visualCondition || null;
 
             return (
               <div key={job.id} className="flex flex-col gap-3">
@@ -198,107 +319,204 @@ export function AvailableJobsBoard() {
                   pickup={{
                     id: job.id,
                     pickupFormattedAddress: job.pickupFormattedAddress,
+                    serviceArea: job.serviceArea,
                     pickupDate: job.pickupDate,
+                    distanceKm: job.distanceKm,
                     items: job.items.map((item) => ({
                       id: item.id,
                       category: item.category,
-                      quantityLabel: typeof item.exactWeightKg === "number" ? `${item.exactWeightKg} kg` : (item.quantity && item.quantityUnit ? `${item.quantity} ${item.quantityUnit}` : t("toBeWeighedAtPickup")),
+                      quantityLabel:
+                        typeof item.exactWeightKg === "number"
+                          ? `${item.exactWeightKg} kg`
+                          : item.quantity && item.quantityUnit
+                            ? `${item.quantity} ${item.quantityUnit}`
+                            : t("toBeWeighedAtPickup"),
                     })),
                     photoUrls: job.photoUrls,
                     wasteDescription: job.wasteDescription,
                     requester: job.requester,
                   }}
                   isRequestedDirectly={job.isExclusiveToPreferred}
-                  estimatedWeightRangeLabel={formatEstimatedWeightRange(job.estimatedMinKg, job.estimatedMaxKg, job.items) ?? t("notSpecified")}
+                  alreadySubmitted={alreadySubmitted}
+                  isExpanded={isExpanded}
+                  estimatedWeightRangeLabel={
+                    formatEstimatedWeightRange(job.estimatedMinKg, job.estimatedMaxKg, job.items) ??
+                    t("notSpecified")
+                  }
                   onSelect={(id) => setExpandedJobId(isExpanded ? null : id)}
                   onIgnore={handleIgnoreJob}
                 />
 
                 {isExpanded && (
-                  <Card className="border border-[#E2E8F0] shadow-sm flex flex-col gap-4 rounded-md p-4 bg-white mt-[-4px]">
-                    {alreadySubmitted ? (
-                      <p className="text-[12px] font-medium text-neutral-600">
-                        {t("alreadySubmitted")}
-                      </p>
-                    ) : (
-                      <>
-                        {job.aiConditionReport && (
-                          <div className="bg-role-collector-50 border border-role-collector-500/20 rounded-md p-4 mb-3 shadow-sm">
-                            <div className="flex items-center gap-2 mb-3">
-                              <Icon icon={Sparkles} size="sm" className="text-role-collector-700" />
-                              <h3 className="text-[11px] font-bold text-role-collector-700 uppercase tracking-wide">{t("aiReport.title")}</h3>
-                            </div>
-                            <div className="grid grid-cols-2 gap-3 mb-3">
-                              <div className="bg-white p-3 rounded-md border border-role-collector-500/20 shadow-sm">
-                                <p className="text-[10px] text-neutral-500 uppercase font-bold mb-1">{t("aiReport.visualCondition")}</p>
-                                <p className="text-[12px] font-bold text-neutral-900">{job.aiConditionReport.visualCondition || t("aiReport.unknown")}</p>
-                              </div>
-                              <div className="bg-white p-3 rounded-md border border-role-collector-500/20 shadow-sm">
-                                <p className="text-[10px] text-neutral-500 uppercase font-bold mb-1">{t("aiReport.visibleDamage")}</p>
-                                <p className="text-[12px] font-bold text-red-600 line-clamp-2">{job.aiConditionReport.visibleDamage || t("aiReport.noneVisible")}</p>
-                              </div>
-                            </div>
-                            {job.aiConditionReport.aiSummary && (
-                              <p className="text-[11px] font-medium text-neutral-600 leading-relaxed italic border-l-2 border-role-collector-500 pl-3">
-                                &quot;{job.aiConditionReport.aiSummary}&quot;
-                              </p>
-                            )}
-                          </div>
-                        )}
+                  <section
+                    aria-label={t("placeBid.title")}
+                    className="flex flex-col gap-5 rounded-2xl border border-role-collector-500/30 bg-white p-5 shadow-sm"
+                  >
+                    <div>
+                      <h2 className="font-heading text-h4 font-semibold text-neutral-900">
+                        {t("placeBid.title")}
+                      </h2>
+                      <p className="mt-1 text-body-sm text-neutral-600">{t("placeBid.subtitle")}</p>
+                    </div>
 
-                        <div className="flex items-center gap-3 border-b border-[#E2E8F0] pb-3 mb-1">
-                          <div className="flex h-9 w-9 items-center justify-center rounded-md bg-role-collector-50 text-role-collector-700 border border-role-collector-500/20">
-                            <Icon icon={ShieldAlert} size="sm" />
-                          </div>
-                          <div>
-                            <h2 className="text-[13px] font-bold text-[#0F172A] leading-tight">{t("placeBid.title")}</h2>
-                            <p className="text-[11px] font-medium text-neutral-500">{t("placeBid.subtitle")}</p>
-                          </div>
-                        </div>
-
-                        {bidErrors[job.id] && <ErrorBanner className="mb-4">{bidErrors[job.id]}</ErrorBanner>}
-
-                        <div className="bg-[#F8FAFC] border border-[#E2E8F0] p-4 rounded-md flex flex-col gap-4">
-                          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                            {job.items.map((item) => (
-                              <Input
-                                key={item.category}
-                                label={t("placeBid.bidLabel", { category: item.category })}
-                                type="number"
-                                inputMode="numeric"
-                                min={0}
-                                step="1"
-                                placeholder={t("placeBid.bidPlaceholder")}
-                                className="bg-white"
-                                value={bidAmountsByJob[job.id]?.[item.category] ?? ""}
-                                onChange={(event) =>
-                                  setBidAmountsByJob((prev) => ({
-                                    ...prev,
-                                    [job.id]: {
-                                      ...(prev[job.id] || {}),
-                                      [item.category]: event.target.value,
-                                    },
-                                  }))
-                                }
-                              />
-                            ))}
-                          </div>
-                        </div>
-                        <div className="flex justify-end gap-3">
-                          <Button variant="ghost" size="sm" onClick={() => setExpandedJobId(null)}>
-                            {t("placeBid.cancel")}
-                          </Button>
-                          <Button
-                            size="sm"
-                            disabled={isSubmitting}
-                            onClick={() => void handleSubmitBid(job.id)}
-                          >
-                            {isSubmitting ? t("placeBid.submitting") : t("placeBid.submitBid")}
-                          </Button>
-                        </div>
-                      </>
+                    {conditionText && (
+                      <div className="rounded-xl border border-neutral-200 bg-neutral-50 px-4 py-3 text-body-sm text-neutral-700">
+                        <span className="font-semibold text-neutral-900">
+                          {t("placeBid.conditionNoteLabel")}{" "}
+                        </span>
+                        <span>{conditionText}</span>
+                      </div>
                     )}
-                  </Card>
+
+                    {bidErr && (
+                      <div className="flex flex-col gap-3 rounded-xl border border-error-500/30 bg-error-50 p-4">
+                        <p role="alert" className="text-body-sm font-semibold text-error-700">
+                          {bidErr.message}
+                        </p>
+                        {bidErr.code === "CITY_CORPORATION_REQUIRED" && (
+                          <Link
+                            href="/collector/profile"
+                            className="inline-flex min-h-[48px] self-start items-center justify-center rounded-xl bg-role-collector-700 px-4 text-body-sm font-semibold text-white transition-colors hover:bg-role-collector-900"
+                          >
+                            {t("bidErrors.goToProfile")}
+                          </Link>
+                        )}
+                      </div>
+                    )}
+
+                    <div className="flex flex-col gap-4">
+                      {job.items.map((item) => {
+                        const guide = marketPrices[item.category];
+                        const presets = guide ? buildRatePresets(guide) : [];
+                        const currentVal = jobBids[item.category] ?? "";
+                        const parsedCurrent = Number(normalizeDigits(currentVal));
+
+                        return (
+                          <div
+                            key={item.category}
+                            className="flex flex-col gap-3 rounded-xl border border-neutral-200 bg-neutral-50/70 p-4"
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="text-body font-semibold text-neutral-900">
+                                {categoryLabel(item.category)}
+                              </span>
+                              {guide && (
+                                <span className="text-caption font-medium text-neutral-600">
+                                  {t("placeBid.marketRateHint", {
+                                    min: nf.format(guide.pricePerKgMin),
+                                    max: nf.format(guide.pricePerKgMax),
+                                  })}
+                                </span>
+                              )}
+                            </div>
+
+                            {/* 1-Tap Quick Price Chips */}
+                            {presets.length > 0 && (
+                              <div className="flex flex-wrap gap-2">
+                                {presets.map((preset) => {
+                                  const selected =
+                                    Number.isFinite(parsedCurrent) && parsedCurrent === preset;
+                                  return (
+                                    <button
+                                      key={preset}
+                                      type="button"
+                                      onClick={() => setBidForItem(job.id, item.category, String(preset))}
+                                      className={cn(
+                                        "min-h-[48px] rounded-xl border px-4 font-data text-body-sm font-semibold tabular-nums transition-colors",
+                                        selected
+                                          ? "border-role-collector-700 bg-role-collector-700 text-white"
+                                          : "border-neutral-300 bg-white text-neutral-900 hover:border-role-collector-500 hover:bg-role-collector-50",
+                                      )}
+                                    >
+                                      ৳{nf.format(preset)} / {t("placeBid.unitKg")}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            )}
+
+                            {/* 48px Stepper + Big Rate Input */}
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                aria-label={t("placeBid.decreaseRate", {
+                                  category: categoryLabel(item.category),
+                                })}
+                                onClick={() => stepBidForItem(job.id, item.category, -1, guide)}
+                                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-neutral-300 bg-white text-neutral-800 transition-colors hover:bg-neutral-100"
+                              >
+                                <Minus className="h-5 w-5" aria-hidden="true" />
+                              </button>
+
+                              <div className="relative flex-1">
+                                <input
+                                  type="text"
+                                  inputMode="numeric"
+                                  aria-label={t("placeBid.bidLabel", {
+                                    category: categoryLabel(item.category),
+                                  })}
+                                  placeholder={t("placeBid.bidPlaceholder")}
+                                  value={currentVal}
+                                  onChange={(event) => {
+                                    const sanitized = normalizeDigits(event.target.value).replace(/\D/g, "");
+                                    setBidForItem(job.id, item.category, sanitized);
+                                  }}
+                                  className="min-h-[48px] w-full rounded-xl border border-neutral-300 bg-white px-4 text-center font-data text-h4 font-bold tabular-nums text-neutral-900 placeholder:text-neutral-400 focus:border-role-collector-500 focus:outline-none"
+                                />
+                              </div>
+
+                              <button
+                                type="button"
+                                aria-label={t("placeBid.increaseRate", {
+                                  category: categoryLabel(item.category),
+                                })}
+                                onClick={() => stepBidForItem(job.id, item.category, 1, guide)}
+                                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-neutral-300 bg-white text-neutral-800 transition-colors hover:bg-neutral-100"
+                              >
+                                <Plus className="h-5 w-5" aria-hidden="true" />
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {hasEstimatePreview && (
+                      <div className="flex items-center justify-between gap-3 rounded-xl border border-role-collector-500/20 bg-role-collector-50 px-4 py-3 text-body-sm">
+                        <span className="font-semibold text-neutral-800">
+                          {t("placeBid.estimatedPayoutLabel")}
+                        </span>
+                        <span className="font-data text-data-lg font-bold tabular-nums text-role-collector-700">
+                          {Math.round(estMin) === Math.round(estMax)
+                            ? t("placeBid.estimatedPayoutExact", {
+                                amount: nf.format(Math.round(estMax)),
+                              })
+                            : t("placeBid.estimatedPayoutRange", {
+                                min: nf.format(Math.round(estMin)),
+                                max: nf.format(Math.round(estMax)),
+                              })}
+                        </span>
+                      </div>
+                    )}
+
+                    <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+                      <button
+                        type="button"
+                        onClick={() => setExpandedJobId(null)}
+                        className="min-h-[48px] rounded-xl border border-neutral-300 bg-white px-5 text-body-sm font-semibold text-neutral-800 transition-colors hover:bg-neutral-50"
+                      >
+                        {t("placeBid.cancel")}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isSubmitting}
+                        onClick={() => void handleSubmitBid(job.id)}
+                        className="min-h-[56px] rounded-xl bg-role-collector-700 px-6 text-body font-semibold text-white transition-colors hover:bg-role-collector-900 disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-500"
+                      >
+                        {isSubmitting ? t("placeBid.submitting") : t("placeBid.submitBid")}
+                      </button>
+                    </div>
+                  </section>
                 )}
               </div>
             );

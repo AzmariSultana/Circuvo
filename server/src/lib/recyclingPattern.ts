@@ -1,15 +1,10 @@
-// ---------------------------------------------------------------------------
-// Smart Pickup Reminder — tracks a user's recycling frequency pattern (the
-// average gap between their completed pickups) and works out whether
-// they're "due" for their next one, e.g.
-//   "You usually recycle every 12 days — it's been 11. Schedule now?"
-// ---------------------------------------------------------------------------
+import { renderRecyclingReminderText, type AppLocale } from "./serverI18n";
 
 /** Need at least this many completed pickups before a pattern means anything. */
 const MIN_COMPLETED_PICKUPS_FOR_PATTERN = 2;
 
 /**
- * Start nudging the user this many days *before* their usual interval is
+ * Start nudging the user this many days before their usual interval is
  * up, so the reminder feels proactive rather than nagging after the fact.
  */
 const DUE_BUFFER_DAYS = 2;
@@ -45,10 +40,12 @@ function emptyStats(lastPickupDate: Date | null): RecyclingReminderStats {
  * @param completedPickupDates Completion timestamps for a single user's
  *   completed pickups, in any order.
  * @param now Injectable for testing; defaults to the current time.
+ * @param locale Recipient's preferred locale (`"bn"` | `"en"`).
  */
 export function computeRecyclingReminder(
   completedPickupDates: Date[],
   now: Date = new Date(),
+  locale: AppLocale = "bn",
 ): RecyclingReminderStats {
   const sorted = [...completedPickupDates].sort((a, b) => a.getTime() - b.getTime());
 
@@ -73,7 +70,7 @@ export function computeRecyclingReminder(
   const isDue = daysSinceLastPickup >= averageIntervalDays - DUE_BUFFER_DAYS;
 
   const message = isDue
-    ? `You usually recycle every ${averageIntervalDays} day${averageIntervalDays === 1 ? "" : "s"} — it's been ${daysSinceLastPickup}. Want to line up your next pickup now?`
+    ? renderRecyclingReminderText(averageIntervalDays, daysSinceLastPickup, locale)
     : null;
 
   return {

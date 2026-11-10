@@ -14,10 +14,11 @@ export interface SelectProps extends Omit<React.SelectHTMLAttributes<HTMLSelectE
   wrapperClassName?: string;
   className?: string;
   options: SelectOption[];
+  comfortable?: boolean;
 }
 
 export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
-  ({ label, helperText, errorText, id, className, wrapperClassName, disabled, options, ...rest }, ref) => {
+  ({ label, helperText, errorText, id, className, wrapperClassName, disabled, options, comfortable = false, ...rest }, ref) => {
     const generatedId = React.useId();
     const selectId = id ?? generatedId;
     const descriptionId = `${selectId}-description`;
@@ -27,7 +28,12 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
     return (
       <div className={cn("flex flex-col gap-1", wrapperClassName)}>
         {label && (
-          <label htmlFor={selectId} className="text-label text-neutral-800">
+          <label
+            htmlFor={selectId}
+            className={cn(
+              comfortable ? "text-[16px] font-semibold text-neutral-800" : "text-[14px] font-medium text-neutral-800",
+            )}
+          >
             {label}
           </label>
         )}
@@ -38,7 +44,8 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
           aria-invalid={hasError || undefined}
           aria-describedby={message ? descriptionId : undefined}
           className={cn(
-            "w-full rounded-md border bg-neutral-0 px-3 py-2 text-body-sm text-neutral-900",
+            "min-h-[48px] w-full border bg-neutral-0 text-neutral-900",
+            comfortable ? "rounded-xl px-4 py-3 text-[17px]" : "rounded-md px-3 py-2 text-body-sm",
             "focus:outline-none focus-visible:shadow-focus",
             hasError ? "border-error-500 focus:border-error-500" : "border-neutral-300 focus:border-primary-500",
             disabled && "cursor-not-allowed border-neutral-300 bg-neutral-100 text-neutral-500",
@@ -53,7 +60,10 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
           ))}
         </select>
         {message && (
-          <p id={descriptionId} className={cn("text-body-sm", hasError ? "text-error-700" : "text-neutral-500")}>
+          <p
+            id={descriptionId}
+            className={cn(comfortable ? "text-[16px]" : "text-body-sm", hasError ? "text-error-700" : "text-neutral-500")}
+          >
             {message}
           </p>
         )}

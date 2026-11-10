@@ -17,6 +17,14 @@ export async function processGreenPointsForPickup(pickupRequestId: string) {
     .map(item => ({ category: item.category, exactWeightKg: item.exactWeightKg! }));
 
   const result = await prisma.$transaction(async (tx) => {
+    // Claim the payout first: if two payment callbacks race (IPN + browser
+    // redirect, or a retry), only the one that flips pointsAwardedAt pays out.
+    const claim = await tx.pickupRequest.updateMany({
+      where: { id: pickupRequestId, pointsAwardedAt: null },
+      data: { pointsAwardedAt: new Date() },
+    });
+    if (claim.count === 0) return null;
+
     const { totalPoints, basePoints, bonusPoints, rewardReason } = await calculateGreenPointsForPickup(
       pickup.requesterId,
       validItems,
@@ -194,14 +202,14 @@ export async function processGreenPointsForPickup(pickupRequestId: string) {
     };
   });
 
+  if (!result) return; // already awarded
+
   if (result.totalPoints > 0) {
     void createNotification({
       userId: pickup.requesterId,
       type: "GENERIC",
-      title: "Green Points Earned",
-      message: `You earned ${result.totalPoints} Green Points for this pickup!`,
+      template: { kind: "GREEN_POINTS_EARNED", points: result.totalPoints },
       relatedPickupRequestId: pickupRequestId,
-      emailPreference: "rewardsEmailNotificationsEnabled",
     });
   }
 
@@ -209,20 +217,20 @@ export async function processGreenPointsForPickup(pickupRequestId: string) {
     void createNotification({
       userId: pickup.requesterId,
       type: "GENERIC",
-      title: "Loyalty Bonus Earned",
-      message: `You earned an extra ${result.loyaltyBonusPoints} Green Points as a ${result.newMembership.charAt(0).toUpperCase() + result.newMembership.slice(1).toLowerCase()} member!`,
+      template: {
+        kind: "LOYALTY_BONUS_EARNED",
+        points: result.loyaltyBonusPoints,
+        membershipLevel: result.newMembership,
+      },
       relatedPickupRequestId: pickupRequestId,
-      emailPreference: "rewardsEmailNotificationsEnabled",
     });
   }
 
   if (result.membershipChanged) {
-    const levelLabel = result.newMembership.charAt(0).toUpperCase() + result.newMembership.slice(1).toLowerCase();
     void createNotification({
       userId: pickup.requesterId,
       type: "GENERIC",
-      title: "Membership Tier Upgraded",
-      message: `🎉 Congratulations! You've been upgraded to ${levelLabel} membership.`,
+      template: { kind: "MEMBERSHIP_TIER_UPGRADED", membershipLevel: result.newMembership },
       emailPreference: "rewardsEmailNotificationsEnabled",
     });
   }
@@ -231,8 +239,7 @@ export async function processGreenPointsForPickup(pickupRequestId: string) {
     void createNotification({
       userId: pickup.requesterId,
       type: "GENERIC",
-      title: "Referral Reward",
-      message: `🎉 Welcome! You earned 50 Green Points for joining through a referral and completing your first verified pickup.`,
+      template: { kind: "REFERRAL_REWARD_WELCOME" },
       emailPreference: "rewardsEmailNotificationsEnabled",
     });
 
@@ -240,8 +247,7 @@ export async function processGreenPointsForPickup(pickupRequestId: string) {
       void createNotification({
         userId: result.referrerId,
         type: "GENERIC",
-        title: "Referral Reward",
-        message: `🎉 Congratulations! Your referred friend completed their first verified pickup. You earned 100 Green Points.`,
+        template: { kind: "REFERRAL_REWARD_REFERRER" },
         emailPreference: "rewardsEmailNotificationsEnabled",
       });
 
@@ -249,8 +255,7 @@ export async function processGreenPointsForPickup(pickupRequestId: string) {
         void createNotification({
           userId: result.referrerId,
           type: "GENERIC",
-          title: "Referral Milestone Reached",
-          message: `🎉 You reached a new referral milestone (${m} friends)!`,
+          template: { kind: "REFERRAL_MILESTONE_REACHED", count: m },
           emailPreference: "rewardsEmailNotificationsEnabled",
         });
       }

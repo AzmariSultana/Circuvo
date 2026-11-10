@@ -7,9 +7,3 @@ export const VERIFICATION_STATUS_TONE: Record<VerificationStatus, VerificationSt
   APPROVED: "success",
   REJECTED: "error",
 };
-
-export const VERIFICATION_STATUS_LABEL: Record<VerificationStatus, string> = {
-  PENDING: "Verification pending",
-  APPROVED: "Verified",
-  REJECTED: "Verification rejected",
-};

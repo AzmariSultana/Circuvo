@@ -16,7 +16,7 @@ export default function NotFound() {
             </span>} />
       <PageContainer as="main" className="flex min-h-[60vh] items-center justify-center py-16">
         <Card className="max-w-md text-center">
-          <p className="font-heading text-overline text-primary-600">404</p>
+          <p className="font-heading text-[14px] font-semibold uppercase tracking-wider text-primary-700">404</p>
           <h1 className="mt-2 text-h2 text-neutral-900">{t("title")}</h1>
           <p className="mt-3 text-body-sm text-neutral-500">
             {t("description")}

@@ -113,7 +113,6 @@ export function HowItWorks() {
 
   return (
     <section id="how-it-works" className="py-16 md:py-20 lg:py-24 flex flex-col justify-center bg-[#F4F7F9] relative overflow-hidden border-t border-blue-50">
-      <div className="absolute inset-0 bg-[url('/noise.png')] opacity-[0.02] mix-blend-overlay pointer-events-none"></div>
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         {/* Soft Ambient Orbs */}
         <div className="absolute top-[10%] left-[-10%] w-[800px] h-[800px] bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-blue-300/10 via-transparent to-transparent blur-[80px] rounded-full" />
@@ -134,7 +133,7 @@ export function HowItWorks() {
 
         {/* Step Indicator */}
         <div className="flex flex-col items-center mb-4">
-          <div className="inline-flex items-center justify-center px-3 py-1 rounded-full bg-white shadow-sm border border-[#E8F5EE] text-[12px] md:text-[13px] font-bold text-neutral-500 tracking-wider mb-2 uppercase">
+          <div className="inline-flex items-center justify-center px-3 py-1 rounded-full bg-white shadow-sm border border-[#E8F5EE] text-[14px] font-bold text-neutral-600 tracking-wider mb-2 uppercase">
             {t("stepIndicator.step")} <span className="text-[#114E29] mx-1">{String(activeStep).padStart(2, '0')}</span> {t("stepIndicator.of")} {String(steps.length).padStart(2, '0')}
           </div>
           <div className="flex items-center gap-1.5">
@@ -196,7 +195,7 @@ export function HowItWorks() {
                       variant="secondary"
                       onClick={handlePrev}
                       disabled={activeStep === 1}
-                      className="h-[40px] px-4 rounded-[8px] border-neutral-200 text-neutral-700 font-semibold disabled:opacity-40 transition-transform hover:-translate-y-0.5 bg-white shadow-sm disabled:shadow-none disabled:hover:translate-y-0 text-[14px]"
+                      className="min-h-[48px] px-4 rounded-[8px] border-neutral-200 text-neutral-700 font-semibold disabled:opacity-40 transition-transform hover:-translate-y-0.5 bg-white shadow-sm disabled:shadow-none disabled:hover:translate-y-0 text-[14px]"
                     >
                       {t("controls.previous")}
                     </Button>
@@ -204,7 +203,7 @@ export function HowItWorks() {
                     {step.id === steps.length ? (
                       <Button
                         href="/signup"
-                        className="h-[40px] px-5 rounded-[8px] bg-[#114E29] hover:bg-green-900 text-white font-bold transition-transform hover:-translate-y-0.5 shadow-md border-none flex items-center gap-2 text-[14px]"
+                        className="min-h-[48px] px-5 rounded-[8px] bg-[#114E29] hover:bg-green-900 text-white font-bold transition-transform hover:-translate-y-0.5 shadow-md border-none flex items-center gap-2 text-[14px]"
                       >
                         {t("controls.getStarted")}
                         <ChevronRight size={16} />
@@ -212,7 +211,7 @@ export function HowItWorks() {
                     ) : (
                       <Button
                         onClick={handleNext}
-                        className="h-[40px] px-5 rounded-[8px] bg-gradient-to-r from-[#166534] to-[#114E29] hover:from-[#14532d] hover:to-[#0f4422] text-white font-semibold transition-transform hover:-translate-y-0.5 shadow-md border-none text-[14px]"
+                        className="min-h-[48px] px-5 rounded-[8px] bg-gradient-to-r from-[#166534] to-[#114E29] hover:from-[#14532d] hover:to-[#0f4422] text-white font-semibold transition-transform hover:-translate-y-0.5 shadow-md border-none text-[14px]"
                       >
                         {t("controls.continue")}
                       </Button>

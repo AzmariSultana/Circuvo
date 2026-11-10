@@ -2,9 +2,9 @@ import { Banknote } from "lucide-react-native";
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View } from "react-native";
 
 import type { PaymentRecord } from "@/api/payments";
-import { Card, EmptyState, ErrorState, Screen, Skeleton, Stamp, Text, type StampTone } from "@/components/ui";
+import { Button, Card, EmptyState, ErrorState, Screen, Skeleton, Stamp, Text, type StampTone } from "@/components/ui";
 import { useAuth } from "@/features/auth/AuthProvider";
-import { usePayments } from "@/features/payments/hooks";
+import { useAnswerCashPayment, usePayments } from "@/features/payments/hooks";
 import { errorMessage } from "@/lib/errors";
 import { useT } from "@/i18n/I18nProvider";
 import { useFormat } from "@/i18n/useFormat";
@@ -25,6 +25,7 @@ function PaymentsList() {
   const t = useT();
   const format = useFormat();
   const payments = usePayments();
+  const answerCash = useAnswerCashPayment();
   const items = payments.data?.pages.flatMap((page) => page.items) ?? [];
   const isCollector = user?.role === "COLLECTOR";
   const total = items.filter((p) => p.status === "COMPLETED").reduce((sum, p) => sum + p.amount, 0);
@@ -51,18 +52,30 @@ function PaymentsList() {
         }
         ItemSeparatorComponent={() => <View style={styles.separator} />}
         renderItem={({ item }) => {
+          const awaitingCash = item.paymentMethod === "COD" && item.status === "PENDING";
           return (
-            <Card style={styles.row}>
-              <View style={styles.rowText}>
-                <Text variant="bodyStrong">{isCollector ? item.customer.fullName : item.payer.fullName}</Text>
-                <Text variant="small" tone="faint">
-                  {format.date(item.createdAt)} · {t.payments.methods[item.paymentMethod]}
-                </Text>
+            <Card style={styles.card}>
+              <View style={styles.row}>
+                <View style={styles.rowText}>
+                  <Text variant="bodyStrong">{isCollector ? item.customer.fullName : item.payer.fullName}</Text>
+                  <Text variant="small" tone="faint">
+                    {format.date(item.createdAt)} · {t.payments.methods[item.paymentMethod]}
+                  </Text>
+                </View>
+                <View style={styles.rowAmount}>
+                  <Text variant="data">{formatBdt(item.amount)}</Text>
+                  <Stamp label={awaitingCash ? t.payments.awaitingConfirmation : t.payments.status[item.status]} tone={STATUS_TONE[item.status]} />
+                </View>
               </View>
-              <View style={styles.rowAmount}>
-                <Text variant="data">{formatBdt(item.amount)}</Text>
-                <Stamp label={t.payments.status[item.status]} tone={STATUS_TONE[item.status]} />
-              </View>
+              {awaitingCash && !isCollector && item.pickupId && (
+                <View style={styles.confirm}>
+                  <Text variant="small">{t.payments.confirmPrompt}</Text>
+                  <View style={styles.confirmButtons}>
+                    <Button label={t.payments.confirmReceived} disabled={answerCash.isPending} onPress={() => answerCash.mutate({ pickupId: item.pickupId!, received: true })} />
+                    <Button label={t.payments.notReceived} variant="secondary" disabled={answerCash.isPending} onPress={() => answerCash.mutate({ pickupId: item.pickupId!, received: false })} />
+                  </View>
+                </View>
+              )}
             </Card>
           );
         }}
@@ -101,7 +114,10 @@ const styles = StyleSheet.create({
   list: { padding: space.lg, paddingBottom: space.xxxl, width: "100%", maxWidth: 640, alignSelf: "center" },
   header: { gap: space.lg, marginBottom: space.lg },
   separator: { height: space.sm },
+  card: { gap: space.md },
   row: { flexDirection: "row", alignItems: "center", gap: space.md },
+  confirm: { gap: space.sm },
+  confirmButtons: { flexDirection: "row", gap: space.sm },
   rowText: { flex: 1, gap: 2 },
   rowAmount: { alignItems: "flex-end", gap: space.xs },
   footer: { marginVertical: space.lg },

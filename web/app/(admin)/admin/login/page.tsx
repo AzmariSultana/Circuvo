@@ -7,12 +7,16 @@ import { Input } from "@/components/Input";
 import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
 import { ErrorBanner } from "@/components/ErrorBanner";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { resolveApiError } from "@/lib/apiError";
 import { useTranslations } from "next-intl";
 
 export default function AdminLoginPage() {
   const router = useRouter();
   const { login, user } = useAuth();
   const t = useTranslations("adminLogin");
+  const tErrors = useTranslations("apiErrors");
+  const tFields = useTranslations("apiErrorFields");
 
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
@@ -37,15 +41,21 @@ export default function AdminLoginPage() {
     try {
       await login({ identifier: email, password });
       router.push("/admin");
-    } catch (err: any) {
-      setError(err.message || t("errorFallback"));
+    } catch (err: unknown) {
+      setError(resolveApiError(err, tErrors, tFields, t("errorFallback")));
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <div className="flex flex-col items-center justify-center mt-20">
+    <div className="relative min-h-screen flex flex-col items-center justify-center px-4 pt-20 pb-8">
+      <div className="absolute top-4 right-4 sm:top-6 sm:right-6 z-20">
+        <div className="flex items-center p-1 bg-white border border-neutral-200 rounded-full shadow-sm">
+          <LanguageSwitcher className="text-neutral-700 hover:text-neutral-900 hover:bg-neutral-50 transition-colors" />
+        </div>
+      </div>
+
       <Card className="w-full max-w-md p-8">
         <h1 className="text-h2 mb-2 text-neutral-900">{t("title")}</h1>
         <p className="text-body text-neutral-500 mb-6">{t("subtitle")}</p>

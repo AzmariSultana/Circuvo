@@ -11,7 +11,7 @@ export interface GroupedRouteStop {
   pickups: PickupRequestSummary[];
 }
 
-export function isSameCalendarDay(a: string, b: string): boolean {
+function isSameCalendarDay(a: string, b: string): boolean {
   const dateA = new Date(a);
   const dateB = new Date(b);
   return (

@@ -1,15 +1,25 @@
 import { Router } from "express";
 import { prisma } from "../lib/prisma";
 import { getVerifiedCollectorsSchema } from "./collectors.schemas";
-import { sendError, sendData } from "../lib/apiResponse";
-import { distanceKm, MAX_COLLECTOR_MATCH_DISTANCE_KM } from "../lib/geoDistance";
+import { sendData } from "../lib/apiResponse";
+import { sendValidationError } from "../lib/validationError";
+import { boundingBox, distanceKm, MAX_COLLECTOR_MATCH_DISTANCE_KM } from "../lib/geoDistance";
+import { requireAuth, requireRole } from "../lib/rbac";
+import { asyncHandler } from "../lib/asyncHandler";
 
 export const collectorsRouter = Router();
 
-collectorsRouter.get("/", async (req, res) => {
+/** Cap on rows scanned per directory request (results are distance/rating sorted). */
+const DIRECTORY_SCAN_LIMIT = 300;
+const DIRECTORY_RESULT_LIMIT = 100;
+
+// Signed-in, verified households (and admins) only: this lists real people's
+// names and phone numbers, so it must never be scrapable anonymously.
+collectorsRouter.get("/", requireAuth, requireRole("USER", "ADMIN"), asyncHandler(async (req, res) => {
   const parsed = getVerifiedCollectorsSchema.safeParse(req.query);
   if (!parsed.success) {
-    return sendError(res, 400, "VALIDATION_ERROR", parsed.error.issues[0]?.message ?? "Invalid input");
+    sendValidationError(res, parsed.error);
+    return;
   }
 
   const { serviceArea, vehicleType, lat, lng, minRating, sort } = parsed.data;
@@ -17,11 +27,18 @@ collectorsRouter.get("/", async (req, res) => {
   const collectors = await prisma.user.findMany({
     where: {
       role: "COLLECTOR",
+      isBanned: false,
       collectorProfile: {
         verificationStatus: "APPROVED",
         ...(serviceArea ? { serviceArea } : {}),
         ...(vehicleType ? { vehicleType } : {}),
         ...(minRating ? { averageRating: { gte: minRating } } : {}),
+        // Index-friendly prefilter: collectors whose base is within the max match distance.
+        ...(lat !== undefined && lng !== undefined
+          ? (({ latitude, longitude }) => ({ serviceAreaLatitude: latitude, serviceAreaLongitude: longitude }))(
+              boundingBox({ lat, lng }, MAX_COLLECTOR_MATCH_DISTANCE_KM),
+            )
+          : {}),
       },
     },
     select: {
@@ -41,6 +58,8 @@ collectorsRouter.get("/", async (req, res) => {
         },
       },
     },
+    orderBy: { collectorProfile: { averageRating: { sort: "desc", nulls: "last" } } },
+    take: DIRECTORY_SCAN_LIMIT,
   });
 
   // Flatten the response
@@ -79,14 +98,16 @@ collectorsRouter.get("/", async (req, res) => {
       .filter((c) => c.distanceKm !== null && c.distanceKm <= c.matchRadiusKm);
   }
 
+  // Consistent comparator: by rating, or by distance with unknown distances last.
+  const byRating = (a: (typeof directory)[number], b: (typeof directory)[number]) => (b.averageRating ?? 0) - (a.averageRating ?? 0);
   directory.sort((a, b) => {
-    if (sort === "rating" || a.distanceKm === null || b.distanceKm === null) {
-      return (b.averageRating ?? 0) - (a.averageRating ?? 0);
-    }
-    return a.distanceKm - b.distanceKm;
+    if (sort === "rating") return byRating(a, b);
+    const da = a.distanceKm ?? Infinity;
+    const db = b.distanceKm ?? Infinity;
+    return da === db ? byRating(a, b) : da - db;
   });
 
-  const response = directory.map((c) => ({
+  const response = directory.slice(0, DIRECTORY_RESULT_LIMIT).map((c) => ({
     id: c.id,
     fullName: c.fullName,
     avatarUrl: c.avatarUrl,
@@ -98,5 +119,5 @@ collectorsRouter.get("/", async (req, res) => {
     distanceKm: c.distanceKm,
   }));
 
-  return sendData(res, 200, response);
-});
+  sendData(res, 200, response);
+}));

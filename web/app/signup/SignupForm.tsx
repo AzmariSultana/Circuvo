@@ -5,17 +5,18 @@ import { useRouter } from "next/navigation";
 import { Input } from "@/components/Input";
 import { Button } from "@/components/Button";
 import { ErrorBanner } from "@/components/ErrorBanner";
+import { TurnstileWidget, isBotCheckEnabled } from "@/components/TurnstileWidget";
 import { useAuth } from "@/lib/auth/AuthContext";
-import { AuthApiError, type AccountType, type SelectableRole } from "@/lib/api/auth";
+import { type AccountType, type SelectableRole } from "@/lib/api/auth";
+import { resolveApiError } from "@/lib/apiError";
+import { isValidPin, normalizeBdPhone, normalizeDigits, normalizePin } from "@/lib/phoneNumber";
 import { OAuthButtons } from "../_components/OAuthButtons";
 import { OrDivider } from "../_components/OrDivider";
 import { cn } from "@/lib/utils";
 import { Home, Truck, CheckCircle2 } from "lucide-react";
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from "next-intl";
 
 export type SignupRoleChoice = "HOUSEHOLD" | "COLLECTOR";
-
-// roleChoiceCards moved inside component for translation
 
 function resolveRoleChoice(
   choice: SignupRoleChoice
@@ -36,11 +37,21 @@ export interface SignupFormProps {
 export function SignupForm({ defaultRoleChoice, defaultReferralCode }: SignupFormProps) {
   const { signup } = useAuth();
   const router = useRouter();
-  const t = useTranslations('signup');
+  const locale = useLocale();
+  const t = useTranslations("signup");
+  const tErrors = useTranslations("apiErrors");
+  const tFields = useTranslations("apiErrorFields");
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
+  const [botToken, setBotToken] = React.useState<string | null>(null);
   const [roleChoice, setRoleChoice] = React.useState<SignupRoleChoice>(defaultRoleChoice);
+  const [householdAuthMode, setHouseholdAuthMode] = React.useState<"pin" | "password">("pin");
+  const [pin, setPin] = React.useState("");
+  const [confirmPin, setConfirmPin] = React.useState("");
+
   const isPhoneRequired = roleChoice === "COLLECTOR";
+  const isHouseholdPinFlow = roleChoice === "HOUSEHOLD" && householdAuthMode === "pin";
+  const preferredLocale: "bn" | "en" = locale === "en" ? "en" : "bn";
 
   const roleChoiceCards: {
     value: SignupRoleChoice;
@@ -48,18 +59,9 @@ export function SignupForm({ defaultRoleChoice, defaultReferralCode }: SignupFor
     description: string;
     icon: React.ElementType;
   }[] = [
-    { value: "HOUSEHOLD", label: t('roles.HOUSEHOLD.label'), description: t('roles.HOUSEHOLD.description'), icon: Home },
-    { value: "COLLECTOR", label: t('roles.COLLECTOR.label'), description: t('roles.COLLECTOR.description'), icon: Truck },
+    { value: "HOUSEHOLD", label: t("roles.HOUSEHOLD.label"), description: t("roles.HOUSEHOLD.description"), icon: Home },
+    { value: "COLLECTOR", label: t("roles.COLLECTOR.label"), description: t("roles.COLLECTOR.description"), icon: Truck },
   ];
-
-  function resolveSignupErrorMessage(err: unknown): string {
-    if (err instanceof AuthApiError) {
-      if (err.code === "VALIDATION_ERROR") return t('errors.VALIDATION_ERROR');
-      if (err.code === "ACCOUNT_EXISTS") return t('errors.ACCOUNT_EXISTS');
-      if (err.code === "INVALID_REFERRAL_CODE") return t('errors.INVALID_REFERRAL_CODE');
-    }
-    return t('errors.UNKNOWN');
-  }
 
   return (
     <form
@@ -69,37 +71,104 @@ export function SignupForm({ defaultRoleChoice, defaultReferralCode }: SignupFor
         setErrorMessage(null);
 
         const formData = new FormData(event.currentTarget);
-        const fullName = String(formData.get("fullName") ?? "");
-        const email = String(formData.get("email") ?? "");
-        const phone = String(formData.get("phone") ?? "").trim();
-        const password = String(formData.get("password") ?? "");
-        const confirmPassword = String(formData.get("confirmPassword") ?? "");
+        const fullName = String(formData.get("fullName") ?? "").trim();
+        const email = String(formData.get("email") ?? "").trim();
+        const rawPhone = String(formData.get("phone") ?? "").trim();
         const rawReferralCode = String(formData.get("referralCode") ?? "").trim();
         const referralCode = rawReferralCode ? rawReferralCode : undefined;
         const { role, accountType } = resolveRoleChoice(roleChoice);
 
+        if (isHouseholdPinFlow) {
+          const normalizedPhone = normalizeBdPhone(rawPhone);
+          if (!normalizedPhone) {
+            setErrorMessage(t("errors.INVALID_BD_PHONE"));
+            return;
+          }
+
+          const cleanPin = normalizePin(pin);
+          const cleanConfirmPin = normalizePin(confirmPin);
+          if (!isValidPin(cleanPin)) {
+            setErrorMessage(t("errors.INVALID_PIN_FORMAT"));
+            return;
+          }
+          if (cleanPin !== cleanConfirmPin) {
+            setErrorMessage(t("errors.PINS_DO_NOT_MATCH"));
+            return;
+          }
+
+          setIsSubmitting(true);
+          void signup(
+            {
+              fullName,
+              phone: normalizedPhone,
+              pin: cleanPin,
+              ...(email ? { email } : {}),
+              role,
+              ...(accountType ? { accountType } : {}),
+              ...(referralCode ? { referralCode } : {}),
+              preferredLocale,
+            },
+            botToken,
+          )
+            .then((newUser) => {
+              const destination = "/dashboard";
+              const needsVerification =
+                newUser.requiresEmailVerification !== undefined
+                  ? newUser.requiresEmailVerification
+                  : !newUser.isEmailVerified;
+
+              if (needsVerification) {
+                router.push(`/verify-email?redirect=${encodeURIComponent(destination)}`);
+                return;
+              }
+              router.push(destination);
+              router.refresh();
+            })
+            .catch((err: unknown) => {
+              setErrorMessage(resolveApiError(err, tErrors, tFields, t("errors.UNKNOWN")));
+              setIsSubmitting(false);
+            });
+          return;
+        }
+
+        const password = String(formData.get("password") ?? "");
+        const confirmPassword = String(formData.get("confirmPassword") ?? "");
         if (password !== confirmPassword) {
-          setErrorMessage(t('errors.PASSWORDS_DO_NOT_MATCH'));
+          setErrorMessage(t("errors.PASSWORDS_DO_NOT_MATCH"));
+          return;
+        }
+
+        const normalizedPhone = rawPhone
+          ? (normalizeBdPhone(rawPhone) ?? normalizeDigits(rawPhone).replace(/[\s()-]/g, ""))
+          : "";
+
+        if (isPhoneRequired && !normalizeBdPhone(rawPhone)) {
+          setErrorMessage(t("errors.INVALID_BD_PHONE"));
           return;
         }
 
         setIsSubmitting(true);
-        void signup({
-          email,
-          password,
-          fullName,
-          role,
-          ...(phone ? { phone } : {}),
-          ...(accountType ? { accountType } : {}),
-          ...(referralCode ? { referralCode } : {}),
-        })
+        void signup(
+          {
+            email,
+            password,
+            fullName,
+            role,
+            ...(normalizedPhone ? { phone: normalizedPhone } : {}),
+            ...(accountType ? { accountType } : {}),
+            ...(referralCode ? { referralCode } : {}),
+            preferredLocale,
+          },
+          botToken,
+        )
           .then((newUser) => {
-            const destination =
-              role === "COLLECTOR"
-                ? "/collector"
-                : "/dashboard";
+            const destination = role === "COLLECTOR" ? "/collector" : "/dashboard";
+            const needsVerification =
+              newUser.requiresEmailVerification !== undefined
+                ? newUser.requiresEmailVerification
+                : !newUser.isEmailVerified;
 
-            if (!newUser.isEmailVerified) {
+            if (needsVerification) {
               router.push(`/verify-email?redirect=${encodeURIComponent(destination)}`);
               return;
             }
@@ -107,7 +176,7 @@ export function SignupForm({ defaultRoleChoice, defaultReferralCode }: SignupFor
             router.refresh();
           })
           .catch((err: unknown) => {
-            setErrorMessage(resolveSignupErrorMessage(err));
+            setErrorMessage(resolveApiError(err, tErrors, tFields, t("errors.UNKNOWN")));
             setIsSubmitting(false);
           });
       }}
@@ -115,7 +184,7 @@ export function SignupForm({ defaultRoleChoice, defaultReferralCode }: SignupFor
       {errorMessage && <ErrorBanner>{errorMessage}</ErrorBanner>}
 
       <div className="flex flex-col gap-1">
-        <div role="radiogroup" aria-label="Account type" className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div role="radiogroup" aria-label={t("roleGroupLabel")} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {roleChoiceCards.map((card) => {
             const isSelected = roleChoice === card.value;
             const IconComponent = card.icon;
@@ -125,34 +194,44 @@ export function SignupForm({ defaultRoleChoice, defaultReferralCode }: SignupFor
                 type="button"
                 role="radio"
                 aria-checked={isSelected}
+                aria-label={`${card.label}: ${card.description}`}
                 disabled={isSubmitting}
-                onClick={() => setRoleChoice(card.value)}
+                onClick={() => {
+                  setRoleChoice(card.value);
+                  setErrorMessage(null);
+                }}
                 className={cn(
                   "relative flex flex-col items-start gap-2 rounded-xl border-2 p-3 text-left transition-all duration-200 ease-in-out overflow-hidden group",
                   "focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-primary-500",
-                  isSelected 
-                    ? "border-primary-500 bg-primary-50/50 shadow-md shadow-primary-500/10 scale-[1.02]" 
+                  isSelected
+                    ? "border-primary-500 bg-primary-50/50 shadow-md shadow-primary-500/10 scale-[1.02]"
                     : "border-neutral-200 bg-white hover:border-primary-300 hover:shadow-sm hover:bg-neutral-50",
-                  isSubmitting && "cursor-not-allowed opacity-60"
+                  isSubmitting && "cursor-not-allowed opacity-60",
                 )}
               >
                 <div className="flex items-center justify-between w-full">
-                  <div className={cn(
-                    "p-1.5 rounded-md transition-colors duration-200",
-                    isSelected ? "bg-primary-100 text-primary-700" : "bg-neutral-100 text-neutral-500 group-hover:bg-primary-50 group-hover:text-primary-600"
-                  )}>
+                  <div
+                    className={cn(
+                      "p-1.5 rounded-md transition-colors duration-200",
+                      isSelected
+                        ? "bg-primary-100 text-primary-700"
+                        : "bg-neutral-100 text-neutral-600 group-hover:bg-primary-50 group-hover:text-primary-700",
+                    )}
+                  >
                     <IconComponent size={18} strokeWidth={2.5} />
                   </div>
-                  {isSelected && (
-                    <CheckCircle2 size={18} className="text-primary-600 animate-in fade-in zoom-in duration-200" />
-                  )}
+                  {isSelected && <CheckCircle2 size={18} className="text-primary-700" />}
                 </div>
                 <div>
-                  <span className={cn(
-                    "block text-sm font-bold transition-colors duration-200",
-                    isSelected ? "text-primary-950" : "text-neutral-900"
-                  )}>{card.label}</span>
-                  <span className="block text-xs text-neutral-500 mt-0.5">{card.description}</span>
+                  <span
+                    className={cn(
+                      "block text-sm font-bold transition-colors duration-200",
+                      isSelected ? "text-primary-900" : "text-neutral-900",
+                    )}
+                  >
+                    {card.label}
+                  </span>
+                  <span className="block text-[14px] text-neutral-600 mt-1">{card.description}</span>
                 </div>
               </button>
             );
@@ -161,65 +240,179 @@ export function SignupForm({ defaultRoleChoice, defaultReferralCode }: SignupFor
       </div>
 
       <div>
-        <OAuthButtons roleChoice={roleChoice} />
+        <OAuthButtons roleChoice={roleChoice} locale={locale} />
       </div>
-      
+
       <OrDivider />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <Input label={t('fields.fullName')} name="fullName" autoComplete="name" required disabled={isSubmitting} />
-        <Input
-          label={isPhoneRequired ? t('fields.phone') : t('fields.phoneOptional')}
-          name="phone"
-          type="tel"
-          autoComplete="tel"
-          placeholder=""
-          required={isPhoneRequired}
-          disabled={isSubmitting}
-        />
-      </div>
-      <Input
-        label={t('fields.email')}
-        name="email"
-        type="email"
-        autoComplete="email"
-        required
-        disabled={isSubmitting}
-      />
+      {isHouseholdPinFlow ? (
+        <React.Fragment key="household-pin-fields">
+          <Input
+            key="pin-fullName"
+            label={t("fields.fullName")}
+            name="fullName"
+            autoComplete="name"
+            comfortable
+            required
+            disabled={isSubmitting}
+          />
+          <Input
+            key="pin-phone"
+            label={t("fields.phone")}
+            name="phone"
+            type="tel"
+            autoComplete="tel"
+            placeholder="01XXXXXXXXX"
+            helperText={t("fields.phoneBdHint")}
+            comfortable
+            required
+            disabled={isSubmitting}
+          />
+          <div key="pin-secret-grid" className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <Input
+              key="pin"
+              label={t("fields.pin")}
+              name="pin"
+              type="password"
+              inputMode="numeric"
+              autoComplete="new-password"
+              maxLength={4}
+              value={pin}
+              onChange={(event) => setPin(normalizeDigits(event.target.value).replace(/\D/g, "").slice(0, 4))}
+              helperText={t("fields.pinHelper")}
+              comfortable
+              required
+              disabled={isSubmitting}
+            />
+            <Input
+              key="confirmPin"
+              label={t("fields.confirmPin")}
+              name="confirmPin"
+              type="password"
+              inputMode="numeric"
+              autoComplete="new-password"
+              maxLength={4}
+              value={confirmPin}
+              onChange={(event) => setConfirmPin(normalizeDigits(event.target.value).replace(/\D/g, "").slice(0, 4))}
+              comfortable
+              required
+              disabled={isSubmitting}
+            />
+          </div>
+          <Input
+            key="pin-email"
+            label={t("fields.emailOptional")}
+            name="email"
+            type="email"
+            autoComplete="email"
+            helperText={t("fields.emailRecoveryHint")}
+            comfortable
+            disabled={isSubmitting}
+          />
+          <Input
+            key="pin-referralCode"
+            label={t("fields.referralCode")}
+            name="referralCode"
+            type="text"
+            autoComplete="off"
+            defaultValue={defaultReferralCode ?? undefined}
+            comfortable
+            disabled={isSubmitting}
+          />
+        </React.Fragment>
+      ) : (
+        <React.Fragment key="standard-signup-fields">
+          <div key="standard-identity-grid" className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <Input
+              key="standard-fullName"
+              label={t("fields.fullName")}
+              name="fullName"
+              autoComplete="name"
+              required
+              disabled={isSubmitting}
+            />
+            <Input
+              key="standard-phone"
+              label={isPhoneRequired ? t("fields.phone") : t("fields.phoneOptional")}
+              name="phone"
+              type="tel"
+              autoComplete="tel"
+              placeholder="01XXXXXXXXX"
+              required={isPhoneRequired}
+              disabled={isSubmitting}
+            />
+          </div>
+          <Input
+            key="standard-email"
+            label={t("fields.email")}
+            name="email"
+            type="email"
+            autoComplete="email"
+            required
+            disabled={isSubmitting}
+          />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <Input
-          label={t('fields.password')}
-          name="password"
-          type="password"
-          autoComplete="new-password"
-          required
-          minLength={8}
-          disabled={isSubmitting}
-        />
-        <Input
-          label={t('fields.confirmPassword')}
-          name="confirmPassword"
-          type="password"
-          autoComplete="new-password"
-          required
-          minLength={8}
-          disabled={isSubmitting}
-        />
-      </div>
+          <div key="standard-secret-grid" className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <Input
+              key="password"
+              label={t("fields.password")}
+              name="password"
+              type="password"
+              autoComplete="new-password"
+              required
+              minLength={8}
+              disabled={isSubmitting}
+            />
+            <Input
+              key="confirmPassword"
+              label={t("fields.confirmPassword")}
+              name="confirmPassword"
+              type="password"
+              autoComplete="new-password"
+              required
+              minLength={8}
+              disabled={isSubmitting}
+            />
+          </div>
 
-      <Input
-        label={t('fields.referralCode')}
-        name="referralCode"
-        type="text"
-        autoComplete="off"
-        defaultValue={defaultReferralCode ?? undefined}
-        disabled={isSubmitting}
-      />
+          <Input
+            key="standard-referralCode"
+            label={t("fields.referralCode")}
+            name="referralCode"
+            type="text"
+            autoComplete="off"
+            defaultValue={defaultReferralCode ?? undefined}
+            disabled={isSubmitting}
+          />
+        </React.Fragment>
+      )}
 
-      <Button type="submit" fullWidth className="mt-2" disabled={isSubmitting}>
-        {isSubmitting ? t('creatingAccount') : t('createAccount')}
+      <TurnstileWidget onToken={setBotToken} />
+      <Button
+        type="submit"
+        size={isHouseholdPinFlow ? "xl" : "lg"}
+        fullWidth
+        className="mt-2 min-h-[48px]"
+        disabled={isSubmitting || (isBotCheckEnabled && !botToken)}
+      >
+        {isSubmitting ? t("creatingAccount") : t("createAccount")}
       </Button>
+
+      {roleChoice === "HOUSEHOLD" && (
+        <div className="text-center">
+          <button
+            type="button"
+            disabled={isSubmitting}
+            onClick={() => {
+              setHouseholdAuthMode((prev) => (prev === "pin" ? "password" : "pin"));
+              setErrorMessage(null);
+            }}
+            className="min-h-[48px] px-3 text-[15px] font-medium text-primary-700 hover:text-primary-800 underline"
+          >
+            {isHouseholdPinFlow ? t("useEmailPasswordInstead") : t("usePhonePinInstead")}
+          </button>
+        </div>
+      )}
     </form>
   );
 }

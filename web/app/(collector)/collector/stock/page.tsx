@@ -1,13 +1,16 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { PageContainer } from "@/components/PageContainer";
-import { PageHeader } from "@/components/PageHeader";
+import * as React from "react";
+import { Archive, CalendarDays, CheckCircle2, History, Package, X } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+import { CollectorMain } from "@/components/collector/CollectorMain";
+import { LoadMoreButton } from "@/components/LoadMoreButton";
 import { Modal } from "@/components/Modal";
 import { authFetch, readCsrfToken } from "@/lib/api/auth";
-import { Package, CalendarDays, Archive, Clock, History, Truck } from "lucide-react";
-import { format } from "date-fns";
-import { getTrackingSocket, PICKUP_STATUS_EVENT, NOTIFICATION_RECEIVED_EVENT } from "@/lib/socket";
+import { resolveApiError } from "@/lib/apiError";
+import { NOTIFICATION_RECEIVED_EVENT, PICKUP_STATUS_EVENT, getTrackingSocket } from "@/lib/socket";
+import { cn } from "@/lib/utils";
+import { isWasteCategory } from "@/lib/wasteCategories";
 
 interface StockItem {
   id: string;
@@ -32,80 +35,182 @@ interface HandoverRequest {
   reviewedAt?: string;
 }
 
+interface StockResponse {
+  stock: StockItem[];
+  summary: StockSummary;
+  hasPendingHandover: boolean;
+}
 
+interface HandoversResponse {
+  handovers: HandoverRequest[];
+  nextCursor?: string | null;
+  handoversEnabled?: boolean;
+}
 
-function StatusBadge({ status }: { status: HandoverRequest["status"] }) {
-  if (status === "ACCEPTED") {
-    return (
-      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-100">
-        Accepted
-      </span>
-    );
-  }
-  if (status === "REJECTED") {
-    return (
-      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-red-50 text-red-700 border border-red-100">
-        Rejected
-      </span>
-    );
-  }
+function StatusBadge({ status, label }: { status: HandoverRequest["status"]; label: string }) {
+  const tone =
+    status === "ACCEPTED"
+      ? "border-success-500/30 bg-success-50 text-success-700"
+      : status === "REJECTED"
+        ? "border-error-500/30 bg-error-50 text-error-700"
+        : "border-warning-500/30 bg-warning-50 text-warning-700";
+
   return (
-    <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-amber-50 text-amber-700 border border-amber-100">
-      Pending
+    <span className={cn("inline-flex items-center rounded-full border px-3 py-1 text-caption font-semibold", tone)}>
+      {label}
     </span>
   );
 }
 
+function StockPageSkeleton({ label }: { label: string }) {
+  return (
+    <CollectorMain>
+      <div role="status" aria-label={label} className="flex flex-col gap-6 animate-pulse">
+        <div className="rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6 shadow-sm">
+          <div className="h-8 w-[200px] rounded bg-neutral-200" />
+          <div className="mt-2 h-4 w-[280px] max-w-full rounded bg-neutral-100" />
+        </div>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          {Array.from({ length: 3 }).map((_, idx) => (
+            <div key={idx} className="h-28 rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm" />
+          ))}
+        </div>
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <div className="h-56 rounded-2xl border border-neutral-200 bg-white lg:col-span-7 shadow-sm" />
+          <div className="h-56 rounded-2xl border border-neutral-200 bg-white lg:col-span-5 shadow-sm" />
+        </div>
+        <div className="h-64 rounded-2xl border border-neutral-200 bg-white shadow-sm" />
+      </div>
+    </CollectorMain>
+  );
+}
+
 export default function CollectorStockPage() {
-  const [stock, setStock] = useState<StockItem[]>([]);
-  const [summary, setSummary] = useState<StockSummary | null>(null);
-  const [hasPending, setHasPending] = useState(false);
-  const [handovers, setHandovers] = useState<HandoverRequest[]>([]);
-  const [handoversEnabled, setHandoversEnabled] = useState(true);
+  const t = useTranslations("collectorStock");
+  const tWaste = useTranslations("wasteCategories");
+  const tErrors = useTranslations("apiErrors");
+  const tFields = useTranslations("apiErrorFields");
+  const locale = useLocale();
+  const numberLocale = locale === "bn" ? "bn-BD" : "en-US";
 
-  const [isLoading, setIsLoading] = useState(true);
-  const [isRequesting, setIsRequesting] = useState(false);
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [toastMessage, setToastMessage] = useState<{ message: string; type: "success" | "error" } | null>(null);
+  const nf = React.useMemo(
+    () =>
+      new Intl.NumberFormat(numberLocale, {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      }),
+    [numberLocale],
+  );
 
-  const showToast = (message: string, type: "success" | "error") => {
-    setToastMessage({ message, type });
-    setTimeout(() => setToastMessage(null), 3000);
-  };
+  const formatHandoverDate = React.useCallback(
+    (iso: string) =>
+      new Intl.DateTimeFormat(numberLocale, {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+        timeZone: "Asia/Dhaka",
+      }).format(new Date(iso)),
+    [numberLocale],
+  );
 
-  const loadData = async () => {
+  const formatHandoverTime = React.useCallback(
+    (iso: string) =>
+      new Intl.DateTimeFormat(numberLocale, {
+        hour: "numeric",
+        minute: "2-digit",
+        timeZone: "Asia/Dhaka",
+      }).format(new Date(iso)),
+    [numberLocale],
+  );
+
+  const formatMaterial = React.useCallback(
+    (material: string) =>
+      isWasteCategory(material) ? tWaste(`${material}.label`) : material.toLowerCase(),
+    [tWaste],
+  );
+
+  const [stock, setStock] = React.useState<StockItem[]>([]);
+  const [summary, setSummary] = React.useState<StockSummary | null>(null);
+  const [hasPending, setHasPending] = React.useState(false);
+  const [handovers, setHandovers] = React.useState<HandoverRequest[]>([]);
+  const [nextCursor, setNextCursor] = React.useState<string | null>(null);
+  const [isLoadingMore, setIsLoadingMore] = React.useState(false);
+  const [handoversEnabled, setHandoversEnabled] = React.useState(true);
+
+  const [isLoading, setIsLoading] = React.useState(true);
+  const [isRequesting, setIsRequesting] = React.useState(false);
+  const [isModalOpen, setIsModalOpen] = React.useState(false);
+  const [feedback, setFeedback] = React.useState<{ message: string; type: "success" | "error" } | null>(null);
+
+  const feedbackTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const showFeedback = React.useCallback((message: string, type: "success" | "error") => {
+    setFeedback({ message, type });
+    if (feedbackTimerRef.current) clearTimeout(feedbackTimerRef.current);
+    feedbackTimerRef.current = setTimeout(() => setFeedback(null), 5000);
+  }, []);
+
+  React.useEffect(() => {
+    return () => {
+      if (feedbackTimerRef.current) clearTimeout(feedbackTimerRef.current);
+    };
+  }, []);
+
+  const loadData = React.useCallback(async () => {
     try {
-      setIsLoading(true);
       const [stockRes, handoversRes] = await Promise.all([
-        authFetch<any>("/handovers/stock"),
-        authFetch<any>("/handovers"),
+        authFetch<StockResponse>("/handovers/stock"),
+        authFetch<HandoversResponse>("/handovers"),
       ]);
 
       if (stockRes) {
         setStock(stockRes.stock);
         setSummary(stockRes.summary);
         setHasPending(stockRes.hasPendingHandover);
-
       }
       if (handoversRes) {
         setHandovers(handoversRes.handovers);
+        setNextCursor(handoversRes.nextCursor ?? null);
         setHandoversEnabled(handoversRes.handoversEnabled ?? true);
       }
     } catch (error) {
-      console.error(error);
-      showToast("Failed to load stock data", "error");
+      showFeedback(resolveApiError(error, tErrors, tFields, t("loadFailed")), "error");
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [showFeedback, t, tErrors, tFields]);
 
-  useEffect(() => {
-    loadData();
+  const loadMoreHandovers = React.useCallback(async () => {
+    if (!nextCursor || isLoadingMore) return;
+    try {
+      setIsLoadingMore(true);
+      const res = await authFetch<HandoversResponse>(
+        `/handovers?cursor=${encodeURIComponent(nextCursor)}`,
+      );
+      if (res) {
+        setHandovers((prev) => {
+          const seen = new Set(prev.map((h) => h.id));
+          const merged = [...prev];
+          for (const h of res.handovers) {
+            if (!seen.has(h.id)) merged.push(h);
+          }
+          return merged;
+        });
+        setNextCursor(res.nextCursor ?? null);
+      }
+    } catch (error) {
+      showFeedback(resolveApiError(error, tErrors, tFields, t("loadFailed")), "error");
+    } finally {
+      setIsLoadingMore(false);
+    }
+  }, [isLoadingMore, nextCursor, showFeedback, t, tErrors, tFields]);
+
+  React.useEffect(() => {
+    void loadData();
 
     const socket = getTrackingSocket();
-
     const handleUpdate = () => {
-      loadData();
+      void loadData();
     };
 
     socket.on(PICKUP_STATUS_EVENT, handleUpdate);
@@ -115,259 +220,326 @@ export default function CollectorStockPage() {
       socket.off(PICKUP_STATUS_EVENT, handleUpdate);
       socket.off(NOTIFICATION_RECEIVED_EVENT, handleUpdate);
     };
-  }, []);
+  }, [loadData]);
 
   const handleRequestHandover = async () => {
     if (!handoversEnabled) {
-      showToast("Handover requests are currently disabled.", "error");
+      showFeedback(t("requestDisabledToast"), "error");
       return;
     }
     if (stock.length === 0) {
-      showToast("You don't have any stock to hand over.", "error");
+      showFeedback(t("noStockToast"), "error");
       return;
     }
 
     try {
       setIsRequesting(true);
-      await authFetch<any>("/handovers", {
+      await authFetch<{ handover: HandoverRequest }>("/handovers", {
         method: "POST",
         headers: { "x-csrf-token": readCsrfToken() },
       });
 
-      showToast("Handover request submitted successfully!", "success");
+      showFeedback(t("submitSuccess"), "success");
       setIsModalOpen(false);
       await loadData();
-    } catch (error: any) {
-      console.error(error);
-      showToast(error.message || "Failed to submit request.", "error");
+    } catch (error: unknown) {
+      showFeedback(resolveApiError(error, tErrors, tFields, t("submitFailed")), "error");
     } finally {
       setIsRequesting(false);
     }
   };
 
   if (isLoading && !summary) {
-    return (
-      <PageContainer>
-        <div className="flex justify-center items-center h-64">
-          <p className="text-neutral-500">Loading stock data...</p>
-        </div>
-      </PageContainer>
-    );
+    return <StockPageSkeleton label={t("loading")} />;
   }
 
+  const totalCurrentKg = summary?.totalCurrentStock ?? 0;
+  const todayKg = summary?.todayCollection ?? 0;
+  const thisWeekKg = summary?.thisWeekCollection ?? 0;
+  const pendingKg = summary?.pendingHandoverWeight ?? 0;
+
   return (
-    <PageContainer className="flex flex-col gap-4 animate-slide-up py-4 md:py-5 lg:py-6 min-h-[calc(100vh-4rem)] font-sans">
-      <div className="flex justify-between items-end bg-white p-4 rounded-md border border-[#E2E8F0] shadow-sm mb-2">
-        <div>
-          <h1 className="text-lg font-bold text-[#0F172A] tracking-tight">Stock & Handover</h1>
-          <p className="text-[11px] font-medium text-[#64748B] mt-1">Manage your collected waste and request handovers to the government.</p>
+    <CollectorMain>
+      {/* Header Card */}
+      <section className="rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6 shadow-sm">
+        <h1 className="font-heading text-h2 sm:text-h1 font-bold text-neutral-900 tracking-tight">
+          {t("title")}
+        </h1>
+        <p className="mt-1 text-body-sm sm:text-body text-neutral-600">{t("subtitle")}</p>
+      </section>
+
+      {/* Inline Status / Error Feedback */}
+      {feedback && (
+        <div
+          role={feedback.type === "error" ? "alert" : "status"}
+          className={cn(
+            "flex items-center justify-between gap-3 rounded-2xl border p-4 shadow-sm",
+            feedback.type === "error"
+              ? "border-error-500/30 bg-error-50 text-error-700"
+              : "border-success-500/30 bg-success-50 text-success-700",
+          )}
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            {feedback.type === "success" && <CheckCircle2 className="h-5 w-5 shrink-0" aria-hidden="true" />}
+            <p className="text-body-sm font-semibold">{feedback.message}</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setFeedback(null)}
+            aria-label={t("dismissFeedback")}
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl hover:bg-black/5 transition-colors"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
         </div>
-      </div>
+      )}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 w-full">
-        {/* Total Current Stock */}
-        <div className="bg-white shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)] border border-[#E2E8F0] border-t-2 border-t-emerald-500 rounded-md p-4 flex flex-col justify-center h-[85px]">
-          <div className="flex justify-between items-start mb-1">
-            <p className="text-[10px] font-bold text-[#64748B] uppercase tracking-widest">Total Current Stock</p>
-            <Archive className="w-3.5 h-3.5 text-emerald-500" />
+      {/* 3 Focused KPI Cards */}
+      <section aria-label={t("stats.sectionLabel")} className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-body-sm font-medium text-neutral-600">{t("stats.totalCurrentStock")}</p>
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-role-collector-500/20 bg-role-collector-50 text-role-collector-700">
+              <Archive className="h-5 w-5" aria-hidden="true" />
+            </span>
           </div>
-          <div className="flex items-end gap-1.5 mb-1.5">
-            <h3 className="text-xl font-bold text-[#0F172A] leading-none">{summary?.totalCurrentStock.toFixed(2)}</h3>
-            <span className="text-[11px] font-bold text-[#64748B] mb-0.5">kg</span>
-          </div>
-        </div>
-
-        {/* Today's Collection */}
-        <div className="bg-white shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)] border border-[#E2E8F0] border-t-2 border-t-sky-500 rounded-md p-4 flex flex-col justify-center h-[85px]">
-          <div className="flex justify-between items-start mb-1">
-            <p className="text-[10px] font-bold text-[#64748B] uppercase tracking-widest">Today's Collection</p>
-            <Clock className="w-3.5 h-3.5 text-sky-500" />
-          </div>
-          <div className="flex items-end gap-1.5 mb-1.5">
-            <h3 className="text-xl font-bold text-[#0F172A] leading-none">{summary?.todayCollection.toFixed(2)}</h3>
-            <span className="text-[11px] font-bold text-[#64748B] mb-0.5">kg</span>
-          </div>
-        </div>
-
-        {/* This Week's Collection */}
-        <div className="bg-white shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)] border border-[#E2E8F0] border-t-2 border-t-teal-500 rounded-md p-4 flex flex-col justify-center h-[85px]">
-          <div className="flex justify-between items-start mb-1">
-            <p className="text-[10px] font-bold text-[#64748B] uppercase tracking-widest">This Week's Collection</p>
-            <CalendarDays className="w-3.5 h-3.5 text-teal-500" />
-          </div>
-          <div className="flex items-end gap-1.5 mb-1.5">
-            <h3 className="text-xl font-bold text-[#0F172A] leading-none">{summary?.thisWeekCollection.toFixed(2)}</h3>
-            <span className="text-[11px] font-bold text-[#64748B] mb-0.5">kg</span>
-          </div>
-        </div>
-
-        {/* Pending Handover */}
-        <div className="bg-white shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)] border border-[#E2E8F0] border-t-2 border-t-amber-500 rounded-md p-4 flex flex-col justify-center h-[85px]">
-          <div className="flex justify-between items-start mb-1">
-            <p className="text-[10px] font-bold text-[#64748B] uppercase tracking-widest">Pending Handover</p>
-            <Package className="w-3.5 h-3.5 text-amber-500" />
-          </div>
-          <div className="flex items-end gap-1.5 mb-1.5">
-            <h3 className="text-xl font-bold text-[#0F172A] leading-none">{summary?.pendingHandoverWeight.toFixed(2)}</h3>
-            <span className="text-[11px] font-bold text-[#64748B] mb-0.5">kg</span>
-          </div>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 w-full">
-        <div className="lg:col-span-2 flex flex-col">
-          <div className="bg-white rounded-md shadow-sm border border-[#E2E8F0] overflow-hidden flex-1">
-            <div className="px-4 py-3 border-b border-[#E2E8F0] bg-[#F1F5F9]">
-              <h2 className="text-[12px] font-bold text-[#1E293B] uppercase tracking-wide">Current Stock by Material</h2>
-            </div>
-
-            {stock.length > 0 ? (
-              <div className="divide-y divide-[#E2E8F0]">
-                {stock.map((item) => (
-                  <div key={item.id} className="flex justify-between items-center px-4 py-3">
-                    <span className="text-[12px] font-bold text-[#475569] capitalize tracking-wide">
-                      {item.material.toLowerCase()}
-                    </span>
-                    <span className="text-[12px] font-bold text-[#0F172A]">{item.weightKg.toFixed(2)} kg</span>
-                  </div>
-                ))}
-                <div className="flex justify-between items-center px-4 py-3 bg-[#F8FAFC]">
-                  <span className="text-[12px] font-bold text-[#0F172A] uppercase tracking-wide">Total</span>
-                  <span className="text-[12px] font-bold text-[#0F172A]">{summary?.totalCurrentStock.toFixed(2)} kg</span>
-                </div>
-              </div>
-            ) : (
-              <div className="p-6 text-center">
-                <p className="text-[11px] text-[#64748B] italic">Your stock is currently empty. Complete pickups to build up your stock.</p>
-              </div>
-            )}
-          </div>
+          <p className="mt-2 font-data text-h2 font-bold text-neutral-900 tabular-nums">
+            {nf.format(totalCurrentKg)}{" "}
+            <span className="text-body font-semibold text-neutral-600">{t("stats.unitKg")}</span>
+          </p>
         </div>
 
-        <div className="flex flex-col">
-          <div className="bg-white rounded-md shadow-sm border border-[#E2E8F0] overflow-hidden flex-1 flex flex-col">
-            <div className="px-4 py-3 border-b border-[#E2E8F0] bg-[#F1F5F9]">
-              <h2 className="text-[12px] font-bold text-[#1E293B] uppercase tracking-wide">Actions</h2>
-            </div>
-            <div className="p-4 flex-1 flex flex-col justify-center items-center">
-              <p className="text-[11px] text-[#475569] mb-4 text-center leading-relaxed">
-                Ready to hand over your collected waste to the government facility? Submit a request here.
-              </p>
-              <button
-                onClick={() => setIsModalOpen(true)}
-                disabled={isRequesting || stock.length === 0 || hasPending || !handoversEnabled}
-                className="w-full bg-[#0F172A] hover:bg-[#1E293B] text-white text-[11px] font-bold uppercase tracking-wide py-2.5 px-4 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
-              >
-                {isRequesting ? "Submitting..." : hasPending ? "Handover Pending" : !handoversEnabled ? "Handover Disabled" : "Request Handover"}
-              </button>
-              {!handoversEnabled ? (
-                <p className="text-[10px] text-red-600 mt-2 font-bold uppercase tracking-wider text-center">
-                  Handover requests are currently disabled.
-                </p>
-              ) : hasPending && (
-                <p className="text-[10px] text-amber-600 mt-2 font-bold uppercase tracking-wider text-center">
-                  You already have a pending handover request.
-                </p>
+        <div className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-body-sm font-medium text-neutral-600">{t("stats.todayCollection")}</p>
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-info-500/20 bg-info-50 text-info-700">
+              <CalendarDays className="h-5 w-5" aria-hidden="true" />
+            </span>
+          </div>
+          <p className="mt-2 font-data text-h2 font-bold text-neutral-900 tabular-nums">
+            {nf.format(todayKg)}{" "}
+            <span className="text-body font-semibold text-neutral-600">{t("stats.unitKg")}</span>
+          </p>
+          <p className="mt-1 text-caption font-medium text-neutral-600">
+            {t("stats.thisWeekSub", { kg: nf.format(thisWeekKg) })}
+          </p>
+        </div>
+
+        <div
+          className={cn(
+            "rounded-2xl border p-5 shadow-sm",
+            pendingKg > 0 ? "border-warning-500/40 bg-warning-50/40" : "border-neutral-200 bg-white",
+          )}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-body-sm font-medium text-neutral-600">{t("stats.pendingHandover")}</p>
+            <span
+              className={cn(
+                "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border",
+                pendingKg > 0
+                  ? "border-warning-500/30 bg-warning-50 text-warning-700"
+                  : "border-neutral-200 bg-neutral-50 text-neutral-600",
               )}
-            </div>
+            >
+              <Package className="h-5 w-5" aria-hidden="true" />
+            </span>
           </div>
+          <p className="mt-2 font-data text-h2 font-bold text-neutral-900 tabular-nums">
+            {nf.format(pendingKg)}{" "}
+            <span className="text-body font-semibold text-neutral-600">{t("stats.unitKg")}</span>
+          </p>
         </div>
+      </section>
+
+      {/* Current Stock Breakdown + Handover Action Card */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
+        <section
+          aria-labelledby="stock-materials-heading"
+          className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm lg:col-span-7"
+        >
+          <div className="border-b border-neutral-200 px-5 py-4 sm:px-6">
+            <h2 id="stock-materials-heading" className="font-heading text-h4 font-bold text-neutral-900">
+              {t("currentStockTitle")}
+            </h2>
+          </div>
+
+          {stock.length > 0 ? (
+            <div className="divide-y divide-neutral-200">
+              {stock.map((item) => (
+                <div key={item.id} className="flex items-center justify-between gap-4 px-5 py-4 sm:px-6">
+                  <span className="text-body-sm sm:text-body font-semibold text-neutral-800">
+                    {formatMaterial(item.material)}
+                  </span>
+                  <span className="font-data text-body font-bold text-neutral-900 tabular-nums shrink-0">
+                    {nf.format(item.weightKg)} {t("stats.unitKg")}
+                  </span>
+                </div>
+              ))}
+              <div className="flex items-center justify-between gap-4 bg-neutral-50 px-5 py-4 sm:px-6">
+                <span className="text-body font-bold text-neutral-900">{t("total")}</span>
+                <span className="font-data text-body font-bold text-role-collector-700 tabular-nums shrink-0">
+                  {nf.format(totalCurrentKg)} {t("stats.unitKg")}
+                </span>
+              </div>
+            </div>
+          ) : (
+            <div className="px-5 py-10 text-center sm:px-6">
+              <p className="text-body-sm font-medium text-neutral-600">{t("emptyStock")}</p>
+            </div>
+          )}
+        </section>
+
+        <section
+          aria-labelledby="stock-action-heading"
+          className="flex flex-col gap-4 rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm sm:p-6 lg:col-span-5"
+        >
+          <div>
+            <h2 id="stock-action-heading" className="font-heading text-h4 font-bold text-neutral-900">
+              {t("actionsTitle")}
+            </h2>
+            <p className="mt-2 text-body-sm leading-relaxed text-neutral-600">{t("actionsPrompt")}</p>
+          </div>
+
+          {!handoversEnabled ? (
+            <div className="rounded-xl border border-error-500/30 bg-error-50 p-4 text-body-sm font-semibold text-error-700">
+              {t("handoversDisabledNote")}
+            </div>
+          ) : hasPending ? (
+            <div className="rounded-xl border border-warning-500/30 bg-warning-50 p-4 text-body-sm font-semibold text-warning-700">
+              {t("alreadyPendingNote")}
+            </div>
+          ) : null}
+
+          <button
+            type="button"
+            onClick={() => setIsModalOpen(true)}
+            disabled={isRequesting || stock.length === 0 || hasPending || !handoversEnabled}
+            className="flex min-h-[56px] w-full items-center justify-center rounded-xl bg-role-collector-700 px-5 text-body font-semibold text-white shadow-sm hover:bg-role-collector-900 disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-600 transition-colors"
+          >
+            {isRequesting
+              ? t("submitting")
+              : hasPending
+                ? t("handoverPending")
+                : !handoversEnabled
+                  ? t("handoverDisabled")
+                  : t("requestHandover")}
+          </button>
+        </section>
       </div>
 
-      <div className="w-full">
-        <div className="bg-white rounded-md shadow-sm border border-[#E2E8F0] overflow-hidden">
-          <div className="px-4 py-3 border-b border-[#E2E8F0] bg-[#F1F5F9] flex items-center">
-            <History className="w-3.5 h-3.5 mr-1.5 text-[#64748B]" />
-            <h2 className="text-[12px] font-bold text-[#1E293B] uppercase tracking-wide">Handover History</h2>
+      {/* Mobile-First Handover History List */}
+      <section aria-labelledby="stock-history-heading" className="flex flex-col gap-4">
+        <div className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
+          <div className="flex items-center gap-3 border-b border-neutral-200 px-5 py-4 sm:px-6">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-role-collector-500/20 bg-role-collector-50 text-role-collector-700">
+              <History className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <h2 id="stock-history-heading" className="font-heading text-h4 font-bold text-neutral-900">
+              {t("historyTitle")}
+            </h2>
           </div>
 
           {handovers.length > 0 ? (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left">
-                <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0]">
-                  <tr>
-                    <th className="px-4 py-2 font-bold text-[#64748B] text-[10px] uppercase tracking-widest">Date</th>
-                    <th className="px-4 py-2 font-bold text-[#64748B] text-[10px] uppercase tracking-widest">Status</th>
-                    <th className="px-4 py-2 font-bold text-[#64748B] text-[10px] uppercase tracking-widest">Details</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#E2E8F0]">
-                  {handovers.map((h) => (
-                    <tr key={h.id} className="hover:bg-[#F8FAFC] transition-colors">
-                      <td className="px-4 py-3 text-[11px] text-[#475569] font-medium">
-                        {format(new Date(h.createdAt), "MMM d, yyyy")} <span className="text-[#94A3B8]">{format(new Date(h.createdAt), "h:mm a")}</span>
-                      </td>
-                      <td className="px-4 py-3">
-                        <StatusBadge status={h.status} />
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="text-[11px] font-bold text-[#0F172A] mb-0.5">{h.totalWeightKg.toFixed(2)} kg</div>
-                        {h.status === "REJECTED" && h.rejectionReason && (
-                          <p className="text-[10px] font-bold text-red-600 mt-1">Reason: {h.rejectionReason}</p>
-                        )}
-                        {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-                        <div className="text-[10px] text-[#64748B] max-w-xs truncate" title={h.materials.map((m: any) => `${m.material}: ${m.weightKg}kg`).join(", ")}>
-                          {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-                          {h.materials.map((m: any) => `${m.material} (${m.weightKg}kg)`).join(", ")}
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            <div className="p-6 text-center text-[#64748B]">
-              <p className="text-[11px] italic">You haven't requested any handovers yet.</p>
-            </div>
-          )}
-        </div>
-      </div>
+            <div className="divide-y divide-neutral-200">
+              {handovers.map((h) => (
+                <div
+                  key={h.id}
+                  className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-start sm:justify-between sm:px-6"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-data text-body font-bold text-neutral-900 tabular-nums">
+                        {nf.format(h.totalWeightKg)} {t("stats.unitKg")}
+                      </span>
+                      <span className="text-body-sm text-neutral-500" aria-hidden="true">
+                        ·
+                      </span>
+                      <span className="text-body-sm font-medium text-neutral-600">
+                        {formatHandoverDate(h.createdAt)} · {formatHandoverTime(h.createdAt)}
+                      </span>
+                    </div>
 
-      <Modal isOpen={isModalOpen} onClose={() => !isRequesting && setIsModalOpen(false)} title="Confirm Handover">
-        <div className="py-1">
-          <p className="text-[#64748B] text-[12px] font-medium mb-3">
-            You are about to request a handover to the government facility with the following stock:
-          </p>
-          <div className="bg-[#F8FAFC] rounded-md p-4 border border-[#E2E8F0] mb-4">
-            <div className="space-y-2">
-              {stock.map((item) => (
-                <div key={item.id} className="flex justify-between items-center text-[12px]">
-                  <span className="font-bold text-[#475569] capitalize">{item.material.toLowerCase()}</span>
-                  <span className="text-[#0F172A] font-bold">{item.weightKg.toFixed(2)} kg</span>
+                    <p className="mt-1 text-body-sm text-neutral-600 break-words">
+                      {h.materials
+                        .map((m) => `${formatMaterial(m.material)} (${nf.format(m.weightKg)} ${t("stats.unitKg")})`)
+                        .join(", ")}
+                    </p>
+
+                    {h.status === "REJECTED" && h.rejectionReason && (
+                      <p className="mt-2 rounded-xl border border-error-500/30 bg-error-50 px-3 py-2 text-body-sm font-semibold text-error-700">
+                        {t("reasonLabel", { reason: h.rejectionReason })}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="shrink-0">
+                    <StatusBadge status={h.status} label={t(`status.${h.status}`)} />
+                  </div>
                 </div>
               ))}
             </div>
-            <div className="border-t border-[#E2E8F0] mt-3 pt-3 flex justify-between items-center text-[12px] font-bold text-[#0F172A]">
-              <span>Total Weight</span>
-              <span>{summary?.totalCurrentStock.toFixed(2)} kg</span>
+          ) : (
+            <div className="px-5 py-10 text-center sm:px-6">
+              <p className="text-body-sm font-medium text-neutral-600">{t("noHandovers")}</p>
+            </div>
+          )}
+        </div>
+
+        {nextCursor && (
+          <div className="flex justify-center">
+            <LoadMoreButton hasMore={Boolean(nextCursor)} isLoading={isLoadingMore} onClick={loadMoreHandovers} />
+          </div>
+        )}
+      </section>
+
+      {/* Handover Confirmation Modal */}
+      <Modal
+        isOpen={isModalOpen}
+        onClose={() => !isRequesting && setIsModalOpen(false)}
+        title={t("modal.title")}
+      >
+        <div className="flex flex-col gap-4">
+          <p className="text-body-sm font-medium text-neutral-600">{t("modal.intro")}</p>
+
+          <div className="overflow-hidden rounded-2xl border border-neutral-200 bg-neutral-50">
+            <div className="divide-y divide-neutral-200">
+              {stock.map((item) => (
+                <div key={item.id} className="flex items-center justify-between gap-4 px-4 py-3 text-body-sm">
+                  <span className="font-semibold text-neutral-700">{formatMaterial(item.material)}</span>
+                  <span className="font-data font-bold text-neutral-900 tabular-nums shrink-0">
+                    {nf.format(item.weightKg)} {t("stats.unitKg")}
+                  </span>
+                </div>
+              ))}
+            </div>
+            <div className="flex items-center justify-between gap-4 border-t border-neutral-200 bg-white px-4 py-3 text-body font-bold text-neutral-900">
+              <span>{t("modal.totalWeight")}</span>
+              <span className="font-data text-role-collector-700 tabular-nums shrink-0">
+                {nf.format(totalCurrentKg)} {t("stats.unitKg")}
+              </span>
             </div>
           </div>
-          <div className="flex justify-end gap-2">
+
+          <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
             <button
+              type="button"
               onClick={() => setIsModalOpen(false)}
               disabled={isRequesting}
-              className="px-4 py-2 text-[#64748B] text-[11px] font-bold uppercase tracking-wide hover:bg-[#F1F5F9] rounded transition-colors disabled:opacity-50"
+              className="flex min-h-[48px] items-center justify-center rounded-xl border border-neutral-300 bg-white px-5 text-body-sm font-semibold text-neutral-800 hover:bg-neutral-50 disabled:opacity-50 transition-colors"
             >
-              Cancel
+              {t("modal.cancel")}
             </button>
             <button
+              type="button"
               onClick={handleRequestHandover}
               disabled={isRequesting}
-              className="px-4 py-2 bg-role-collector-500 hover:bg-role-collector-700 text-white text-[11px] font-bold uppercase tracking-wide rounded transition-colors disabled:opacity-50 flex items-center"
+              className="flex min-h-[48px] items-center justify-center rounded-xl bg-role-collector-700 px-6 text-body-sm font-semibold text-white hover:bg-role-collector-900 disabled:bg-neutral-200 disabled:text-neutral-600 transition-colors"
             >
-              {isRequesting ? "Submitting..." : "Submit Request"}
+              {isRequesting ? t("submitting") : t("modal.submitRequest")}
             </button>
           </div>
         </div>
       </Modal>
-
-      {toastMessage && (
-        <div className={`fixed bottom-4 right-4 px-4 py-3 rounded shadow-lg z-50 flex items-center gap-2 animate-in fade-in slide-in-from-bottom-4 ${toastMessage.type === "error" ? "bg-red-600 text-white" : "bg-neutral-900 text-white"
-          }`}>
-          {toastMessage.message}
-        </div>
-      )}
-    </PageContainer>
+    </CollectorMain>
   );
 }

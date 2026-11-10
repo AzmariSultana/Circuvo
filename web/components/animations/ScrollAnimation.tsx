@@ -46,30 +46,3 @@ export function ScrollAnimation({ children, className, delay = 0, type = "fade-u
     </motion.div>
   );
 }
-
-export function ScrollAnimationChild({ children, className, type = "fade-up", ...rest }: Props) {
-  const shouldReduceMotion = useReducedMotion();
-
-  const childVariants: Variants = {
-    hidden: {
-      opacity: 0,
-      y: shouldReduceMotion ? 0 : type === "fade-up" ? 30 : type === "slide-up" ? 50 : 0,
-      x: shouldReduceMotion ? 0 : type === "fade-left" ? 30 : type === "fade-right" ? -30 : 0
-    },
-    visible: {
-      opacity: 1,
-      y: 0,
-      x: 0,
-      transition: {
-        duration: 0.6,
-        ease: "easeOut"
-      }
-    }
-  };
-
-  return (
-    <motion.div className={className} variants={childVariants} {...rest}>
-      {children}
-    </motion.div>
-  );
-}

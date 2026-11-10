@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { useParams, useRouter } from "next/navigation";
+import Image from "next/image";
+import { useParams } from "next/navigation";
 import { Loader2, X, CheckCircle, Image as ImageIcon } from "lucide-react";
 import { Icon } from "@/components/Icon";
 import { Button } from "@/components/Button";
@@ -9,12 +10,15 @@ import { PageContainer } from "@/components/PageContainer";
 import { Card } from "@/components/Card";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { publicEnv } from "@/lib/env";
+import { resolveApiError } from "@/lib/apiError";
 import { useTranslations } from "next-intl";
 
 const MAX_PHOTOS = 4;
 
 export default function MobileUploadPage() {
   const t = useTranslations("mobileUpload");
+  const tErrors = useTranslations("apiErrors");
+  const tFields = useTranslations("apiErrorFields");
   const params = useParams();
   const token = params.token as string;
   
@@ -31,37 +35,53 @@ export default function MobileUploadPage() {
   const [isSuccess, setIsSuccess] = React.useState(false);
   
   const fileInputRef = React.useRef<HTMLInputElement>(null);
-  const cameraInputRef = React.useRef<HTMLInputElement>(null);
+  const previewUrlsRef = React.useRef<string[]>([]);
+
+  React.useEffect(() => {
+    previewUrlsRef.current = previewUrls;
+  }, [previewUrls]);
 
   // Cleanup object URLs on unmount to avoid memory leaks
   React.useEffect(() => {
     return () => {
-      previewUrls.forEach((url) => URL.revokeObjectURL(url));
+      previewUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   React.useEffect(() => {
     if (!token) return;
-    
-    fetch(`${publicEnv.NEXT_PUBLIC_API_URL}/mobile-uploads/session/${token}`)
-      .then(async (res) => {
+    let cancelled = false;
+
+    async function validateSession() {
+      try {
+        const res = await fetch(`${publicEnv.NEXT_PUBLIC_API_URL}/mobile-uploads/session/${token}`);
         if (!res.ok) {
-          const err = await res.json();
-          throw new Error(err.message || t("invalidSession"));
+          const body = await res.json().catch(() => null);
+          if (!cancelled) {
+            setSessionError(resolveApiError(body, tErrors, tFields, t("invalidSession")));
+          }
+          return;
         }
         const data = await res.json();
-        if (data.data.status !== "PENDING") {
-          throw new Error(t("sessionInactive"));
+        if (data?.data?.status !== "PENDING" && !cancelled) {
+          setSessionError(t("sessionInactive"));
         }
-      })
-      .catch((err) => {
-        setSessionError(err.message);
-      })
-      .finally(() => {
-        setIsValidating(false);
-      });
-  }, [token]);
+      } catch {
+        if (!cancelled) {
+          setSessionError(t("invalidSession"));
+        }
+      } finally {
+        if (!cancelled) {
+          setIsValidating(false);
+        }
+      }
+    }
+
+    void validateSession();
+    return () => {
+      cancelled = true;
+    };
+  }, [token, t, tErrors, tFields]);
 
   function handleFilesSelected(files: FileList | null) {
     if (!files || files.length === 0) return;
@@ -76,9 +96,8 @@ export default function MobileUploadPage() {
     setPhotos((prev) => [...prev, ...added]);
     const newUrls = added.map((f) => URL.createObjectURL(f));
     setPreviewUrls((prev) => [...prev, ...newUrls]);
-    // Reset inputs so the same file can be selected again
+    // Reset input so the same file can be selected again
     if (fileInputRef.current) fileInputRef.current.value = "";
-    if (cameraInputRef.current) cameraInputRef.current.value = "";
   }
 
   function handleRemovePhoto(index: number) {
@@ -119,13 +138,15 @@ export default function MobileUploadPage() {
       });
       
       if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.message || t("submitFailed"));
+        const body = await res.json().catch(() => null);
+        setUploadError(resolveApiError(body, tErrors, tFields, t("submitFailed")));
+        setIsSubmitting(false);
+        return;
       }
       
       setIsSuccess(true);
-    } catch (err) {
-      setUploadError(err instanceof Error ? err.message : t("genericError"));
+    } catch {
+      setUploadError(t("genericError"));
       setIsSubmitting(false);
     }
   }
@@ -133,8 +154,8 @@ export default function MobileUploadPage() {
   if (isValidating) {
     return (
       <PageContainer className="flex min-h-[60vh] flex-col items-center justify-center p-4">
-        <Icon icon={Loader2} className="w-10 h-10 text-emerald-500 animate-spin mb-4" />
-        <p className="text-neutral-500 font-medium">{t("verifyingLink")}</p>
+        <Icon icon={Loader2} className="w-10 h-10 text-primary-700 animate-spin mb-4" />
+        <p className="text-neutral-600 font-medium">{t("verifyingLink")}</p>
       </PageContainer>
     );
   }
@@ -142,7 +163,7 @@ export default function MobileUploadPage() {
   if (sessionError) {
     return (
       <PageContainer className="flex min-h-[60vh] flex-col items-center justify-center p-4">
-        <div className="bg-red-50 text-red-700 p-6 rounded-2xl w-full max-w-md text-center border border-red-100 shadow-sm">
+        <div className="bg-error-50 text-error-700 p-6 rounded-2xl w-full max-w-md text-center border border-error-500/30 shadow-sm">
           <p className="text-xl font-bold mb-2">{t("linkExpiredTitle")}</p>
           <p className="text-sm mb-6">{sessionError}</p>
           <p className="text-sm">{t("linkExpiredHint")}</p>
@@ -155,11 +176,11 @@ export default function MobileUploadPage() {
     return (
       <PageContainer className="flex min-h-[60vh] flex-col items-center justify-center p-4">
         <div className="bg-white p-8 rounded-3xl w-full max-w-md text-center shadow-sm border border-neutral-100">
-          <div className="mx-auto w-20 h-20 bg-green-100 text-green-600 rounded-full flex items-center justify-center mb-6 shadow-sm">
+          <div className="mx-auto w-20 h-20 bg-success-50 text-success-700 rounded-full flex items-center justify-center mb-6 shadow-sm">
             <CheckCircle className="w-10 h-10" />
           </div>
           <h2 className="text-2xl font-bold font-heading text-neutral-900 mb-2">{t("uploadCompleteTitle")}</h2>
-          <p className="text-neutral-500 mb-6">
+          <p className="text-neutral-600 mb-6">
             {t("uploadCompleteDescription")}
           </p>
           <p className="text-sm font-medium text-neutral-900">
@@ -174,13 +195,13 @@ export default function MobileUploadPage() {
     <PageContainer className="py-8 px-4 max-w-md mx-auto">
       <div className="mb-6 text-center">
         <h1 className="text-2xl font-bold font-heading text-neutral-900 mb-2">{t("uploadPhotosTitle")}</h1>
-        <p className="text-body-sm text-neutral-500">
+        <p className="text-body-sm text-neutral-600">
           {t("uploadPhotosSubtitle")}
         </p>
       </div>
 
       <Card className="p-5 md:p-6 bg-white rounded-3xl shadow-sm border border-neutral-100">
-        {/* Gallery picker — supports multiple files */}
+        {/* Gallery picker: supports multiple files */}
         <input
           ref={fileInputRef}
           type="file"
@@ -196,15 +217,18 @@ export default function MobileUploadPage() {
               <div key={i} className="relative aspect-square group overflow-hidden rounded-2xl border border-neutral-200 bg-neutral-100">
                 {failedPreviews.has(i) ? (
                   <div className="flex h-full w-full flex-col items-center justify-center gap-2 p-3 text-center">
-                    <Icon icon={ImageIcon} className="w-8 h-8 text-neutral-400" />
-                    <p className="text-xs font-medium text-neutral-500 line-clamp-2">{file.name}</p>
-                    <p className="text-[10px] text-neutral-400">{t("previewUnavailable")}</p>
+                    <Icon icon={ImageIcon} className="w-8 h-8 text-neutral-500" />
+                    <p className="text-[14px] font-medium text-neutral-600 line-clamp-2">{file.name}</p>
+                    <p className="text-[14px] text-neutral-600">{t("previewUnavailable")}</p>
                   </div>
                 ) : (
-                  <img
+                  <Image
                     src={previewUrls[i]}
                     alt={`Photo ${i + 1}`}
-                    className="w-full h-full object-cover"
+                    fill
+                    unoptimized
+                    sizes="50vw"
+                    className="object-cover"
                     onError={() => setFailedPreviews((prev) => new Set(prev).add(i))}
                   />
                 )}
@@ -212,9 +236,10 @@ export default function MobileUploadPage() {
                   type="button"
                   onClick={() => handleRemovePhoto(i)}
                   disabled={isSubmitting}
-                  className="absolute top-2 right-2 flex h-8 w-8 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-sm shadow hover:bg-black/80 transition-colors"
+                  aria-label="Remove photo"
+                  className="absolute top-2 right-2 flex h-12 w-12 items-center justify-center rounded-full bg-neutral-900/80 text-white shadow hover:bg-neutral-900 transition-colors"
                 >
-                  <Icon icon={X} className="w-4 h-4" />
+                  <Icon icon={X} className="w-5 h-5" />
                 </button>
               </div>
             ))}
@@ -233,14 +258,14 @@ export default function MobileUploadPage() {
                     : "border-primary-200 bg-primary-50/40 hover:bg-primary-50 active:bg-primary-100"
                 }`}
               >
-                <div className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-white text-primary-600 shadow-sm">
+                <div className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-white text-primary-700 shadow-sm">
                   <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
                   </svg>
                 </div>
                 <div>
                   <p className="font-semibold text-lg text-neutral-900">{t("uploadPhotosTitle")}</p>
-                  <p className="mt-1 text-sm text-neutral-500">{t("photosLeft", { count: MAX_PHOTOS - photos.length })}</p>
+                  <p className="mt-1 text-sm text-neutral-600">{t("photosLeft", { count: MAX_PHOTOS - photos.length })}</p>
                 </div>
               </button>
               <input
@@ -264,7 +289,7 @@ export default function MobileUploadPage() {
                 setUploadError(null);
                 setIsSubmitting(false);
               }}
-              className="text-sm font-semibold text-primary-600 hover:underline"
+              className="min-h-[48px] px-4 text-[14px] font-semibold text-primary-700 hover:underline self-center"
             >
               {t("tryAgain")}
             </button>

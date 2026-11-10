@@ -6,6 +6,10 @@ export interface AccessTokenPayload {
   sub: string;
   role: Role;
   cityCorporation?: CityCorporation;
+  /** Email verified. Unverified sessions may only reach the verify/me/logout endpoints. */
+  ev?: boolean;
+  /** Must change password (admin-issued temp password) before using anything else. */
+  pwc?: boolean;
 }
 
 export interface RefreshTokenPayload {

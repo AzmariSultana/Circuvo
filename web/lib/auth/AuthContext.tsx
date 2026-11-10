@@ -10,7 +10,9 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { currentPortal, portalForRole, rememberPortal, type Portal } from "../portal";
+import { disconnectTrackingSocket } from "../socket";
 import {
   getCurrentUser,
   login as apiLogin,
@@ -27,8 +29,9 @@ import {
 interface AuthContextValue {
   user: AuthUser | null;
   isLoading: boolean;
+  isLoggingOut: boolean;
   login: (input: LoginInput) => Promise<AuthUser>;
-  signup: (input: SignupInput) => Promise<AuthUser>;
+  signup: (input: SignupInput, botToken?: string | null) => Promise<AuthUser>;
   logout: () => Promise<void>;
   refetchUser: () => Promise<void>;
 }
@@ -38,30 +41,52 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [loggedOutFromPath, setLoggedOutFromPath] = useState<string | null>(null);
 
-  const restoreSession = useCallback(async () => {
-    try {
-      const current = await getCurrentUser();
-      setUser(current);
-    } catch {
-      setUser(null);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+  const pathname = usePathname();
+  // Each portal (household / collector / admin / government) has its own
+  // session. Moving to another portal in the same tab loads that portal's user.
+  const portal = useMemo(() => currentPortal(), [pathname]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Which portal `user` belongs to; until it matches the page's portal we're still loading.
+  const [loadedPortal, setLoadedPortal] = useState<Portal | null>(null);
 
   useEffect(() => {
-    void restoreSession();
-  }, [restoreSession]);
+    let cancelled = false;
+    getCurrentUser()
+      .then((current) => {
+        if (cancelled) return;
+        setUser(current);
+        if (current) rememberPortal(portalForRole(current.role));
+      })
+      .catch(() => {
+        if (!cancelled) setUser(null);
+      })
+      .finally(() => {
+        if (cancelled) return;
+        setLoadedPortal(portal);
+        setIsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [portal]);
+
+  const portalReady = loadedPortal === portal;
+  const isLoggingOut = loggedOutFromPath !== null && loggedOutFromPath === pathname;
 
   const login = useCallback(async (input: LoginInput) => {
+    setLoggedOutFromPath(null);
     const { user: loggedInUser } = await apiLogin(input);
+    rememberPortal(portalForRole(loggedInUser.role));
     setUser(loggedInUser);
     return loggedInUser;
   }, []);
 
-  const signup = useCallback(async (input: SignupInput) => {
-    const { user: newUser } = await apiSignup(input);
+  const signup = useCallback(async (input: SignupInput, botToken?: string | null) => {
+    setLoggedOutFromPath(null);
+    const { user: newUser } = await apiSignup(input, botToken);
+    rememberPortal(portalForRole(newUser.role));
     setUser(newUser);
     return newUser;
   }, []);
@@ -71,9 +96,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // actually cleared. Clearing local state on a failed request would show
     // a "logged out" UI while a still-valid session cookie sits in the
     // browser, silently re-authenticating the user on their next visit.
-    await apiLogout();
+    // Sign out of this user's own portal only; other portals stay signed in.
+    await apiLogout(user ? portalForRole(user.role) : undefined);
+    disconnectTrackingSocket();
+    setLoggedOutFromPath(pathname ?? null);
     setUser(null);
-  }, []);
+  }, [user, pathname]);
 
   const refetchUser = useCallback(async () => {
     const current = await getCurrentUser();
@@ -81,8 +109,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<AuthContextValue>(
-    () => ({ user, isLoading, login, signup, logout, refetchUser }),
-    [user, isLoading, login, signup, logout, refetchUser],
+    () => ({
+      user: portalReady ? user : null,
+      isLoading: isLoading || !portalReady,
+      isLoggingOut,
+      login,
+      signup,
+      logout,
+      refetchUser,
+    }),
+    [user, isLoading, portalReady, isLoggingOut, login, signup, logout, refetchUser],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
@@ -131,10 +167,10 @@ function useRequireAuth(redirectTo = "/login"): AuthContextValue {
   const { safeReplace } = useSafeRouter();
 
   useEffect(() => {
-    if (!auth.isLoading && !auth.user) {
+    if (!auth.isLoading && !auth.isLoggingOut && !auth.user) {
       safeReplace(redirectTo);
     }
-  }, [auth.isLoading, auth.user, redirectTo, safeReplace]);
+  }, [auth.isLoading, auth.isLoggingOut, auth.user, redirectTo, safeReplace]);
 
   return auth;
 }
@@ -149,7 +185,11 @@ export function useRequireRole(
 
   useEffect(() => {
     if (!auth.isLoading && auth.user) {
-      if (!auth.user.isEmailVerified) {
+      const needsEmailVerification =
+        auth.user.requiresEmailVerification !== undefined
+          ? auth.user.requiresEmailVerification
+          : !auth.user.isEmailVerified;
+      if (needsEmailVerification) {
         safeReplace("/verify-email");
       } else if (!allowedRoles.includes(auth.user.role)) {
         safeReplace(forbiddenRedirectTo);
