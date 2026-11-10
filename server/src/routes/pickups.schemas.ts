@@ -50,10 +50,11 @@ export const createPickupRequestSchema = z
   .object({
     items: itemsSchema,
     pickupDate: isoDateTimeSchema,
-    placeId: placeIdSchema,
-    formattedAddress: z.string().trim().max(300).optional(),
-    latitude: z.number().min(-90).max(90).optional(),
-    longitude: z.number().min(-180).max(180).optional(),
+    placeId: placeIdSchema.optional(),
+    // Typed address (house/road/area/landmark) + GPS/map pin; both required so collectors can find the house.
+    formattedAddress: z.string().trim().min(5, "Write your house, road and area").max(300),
+    latitude: z.number().min(-90).max(90),
+    longitude: z.number().min(-180).max(180),
     serviceArea: z.string().trim().max(120).optional(),
     preferredCollectorIds: z
       .array(z.string().cuid())
@@ -64,10 +65,8 @@ export const createPickupRequestSchema = z
       })
       .optional(),
     wasteAnalysisId: z.string().cuid().optional(),
-    photoUrls: z
-      .array(ownPhotoUrl)
-      .min(1, "At least one photo is required")
-      .max(4, "A maximum of 4 photos is allowed"),
+    // Optional: many older users can't take/upload photos; the request must still be possible.
+    photoUrls: z.array(ownPhotoUrl).max(4, "A maximum of 4 photos is allowed").optional().default([]),
     wasteDescription: z.string().trim().max(1000).optional(),
   })
   .strict()

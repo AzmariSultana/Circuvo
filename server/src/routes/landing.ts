@@ -20,6 +20,21 @@ landingRouter.get("/stats", publicRateLimiter, async (_req, res) => {
   }
 });
 
+// Today's scrap prices per kg (set by admin) — shown while selling so
+// households know what's fair. Public and cached: it changes rarely.
+landingRouter.get("/market-prices", publicRateLimiter, async (_req, res) => {
+  try {
+    const prices = await cached("landing:market-prices", 600, () =>
+      prisma.scrapMarketPrice.findMany({ select: { category: true, pricePerKgMin: true, pricePerKgMax: true } }),
+    );
+    res.setHeader("Cache-Control", "public, max-age=600");
+    sendData(res, 200, { prices });
+  } catch (error) {
+    logger.error({ err: error }, "Market prices error");
+    sendError(res, 500, "INTERNAL_ERROR", "Failed to fetch market prices.");
+  }
+});
+
 async function computeStats() {
     // 1. Verified Collectors
     const verifiedCollectorsCount = await prisma.collectorProfile.count({

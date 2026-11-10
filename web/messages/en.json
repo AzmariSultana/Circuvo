@@ -115,55 +115,6 @@
       "login": "Log in"
     }
   },
-  "dashboard": {
-    "greeting": {
-      "morning": "Good morning",
-      "afternoon": "Good afternoon",
-      "evening": "Good evening",
-      "defaultUser": "User",
-      "subtitle": "Here's what's happening with your recycling today."
-    },
-    "quickActions": {
-      "title": "What would you like to do?",
-      "schedulePickup": {
-        "label": "Schedule pickup",
-        "description": "Arrange a smart collection"
-      },
-      "scanWaste": {
-        "label": "Scan waste",
-        "description": "AI identifies materials"
-      },
-      "findCollector": {
-        "label": "Find a collector",
-        "description": "Discover trusted partners"
-      }
-    },
-    "sidebar": {
-      "points": "Points",
-      "earned": "Earned",
-      "activityTitle": "Your activity",
-      "viewAll": "View all",
-      "smartPickup": "Smart Pickup",
-      "emptyActivity": "Your recycling journey starts here.",
-      "scheduleEmpty": "Schedule a pickup"
-    },
-    "primaryAction": {
-      "activeTitle": "Your pickup is active",
-      "activeSubtitle": "{materials} materials • ID: {id}",
-      "trackPickup": "Track Pickup",
-      "inactiveTitle": "Schedule a pickup",
-      "inactiveSubtitle": "Have recyclable materials ready? Arrange for a collector to pick them up and start earning rewards.",
-      "scheduleNow": "Schedule Now"
-    },
-    "impactSnapshot": {
-      "title": "Your Impact",
-      "unit": "kg",
-      "totalWaste": "Total waste recycled with Circuvo",
-      "goal": "2026 Goal",
-      "co2Avoided": "CO₂ Avoided",
-      "treesPlanted": "Trees Planted"
-    }
-  },
   "pickups": {
     "history": {
       "title": "Pickup History",
@@ -413,124 +364,6 @@
     "emptyDescription": "You have no ongoing pickups at the moment.",
     "requestPickup": "Request a pickup"
   },
-  "analyzePage": {
-    "title": "Analyze Waste",
-    "subtitle": "Upload photos to automatically categorize your waste",
-    "uploadPhotosTitle": "Upload Photos",
-    "uploadPhotosSubtitle": "Take or upload clear photos of your items.",
-    "descriptionLabel": "Description (Optional)",
-    "descriptionPlaceholder": "Add any extra details...",
-    "enterManually": "Enter Manually",
-    "analyzing": "Analyzing...",
-    "analyzeWaste": "Analyze Waste",
-    "completeTitle": "Analysis Complete",
-    "completeSubtitle": "We have reviewed your waste.",
-    "suggestedCategory": "Suggested Category",
-    "unknown": "Unknown",
-    "objectType": "Object Type",
-    "condition": "Condition",
-    "notAvailable": "N/A",
-    "aiConfidence": "AI Confidence",
-    "proceedToSchedule": "Proceed to Schedule"
-  },
-  "collectorsSearchPage": {
-    "title": "Verified Collectors",
-    "subtitle": "Find highly rated collectors near you",
-    "ratingAny": "Any Rating",
-    "rating3": "3.0+ Stars",
-    "rating4": "4.0+ Stars",
-    "rating45": "4.5+ Stars",
-    "sortNearest": "Nearest First",
-    "sortTopRated": "Top Rated",
-    "allVehicles": "All Vehicles",
-    "vehicleFilterLabel": "Vehicle Type",
-    "sortFilterLabel": "Sort By",
-    "emptyLocationTitle": "Location needed",
-    "emptyLocationDescription": "Provide a location to find collectors near you.",
-    "noResultsTitle": "No collectors found",
-    "noResultsDescription": "Try adjusting your filters or location.",
-    "newCollector": "New",
-    "distanceAway": "{distance} km away",
-    "locationNotSet": "Location not set",
-    "requestButton": "Request",
-    "selectCollectorLabel": "Select collector"
-  },
-  "pickupNewPage": {
-    "photosTitle": "Photos",
-    "photosSub": "Upload 1 to 4 clear photos of what you're sending.",
-    "photosRequired": "At least one photo is required.",
-    "descriptionLabel": "Description (Optional)",
-    "descriptionPlaceholder": "Add any extra details...",
-    "aiPreview": {
-      "title": "AI Analysis",
-      "wasteItemAlt": "Waste item photo",
-      "visualCondition": "Visual Condition",
-      "unknown": "Unknown",
-      "visibleDamage": "Visible Damage",
-      "noneVisible": "None Visible"
-    },
-    "profileLoadErrorAuth": "Please log in again.",
-    "profileLoadErrorGeneric": "Couldn't load your profile.",
-    "addressSearchUnavailable": "Address search unavailable.",
-    "addressSuggestionsError": "Couldn't load address suggestions.",
-    "geolocationUnsupported": "Geolocation is not supported by your browser.",
-    "couldntDetectAddress": "Couldn't detect your address.",
-    "couldntGetLocation": "Couldn't get your location: {message}",
-    "couldntResolveAddress": "Couldn't resolve this address.",
-    "bulkWeightError": "Weight exceeds limit for smart pickup.",
-    "errors": {
-      "VALIDATION_ERROR": "Please check your inputs.",
-      "GEOCODING_NOT_CONFIGURED": "Geocoding is not configured.",
-      "GEOCODING_FAILED": "We couldn't verify this address.",
-      "FORBIDDEN": "You are not allowed to request a pickup.",
-      "UNKNOWN": "An unknown error occurred."
-    },
-    "title": "New Pickup Request",
-    "subtitle": "Schedule a new smart pickup",
-    "loadingAnalysis": "Loading analysis...",
-    "whatAreYouSelling": "What are you selling?",
-    "whatAreYouSellingSub": "Select every category that applies to this pickup.",
-    "quantitiesAndTime": "Quantities & Date",
-    "quantitiesAndTimeSub": "Enter how much you have of each category, and pick a pickup window.",
-    "estimatedWeight": "Estimated Weight",
-    "totalWeight": "Total: {weight} kg",
-    "totalWeightSummary": "Total Weight: {weight} kg",
-    "selectMaterialsMsg": "Select materials above to enter their quantities.",
-    "units": {
-      "kg": "kg",
-      "pieces": "pieces",
-      "bags": "bags",
-      "boxes": "boxes"
-    },
-    "pickupDate": "Pickup date",
-    "pickupAddress": "Pickup address",
-    "savedAddress": "Saved Address",
-    "savedAddressSub": "Use the address from your profile",
-    "currentLocation": "Current Location",
-    "currentLocationSub": "Use your device's GPS",
-    "differentAddress": "Different Address",
-    "differentAddressSub": "Search for a new location",
-    "loadingSavedAddress": "Loading your saved address…",
-    "noSavedAddress": "You don't have a saved address yet. Add one from your profile, or enter a different one below.",
-    "useGpsMsg": "We'll use your device's GPS to find your address.",
-    "detectingLocation": "Detecting location…",
-    "addressLabel": "Address",
-    "addressPlaceholder": "Start typing your address…",
-    "requestSpecificCollector": "Optional: Request Specific Collectors",
-    "requestSummary": "Request summary",
-    "postingRequest": "Posting request…",
-    "postPickupRequest": "Post pickup request",
-    "categoriesEstimatedWeight": "Categories & estimated weight",
-    "notSelectedYet": "Not selected yet",
-    "window": "Window",
-    "requestSpecificCollectorSub": "Pick up to 5 collectors and we'll send this request only to them. If none of them are able to take it, we'll automatically open it up to every verified collector nearby.",
-    "collectorsSelectedCount": "{count} of {max} selected",
-    "smartPickupPhotosSub": "Captured and analyzed during your Smart Pickup scan.",
-    "searchCollectorsPlaceholder": "Search collectors by name...",
-    "noCollectorsFound": "No collectors found",
-    "maxCollectorsReached": "Maximum of 5 reached — remove one to add another.",
-    "removeCollectorLabel": "Remove {name}"
-  },
   "wasteCategories": {
     "PLASTIC": {
       "label": "Plastic",
@@ -687,7 +520,11 @@
     "referralProgram": "Referral Program",
     "supportAndMore": "Support & More",
     "complaints": "Complaints",
-    "loading": "Loading…"
+    "loading": "Loading…",
+    "home": "Home",
+    "mySales": "My sales",
+    "money": "Money",
+    "me": "Me"
   },
   "collectorRating": {
     "title": "Rate your collector",
@@ -851,100 +688,6 @@
       "statusCheckFailed": "Lost connection while checking upload status. Please close this and try again."
     }
   },
-  "wasteAnalysisPage": {
-    "title": "Vision AI",
-    "subtitle": "Upload photos of your waste items to get a deep, instant AI analysis, including recyclability tips and estimated scrap or second-hand value.",
-    "badge": "AI-Powered Scanning",
-    "errors": {
-      "unsupportedFileType": "Please upload JPEG, PNG, or WEBP images.",
-      "fileTooLarge": "Each image must be smaller than 5MB.",
-      "fileRequired": "Please choose at least one photo.",
-      "tooManyFiles": "You can upload a maximum of 4 photos.",
-      "visionNotConfigured": "Vision AI isn't available right now.",
-      "visionFailed": "Couldn't analyze that photo right now. Please try again.",
-      "estimationFailed": "Couldn't estimate value right now. Please try again.",
-      "loadHistoryFailed": "Couldn't load your scan history. Try refreshing.",
-      "maxImagesSelected": "You can only select up to 4 images.",
-      "analyzePhotosFailed": "Couldn't analyze photos. Try again.",
-      "answerAllQuestions": "Please answer all questions before proceeding.",
-      "estimateValueFailed": "Couldn't estimate value. Try again."
-    },
-    "upload": {
-      "uploadPhotos": "Upload Photos",
-      "uploadInstructions": "Add up to 4 clear photos of the item from different angles.",
-      "browseFiles": "Browse Files",
-      "takePhoto": "Take Photo",
-      "uploadViaPhone": "Upload via Phone",
-      "selectedPhotos": "Selected Photos",
-      "addMore": "Add More",
-      "aiAnalyzing": "AI is analyzing...",
-      "detectingDetails": "Detecting object, condition, and damage.",
-      "runAnalysis": "Run Analysis"
-    },
-    "questions": {
-      "detectedObject": "Detected Object",
-      "unknown": "Unknown",
-      "fewQuickQuestions": "A few quick questions",
-      "typeAnswerPlaceholder": "Type your answer here...",
-      "processing": "Processing...",
-      "generateFinalReport": "Generate Final Report",
-      "calculatingValue": "Calculating value..."
-    },
-    "result": {
-      "analysisComplete": "Analysis Complete",
-      "analysisCompleteDesc": "AI has successfully processed your item and prepared a comprehensive analysis.",
-      "scanAnotherItem": "Scan Another Item",
-      "createSmartPickup": "Create Smart Pickup",
-      "pastAnalysis": "Past Analysis",
-      "pastAnalysisDesc": "You are viewing a previously saved report.",
-      "backToScanner": "Back to Scanner"
-    },
-    "report": {
-      "analysisReport": "Analysis Report",
-      "matchPercentage": "{percent}% Match",
-      "visualCondition": "Visual Condition",
-      "visibleDamage": "Visible Damage",
-      "noneVisible": "None visible",
-      "valuationOptions": "Valuation Options",
-      "instantScrap": "Instant Scrap",
-      "notAvailable": "N/A",
-      "guaranteedInstantCash": "Guaranteed instant cash based on the raw weight of the materials.",
-      "rawMaterialUnit": "/ raw material",
-      "aiEstimated": "AI Estimated",
-      "unableToEstimate": "Unable to estimate",
-      "basedOnSecondHand": "Based on second-hand market value.",
-      "environmentalImpact": "Environmental Impact",
-      "estimatedLandfillDiversion": "Estimated landfill diversion:",
-      "estimatedCo2Benefit": "Estimated CO₂ benefit:",
-      "approxCo2Benefit": "Approximately {val} kg CO₂e*",
-      "co2Footnote": "*Estimate based on the identified material, estimated quantity, and Circuvo's environmental impact factors.",
-      "recyclable": "Recyclable",
-      "notRecyclable": "Not Recyclable",
-      "preparationTip": "Preparation Tip",
-      "recyclabilityLevels": {
-        "highlyRecyclable": "Highly Recyclable",
-        "recyclable": "Recyclable",
-        "partiallyRecyclable": "Partially Recyclable",
-        "difficultToRecycle": "Difficult to Recycle",
-        "notCurrentlyRecyclable": "Not Currently Recyclable",
-        "unknown": "Unknown"
-      }
-    },
-    "recentScans": {
-      "title": "Recent Scans",
-      "noScansYet": "No scans yet. Try uploading an item!",
-      "unpriced": "Unpriced",
-      "upToValue": "Up to ৳{val}",
-      "yesRecyclable": "Recyclable",
-      "noRecyclable": "No"
-    },
-    "scanningTips": {
-      "title": "While AI scans your photos",
-      "item1": "Well-lit photos improve accuracy",
-      "item2": "Multiple angles help detect damage",
-      "item3": "A plain background reduces confusion"
-    }
-  },
   "userLoadingPage": {
     "loading": "Loading..."
   },
@@ -974,11 +717,6 @@
     "changePhoto": "Change Photo",
     "uploadPhoto": "Upload Photo",
     "fileHint": "JPEG, PNG, WEBP, or HEIC, max 10MB"
-  },
-  "addressAutocomplete": {
-    "noMatches": "No matches found.",
-    "searching": "Searching...",
-    "addressSuggestions": "Address suggestions"
   },
   "changePasswordSection": {
     "errors": {
@@ -1059,7 +797,9 @@
     "address": {
       "placeholder": "Start typing your address...",
       "cancel": "Cancel",
-      "saving": "Saving..."
+      "saving": "Saving...",
+      "save": "Save address",
+      "incomplete": "Show your home on the map and write your address."
     },
     "notifications": {
       "title": "Notifications",
@@ -1070,6 +810,13 @@
     "language": {
       "title": "Language Preferences",
       "description": "Choose your preferred language for the application interface."
+    },
+    "me": {
+      "invite": "Invite a neighbour",
+      "help": "Help",
+      "problems": "Report a problem / my complaints",
+      "language": "Language",
+      "logout": "Log out"
     }
   },
   "collectorProfile": {
@@ -1290,7 +1037,8 @@
   "map": {
     "loading": "Loading map...",
     "loadError": "Failed to load map.",
-    "checkConnection": "Please check your internet connection or try again later."
+    "checkConnection": "Please check your internet connection or try again later.",
+    "mapLabel": "Map"
   },
   "collectorNav": {
     "core": "Core",
@@ -2167,5 +1915,140 @@
     "autoGenerated": "This receipt was generated automatically and needs no signature.",
     "notFound": "We couldn't find a completed payment for this pickup.",
     "unavailableTitle": "Receipt not available"
+  },
+  "locationPicker": {
+    "useMyLocation": "Use my current location",
+    "useMyLocationAgain": "Use my current location again",
+    "locating": "Finding your location…",
+    "gpsDenied": "Location is turned off for this site. Turn it on, or tap your home on the map below.",
+    "gpsUnavailable": "We couldn't find your location. Tap your home on the map below.",
+    "pinHelpEmpty": "Or tap on the map where your home is.",
+    "pinHelpSet": "Is the pin on your home? If not, tap the right spot.",
+    "addressLabel": "Your address",
+    "addressPlaceholder": "House no., road, area — and a landmark (e.g. near Bashundhara City)",
+    "addressHint": "The collector will use this to find your door."
+  },
+  "sell": {
+    "numberLocale": "en-BD",
+    "back": "Back",
+    "stepOf": "Step {step, number} of {total, number}",
+    "title1": "What are you selling?",
+    "title2": "When and where?",
+    "title3": "Check and send",
+    "items": {
+      "PAPER": "Paper / newspaper",
+      "PLASTIC": "Plastic bottles",
+      "METAL": "Iron / tin / metal",
+      "GLASS": "Glass bottles",
+      "ELECTRONIC": "Old electronics",
+      "OTHER": "Other"
+    },
+    "pricePerKg": "৳{min, number}–{max, number} per kg today",
+    "howMuch": "How much {item}?",
+    "amount": {
+      "SMALL": "A little",
+      "MEDIUM": "Some",
+      "LARGE": "A lot"
+    },
+    "amountHint": {
+      "bags": {
+        "SMALL": "about 1 bag",
+        "MEDIUM": "2–3 bags",
+        "LARGE": "5+ bags"
+      },
+      "pieces": {
+        "SMALL": "1 item",
+        "MEDIUM": "2–3 items",
+        "LARGE": "5+ items"
+      }
+    },
+    "addPhotos": "Add a photo (optional)",
+    "whichDay": "Which day?",
+    "day": {
+      "0": "Today",
+      "1": "Tomorrow",
+      "2": "Day after"
+    },
+    "slot": {
+      "MORNING": "Morning",
+      "NOON": "Midday",
+      "AFTERNOON": "Afternoon"
+    },
+    "slotHint": {
+      "MORNING": "9–12",
+      "NOON": "12–3",
+      "AFTERNOON": "3–6"
+    },
+    "where": "Where should the collector come?",
+    "otherAddress": "Use a different address",
+    "phone": "Your mobile number",
+    "phoneHint": "So the collector can call you before coming. We don't share it with anyone else.",
+    "summary": {
+      "items": "What",
+      "when": "When",
+      "where": "Where",
+      "estimate": "You may get about",
+      "estimateNote": "The final amount depends on the weight at your door.",
+      "next": "Collectors near you will send their prices. You choose the one you like."
+    },
+    "next": "Next",
+    "submit": "Call a collector",
+    "sending": "Sending…",
+    "done": {
+      "title": "Request sent",
+      "body": "Collectors near you will send their prices soon. We'll let you know. You choose the one you like.",
+      "see": "See my sales",
+      "home": "Back to home"
+    },
+    "errors": {
+      "pickItem": "Tap at least one thing you want to sell.",
+      "pickTime": "Choose a day and a time.",
+      "pickPlace": "Show your home on the map and write your address.",
+      "phone": "Write a valid mobile number (01XXXXXXXXX).",
+      "tooMany": "You already have many active requests. Please finish one first.",
+      "slowDown": "Too many tries. Please wait a moment and try again.",
+      "generic": "Couldn't send. Please check your internet and try again."
+    }
+  },
+  "mySales": {
+    "title": "My sales",
+    "newSale": "Sell",
+    "tabs": {
+      "active": "Ongoing",
+      "past": "Finished"
+    }
+  },
+  "moneyPage": {
+    "title": "Money",
+    "payments": "Payments from collectors",
+    "rewards": "Points & rewards"
+  },
+  "home2": {
+    "numberLocale": "en-BD",
+    "greeting": {
+      "morning": "Good morning",
+      "afternoon": "Good afternoon",
+      "evening": "Good evening"
+    },
+    "sell": "Sell scrap",
+    "todo": {
+      "title": "Needs you",
+      "chooseOffer": "Collectors sent prices — choose one",
+      "checkWeights": "Collector weighed your scrap — check and confirm",
+      "confirmCash": "Did you get ৳{amount, number} in cash? Please confirm"
+    },
+    "ongoing": "In progress",
+    "empty": "No sale in progress. Tap “Sell scrap” whenever you have paper, bottles, metal or old electronics.",
+    "earned": "Total earned",
+    "points": "Points",
+    "status": {
+      "PENDING": "Waiting for collectors' prices",
+      "ASSIGNED": "Collector chosen — coming on the set day",
+      "EN_ROUTE": "Collector is on the way",
+      "ARRIVED": "Collector has arrived",
+      "VERIFYING_WEIGHTS": "Check the weights",
+      "COMPLETED": "Done",
+      "CANCELLED": "Cancelled"
+    }
   }
 }

@@ -8,9 +8,8 @@ import { cn } from "@/lib/utils";
 export function LanguageSwitcher({ className }: { className?: string }) {
   const router = useRouter();
   
-  // We'll read the initial value from document.cookie on the client if needed,
-  // or just default to en and update. For a simpler UI, we'll just toggle the cookie.
-  const [currentLocale, setCurrentLocale] = React.useState("en");
+  // Bangla is the default when no choice has been saved (see i18n/request.ts).
+  const [currentLocale, setCurrentLocale] = React.useState("bn");
 
   React.useEffect(() => {
     // Read the locale from the cookie on mount

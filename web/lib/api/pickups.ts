@@ -196,17 +196,29 @@ export function ratePickup(pickupRequestId: string, score: number, comment?: str
 }
 
 export interface CreatePickupRequestInput {
-  items: { category: WasteCategory; quantity?: number; quantityUnit?: string }[];
+  items: { category: WasteCategory; quantity?: number; quantityUnit?: string; exactWeightKg?: number }[];
   pickupDate: string;
-  placeId: string;
-  formattedAddress?: string;
-  latitude?: number;
-  longitude?: number;
+  placeId?: string;
+  /** Typed address (house, road, area, landmark) + the GPS/map pin. */
+  formattedAddress: string;
+  latitude: number;
+  longitude: number;
   serviceArea?: string;
   preferredCollectorIds?: string[];
   wasteAnalysisId?: string;
-  photoUrls: string[];
+  photoUrls?: string[];
   wasteDescription?: string;
+}
+
+export interface MarketPrice {
+  category: WasteCategory;
+  pricePerKgMin: number;
+  pricePerKgMax: number;
+}
+
+/** Today's per-kg prices set by admin (public, cached). */
+export function getMarketPrices(): Promise<{ prices: MarketPrice[] }> {
+  return authFetch<{ prices: MarketPrice[] }>("/landing/market-prices", { method: "GET" });
 }
 
 export function createPickupRequest(input: CreatePickupRequestInput): Promise<{ pickup: PickupRequestDetail }> {

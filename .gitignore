@@ -63,3 +63,4 @@ web/CLAUDE.md
 
 # Local dev-server launch configs
 .claude/launch.json
+/web/public/maplibre-gl-worker.mjs

@@ -127,6 +127,9 @@ export function PaymentHistoryTable({ payments, type, variant = "default", onCha
 
   return (
     <div className="flex flex-col gap-6">
+      {/* Households have a handful of payments: no stat tiles or filters, just the list. */}
+      {!isUser && (
+        <>
       {/* Summary Statistic Cards */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
         <div className="bg-white rounded-md shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)] border border-[#E2E8F0] border-t-2 border-t-neutral-800 p-4 flex flex-col justify-center h-[85px]">
@@ -261,6 +264,9 @@ export function PaymentHistoryTable({ payments, type, variant = "default", onCha
             </div>
           </div>
         </div>
+      )}
+
+        </>
       )}
 
       {/* Cards List */}

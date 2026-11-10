@@ -57,7 +57,7 @@ const GIFT_NAMES: Record<string, string> = {
   REUSABLE_WATER_BOTTLE: "Reusable Water Bottle",
 };
 
-export default function RewardsView() {
+export function RewardsSection() {
   const t = useTranslations("rewardsPage");
   const tCats = useTranslations("wasteCategories");
   const locale = useLocale();
@@ -264,18 +264,7 @@ export default function RewardsView() {
   };
 
   return (
-    <PageContainer>
-    <div className="flex flex-col gap-4 animate-slide-up bg-[#F8FAFC] -mx-4 md:-mx-6 lg:-mx-8 p-4 md:p-5 min-h-[calc(100vh-4rem)] font-sans">
-      <div className="flex justify-between items-end bg-white p-4 rounded-md border border-[#E2E8F0] shadow-sm mb-2">
-        <div>
-          <h1 className="text-lg font-bold text-[#0F172A] tracking-tight">
-            {t("title")}
-          </h1>
-          <p className="text-[11px] font-medium text-[#64748B] mt-1">
-            {t("subtitle")}
-          </p>
-        </div>
-      </div>
+    <div className="flex flex-col gap-4">
 
       <div className="mb-2">
         <MembershipNotification 
@@ -595,6 +584,5 @@ export default function RewardsView() {
         }} 
       />
     </div>
-    </PageContainer>
   );
 }

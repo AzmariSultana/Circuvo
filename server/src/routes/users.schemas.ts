@@ -9,9 +9,10 @@ export const updateProfileSchema = z
     email: z.string().trim().email("Enter a valid email").max(255).optional(),
     phone: z.string().trim().regex(phoneRegex, "Enter a valid phone number").nullable().optional(),
     placeId: z.string().trim().min(1, "placeId cannot be empty").max(300).optional(),
-    formattedAddress: z.string().optional(),
-    latitude: z.number().optional(),
-    longitude: z.number().optional(),
+    // The address the user typed (house, road, area, landmark) + the GPS/map pin.
+    formattedAddress: z.string().trim().min(5, "Write your house, road and area").max(300).optional(),
+    latitude: z.number().min(-90).max(90).optional(),
+    longitude: z.number().min(-180).max(180).optional(),
     emailNotificationsEnabled: z.boolean().optional(),
     rewardsEmailNotificationsEnabled: z.boolean().optional(),
   })

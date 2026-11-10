@@ -9,11 +9,6 @@ import { authorizePickupAccess } from "../lib/pickupAccess";
 import { createNotification } from "../lib/notifications";
 import { prisma } from "../lib/prisma";
 import { logger } from "../lib/logger";
-import {
-  GeocodingResolutionError,
-  isGeocodingConfigured,
-  resolveAddressFromPlaceId,
-} from "../lib/geocoding";
 import { emitToRoom } from "../realtime/emitToRoom";
 import { PICKUP_STATUS_EVENT } from "../realtime/pickupEvents";
 import { computeRecyclingReminder } from "../lib/recyclingPattern";
@@ -85,47 +80,7 @@ pickupsRouter.post(
       }
     }
 
-    let resolvedAddress: { formattedAddress: string; latitude: number | null; longitude: number | null };
-
-    if (formattedAddress && latitude !== undefined && longitude !== undefined) {
-      resolvedAddress = { formattedAddress, latitude, longitude };
-    } else {
-      // Fallback
-      if (!isGeocodingConfigured()) {
-        sendError(
-          res,
-          503,
-          "GEOCODING_NOT_CONFIGURED",
-          "Address lookup is currently unavailable. Please try again later.",
-        );
-        return;
-      }
-
-      try {
-        resolvedAddress = await resolveAddressFromPlaceId(placeId);
-      } catch (err) {
-        if (err instanceof GeocodingResolutionError) {
-          if (err.details.type === "not_found") {
-            sendError(
-              res,
-              400,
-              "VALIDATION_ERROR",
-              "That address could not be found — try selecting a suggestion from the list again.",
-            );
-            return;
-          }
-          logger.error({ err: err.details }, "Geocoding upstream failure during pickup request");
-          sendError(
-            res,
-            502,
-            "GEOCODING_FAILED",
-            "We couldn't verify that address right now. Please try again shortly.",
-          );
-          return;
-        }
-        throw err;
-      }
-    }
+    const resolvedAddress = { formattedAddress, latitude, longitude };
 
     const { minKg, maxKg } = estimateTotalKg(items);
 
@@ -136,7 +91,7 @@ pickupsRouter.post(
           create: items.map((item) => ({ category: item.category, quantity: item.quantity, quantityUnit: item.quantityUnit, exactWeightKg: item.exactWeightKg })),
         },
         pickupDate: new Date(pickupDate),
-        placeId,
+        placeId: placeId ?? `geo:${latitude.toFixed(6)},${longitude.toFixed(6)}`,
         pickupFormattedAddress: resolvedAddress.formattedAddress,
         latitude: resolvedAddress.latitude,
         longitude: resolvedAddress.longitude,

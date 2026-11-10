@@ -6,7 +6,7 @@ import { DashboardLayout } from "@/components/DashboardLayout";
 import Image from "next/image";
 import * as React from "react";
 import { usePathname } from "next/navigation";
-import { ClipboardList, Gift, HandCoins, MapPin, Megaphone, Truck, User, Camera, LayoutDashboard, Users, Package, BadgeCheck, Banknote, Activity, MessageSquareWarning } from "lucide-react";
+import { ClipboardList, Home, User, Wallet } from "lucide-react";
 import { DashboardNav, type DashboardNavSection } from "@/components/DashboardNav";
 import { PageContainer } from "@/components/PageContainer";
 import { useRequireRole } from "@/lib/auth/AuthContext";
@@ -14,54 +14,24 @@ import { useTranslations } from "next-intl";
 
 import Link from "next/link";
 
-function isPickupDetailRoute(pathname: string | null, segment: "track" | "offers"): boolean {
-  if (!pathname) return false;
-  return new RegExp(`^/dashboard/pickups/[^/]+/${segment}$`).test(pathname);
-}
-
 export function DashboardShell({ children }: { children: React.ReactNode }) {
   const { user, isLoading } = useRequireRole(["USER"], { allowedAccountTypes: ["HOUSEHOLD"] });
-  const pathname = usePathname();
-  const onTrackDetail = isPickupDetailRoute(pathname, "track");
-  const onOffersDetail = isPickupDetailRoute(pathname, "offers");
+  const pathname = usePathname() ?? "";
   const t = useTranslations("nav");
 
+  // Four tabs, nothing else: every household task lives under one of them.
   const dashboardNavSections: DashboardNavSection[] = React.useMemo(
-    () => {
-      const navSections: DashboardNavSection[] = [
-        {
-          items: [
-            { label: t("dashboard"), href: "/dashboard", icon: LayoutDashboard },
-            { label: t("smartPickup"), href: "/dashboard/analyze", icon: Truck, active: (pathname === "/dashboard/pickups/new" || pathname === "/dashboard/analyze") ? true : undefined },
-            { label: t("activePickups"), href: "/dashboard/active-pickups", icon: Activity, active: onTrackDetail || onOffersDetail ? true : undefined },
-            { label: t("visionAI"), href: "/vision-ai", icon: Camera },
-            { label: t("collectors"), href: "/dashboard/collectors", icon: BadgeCheck },
-          ],
-        },
-        {
-          section: t("recordsAndBilling"),
-          items: [
-            { label: t("pickupHistory"), href: "/dashboard/pickups", icon: ClipboardList, active: pathname === "/dashboard/pickups/new" ? false : undefined },
-            { label: t("paymentHistory"), href: "/dashboard/payments", icon: Banknote },
-          ],
-        },
-        {
-          section: t("rewards"),
-          items: [
-            { label: t("greenRewards"), href: "/dashboard/rewards", icon: Gift },
-            { label: t("referralProgram"), href: "/referrals", icon: Users },
-          ],
-        },
-        {
-          section: t("supportAndMore"),
-          items: [
-            { label: t("complaints"), href: "/dashboard/complaints", icon: MessageSquareWarning },
-          ],
-        },
-      ];
-      return navSections;
-    },
-    [onTrackDetail, onOffersDetail, t, pathname]
+    () => [
+      {
+        items: [
+          { label: t("home"), href: "/dashboard", icon: Home },
+          { label: t("mySales"), href: "/dashboard/pickups", icon: ClipboardList, active: pathname.startsWith("/dashboard/pickups") || pathname === "/dashboard/sell" ? true : undefined },
+          { label: t("money"), href: "/dashboard/money", icon: Wallet },
+          { label: t("me"), href: "/profile", icon: User },
+        ],
+      },
+    ],
+    [t, pathname],
   );
 
   if (isLoading) {
@@ -79,7 +49,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   return (
     <DashboardLayout
       bgClassName="bg-[#F3F8F6]"
-      sidebar={<DashboardNav accent="user" roleLabel={t("userPortal")} sections={dashboardNavSections} />}
+      sidebar={<DashboardNav accent="user" roleLabel={t("userPortal")} sections={dashboardNavSections} simpleMobile />}
       header={
         <NavBar
           edgeToEdge

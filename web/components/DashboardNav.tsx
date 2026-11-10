@@ -34,6 +34,8 @@ export interface DashboardNavProps {
   className?: string;
   /** Set to false when the portal already has a logout button elsewhere (e.g. top NavBar). Defaults to true. */
   showLogoutInDrawer?: boolean;
+  /** Phone bar with only the given tabs (no "More" sheet) and larger labels — for the household portal. */
+  simpleMobile?: boolean;
 }
 
 const sidebarFillClasses: Record<RoleAccent, string> = {
@@ -106,6 +108,7 @@ export function DashboardNav({
   brand,
   className,
   showLogoutInDrawer = true,
+  simpleMobile = false,
 }: DashboardNavProps) {
   const pathname = usePathname();
   const { user, logout } = useAuth();
@@ -526,14 +529,14 @@ export function DashboardNav({
                     )}>
                       <Icon icon={item.icon} size="sm" className="shrink-0" />
                     </div>
-                    <span className="w-full truncate text-center text-[10px] leading-tight">{item.label}</span>
+                    <span className={cn("w-full truncate text-center leading-tight", simpleMobile ? "text-[13px] font-semibold" : "text-[10px]")}>{item.label}</span>
                   </Link>
                 </li>
               );
             })}
 
-            {/* More button */}
-            <li className="flex-1 overflow-hidden">
+            {/* More button — not needed when every page is already a tab (household). */}
+            {!simpleMobile && <li className="flex-1 overflow-hidden">
               <button
                 type="button"
                 onClick={() => setIsMoreOpen((prev) => !prev)}
@@ -553,7 +556,7 @@ export function DashboardNav({
                 </div>
                 <span className="w-full truncate text-center text-[10px] leading-tight">More</span>
               </button>
-            </li>
+            </li>}
           </ul>
         </nav>
       </div>

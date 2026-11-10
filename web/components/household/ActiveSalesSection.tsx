@@ -13,7 +13,7 @@ import { listPickups, type PickupRequestSummary } from "@/lib/api/pickups";
 import { getTrackingSocket, PICKUP_JOIN_EVENT, PICKUP_STATUS_EVENT, type PickupStatusPayload } from "@/lib/socket";
 import { useTranslations } from "next-intl";
 
-export default function ActivePickupsPage() {
+export function ActiveSalesSection() {
   const t = useTranslations("activePickupsPage");
   const [pickups, setPickups] = React.useState<PickupRequestSummary[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
@@ -80,19 +80,7 @@ export default function ActivePickupsPage() {
   }, [pickups]);
 
   return (
-    <PageContainer>
-    <div className="flex flex-col gap-4 animate-slide-up bg-[#F8FAFC] -mx-4 md:-mx-6 lg:-mx-8 p-4 md:p-5 min-h-[calc(100vh-4rem)] font-sans">
-      {/* Header (Compact) */}
-      <div className="flex justify-between items-end bg-white p-4 rounded-md border border-[#E2E8F0] shadow-sm mb-2">
-        <div>
-          <h1 className="text-lg font-bold text-[#0F172A] tracking-tight">
-            {t("title")}
-          </h1>
-          <p className="text-[11px] font-medium text-[#64748B] mt-1">
-            {t("subtitle")}
-          </p>
-        </div>
-      </div>
+    <div className="flex flex-col gap-4">
 
       {isLoading ? (
         <Card className="flex h-48 items-center justify-center rounded-md bg-white shadow-sm border border-[#E2E8F0]">
@@ -121,7 +109,7 @@ export default function ActivePickupsPage() {
               {t("emptyDescription")}
             </p>
           </div>
-          <Button href="/dashboard/analyze" className="mt-6 px-6 bg-primary-600 hover:bg-primary-700 text-white">
+          <Button href="/dashboard/sell" className="mt-6 px-6 bg-primary-600 hover:bg-primary-700 text-white">
             {t("requestPickup")}
           </Button>
         </Card>
@@ -150,6 +138,5 @@ export default function ActivePickupsPage() {
         />
       )}
     </div>
-    </PageContainer>
   );
 }

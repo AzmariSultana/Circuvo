@@ -12,11 +12,6 @@ import { clearAuthCookies, cookieNames, requestPortal, setAccessCookie } from ".
 import { signAccessTokenFor } from "../lib/authTokens";
 import { logger } from "../lib/logger";
 import { sha256Hex } from "../lib/hash";
-import {
-  GeocodingResolutionError,
-  isGeocodingConfigured,
-  resolveAddressFromPlaceId,
-} from "../lib/geocoding";
 import { deleteAvatarImage, isCloudinaryConfigured, uploadAvatarImage } from "../lib/cloudinary";
 import { isAllowedImageUpload, detectImageSignature, normalizeHeicBuffer } from "../lib/imageUtils";
 import { hashPassword, verifyPassword } from "../lib/passwords";
@@ -204,59 +199,19 @@ usersRouter.patch(
       }
     }
 
-    if (placeId !== undefined) {
-      if (formattedAddress && latitude !== undefined && longitude !== undefined) {
-        updateData = {
-          ...updateData,
-          placeId,
-          formattedAddress,
-          latitude,
-          longitude,
-        };
-      } else {
-        // Fallback for older clients that don't send coordinates directly
-        if (!isGeocodingConfigured()) {
-          sendError(
-            res,
-            503,
-            "GEOCODING_NOT_CONFIGURED",
-            "Address lookup is currently unavailable. Please try again later.",
-          );
-          return;
-        }
-
-        try {
-          const resolved = await resolveAddressFromPlaceId(placeId);
-          updateData = {
-            ...updateData,
-            placeId,
-            formattedAddress: resolved.formattedAddress,
-            latitude: resolved.latitude,
-            longitude: resolved.longitude,
-          };
-        } catch (err) {
-          if (err instanceof GeocodingResolutionError) {
-            if (err.details.type === "not_found") {
-              sendError(
-                res,
-                400,
-                "VALIDATION_ERROR",
-                "That address could not be found — try selecting a suggestion from the list again.",
-              );
-              return;
-            }
-            logger.error({ err: err.details }, "Geocoding upstream failure");
-            sendError(
-              res,
-              502,
-              "GEOCODING_FAILED",
-              "We couldn't verify that address right now. Please try again shortly.",
-            );
-            return;
-          }
-          throw err;
-        }
+    // An address is the typed text + the pinned position; no paid geocoding lookup.
+    if (formattedAddress !== undefined || latitude !== undefined || longitude !== undefined) {
+      if (!formattedAddress || latitude === undefined || longitude === undefined) {
+        sendError(res, 400, "VALIDATION_ERROR", "Set your location on the map and write your address.");
+        return;
       }
+      updateData = {
+        ...updateData,
+        placeId: placeId ?? `geo:${latitude.toFixed(6)},${longitude.toFixed(6)}`,
+        formattedAddress,
+        latitude,
+        longitude,
+      };
     }
 
     let user: User;

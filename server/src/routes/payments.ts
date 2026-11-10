@@ -271,7 +271,7 @@ async function verifyAndComplete(tranId: string, valId: string): Promise<boolean
 }
 
 async function redirectBack(res: Response, tranId: string | undefined, status: "success" | "fail" | "cancel" | "error") {
-  let basePath = "/dashboard/payments";
+  let basePath = "/dashboard/money";
   if (tranId) {
     const payment = await prisma.payment.findUnique({ where: { id: tranId }, select: { payer: { select: { role: true } } } });
     if (payment?.payer.role === "COLLECTOR") basePath = "/collector/payment-history";

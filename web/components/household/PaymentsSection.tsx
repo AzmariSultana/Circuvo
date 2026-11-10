@@ -13,7 +13,7 @@ import { useRequireRole } from "@/lib/auth/AuthContext";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 
-export default function CustomerPaymentHistoryPage() {
+export function PaymentsSection() {
   const t = useTranslations("paymentsPage");
   const { user, isLoading: isAuthLoading } = useRequireRole(["USER"], { allowedAccountTypes: ["HOUSEHOLD"] });
 
@@ -41,18 +41,7 @@ export default function CustomerPaymentHistoryPage() {
   if (!user) return null;
 
   return (
-    <PageContainer>
-    <div className="flex flex-col gap-4 animate-slide-up bg-[#F8FAFC] -mx-4 md:-mx-6 lg:-mx-8 p-4 md:p-5 min-h-[calc(100vh-4rem)] font-sans">
-      <div className="flex justify-between items-end bg-white p-4 rounded-md border border-[#E2E8F0] shadow-sm mb-2">
-        <div>
-          <h1 className="text-lg font-bold text-[#0F172A] tracking-tight">
-            {t("title")}
-          </h1>
-          <p className="text-[11px] font-medium text-[#64748B] mt-1">
-            {t("subtitle")}
-          </p>
-        </div>
-      </div>
+    <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-4 pb-8">
 
         {status === "success" && (
@@ -87,6 +76,5 @@ export default function CustomerPaymentHistoryPage() {
         )}
       </div>
     </div>
-    </PageContainer>
   );
 }

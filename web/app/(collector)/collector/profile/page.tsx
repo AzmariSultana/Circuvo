@@ -18,9 +18,7 @@ import { PillRadioGroup } from "@/components/PillRadioGroup";
 import { Select } from "@/components/Select";
 import { StatusPill } from "@/components/StatusPill";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
-import { AddressAutocomplete, type AddressSuggestion } from "@/components/AddressAutocomplete";
-import { Map } from "@/components/Map";
-import { fetchAddressSuggestions, fetchPlaceDetails, fetchReverseGeocode, PlacesConfigError } from "@/lib/api/places";
+import { LocationPicker } from "@/components/LocationPicker";
 import { useRequireRole } from "@/lib/auth/AuthContext";
 import { AuthApiError } from "@/lib/api/auth";
 import { User, ShieldCheck, Truck, MapPin, Bell, X, Check, Globe } from "lucide-react";
@@ -154,8 +152,6 @@ export default function CollectorProfileView() {
   const [details, setDetails] = React.useState<CollectorDetailsDraft>(draftFromProfile(null));
   const [serviceAreaLocation, setServiceAreaLocation] = React.useState<ServiceAreaLocation | null>(null);
   const [serviceAreaRadiusKm, setServiceAreaRadiusKm] = React.useState<number>(DEFAULT_SERVICE_RADIUS_KM);
-  const [isLocatingServiceArea, setIsLocatingServiceArea] = React.useState(false);
-  const [serviceAreaLocateError, setServiceAreaLocateError] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     if (!user) return;
@@ -198,126 +194,6 @@ export default function CollectorProfileView() {
     isUploading: boolean;
     error: string | null;
   }>({ isUploading: false, error: null });
-
-  const [addressSuggestions, setAddressSuggestions] = React.useState<AddressSuggestion[]>([]);
-  const [isLoadingAddressSuggestions, setIsLoadingAddressSuggestions] = React.useState(false);
-  const [addressSuggestionsError, setAddressSuggestionsError] = React.useState<string | null>(null);
-  const addressSessionTokenRef = React.useRef<string | null>(null);
-  const addressDebounceTimerRef = React.useRef<number | null>(null);
-  const addressRequestSeqRef = React.useRef(0);
-
-  React.useEffect(() => {
-    return () => {
-      if (addressDebounceTimerRef.current !== null) {
-        window.clearTimeout(addressDebounceTimerRef.current);
-      }
-    };
-  }, []);
-
-  function ensureAddressSessionToken(): string {
-    if (!addressSessionTokenRef.current) {
-      addressSessionTokenRef.current = crypto.randomUUID();
-    }
-    return addressSessionTokenRef.current;
-  }
-
-  function rotateAddressSessionToken() {
-    addressSessionTokenRef.current = crypto.randomUUID();
-  }
-
-  function clearPendingAddressDebounce() {
-    if (addressDebounceTimerRef.current !== null) {
-      window.clearTimeout(addressDebounceTimerRef.current);
-      addressDebounceTimerRef.current = null;
-    }
-  }
-
-  async function runAddressSuggestionsFetch(query: string) {
-    const seq = ++addressRequestSeqRef.current;
-    setIsLoadingAddressSuggestions(true);
-    setAddressSuggestionsError(null);
-    try {
-      const token = ensureAddressSessionToken();
-      const results = await fetchAddressSuggestions(query, token);
-      if (seq !== addressRequestSeqRef.current) return;
-      setAddressSuggestions(results);
-      setIsLoadingAddressSuggestions(false);
-    } catch (err) {
-      if (seq !== addressRequestSeqRef.current) return;
-      setAddressSuggestions([]);
-      setIsLoadingAddressSuggestions(false);
-      setAddressSuggestionsError(
-        err instanceof PlacesConfigError
-          ? t("errors.addressSearchUnavailable")
-          : t("errors.addressSuggestionsFailed"),
-      );
-    }
-  }
-
-  function handleAddressQueryChange(nextQuery: string) {
-    setDetails((prev) => ({ ...prev, serviceArea: nextQuery }));
-    clearPendingAddressDebounce();
-
-    const trimmed = nextQuery.trim();
-    if (trimmed.length < 3) {
-      addressRequestSeqRef.current += 1;
-      setAddressSuggestions([]);
-      setIsLoadingAddressSuggestions(false);
-      setAddressSuggestionsError(null);
-      return;
-    }
-
-    addressDebounceTimerRef.current = window.setTimeout(() => {
-      void runAddressSuggestionsFetch(trimmed);
-    }, 400);
-  }
-
-  async function handleSelectAddressSuggestion(suggestion: AddressSuggestion) {
-    clearPendingAddressDebounce();
-    addressRequestSeqRef.current += 1;
-    rotateAddressSessionToken();
-    setDetails((prev) => ({ ...prev, serviceArea: suggestion.description }));
-    setAddressSuggestions([]);
-    setIsLoadingAddressSuggestions(false);
-    setAddressSuggestionsError(null);
-    setServiceAreaLocateError(null);
-
-    try {
-      const details = await fetchPlaceDetails(suggestion.placeId);
-      if (details.latitude && details.longitude) {
-        setServiceAreaLocation({
-          placeId: details.placeId,
-          lat: details.latitude,
-          lng: details.longitude,
-        });
-      }
-    } catch (err) {
-      console.error(err);
-    }
-  }
-
-  async function handleServiceAreaMapClick(position: { lat: number; lng: number }) {
-    // Optimistically move the marker, then resolve a real address for it —
-    // this is what makes the map draggable/clickable rather than fixed to
-    // whatever the last text search returned.
-    setServiceAreaLocation((prev) => (prev ? { ...prev, lat: position.lat, lng: position.lng } : prev));
-    setIsLocatingServiceArea(true);
-    setServiceAreaLocateError(null);
-    try {
-      const resolved = await fetchReverseGeocode(position.lat, position.lng);
-      setServiceAreaLocation({
-        placeId: resolved.placeId,
-        lat: resolved.latitude,
-        lng: resolved.longitude,
-      });
-      setDetails((prev) => ({ ...prev, serviceArea: resolved.formattedAddress }));
-      setIsLocatingServiceArea(false);
-    } catch (err) {
-      console.error(err);
-      setIsLocatingServiceArea(false);
-      setServiceAreaLocateError(t("errors.mapLookupFailed"));
-    }
-  }
 
   const [detailsSave, setDetailsSave] = React.useState<FieldSaveState>(idleSaveState);
   const savedDetails = draftFromProfile(extras?.collectorProfile ?? null, extras?.cityCorporation ?? null);
@@ -642,37 +518,28 @@ export default function CollectorProfileView() {
                 />
 
                 <div className="pt-2">
-                  <AddressAutocomplete
-                    label={t("serviceAreaBaseLocation")}
-                    value={details.serviceArea}
-                    disabled={isProfileFormDisabled}
-                    onChange={handleAddressQueryChange}
-                    suggestions={addressSuggestions}
-                    onSelectSuggestion={(suggestion) => void handleSelectAddressSuggestion(suggestion)}
-                    isLoading={isLoadingAddressSuggestions}
-                    error={addressSuggestionsError}
+                  <p className="mb-2 text-[13px] font-semibold text-neutral-800">{t("serviceAreaBaseLocation")}</p>
+                  {/* Free: GPS / map pin + typed area name — no paid address search. */}
+                  <LocationPicker
+                    value={
+                      serviceAreaLocation
+                        ? { latitude: serviceAreaLocation.lat, longitude: serviceAreaLocation.lng, formattedAddress: details.serviceArea }
+                        : null
+                    }
+                    onChange={(picked) => {
+                      if (isProfileFormDisabled) return;
+                      setServiceAreaLocation(
+                        picked
+                          ? { placeId: `geo:${picked.latitude.toFixed(6)},${picked.longitude.toFixed(6)}`, lat: picked.latitude, lng: picked.longitude }
+                          : null,
+                      );
+                      if (picked) setDetails((prev) => ({ ...prev, serviceArea: picked.formattedAddress }));
+                    }}
+                    radiusKm={serviceAreaRadiusKm}
                   />
 
                   {serviceAreaLocation && (
                     <div className="mt-3 space-y-3">
-                      <div className="relative h-48 w-full overflow-hidden rounded-md border border-[#E2E8F0] shadow-inner">
-                        <Map
-                          center={{ lat: serviceAreaLocation.lat, lng: serviceAreaLocation.lng }}
-                          zoom={12}
-                          marker={{ lat: serviceAreaLocation.lat, lng: serviceAreaLocation.lng }}
-                          circleRadiusMeters={serviceAreaRadiusKm * 1000}
-                          onMapClick={handleServiceAreaMapClick}
-                        />
-                        {isLocatingServiceArea && (
-                          <div className="absolute right-3 top-3 rounded-md bg-neutral-0/90 px-3 py-1.5 text-[11px] font-bold text-neutral-700 shadow-sm">
-                            {t("locating")}
-                          </div>
-                        )}
-                      </div>
-                      {serviceAreaLocateError && (
-                        <p className="text-[11px] font-medium text-error-700">{serviceAreaLocateError}</p>
-                      )}
-
                       <div className="flex items-center gap-3 bg-[#F8FAFC] p-3 rounded-md border border-[#E2E8F0]">
                         <label htmlFor="service-area-radius" className="text-[11px] font-bold text-neutral-800 whitespace-nowrap">
                           {t("radius")}

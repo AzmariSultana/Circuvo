@@ -115,55 +115,6 @@
       "login": "লগ ইন"
     }
   },
-  "dashboard": {
-    "greeting": {
-      "morning": "শুভ সকাল",
-      "afternoon": "শুভ অপরাহ্ন",
-      "evening": "শুভ সন্ধ্যা",
-      "defaultUser": "ব্যবহারকারী",
-      "subtitle": "আজ আপনার রিসাইক্লিং এর আপডেট এখানে দেওয়া হলো।"
-    },
-    "quickActions": {
-      "title": "আপনি কী করতে চান?",
-      "schedulePickup": {
-        "label": "পিকআপের সময়সূচী করুন",
-        "description": "একটি স্মার্ট সংগ্রহের ব্যবস্থা করুন"
-      },
-      "scanWaste": {
-        "label": "বর্জ্য স্ক্যান করুন",
-        "description": "এআই উপকরণ শনাক্ত করে"
-      },
-      "findCollector": {
-        "label": "একজন সংগ্রাহক খুঁজুন",
-        "description": "বিশ্বস্ত অংশীদারদের আবিষ্কার করুন"
-      }
-    },
-    "sidebar": {
-      "points": "পয়েন্ট",
-      "earned": "অর্জিত",
-      "activityTitle": "আপনার কার্যকলাপ",
-      "viewAll": "সব দেখুন",
-      "smartPickup": "স্মার্ট পিকআপ",
-      "emptyActivity": "আপনার রিসাইক্লিং যাত্রা এখান থেকে শুরু।",
-      "scheduleEmpty": "একটি পিকআপের সময়সূচী করুন"
-    },
-    "primaryAction": {
-      "activeTitle": "আপনার সক্রিয় পিকআপ",
-      "activeSubtitle": "{materials} উপকরণ • আইডি: {id}",
-      "trackPickup": "পিকআপ ট্র্যাক করুন",
-      "inactiveTitle": "একটি পিকআপের সময়সূচী করুন",
-      "inactiveSubtitle": "রিসাইকেল করার মতো উপকরণ প্রস্তুত আছে? সেগুলি নিতে একজন সংগ্রাহকের ব্যবস্থা করুন এবং পুরস্কার অর্জন শুরু করুন।",
-      "scheduleNow": "এখন সময়সূচী করুন"
-    },
-    "impactSnapshot": {
-      "title": "আপনার প্রভাব",
-      "unit": "কেজি",
-      "totalWaste": "সার্কুভোর সাথে মোট রিসাইকেল করা বর্জ্য",
-      "goal": "২০২৬ এর লক্ষ্য",
-      "co2Avoided": "CO₂ কমানো হয়েছে",
-      "treesPlanted": "গাছ লাগানো হয়েছে"
-    }
-  },
   "pickups": {
     "history": {
       "title": "পিকআপের হিস্টোরি",
@@ -413,124 +364,6 @@
     "emptyDescription": "এই মুহূর্তে আপনার কোনো চলমান পিকআপ নেই।",
     "requestPickup": "পিকআপের অনুরোধ করুন"
   },
-  "analyzePage": {
-    "title": "বর্জ্য বিশ্লেষণ",
-    "subtitle": "স্বয়ংক্রিয়ভাবে আপনার বর্জ্য শ্রেণিবদ্ধ করতে ছবি আপলোড করুন",
-    "uploadPhotosTitle": "ছবি আপলোড করুন",
-    "uploadPhotosSubtitle": "আপনার আইটেমগুলির পরিষ্কার ছবি তুলুন বা আপলোড করুন।",
-    "descriptionLabel": "বিবরণ (ঐচ্ছিক)",
-    "descriptionPlaceholder": "অতিরিক্ত বিস্তারিত যোগ করুন...",
-    "enterManually": "ম্যানুয়ালি প্রবেশ করুন",
-    "analyzing": "বিশ্লেষণ করা হচ্ছে...",
-    "analyzeWaste": "বর্জ্য বিশ্লেষণ করুন",
-    "completeTitle": "বিশ্লেষণ সম্পন্ন",
-    "completeSubtitle": "আমরা আপনার বর্জ্য পর্যালোচনা করেছি।",
-    "suggestedCategory": "প্রস্তাবিত বিভাগ",
-    "unknown": "অজানা",
-    "objectType": "বস্তুর ধরন",
-    "condition": "অবস্থা",
-    "notAvailable": "প্রযোজ্য নয়",
-    "aiConfidence": "এআই আত্মবিশ্বাস",
-    "proceedToSchedule": "শিডিউল করতে এগিয়ে যান"
-  },
-  "collectorsSearchPage": {
-    "title": "যাচাইকৃত সংগ্রাহক",
-    "subtitle": "আপনার কাছাকাছি উচ্চ রেটযুক্ত সংগ্রাহকদের খুঁজুন",
-    "ratingAny": "যেকোনো রেটিং",
-    "rating3": "৩.০+ স্টার",
-    "rating4": "৪.০+ স্টার",
-    "rating45": "৪.৫+ স্টার",
-    "sortNearest": "প্রথমে নিকটতম",
-    "sortTopRated": "সর্বোচ্চ রেটযুক্ত",
-    "allVehicles": "সব গাড়ি",
-    "vehicleFilterLabel": "গাড়ির ধরন",
-    "sortFilterLabel": "সাজান",
-    "emptyLocationTitle": "অবস্থান প্রয়োজন",
-    "emptyLocationDescription": "আপনার কাছাকাছি সংগ্রাহক খুঁজতে একটি অবস্থান প্রদান করুন।",
-    "noResultsTitle": "কোনো সংগ্রাহক পাওয়া যায়নি",
-    "noResultsDescription": "আপনার ফিল্টার বা অবস্থান সমন্বয় করার চেষ্টা করুন।",
-    "newCollector": "নতুন",
-    "distanceAway": "{distance} কিমি দূরে",
-    "locationNotSet": "অবস্থান সেট করা হয়নি",
-    "requestButton": "অনুরোধ করুন",
-    "selectCollectorLabel": "সংগ্রাহক নির্বাচন করুন"
-  },
-  "pickupNewPage": {
-    "photosTitle": "ছবি",
-    "photosSub": "আপনি যা পাঠাচ্ছেন তার ১ থেকে ৪টি পরিষ্কার ছবি আপলোড করুন।",
-    "photosRequired": "অন্তত একটি ছবি আবশ্যক।",
-    "descriptionLabel": "বিবরণ (ঐচ্ছিক)",
-    "descriptionPlaceholder": "অতিরিক্ত কোনো বিবরণ যোগ করুন...",
-    "aiPreview": {
-      "title": "এআই বিশ্লেষণ",
-      "wasteItemAlt": "বর্জ্য আইটেমের ছবি",
-      "visualCondition": "ভিজ্যুয়াল অবস্থা",
-      "unknown": "অজানা",
-      "visibleDamage": "দৃশ্যমান ক্ষতি",
-      "noneVisible": "কোনো ক্ষতি নেই"
-    },
-    "profileLoadErrorAuth": "অনুগ্রহ করে আবার লগ ইন করুন।",
-    "profileLoadErrorGeneric": "আপনার প্রোফাইল লোড করা যায়নি।",
-    "addressSearchUnavailable": "ঠিকানা অনুসন্ধান উপলব্ধ নেই।",
-    "addressSuggestionsError": "ঠিকানার পরামর্শ লোড করা যায়নি।",
-    "geolocationUnsupported": "আপনার ব্রাউজার জিওলোকেশন সমর্থন করে না।",
-    "couldntDetectAddress": "আপনার ঠিকানা সনাক্ত করা যায়নি।",
-    "couldntGetLocation": "আপনার অবস্থান পাওয়া যায়নি: {message}",
-    "couldntResolveAddress": "এই ঠিকানাটি সমাধান করা যায়নি।",
-    "bulkWeightError": "ওজন স্মার্ট পিকআপের সীমা ছাড়িয়ে গেছে।",
-    "errors": {
-      "VALIDATION_ERROR": "অনুগ্রহ করে আপনার ইনপুটগুলো যাচাই করুন।",
-      "GEOCODING_NOT_CONFIGURED": "জিওকোডিং কনফিগার করা নেই।",
-      "GEOCODING_FAILED": "আমরা এই ঠিকানাটি যাচাই করতে পারিনি।",
-      "FORBIDDEN": "আপনার পিকআপের অনুরোধ করার অনুমতি নেই।",
-      "UNKNOWN": "একটি অজানা ত্রুটি ঘটেছে।"
-    },
-    "title": "নতুন পিকআপ অনুরোধ",
-    "subtitle": "একটি নতুন স্মার্ট পিকআপ নির্ধারণ করুন",
-    "loadingAnalysis": "বিশ্লেষণ লোড হচ্ছে...",
-    "whatAreYouSelling": "আপনি কী বিক্রি করছেন?",
-    "whatAreYouSellingSub": "এই পিকআপের জন্য প্রযোজ্য প্রতিটি বিভাগ নির্বাচন করুন।",
-    "quantitiesAndTime": "পরিমাণ ও তারিখ",
-    "quantitiesAndTimeSub": "প্রতিটি বিভাগের কতটুকু আছে তা লিখুন এবং একটি পিকআপ উইন্ডো নির্বাচন করুন।",
-    "estimatedWeight": "আনুমানিক ওজন",
-    "totalWeight": "মোট: {weight} কেজি",
-    "totalWeightSummary": "মোট ওজন: {weight} কেজি",
-    "selectMaterialsMsg": "পরিমাণ লিখতে উপরের উপকরণগুলো নির্বাচন করুন।",
-    "units": {
-      "kg": "কেজি",
-      "pieces": "পিস",
-      "bags": "ব্যাগ",
-      "boxes": "বক্স"
-    },
-    "pickupDate": "পিকআপের তারিখ",
-    "pickupAddress": "পিকআপের ঠিকানা",
-    "savedAddress": "সংরক্ষিত ঠিকানা",
-    "savedAddressSub": "আপনার প্রোফাইল থেকে ঠিকানা ব্যবহার করুন",
-    "currentLocation": "বর্তমান অবস্থান",
-    "currentLocationSub": "আপনার ডিভাইসের জিপিএস ব্যবহার করুন",
-    "differentAddress": "ভিন্ন ঠিকানা",
-    "differentAddressSub": "একটি নতুন অবস্থান খুঁজুন",
-    "loadingSavedAddress": "আপনার সংরক্ষিত ঠিকানা লোড হচ্ছে...",
-    "noSavedAddress": "আপনার এখনও কোনো সংরক্ষিত ঠিকানা নেই। আপনার প্রোফাইল থেকে একটি যোগ করুন, অথবা নিচে একটি ভিন্ন ঠিকানা লিখুন।",
-    "useGpsMsg": "আপনার ঠিকানা খুঁজতে আমরা আপনার ডিভাইসের জিপিএস ব্যবহার করব।",
-    "detectingLocation": "অবস্থান শনাক্ত করা হচ্ছে...",
-    "addressLabel": "ঠিকানা",
-    "addressPlaceholder": "আপনার ঠিকানা টাইপ করা শুরু করুন...",
-    "requestSpecificCollector": "ঐচ্ছিক: নির্দিষ্ট সংগ্রাহকদের অনুরোধ করুন",
-    "requestSummary": "অনুরোধের সারাংশ",
-    "postingRequest": "অনুরোধ পোস্ট করা হচ্ছে...",
-    "postPickupRequest": "পিকআপ অনুরোধ পোস্ট করুন",
-    "categoriesEstimatedWeight": "বিভাগ এবং আনুমানিক ওজন",
-    "notSelectedYet": "এখনও নির্বাচিত হয়নি",
-    "window": "উইন্ডো",
-    "requestSpecificCollectorSub": "সর্বোচ্চ ৫ জন সংগ্রাহক বেছে নিন — অনুরোধটি শুধু তাদের কাছেই যাবে। তাদের কেউ যদি নিতে না পারেন, তাহলে আমরা স্বয়ংক্রিয়ভাবে এটি কাছাকাছি থাকা সমস্ত যাচাইকৃত সংগ্রাহকের জন্য উন্মুক্ত করে দেব।",
-    "collectorsSelectedCount": "{max} জনের মধ্যে {count} জন নির্বাচিত",
-    "smartPickupPhotosSub": "আপনার Smart Pickup স্ক্যানের সময় ধারণ ও বিশ্লেষণ করা হয়েছে।",
-    "searchCollectorsPlaceholder": "নাম দিয়ে সংগ্রাহক খুঁজুন...",
-    "noCollectorsFound": "কোনো সংগ্রাহক পাওয়া যায়নি",
-    "maxCollectorsReached": "সর্বোচ্চ ৫ জন নির্বাচিত হয়েছে — আরেকজনকে যোগ করতে একজনকে সরান।",
-    "removeCollectorLabel": "{name} সরান"
-  },
   "wasteCategories": {
     "PLASTIC": {
       "label": "প্লাস্টিক",
@@ -687,7 +520,11 @@
     "referralProgram": "রেফারেল প্রোগ্রাম",
     "supportAndMore": "সহায়তা ও আরও",
     "complaints": "অভিযোগ",
-    "loading": "লোড হচ্ছে…"
+    "loading": "লোড হচ্ছে…",
+    "home": "হোম",
+    "mySales": "আমার বিক্রি",
+    "money": "টাকা",
+    "me": "আমি"
   },
   "collectorRating": {
     "title": "আপনার সংগ্রাহককে রেট দিন",
@@ -851,100 +688,6 @@
       "statusCheckFailed": "আপলোডের অবস্থা পরীক্ষা করার সময় সংযোগ বিচ্ছিন্ন হয়ে গেছে। অনুগ্রহ করে এটি বন্ধ করে আবার চেষ্টা করুন।"
     }
   },
-  "wasteAnalysisPage": {
-    "title": "ভিশন এআই",
-    "subtitle": "আপনার বর্জ্যের ছবি আপলোড করুন এবং তাৎক্ষণিক এআই অ্যানালাইসিস পান, যার মধ্যে রিসাইক্লিং টিপস এবং স্ক্র্যাপ বা সেকেন্ড-হ্যান্ড ভ্যালু অন্তর্ভুক্ত।",
-    "badge": "এআই-চালিত স্ক্যানিং",
-    "errors": {
-      "unsupportedFileType": "দয়া করে JPEG, PNG, বা WEBP ছবি আপলোড করুন।",
-      "fileTooLarge": "প্রতিটি ছবির আকার ৫ মেগাবাইটের কম হতে হবে।",
-      "fileRequired": "দয়া করে অন্তত একটি ছবি নির্বাচন করুন।",
-      "tooManyFiles": "আপনি সর্বোচ্চ ৪টি ছবি আপলোড করতে পারবেন।",
-      "visionNotConfigured": "ভিশন এআই এই মুহূর্তে উপলব্ধ নয়।",
-      "visionFailed": "এই মুহূর্তে ছবিটি বিশ্লেষণ করা যায়নি। আবার চেষ্টা করুন।",
-      "estimationFailed": "এই মুহূর্তে মূল্য অনুমান করা যায়নি। আবার চেষ্টা করুন।",
-      "loadHistoryFailed": "আপনার স্ক্যান হিস্টোরি লোড করা যায়নি। রিফ্রেশ করার চেষ্টা করুন।",
-      "maxImagesSelected": "আপনি সর্বোচ্চ ৪টি ছবি নির্বাচন করতে পারবেন।",
-      "analyzePhotosFailed": "ছবি বিশ্লেষণ করা যায়নি। আবার চেষ্টা করুন।",
-      "answerAllQuestions": "এগিয়ে যাওয়ার আগে দয়া করে সমস্ত প্রশ্নের উত্তর দিন।",
-      "estimateValueFailed": "মূল্য অনুমান করা যায়নি। আবার চেষ্টা করুন।"
-    },
-    "upload": {
-      "uploadPhotos": "ছবি আপলোড করুন",
-      "uploadInstructions": "বিভিন্ন দিক থেকে আইটেমটির ৪টি পরিষ্কার ছবি যুক্ত করুন।",
-      "browseFiles": "ফাইল ব্রাউজ করুন",
-      "takePhoto": "ছবি তুলুন",
-      "uploadViaPhone": "ফোনের মাধ্যমে আপলোড করুন",
-      "selectedPhotos": "নির্বাচিত ছবি",
-      "addMore": "আরও যোগ করুন",
-      "aiAnalyzing": "এআই বিশ্লেষণ করছে...",
-      "detectingDetails": "বস্তু, অবস্থা এবং ক্ষতি শনাক্ত করা হচ্ছে।",
-      "runAnalysis": "বিশ্লেষণ শুরু করুন"
-    },
-    "questions": {
-      "detectedObject": "শনাক্তকৃত বস্তু",
-      "unknown": "অজানা",
-      "fewQuickQuestions": "কয়েকটি দ্রুত প্রশ্ন",
-      "typeAnswerPlaceholder": "এখানে আপনার উত্তর টাইপ করুন...",
-      "processing": "প্রক্রিয়াকরণ চলছে...",
-      "generateFinalReport": "চূড়ান্ত রিপোর্ট তৈরি করুন",
-      "calculatingValue": "মূল্য গণনা করা হচ্ছে..."
-    },
-    "result": {
-      "analysisComplete": "বিশ্লেষণ সম্পন্ন হয়েছে",
-      "analysisCompleteDesc": "এআই সফলভাবে আপনার আইটেমটি প্রক্রিয়া করেছে এবং একটি বিস্তারিত বিশ্লেষণ তৈরি করেছে।",
-      "scanAnotherItem": "অন্য আইটেম স্ক্যান করুন",
-      "createSmartPickup": "স্মার্ট পিকআপ তৈরি করুন",
-      "pastAnalysis": "পূর্ববর্তী বিশ্লেষণ",
-      "pastAnalysisDesc": "আপনি একটি আগে সংরক্ষিত রিপোর্ট দেখছেন।",
-      "backToScanner": "স্ক্যানারে ফিরে যান"
-    },
-    "report": {
-      "analysisReport": "বিশ্লেষণ রিপোর্ট",
-      "matchPercentage": "{percent}% ম্যাচ",
-      "visualCondition": "বাহ্যিক অবস্থা",
-      "visibleDamage": "দৃশ্যমান ক্ষতি",
-      "noneVisible": "কিছুই দৃশ্যমান নয়",
-      "valuationOptions": "মূল্যায়ন বিকল্প",
-      "instantScrap": "তাৎক্ষণিক স্ক্র্যাপ",
-      "notAvailable": "প্রযোজ্য নয়",
-      "guaranteedInstantCash": "উপাদানের কাঁচা ওজনের উপর ভিত্তি করে নিশ্চিত নগদ।",
-      "rawMaterialUnit": "/ কাঁচামাল",
-      "aiEstimated": "এআই অনুমান",
-      "unableToEstimate": "অনুমান করা সম্ভব নয়",
-      "basedOnSecondHand": "সেকেন্ড-হ্যান্ড বাজার মূল্যের উপর ভিত্তি করে।",
-      "environmentalImpact": "পরিবেশগত প্রভাব",
-      "estimatedLandfillDiversion": "আনুমানিক ল্যান্ডফিল ডাইভারসন:",
-      "estimatedCo2Benefit": "আনুমানিক CO₂ সুবিধা:",
-      "approxCo2Benefit": "প্রায় {val} কেজি CO₂e*",
-      "co2Footnote": "*শনাক্তকৃত উপাদান, আনুমানিক পরিমাণ এবং সার্কুভোর পরিবেশগত প্রভাবের উপর ভিত্তি করে অনুমান।",
-      "recyclable": "রিসাইকেলযোগ্য",
-      "notRecyclable": "রিসাইকেলযোগ্য নয়",
-      "preparationTip": "প্রস্তুতির টিপস",
-      "recyclabilityLevels": {
-        "highlyRecyclable": "সহজে রিসাইকেলযোগ্য",
-        "recyclable": "রিসাইকেলযোগ্য",
-        "partiallyRecyclable": "আংশিক রিসাইকেলযোগ্য",
-        "difficultToRecycle": "রিসাইকেল করা কঠিন",
-        "notCurrentlyRecyclable": "বর্তমানে রিসাইকেলযোগ্য নয়",
-        "unknown": "অজানা"
-      }
-    },
-    "recentScans": {
-      "title": "সাম্প্রতিক স্ক্যান",
-      "noScansYet": "এখনও কোনো স্ক্যান নেই। একটি আইটেম আপলোড করার চেষ্টা করুন!",
-      "unpriced": "মূল্য নির্ধারণ হয়নি",
-      "upToValue": "সর্বোচ্চ ৳{val}",
-      "yesRecyclable": "রিসাইকেলযোগ্য",
-      "noRecyclable": "না"
-    },
-    "scanningTips": {
-      "title": "এআই আপনার ছবি স্ক্যান করার সময়",
-      "item1": "ভালোভাবে আলোকিত ছবি নির্ভুলতা বাড়ায়",
-      "item2": "একাধিক অ্যাঙ্গেল ক্ষতি শনাক্ত করতে সাহায্য করে",
-      "item3": "সাধারণ ব্যাকগ্রাউন্ড বিভ্রান্তি কমায়"
-    }
-  },
   "userLoadingPage": {
     "loading": "লোড হচ্ছে..."
   },
@@ -974,11 +717,6 @@
     "changePhoto": "ছবি পরিবর্তন করুন",
     "uploadPhoto": "ছবি আপলোড করুন",
     "fileHint": "JPEG, PNG, WEBP, বা HEIC, সর্বোচ্চ ১০ মেগাবাইট"
-  },
-  "addressAutocomplete": {
-    "noMatches": "কোনো মিল পাওয়া যায়নি।",
-    "searching": "খুঁজছে...",
-    "addressSuggestions": "ঠিকানার পরামর্শ"
   },
   "changePasswordSection": {
     "errors": {
@@ -1059,7 +797,9 @@
     "address": {
       "placeholder": "আপনার ঠিকানা টাইপ করা শুরু করুন...",
       "cancel": "বাতিল করুন",
-      "saving": "সংরক্ষণ করা হচ্ছে..."
+      "saving": "সংরক্ষণ করা হচ্ছে...",
+      "save": "ঠিকানা সংরক্ষণ করুন",
+      "incomplete": "ম্যাপে আপনার বাসা দেখান এবং ঠিকানা লিখুন।"
     },
     "notifications": {
       "title": "নোটিফিকেশন",
@@ -1070,6 +810,13 @@
     "language": {
       "title": "ভাষার পছন্দ",
       "description": "অ্যাপ্লিকেশনের ইন্টারফেসের জন্য আপনার পছন্দের ভাষা নির্বাচন করুন।"
+    },
+    "me": {
+      "invite": "প্রতিবেশীকে আমন্ত্রণ জানান",
+      "help": "সাহায্য",
+      "problems": "সমস্যা জানান / আমার অভিযোগ",
+      "language": "ভাষা",
+      "logout": "লগ আউট"
     }
   },
   "collectorProfile": {
@@ -1290,7 +1037,8 @@
   "map": {
     "loading": "ম্যাপ লোড হচ্ছে...",
     "loadError": "ম্যাপ লোড করতে ব্যর্থ হয়েছে।",
-    "checkConnection": "অনুগ্রহ করে আপনার ইন্টারনেট সংযোগ পরীক্ষা করুন বা পরে আবার চেষ্টা করুন।"
+    "checkConnection": "অনুগ্রহ করে আপনার ইন্টারনেট সংযোগ পরীক্ষা করুন বা পরে আবার চেষ্টা করুন।",
+    "mapLabel": "ম্যাপ"
   },
   "collectorNav": {
     "core": "কোর",
@@ -2167,5 +1915,140 @@
     "autoGenerated": "এই রসিদ স্বয়ংক্রিয়ভাবে তৈরি, স্বাক্ষরের প্রয়োজন নেই।",
     "notFound": "এই পিকআপের কোনো সম্পন্ন পেমেন্ট পাওয়া যায়নি।",
     "unavailableTitle": "রসিদ পাওয়া যাচ্ছে না"
+  },
+  "locationPicker": {
+    "useMyLocation": "আমার বর্তমান লোকেশন নিন",
+    "useMyLocationAgain": "আবার বর্তমান লোকেশন নিন",
+    "locating": "লোকেশন খোঁজা হচ্ছে…",
+    "gpsDenied": "এই সাইটের জন্য লোকেশন বন্ধ আছে। চালু করুন, অথবা নিচের ম্যাপে আপনার বাসায় ট্যাপ করুন।",
+    "gpsUnavailable": "আপনার লোকেশন পাওয়া যায়নি। নিচের ম্যাপে আপনার বাসায় ট্যাপ করুন।",
+    "pinHelpEmpty": "অথবা ম্যাপে যেখানে আপনার বাসা সেখানে ট্যাপ করুন।",
+    "pinHelpSet": "পিনটি কি আপনার বাসায়? না হলে সঠিক জায়গায় ট্যাপ করুন।",
+    "addressLabel": "আপনার ঠিকানা",
+    "addressPlaceholder": "বাসা নং, রোড, এলাকা — আর কাছের পরিচিত জায়গা (যেমন: বসুন্ধরা সিটির কাছে)",
+    "addressHint": "কালেক্টর এই ঠিকানা দেখে আপনার দরজায় আসবেন।"
+  },
+  "sell": {
+    "numberLocale": "bn-BD",
+    "back": "পেছনে",
+    "stepOf": "ধাপ {step, number} / {total, number}",
+    "title1": "কী বিক্রি করবেন?",
+    "title2": "কবে, কোথায়?",
+    "title3": "দেখে নিয়ে পাঠান",
+    "items": {
+      "PAPER": "কাগজ / পত্রিকা",
+      "PLASTIC": "প্লাস্টিক বোতল",
+      "METAL": "লোহা / টিন / ধাতু",
+      "GLASS": "কাঁচের বোতল",
+      "ELECTRONIC": "পুরনো ইলেকট্রনিক্স",
+      "OTHER": "অন্যান্য"
+    },
+    "pricePerKg": "আজকের দর ৳{min, number}–{max, number}/কেজি",
+    "howMuch": "{item} কতটুকু?",
+    "amount": {
+      "SMALL": "অল্প",
+      "MEDIUM": "মাঝারি",
+      "LARGE": "অনেক"
+    },
+    "amountHint": {
+      "bags": {
+        "SMALL": "প্রায় ১ বস্তা",
+        "MEDIUM": "২–৩ বস্তা",
+        "LARGE": "৫+ বস্তা"
+      },
+      "pieces": {
+        "SMALL": "১টি",
+        "MEDIUM": "২–৩টি",
+        "LARGE": "৫+টি"
+      }
+    },
+    "addPhotos": "ছবি দিন (ইচ্ছা হলে)",
+    "whichDay": "কোন দিন?",
+    "day": {
+      "0": "আজ",
+      "1": "কাল",
+      "2": "পরশু"
+    },
+    "slot": {
+      "MORNING": "সকাল",
+      "NOON": "দুপুর",
+      "AFTERNOON": "বিকাল"
+    },
+    "slotHint": {
+      "MORNING": "৯–১২টা",
+      "NOON": "১২–৩টা",
+      "AFTERNOON": "৩–৬টা"
+    },
+    "where": "কালেক্টর কোথায় আসবেন?",
+    "otherAddress": "অন্য ঠিকানা দিন",
+    "phone": "আপনার মোবাইল নম্বর",
+    "phoneHint": "আসার আগে কালেক্টর যেন ফোন করতে পারেন। আর কারো সাথে শেয়ার করা হয় না।",
+    "summary": {
+      "items": "কী",
+      "when": "কবে",
+      "where": "কোথায়",
+      "estimate": "আনুমানিক পেতে পারেন",
+      "estimateNote": "আসল টাকা আপনার দরজায় ওজন করার পর ঠিক হবে।",
+      "next": "আশেপাশের কালেক্টররা তাদের দাম পাঠাবেন। আপনি যেটা ভালো লাগে সেটা বেছে নেবেন।"
+    },
+    "next": "পরের ধাপ",
+    "submit": "কালেক্টর ডাকুন",
+    "sending": "পাঠানো হচ্ছে…",
+    "done": {
+      "title": "অনুরোধ পাঠানো হয়েছে",
+      "body": "আশেপাশের কালেক্টররা শীঘ্রই তাদের দাম পাঠাবেন। আমরা আপনাকে জানাব। আপনি যেটা ভালো লাগে সেটা বেছে নেবেন।",
+      "see": "আমার বিক্রি দেখুন",
+      "home": "হোমে ফিরুন"
+    },
+    "errors": {
+      "pickItem": "যা বিক্রি করবেন, অন্তত একটিতে ট্যাপ করুন।",
+      "pickTime": "একটি দিন ও সময় বেছে নিন।",
+      "pickPlace": "ম্যাপে আপনার বাসা দেখান এবং ঠিকানা লিখুন।",
+      "phone": "সঠিক মোবাইল নম্বর লিখুন (01XXXXXXXXX)।",
+      "tooMany": "আপনার অনেকগুলো অনুরোধ চলছে। আগে একটি শেষ করুন।",
+      "slowDown": "অনেকবার চেষ্টা হয়েছে। একটু পরে আবার চেষ্টা করুন।",
+      "generic": "পাঠানো যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।"
+    }
+  },
+  "mySales": {
+    "title": "আমার বিক্রি",
+    "newSale": "বিক্রি করুন",
+    "tabs": {
+      "active": "চলছে",
+      "past": "শেষ হয়েছে"
+    }
+  },
+  "moneyPage": {
+    "title": "টাকা",
+    "payments": "কালেক্টরের কাছ থেকে টাকা",
+    "rewards": "পয়েন্ট ও পুরস্কার"
+  },
+  "home2": {
+    "numberLocale": "bn-BD",
+    "greeting": {
+      "morning": "শুভ সকাল",
+      "afternoon": "শুভ দুপুর",
+      "evening": "শুভ সন্ধ্যা"
+    },
+    "sell": "ভাঙারি বিক্রি করুন",
+    "todo": {
+      "title": "আপনার করণীয়",
+      "chooseOffer": "কালেক্টররা দাম পাঠিয়েছেন — একটি বেছে নিন",
+      "checkWeights": "কালেক্টর ওজন করেছেন — দেখে নিশ্চিত করুন",
+      "confirmCash": "নগদ ৳{amount, number} পেয়েছেন? নিশ্চিত করুন"
+    },
+    "ongoing": "চলছে",
+    "empty": "এখন কোনো বিক্রি চলছে না। কাগজ, বোতল, লোহা বা পুরনো ইলেকট্রনিক্স জমলে “ভাঙারি বিক্রি করুন” চাপুন।",
+    "earned": "মোট আয়",
+    "points": "পয়েন্ট",
+    "status": {
+      "PENDING": "কালেক্টরদের দামের অপেক্ষায়",
+      "ASSIGNED": "কালেক্টর ঠিক হয়েছে — নির্ধারিত দিনে আসবেন",
+      "EN_ROUTE": "কালেক্টর রাস্তায় আছেন",
+      "ARRIVED": "কালেক্টর পৌঁছেছেন",
+      "VERIFYING_WEIGHTS": "ওজন দেখে নিন",
+      "COMPLETED": "শেষ",
+      "CANCELLED": "বাতিল"
+    }
   }
 }

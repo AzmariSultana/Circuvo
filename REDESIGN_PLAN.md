@@ -14,11 +14,11 @@ These change the build. Each option's recommendation comes first.
 
 | # | Decision | Options | Status |
 |---|---|---|---|
-| D1 | **How households sign in** | **(a) Phone number + 4-digit PIN they choose (recommended: no SMS cost, no email needed)** · (b) Phone + SMS OTP each time (simplest for users, ~৳0.30 per SMS) · (c) Keep email + password | `[?]` |
-| D2 | **Choosing a collector's offer** | **(a) Show offers sorted by best price with one big "এটা নিন" button, and auto-accept the best offer if the household hasn't chosen in 2 hours (recommended)** · (b) Always auto-accept the best offer · (c) Keep manual choice only | `[?]` |
-| D3 | **Rewards (Green Points)** | **(a) Keep the points balance and one simple "redeem" action; remove membership tiers, gift claims and discount coupons from the household UI (recommended)** · (b) Remove rewards entirely · (c) Keep everything as is | `[?]` |
-| D4 | **Referral program** | **(a) Keep it as one "invite a neighbour" item in Profile (recommended)** · (b) Remove it | `[?]` |
-| D5 | **Photos when selling** | **(a) Optional but encouraged: one camera button, and the AI suggests the category (recommended: seniors struggle with uploads; fewer Gemini calls)** · (b) Required, as today | `[?]` |
+| D1 | **How households sign in** | **Decided: phone number + PIN, no SMS verification for now** (no premium SMS). Phone is format-checked only. Sign-in rebuild not started; sell flow already requires a phone. | `[x]` decided |
+| D2 | **Choosing a collector's offer** | **Decided: manual choice only** (no auto-accept). H14 dropped. | `[x]` decided |
+| D3 | **Rewards (Green Points)** | **Decided: keep everything** — redeem, membership tiers, gift claims, discount coupons — grouped under টাকা → পয়েন্ট ও পুরস্কার. | `[x]` decided |
+| D4 | **Referral program** | **Done: "প্রতিবেশীকে আমন্ত্রণ" section in আমি.** | `[x]` |
+| D5 | **Photos when selling** | **Done: optional** (server + sell flow). AI category suggestion not built yet. | `[x]` |
 | D6 | **Support** | **(a) A help button that calls a hotline number on every page (you'd provide the number)** · (b) In-app chat only | `[?]` |
 | D7 | **Notification channels** (one order sends ~15 notifications; 14 of them can also send an email) | **(a) In-app + email only for money and "your action needed" (offer received, confirm weights, confirm cash, payment received); SMS later for the same few (recommended: seniors rarely read email; ~7 emails per order × millions of orders is a real monthly bill)** · (b) Keep emailing every status change | `[?]` |
 
@@ -166,29 +166,29 @@ Success screen: "অনুরোধ পাঠানো হয়েছে। ক
 ### 2.5 Household backlog (tracked)
 
 **Foundation**
-- [ ] H1. Make Bangla the default locale (`web/i18n/request.ts`), keep the English switch, use Bangla digits in the bn locale
+- [x] H1. Make Bangla the default locale (`web/i18n/request.ts`), keep the English switch, use Bangla digits in the bn locale
 - [ ] H2. New design tokens: type scale (18 px base), spacing, 56 px buttons, colours with AA contrast; remove 9–12 px text from household screens
-- [ ] H3. New household shell: 4-tab bottom bar (phone) / sidebar (desktop), help button (D6)
+- [x] H3. New household shell: 4-tab bottom bar (phone) / sidebar (desktop), help button (D6)
 - [ ] H4. Rewrite household Bangla copy in plain spoken language (glossary in §5)
 - [ ] H5. Store each user's language on the server and send notifications and emails in Bangla (today they are English-only, written in server code)
 
 **Screens**
-- [ ] H6. হোম (Home) with "waiting on you" cards
-- [ ] H7. Sell flow: 3 steps (§2.3) replacing `/dashboard/analyze`, `/dashboard/pickups/new`, `/vision-ai`
-- [ ] H8. আমার বিক্রি list + pickup detail (tracking, offers, weights+payment confirm, receipt, rating, report problem)
-- [ ] H9. টাকা (money + points)
-- [ ] H10. আমি (profile, address, language, invite, help, logout, delete)
+- [x] H6. হোম (Home) with "waiting on you" cards
+- [x] H7. Sell flow: 3 steps (§2.3) replacing `/dashboard/analyze`, `/dashboard/pickups/new`, `/vision-ai`
+- [~] H8. আমার বিক্রি list + pickup detail (tracking, offers, weights+payment confirm, receipt, rating, report problem)
+- [~] H9. টাকা (money + points)
+- [~] H10. আমি (profile, address, language, invite, help, logout, delete)
 - [ ] H11. Sign-in / sign-up rebuilt per D1, Bangla first, as few fields as possible (name + phone + PIN/OTP)
 
 **Server support**
 - [ ] H12. Combined "confirm weights + cash received" endpoint (one tap completes the pickup and the payment)
 - [ ] H13. "Call the same collector again" (re-request with a preferred collector from a past pickup)
-- [ ] H14. Auto-accept the best offer (per D2) in the scheduler
-- [ ] H15. Amount presets অল্প/মাঝারি/অনেক → estimate mapping
+- [x] ~~H14. Auto-accept the best offer~~ — dropped (D2: manual choice)
+- [x] H15. Amount presets অল্প/মাঝারি/অনেক → estimate mapping
 
 **Clean-up**
-- [ ] H16. Delete the removed pages and their components, translations and API calls (no dead code left)
-- [ ] H17. Redirect old URLs (`/vision-ai`, `/dashboard/analyze`, `/dashboard/active-pickups`, …) to their new homes
+- [~] H16. Delete the removed pages and their components, translations and API calls (no dead code left)
+- [x] H17. Redirect old URLs (`/vision-ai`, `/dashboard/analyze`, `/dashboard/active-pickups`, …) to their new homes
 
 ---
 
@@ -258,8 +258,8 @@ Out of scope here (collector and government portals): `CollectorStatsChart`, the
 | Phase | Contents | Status |
 |---|---|---|
 | 0 | Decisions D1–D6 | `[?]` |
-| 1 | Foundation: H1, H2, H3, H4 + admin shell A8 | `[ ]` |
-| 2 | Household core: H6, H7, H8, H12, H15 + trust T1, T2, T3, T5, T7, T8 + layout R1 | `[ ]` |
+| 1 | Foundation: H1, H2, H3, H4 + admin shell A8 | `[~]` H1, H3 done; H2 type scale partly (new screens 16–28 px); H4, A8 open |
+| 2 | Household core: H6, H7, H8, H12, H15 + trust T1, T2, T3, T5, T7, T8 + layout R1 | `[~]` H6, H7, H15, T2 done; H8/H9 merged (inner screens still old style); T1/T3/T5/T7/T8, H12 open |
 | 3 | Admin data: A1, A2, A3, A4, A7 + screens A9, A10, A11 | `[ ]` |
 | 4 | Money and queues: H9, A5, A6, A12, A13, A14, A15 | `[ ]` |
 | 5 | Sign-in (H11 per D1) with T10–T12, H5 Bangla notifications, H10, H13, H14, door safety T4, T6, T9 | `[ ]` |
@@ -341,6 +341,8 @@ One real order was taken through every step as household (rauf.bm2002) and colle
 ---
 
 ## 7. Change log
+
+- 2026-11-10: **Implementation phase 1.** Maps are now free: MapLibre + OpenFreeMap tiles (no key, no billing), addresses from phone GPS + map pin + typed text (no Places/Geocoding), route distances from straight-line × detour or an optional self-hosted OSRM (no Distance Matrix/Directions). Google Maps key removed from web and server. Bangla is the default language. Household portal cut to 4 tabs (হোম · আমার বিক্রি · টাকা · আমি) with no "More" menu; new Home (one sell button, "আপনার করণীয়", in-progress sale, earned + points); new 3-step sell flow (picture tiles with today's price, অল্প/মাঝারি/অনেক, day + time-of-day chips, saved address/phone asked once, honest price range); photos optional. Removed duplicate pages (Smart Pickup/Analyze, old request form, Vision AI, collector directory) with redirects; Active/Past merged into আমার বিক্রি; Payments + Rewards merged into টাকা (all rewards kept); Referral + help + logout moved into আমি, delete account last. Decisions recorded: D1 phone without SMS verification, D2 manual choice, D3 keep all rewards.
 
 - 2026-11-10: Completed a full real order as household, collector and admin (§6): every step, both payment methods, cancel, cash dispute, receipts, rating, complaint. Fixed 7 bugs on the spot (server-trusted offer totals, phone upload after per-portal sessions, retry status, untranslated/inverted receipt, invisible modal blocking screen readers, uncached Google route matrix, unbounded notifications). Added decision D7 (notification channels) and items H18, H19, C1, C2, X1–X3.
 - 2026-11-10: Walked the live household portal at phone size and added the findings table (§1). Added screen-size rules R1–R3 (phone, tablet, desktop for both portals) and the trust & safety section T1–T12 (verified collector card, today's price, locked rate, scale photo, receipt, handover code, one-tap disputes, PIN with 30-day device sign-in). Sell flow drops the food-waste and duplicate "Mixed" tiles and shows today's price per tile.

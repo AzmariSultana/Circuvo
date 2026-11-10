@@ -3,7 +3,10 @@
 import * as React from "react";
 import { User, Bell, ShieldCheck, MapPin, X, Check, Globe } from "lucide-react";
 import { AvatarUpload } from "@/components/AvatarUpload";
-import { AddressAutocomplete, type AddressSuggestion } from "@/components/AddressAutocomplete";
+import { LocationPicker, type PickedLocation } from "@/components/LocationPicker";
+import { InviteSection } from "@/components/household/InviteSection";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
 import { ChangePasswordSection } from "@/components/ChangePasswordSection";
@@ -18,7 +21,6 @@ import { FieldDisplayRow } from "@/components/FieldDisplayRow";
 import { PageContainer } from "@/components/PageContainer";
 import { useRequireRole } from "@/lib/auth/AuthContext";
 import { AuthApiError } from "@/lib/api/auth";
-import { fetchAddressSuggestions, fetchPlaceDetails, PlacesConfigError } from "@/lib/api/places";
 import {
   getMyProfile,
   updateMyProfile,
@@ -44,8 +46,6 @@ function resolveProfileErrorKey(err: unknown): string | null {
   return null;
 }
 
-const ADDRESS_DEBOUNCE_MS = 300;
-const ADDRESS_MIN_QUERY_LENGTH = 3;
 
 interface ProfileExtras {
   formattedAddress: string | null;
@@ -65,7 +65,8 @@ interface FieldSaveState {
 const idleSaveState: FieldSaveState = { isSaving: false, error: null };
 
 export default function ProfileView() {
-  const { user, isLoading, refetchUser } = useRequireRole(["USER"], { allowedAccountTypes: ["HOUSEHOLD"] });
+  const { user, isLoading, refetchUser, logout } = useRequireRole(["USER"], { allowedAccountTypes: ["HOUSEHOLD"] });
+  const router = useRouter();
   const t = useTranslations("profilePage");
 
   const [fullName, setFullName] = React.useState(user?.fullName ?? "");
@@ -115,25 +116,11 @@ export default function ProfileView() {
   const [phoneSave, setPhoneSave] = React.useState<FieldSaveState>(idleSaveState);
 
   const [isEditingAddress, setIsEditingAddress] = React.useState(false);
-  const [addressQuery, setAddressQuery] = React.useState("");
-  const [addressSuggestions, setAddressSuggestions] = React.useState<AddressSuggestion[]>([]);
-  const [isLoadingAddressSuggestions, setIsLoadingAddressSuggestions] = React.useState(false);
-  const [addressSuggestionsError, setAddressSuggestionsError] = React.useState<string | null>(null);
+  const [addressDraft, setAddressDraft] = React.useState<PickedLocation | null>(null);
   const [addressSave, setAddressSave] = React.useState<FieldSaveState>(idleSaveState);
 
-  const addressSessionTokenRef = React.useRef<string | null>(null);
-  const addressDebounceTimerRef = React.useRef<number | null>(null);
-  const addressRequestSeqRef = React.useRef(0);
   const addressEditButtonRef = React.useRef<HTMLButtonElement>(null);
   const wasEditingAddressRef = React.useRef(false);
-
-  React.useEffect(() => {
-    return () => {
-      if (addressDebounceTimerRef.current !== null) {
-        window.clearTimeout(addressDebounceTimerRef.current);
-      }
-    };
-  }, []);
 
   React.useEffect(() => {
     if (isEditingAddress) {
@@ -146,111 +133,37 @@ export default function ProfileView() {
     }
   }, [isEditingAddress]);
 
-  function ensureAddressSessionToken(): string {
-    if (!addressSessionTokenRef.current) {
-      addressSessionTokenRef.current = crypto.randomUUID();
-    }
-    return addressSessionTokenRef.current;
-  }
-
-  function rotateAddressSessionToken() {
-    addressSessionTokenRef.current = crypto.randomUUID();
-  }
-
-  function clearPendingAddressDebounce() {
-    if (addressDebounceTimerRef.current !== null) {
-      window.clearTimeout(addressDebounceTimerRef.current);
-      addressDebounceTimerRef.current = null;
-    }
-  }
-
-  async function runAddressSuggestionsFetch(query: string) {
-    const seq = ++addressRequestSeqRef.current;
-    setIsLoadingAddressSuggestions(true);
-    setAddressSuggestionsError(null);
-    try {
-      const token = ensureAddressSessionToken();
-      const results = await fetchAddressSuggestions(query, token);
-      if (seq !== addressRequestSeqRef.current) return;
-      setAddressSuggestions(results);
-      setIsLoadingAddressSuggestions(false);
-    } catch (err) {
-      if (seq !== addressRequestSeqRef.current) return;
-      setAddressSuggestions([]);
-      setIsLoadingAddressSuggestions(false);
-      setAddressSuggestionsError(
-        err instanceof PlacesConfigError
-          ? t("errors.addressSearchFailed")
-          : t("errors.addressSuggestionsFailed"),
-      );
-    }
-  }
-
-  function handleAddressQueryChange(nextQuery: string) {
-    setAddressQuery(nextQuery);
-    setAddressSave(idleSaveState);
-    clearPendingAddressDebounce();
-
-    const trimmed = nextQuery.trim();
-    if (trimmed.length < ADDRESS_MIN_QUERY_LENGTH) {
-      addressRequestSeqRef.current += 1;
-      setAddressSuggestions([]);
-      setIsLoadingAddressSuggestions(false);
-      setAddressSuggestionsError(null);
-      return;
-    }
-
-    addressDebounceTimerRef.current = window.setTimeout(() => {
-      void runAddressSuggestionsFetch(trimmed);
-    }, ADDRESS_DEBOUNCE_MS);
-  }
-
   function handleEditAddress() {
-    ensureAddressSessionToken();
-    setAddressQuery(extras?.formattedAddress ?? "");
-    setAddressSuggestions([]);
-    setAddressSuggestionsError(null);
+    setAddressDraft(
+      extras?.formattedAddress && extras.latitude != null && extras.longitude != null
+        ? { formattedAddress: extras.formattedAddress, latitude: extras.latitude, longitude: extras.longitude }
+        : null,
+    );
     setAddressSave(idleSaveState);
     setIsEditingAddress(true);
   }
 
   function handleCancelAddress() {
-    clearPendingAddressDebounce();
-    addressRequestSeqRef.current += 1;
-    rotateAddressSessionToken();
-    setAddressSuggestions([]);
-    setIsLoadingAddressSuggestions(false);
-    setAddressSuggestionsError(null);
     setAddressSave(idleSaveState);
     setIsEditingAddress(false);
   }
 
-  async function handleSelectAddressSuggestion(suggestion: AddressSuggestion) {
-    clearPendingAddressDebounce();
-    addressRequestSeqRef.current += 1;
-    rotateAddressSessionToken();
-    setAddressQuery(suggestion.description);
-    setAddressSuggestions([]);
-    setIsLoadingAddressSuggestions(false);
-    setAddressSuggestionsError(null);
+  // Free: GPS / map pin + typed address (no paid address search).
+  async function handleSaveAddress() {
+    if (!addressDraft || addressDraft.formattedAddress.trim().length < 5) {
+      setAddressSave({ isSaving: false, error: t("address.incomplete") });
+      return;
+    }
     setAddressSave({ isSaving: true, error: null });
     try {
-      const details = await fetchPlaceDetails(suggestion.placeId);
       const { user: updated } = await updateMyProfile({
-        placeId: details.placeId,
-        formattedAddress: details.formattedAddress,
-        latitude: details.latitude,
-        longitude: details.longitude,
+        formattedAddress: addressDraft.formattedAddress.trim(),
+        latitude: addressDraft.latitude,
+        longitude: addressDraft.longitude,
       });
       setExtras((prev) =>
         prev
-          ? {
-              ...prev,
-              formattedAddress: updated.formattedAddress,
-              latitude: updated.latitude,
-              longitude: updated.longitude,
-              placeId: updated.placeId,
-            }
+          ? { ...prev, formattedAddress: updated.formattedAddress, latitude: updated.latitude, longitude: updated.longitude, placeId: updated.placeId }
           : prev,
       );
       setAddressSave({ isSaving: false, error: null });
@@ -452,19 +365,13 @@ export default function ProfileView() {
                   />
                 ) : (
                   <>
-                    <AddressAutocomplete
-                      label={t("fields.address")}
-                      name="address"
-                      placeholder={t("address.placeholder")}
-                      value={addressQuery}
-                      onChange={handleAddressQueryChange}
-                      suggestions={addressSuggestions}
-                      onSelectSuggestion={(suggestion) => void handleSelectAddressSuggestion(suggestion)}
-                      isLoading={isLoadingAddressSuggestions}
-                      error={addressSuggestionsError ?? addressSave.error}
-                      disabled={addressSave.isSaving}
-                    />
+                    <p className="mb-2 text-[15px] font-semibold text-neutral-900">{t("fields.address")}</p>
+                    <LocationPicker value={addressDraft} onChange={setAddressDraft} />
+                    {addressSave.error && <ErrorBanner className="mt-2">{addressSave.error}</ErrorBanner>}
                     <div className="mt-2 flex items-center gap-2">
+                      <Button size="sm" disabled={addressSave.isSaving} onClick={() => void handleSaveAddress()}>
+                        {t("address.save")}
+                      </Button>
                       <Button variant="ghost" size="sm" disabled={addressSave.isSaving} onClick={handleCancelAddress}>
                         {t("address.cancel")}
                       </Button>
@@ -519,13 +426,35 @@ export default function ProfileView() {
                 {notificationError && <ErrorBanner className="mt-4">{notificationError}</ErrorBanner>}
               </div>
             </Card>
-            <DeleteAccountSection hasPassword={user.hasPassword} hideDetails={true} variant="user" />
-          </div>
-
-          <div className="flex flex-col gap-4">
             <ChangePasswordSection hasPassword={user.hasPassword} variant="user" />
           </div>
         </div>
+
+        <section aria-labelledby="me-invite" className="flex flex-col gap-3">
+          <h2 id="me-invite" className="text-[20px] font-semibold text-neutral-900">{t("me.invite")}</h2>
+          <InviteSection />
+        </section>
+
+        <section aria-labelledby="me-help" className="flex flex-col gap-2">
+          <h2 id="me-help" className="text-[20px] font-semibold text-neutral-900">{t("me.help")}</h2>
+          <Link href="/dashboard/complaints" className="flex min-h-[56px] items-center rounded-lg border border-neutral-200 bg-white px-4 text-[17px] font-medium text-neutral-900 hover:bg-neutral-50">
+            {t("me.problems")}
+          </Link>
+          <div className="flex min-h-[56px] items-center justify-between rounded-lg border border-neutral-200 bg-white px-4">
+            <span className="text-[17px] font-medium text-neutral-900">{t("me.language")}</span>
+            <LanguageSwitcher />
+          </div>
+          <button
+            type="button"
+            onClick={() => void logout().then(() => router.push("/"))}
+            className="flex min-h-[56px] items-center rounded-lg border border-neutral-200 bg-white px-4 text-left text-[17px] font-semibold text-error-700 hover:bg-error-50"
+          >
+            {t("me.logout")}
+          </button>
+        </section>
+
+        {/* Least-used, irreversible action last. */}
+        <DeleteAccountSection hasPassword={user.hasPassword} hideDetails={true} variant="user" />
 
       </div>
     </div>

@@ -31,7 +31,6 @@ const envSchema = z.object({
   GOOGLE_CLIENT_SECRET: z.string().optional().default(""),
   GOOGLE_CALLBACK_URL: z.string().optional().default(""),
 
-  GOOGLE_MAPS_SERVER_API_KEY: z.string().optional().default(""),
   // --- Gemini (Waste Analysis, optional — feature disabled if blank) ---
   GEMINI_API_KEY: z.string().transform(s => s.replace(/^["']|["']$/g, '').trim()).optional().default(""),
   GEMINI_MODEL: z.string().optional().default("gemini-3.6-flash"),
@@ -78,6 +77,10 @@ const envSchema = z.object({
   // Public base URLs used to build gateway callback/redirect links.
   API_URL: z.string().url().default("http://localhost:4000"),
   APP_URL: z.string().url().default(process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"),
+
+  // Optional self-hosted OSRM (free, open source) for road distances when ordering
+  // a collector's stops. Blank = free straight-line × detour estimate.
+  OSRM_URL: z.string().optional().default(""),
 
   // --- Bot protection (Cloudflare Turnstile, free). Blank = disabled. ---
   TURNSTILE_SECRET_KEY: z.string().optional().default(""),
