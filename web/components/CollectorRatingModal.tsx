@@ -6,13 +6,8 @@ import { Icon } from "@/components/Icon";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { Button } from "@/components/Button";
 import { ratePickup } from "@/lib/api/pickups";
+import { resolveApiError } from "@/lib/apiError";
 import { useTranslations } from "next-intl";
-import { z } from "zod";
-
-const ratingSchema = z.object({
-  score: z.number().min(1, "Please select a star rating").max(5),
-  comment: z.string().max(500, "Comment is too long").optional(),
-});
 
 type RatingSubmitState = "idle" | "submitting" | "success" | "error";
 
@@ -30,17 +25,26 @@ export function CollectorRatingModal({ pickupId, collectorName, onClose, onSucce
   const [submitState, setSubmitState] = React.useState<RatingSubmitState>("idle");
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
   const t = useTranslations("collectorRating");
+  const tErrors = useTranslations("apiErrors");
+  const tFields = useTranslations("apiErrorFields");
+
+  React.useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") onClose();
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (score === 0) {
+    if (score < 1 || score > 5) {
       setErrorMsg(t("errors.selectStar"));
       return;
     }
 
-    const parsed = ratingSchema.safeParse({ score, comment });
-    if (!parsed.success) {
-      setErrorMsg(parsed.error.issues[0].message);
+    if (comment.length > 500) {
+      setErrorMsg(tErrors("VALIDATION_MAX_LENGTH", { field: tFields("comment"), max: 500 }));
       return;
     }
 
@@ -51,29 +55,36 @@ export function CollectorRatingModal({ pickupId, collectorName, onClose, onSucce
       await ratePickup(pickupId, score, comment || undefined);
       setSubmitState("success");
       onSuccess();
-    } catch (err: any) {
+    } catch (err: unknown) {
       setSubmitState("error");
-      setErrorMsg(err.message || t("errors.submitFailed"));
+      setErrorMsg(resolveApiError(err, tErrors, tFields, t("errors.submitFailed")));
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-900/50 p-4 backdrop-blur-sm sm:p-6" onClick={onClose}>
-      <div 
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={t("title")}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-900/60 p-4 sm:p-6"
+      onClick={onClose}
+    >
+      <div
         className="relative w-full max-w-md max-h-[90vh] overflow-y-auto rounded-xl bg-neutral-0 shadow-lg border border-neutral-200"
         onClick={(e) => e.stopPropagation()}
       >
         <button
+          type="button"
           onClick={onClose}
-          className="absolute top-4 right-4 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-neutral-100/80 text-neutral-500 hover:bg-neutral-200 hover:text-neutral-900 transition-colors"
-          aria-label="Close"
+          className="absolute top-4 right-4 z-10 flex h-12 w-12 items-center justify-center rounded-full bg-neutral-100/80 text-neutral-600 hover:bg-neutral-200 hover:text-neutral-900 transition-colors"
+          aria-label={t("closeAria")}
         >
           <Icon icon={X} size="sm" />
         </button>
 
         {submitState === "success" ? (
           <div className="flex flex-col items-center justify-center p-12 text-center">
-            <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-success-50 text-success-500">
+            <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-success-50 text-success-700">
               <Icon icon={Star} className="h-8 w-8 fill-current" />
             </div>
             <h3 className="text-h3 text-neutral-900 mb-2">{t("successTitle")}</h3>
@@ -102,10 +113,11 @@ export function CollectorRatingModal({ pickupId, collectorName, onClose, onSucce
                   <button
                     key={star}
                     type="button"
+                    aria-pressed={score === star}
                     onClick={() => setScore(star)}
                     onMouseEnter={() => setHoveredScore(star)}
-                    className="p-2 transition-transform hover:scale-110 focus:outline-none"
-                    aria-label={`Rate ${star} stars`}
+                    className="flex min-h-[48px] min-w-[48px] items-center justify-center rounded-md p-1.5 transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600"
+                    aria-label={t("starAria", { star })}
                   >
                     <Star 
                       className={`h-10 w-10 sm:h-12 sm:w-12 transition-colors ${
@@ -134,7 +146,7 @@ export function CollectorRatingModal({ pickupId, collectorName, onClose, onSucce
                 disabled={submitState === "submitting"}
               />
               <div className="mt-1 flex justify-end">
-                <span className="text-xs text-neutral-400">{comment.length}/500</span>
+                <span className="text-sm text-neutral-600">{comment.length}/500</span>
               </div>
             </div>
 

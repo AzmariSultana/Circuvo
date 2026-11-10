@@ -1,9 +1,7 @@
-import Link from "next/link";
 import { SiteNavBar } from "@/components/SiteNavBar";
 import { BrandLogo } from "@/components/BrandLogo";
-import { NavAuthActions } from "@/components/NavAuthActions";
 import { PageContainer } from "@/components/PageContainer";
-import { Leaf, Users, ShieldCheck, Target, Heart, Globe } from "lucide-react";
+import { Leaf, Users, ShieldCheck, Target, Globe } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { Metadata } from "next";
 
@@ -22,13 +20,13 @@ export default function AboutPage() {
           <div className="absolute top-0 right-1/4 w-[500px] h-[500px] bg-emerald-400/5 rounded-full blur-[100px] pointer-events-none"></div>
           <div className="absolute bottom-0 left-1/4 w-[400px] h-[400px] bg-blue-400/5 rounded-full blur-[100px] pointer-events-none"></div>
           <PageContainer className="flex flex-col items-center text-center max-w-3xl mx-auto px-6 md:px-12 lg:px-16">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 text-[13px] font-semibold mb-4 shadow-sm border border-emerald-100/50">
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 text-[14px] font-semibold mb-4 shadow-sm border border-emerald-100/50">
               {t("hero.badge")}
             </div>
             <h1 className="font-heading text-2xl md:text-3xl lg:text-4xl font-bold text-neutral-900 mb-4 tracking-tight leading-tight">
               {t.rich("hero.headline", {
                 highlight: (chunks) => (
-                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-600 to-emerald-400">{chunks}</span>
+                  <span className="text-emerald-700">{chunks}</span>
                 ),
               })}
             </h1>
@@ -131,10 +129,10 @@ export default function AboutPage() {
       <footer className="bg-white py-6 md:py-8 border-t border-neutral-200">
         <PageContainer className="px-6 md:px-12 lg:px-16 max-w-[800px] mx-auto flex flex-col items-center justify-center text-center gap-1.5">
           <BrandLogo footer />
-          <p className="text-[13px] text-neutral-500 leading-tight">
+          <p className="text-[14px] text-neutral-600 leading-tight">
             {t("footer.tagline")}
           </p>
-          <p className="text-[12px] text-neutral-400 leading-tight mt-1">
+          <p className="text-[14px] text-neutral-600 leading-tight mt-1">
             {t("footer.copyright", { year: new Date().getFullYear() })}
           </p>
         </PageContainer>

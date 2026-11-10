@@ -4,6 +4,7 @@ import * as React from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { ReceiptContent } from "@/components/Receipt";
+import { HouseholdMain } from "@/components/household/HouseholdMain";
 
 /** Printable / shareable page for the one shared receipt. */
 export default function ReceiptPage() {
@@ -26,7 +27,7 @@ export default function ReceiptPage() {
   };
 
   return (
-    <main className="mx-auto flex w-full max-w-[560px] flex-col gap-4 px-4 py-6">
+    <HouseholdMain as="main" variant="narrow" gapClassName="gap-4" bottomPadClassName="py-6">
       <div className="flex flex-wrap gap-2 print:hidden">
         <button type="button" onClick={() => router.back()} className="min-h-[48px] rounded-lg border-2 border-neutral-300 px-4 text-[16px] font-semibold">
           {t("back")}
@@ -41,6 +42,6 @@ export default function ReceiptPage() {
       <div className="overflow-hidden rounded-xl border border-neutral-200">
         <ReceiptContent pickupId={pickupId} />
       </div>
-    </main>
+    </HouseholdMain>
   );
 }

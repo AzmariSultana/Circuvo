@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { X } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "./Button";
 
 import { createPortal } from "react-dom";
@@ -18,15 +19,18 @@ interface ModalProps {
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+const emptySubscribe = () => () => {};
+
 export function Modal({ isOpen, onClose, title, children, maxWidthClassName = "max-w-md" }: ModalProps) {
+  const tCommon = useTranslations("common");
   const titleId = React.useId();
   const dialogRef = React.useRef<HTMLDivElement>(null);
   const triggerElementRef = React.useRef<Element | null>(null);
-  const [mounted, setMounted] = React.useState(false);
-
-  React.useEffect(() => {
-    setMounted(true);
-  }, []);
+  const mounted = React.useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
 
   React.useEffect(() => {
     if (!isOpen || !mounted) return;
@@ -85,7 +89,12 @@ export function Modal({ isOpen, onClose, title, children, maxWidthClassName = "m
       >
         <div className="flex-none flex items-center justify-between p-4 border-b border-neutral-100">
           <h2 id={titleId} className="text-h4 text-neutral-900">{title}</h2>
-          <Button variant="ghost" size="sm" onClick={onClose} aria-label="Close modal">
+          <Button
+            variant="ghost"
+            onClick={onClose}
+            aria-label={tCommon("closeModal")}
+            className="min-h-[48px] min-w-[48px] p-0"
+          >
             <X className="w-5 h-5 text-neutral-500" />
           </Button>
         </div>

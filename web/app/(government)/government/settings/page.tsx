@@ -1,123 +1,246 @@
 "use client";
 
+import * as React from "react";
+import {
+  AlertCircle,
+  Building2,
+  Mail,
+  RefreshCw,
+  Shield,
+  ShieldCheck,
+} from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth/AuthContext";
-import { Card } from "@/components/Card";
-import { PageHeader } from "@/components/PageHeader";
-import { Building2, Mail, Shield, AlertCircle } from "lucide-react";
+import {
+  getGovernmentSharingStatus,
+  type DataSharingPermissions,
+  type GovernmentSharingStatus,
+} from "@/lib/api/government";
+import { Button } from "@/components/Button";
+import { ErrorBanner } from "@/components/ErrorBanner";
+import { StatusPill } from "@/components/StatusPill";
+import { cn } from "@/lib/utils";
+
+type PermissionKey = keyof DataSharingPermissions;
+
+const PERMISSION_ROWS: {
+  key: PermissionKey;
+  labelKey:
+    | "overviewSummary"
+    | "wasteAnalysisReport"
+    | "hotspotsAndTrends"
+    | "collectorDetails"
+    | "handovers"
+    | "reportsExport";
+}[] = [
+  { key: "showOverviewSummary", labelKey: "overviewSummary" },
+  { key: "showWasteAnalysisReport", labelKey: "wasteAnalysisReport" },
+  { key: "showHotspotsAndTrends", labelKey: "hotspotsAndTrends" },
+  { key: "showCollectorDetails", labelKey: "collectorDetails" },
+  { key: "showHandovers", labelKey: "handovers" },
+  { key: "showReportsExport", labelKey: "reportsExport" },
+];
 
 export default function GovernmentSettings() {
+  const locale = useLocale();
+  const intlLocale = locale === "bn" ? "bn-BD" : "en-US";
   const { user } = useAuth();
+  const t = useTranslations("governmentSettings");
+
+  const [status, setStatus] = React.useState<GovernmentSharingStatus | null>(null);
+  const [isLoading, setIsLoading] = React.useState(true);
+  const [error, setError] = React.useState<string | null>(null);
+
+  const loadSharingStatus = React.useCallback(async () => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const res = await getGovernmentSharingStatus();
+      setStatus(res);
+    } catch {
+      setError(t("permissionsMatrix.loadError"));
+    } finally {
+      setIsLoading(false);
+    }
+  }, [t]);
+
+  React.useEffect(() => {
+    void loadSharingStatus();
+  }, [loadSharingStatus]);
+
+  const organizationDisplay =
+    user?.fullName ||
+    (user?.cityCorporation === "DNCC"
+      ? t("cityDncc")
+      : user?.cityCorporation === "DSCC"
+        ? t("cityDscc")
+        : t("defaultOrg"));
+
+  const formatTimestamp = (iso: string) => {
+    const parsed = new Date(iso);
+    if (Number.isNaN(parsed.getTime())) return "-";
+    return new Intl.DateTimeFormat(intlLocale, {
+      dateStyle: "medium",
+      timeStyle: "short",
+      timeZone: "Asia/Dhaka",
+    }).format(parsed);
+  };
 
   return (
-    <div className="space-y-4 animate-slide-up bg-[#F1F5F9] -m-4 md:-m-6 p-4 md:p-5 rounded-3xl min-h-[calc(100vh-4rem)] font-sans">
-      
-      <div className="max-w-4xl mx-auto flex flex-col md:flex-row md:items-end justify-between gap-4 mb-4">
-        <div>
-          <h1 className="text-[28px] md:text-[32px] font-bold text-[#0F172A]">Portal Settings</h1>
-          <p className="text-[14px] md:text-[16px] text-[#64748B] mt-2">Manage your government account profile and security preferences.</p>
-        </div>
+    <div className="max-w-4xl mx-auto space-y-6">
+      <div className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
+        <h1 className="text-h2 font-bold text-neutral-900">{t("title")}</h1>
+        <p className="text-body-sm text-neutral-600 mt-1">{t("subtitle")}</p>
       </div>
 
-      <div className="max-w-4xl mx-auto space-y-4">
-        <div className="xl:col-span-2 space-y-4">
-          <Card className="p-0 bg-white border border-[#E2E8F0] shadow-sm rounded-xl overflow-hidden">
-            <div className="p-4 md:p-5 border-b border-[#E2E8F0] bg-white">
-              <h3 className="text-[18px] md:text-[20px] font-semibold text-[#0F172A]">Account Settings</h3>
-              <p className="text-[13px] md:text-[14px] text-[#64748B] mt-1">Manage your government account preferences.</p>
+      {/* Live Admin Data Sharing Permissions Matrix */}
+      <section className="rounded-2xl border border-neutral-200 bg-white overflow-hidden shadow-sm">
+        <div className="border-b border-neutral-200 bg-neutral-50 p-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-700">
+              <ShieldCheck className="h-5 w-5" aria-hidden="true" />
             </div>
-            
-            <div className="p-4 md:p-5 bg-white">
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                
-                <div className="p-4 bg-white border border-[#E2E8F0] shadow-sm rounded-xl flex items-start gap-4">
-                  <div className="w-10 h-10 rounded-full bg-[#F1F5F9] border border-[#E2E8F0] flex items-center justify-center shrink-0">
-                    <Building2 size={18} className="text-[#475569]" />
-                  </div>
-                  <div>
-                    <p className="text-[14px] font-medium text-[#64748B] mb-1">Organization Name</p>
-                    <p className="text-[16px] font-bold text-[#0F172A]">{user?.fullName || "Dhaka North City Corp"}</p>
-                  </div>
-                </div>
+            <div>
+              <h2 className="text-h4 font-semibold text-neutral-900">{t("permissionsMatrix.title")}</h2>
+              <p className="text-body-sm text-neutral-600 mt-1">{t("permissionsMatrix.subtitle")}</p>
+            </div>
+          </div>
 
-                <div className="p-4 bg-white border border-[#E2E8F0] shadow-sm rounded-xl flex items-start gap-4">
-                  <div className="w-10 h-10 rounded-full bg-[#F1F5F9] border border-[#E2E8F0] flex items-center justify-center shrink-0">
-                    <Mail size={18} className="text-[#475569]" />
-                  </div>
-                  <div>
-                    <p className="text-[14px] font-medium text-[#64748B] mb-1">Official Email</p>
-                    <p className="text-[16px] font-bold text-[#0F172A]">{user?.email || "admin@gov.bd"}</p>
-                  </div>
-                </div>
-
-              </div>
-            </div>
-          </Card>
-
-          <Card className="p-0 bg-white border border-[#E2E8F0] shadow-sm rounded-xl overflow-hidden">
-            <div className="p-4 md:p-5 border-b border-[#E2E8F0] bg-white">
-              <h3 className="text-[18px] md:text-[20px] font-semibold text-[#0F172A]">Security Settings</h3>
-              <p className="text-[13px] md:text-[14px] text-[#64748B] mt-1">Manage authentication and access.</p>
-            </div>
-            
-            <div className="divide-y divide-[#E2E8F0]">
-              <div className="p-4 md:p-5 bg-white hover:bg-[#F8FAFC] transition-colors">
-                <div className="flex flex-col lg:flex-row items-start gap-4 p-5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl">
-                  <div className="w-12 h-12 rounded-full bg-white border border-[#E2E8F0] flex items-center justify-center shrink-0 shadow-sm">
-                    <Shield size={22} className="text-[#475569]" />
-                  </div>
-                  <div className="flex-1 w-full">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
-                      <h4 className="text-[16px] font-bold text-[#0F172A]">Enterprise Access Level</h4>
-                      <div className="flex items-center gap-2 px-3.5 py-1.5 bg-[#F0FDF4] border border-[#166534]/20 rounded-full shadow-sm w-fit">
-                        <div className="w-2 h-2 rounded-full bg-[#166534]" />
-                        <span className="text-[#166534] text-[12px] font-bold uppercase tracking-wider">Government Analytics Read-Only</span>
-                      </div>
-                    </div>
-                    
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-                      <div className="p-4 bg-white border border-[#E2E8F0] rounded-xl shadow-sm">
-                        <p className="text-[13px] text-[#64748B] font-bold uppercase tracking-wider mb-2">Permissions:</p>
-                        <p className="text-[15px] text-[#0F172A] font-medium flex items-center gap-2">
-                          <span className="text-[#166534] font-bold">✓</span> View analytics and reports
-                        </p>
-                      </div>
-                      <div className="p-4 bg-white border border-[#E2E8F0] rounded-xl shadow-sm">
-                        <p className="text-[13px] text-[#64748B] font-bold uppercase tracking-wider mb-2">Restrictions:</p>
-                        <p className="text-[15px] text-[#0F172A] font-medium flex items-center gap-2">
-                          <span className="text-[#D97706] font-bold">⚠</span> Cannot modify operational records
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </Card>
-
-          <Card className="p-4 md:p-5 bg-[#F0F9FF] border border-[#BAE6FD] shadow-sm rounded-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-            <div className="flex items-start gap-4">
-              <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center shrink-0 shadow-sm border border-[#E0F2FE]">
-                <AlertCircle size={20} className="text-[#0284C7]" />
-              </div>
-              <div>
-                <h3 className="text-[15px] font-bold text-[#0369A1] mb-1">System Notice</h3>
-                <p className="text-[14px] text-[#075985]">
-                  Role changes and organizational updates require approval from municipal IT administrators.
-                </p>
-              </div>
-            </div>
-            
-            <div className="flex items-center gap-3 px-5 py-2.5 bg-white border border-[#BAE6FD] rounded-full shadow-sm shrink-0 w-full md:w-auto">
-              <div className="w-6 h-6 rounded-full bg-[#F0FDF4] border border-[#166534]/20 flex items-center justify-center">
-                <Shield size={12} className="text-[#166534]" />
-              </div>
-              <div className="flex flex-col">
-                <span className="text-[13px] font-bold text-[#0F172A] leading-tight uppercase tracking-wide">GOVERNMENT</span>
-                <span className="text-[11px] font-medium text-[#64748B] leading-tight">Read-Only Access</span>
-              </div>
-            </div>
-          </Card>
+          <Button
+            variant="secondary"
+            onClick={() => void loadSharingStatus()}
+            disabled={isLoading}
+            className="min-h-[48px] bg-white gap-2 shrink-0"
+          >
+            <RefreshCw className={cn("h-4 w-4", isLoading && "animate-spin")} aria-hidden="true" />
+            <span>{t("permissionsMatrix.refresh")}</span>
+          </Button>
         </div>
+
+        <div className="p-5 space-y-4">
+          {error && <ErrorBanner>{error}</ErrorBanner>}
+
+          {isLoading && !status ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 animate-pulse" role="status" aria-busy="true">
+              {Array.from({ length: 6 }).map((_, idx) => (
+                <div key={idx} className="h-[88px] rounded-xl border border-neutral-200 bg-neutral-50" />
+              ))}
+            </div>
+          ) : status ? (
+            <>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {PERMISSION_ROWS.map(({ key, labelKey }) => {
+                  const enabled = status.permissions[key];
+                  return (
+                    <div
+                      key={key}
+                      className={cn(
+                        "rounded-xl border p-4 flex items-start justify-between gap-3",
+                        enabled ? "border-neutral-200 bg-white" : "border-neutral-200 bg-neutral-50",
+                      )}
+                    >
+                      <div className="min-w-0">
+                        <p className="text-body-sm font-semibold text-neutral-900">
+                          {t(`permissionsMatrix.items.${labelKey}.label` as Parameters<typeof t>[0])}
+                        </p>
+                        <p className="text-caption text-neutral-600 mt-1">
+                          {t(`permissionsMatrix.items.${labelKey}.description` as Parameters<typeof t>[0])}
+                        </p>
+                      </div>
+                      <StatusPill tone={enabled ? "success" : "neutral"} className="shrink-0">
+                        {enabled
+                          ? t("permissionsMatrix.sharedBadge")
+                          : t("permissionsMatrix.hiddenBadge")}
+                      </StatusPill>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <p className="text-caption text-neutral-600 text-right">
+                {t("permissionsMatrix.lastUpdated", {
+                  date: formatTimestamp(status.updatedAt),
+                })}
+              </p>
+            </>
+          ) : null}
+        </div>
+      </section>
+
+      {/* Organization Profile */}
+      <section className="rounded-2xl border border-neutral-200 bg-white overflow-hidden shadow-sm">
+        <div className="border-b border-neutral-200 bg-neutral-50 p-5">
+          <h2 className="text-h4 font-semibold text-neutral-900">{t("account.title")}</h2>
+          <p className="text-body-sm text-neutral-600 mt-1">{t("account.subtitle")}</p>
+        </div>
+
+        <div className="p-5 grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-4 flex items-start gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white border border-neutral-200 text-neutral-700">
+              <Building2 className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-caption font-medium text-neutral-600">{t("account.organizationLabel")}</p>
+              <p className="text-body font-bold text-neutral-900 mt-1 truncate">{organizationDisplay}</p>
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-4 flex items-start gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white border border-neutral-200 text-neutral-700">
+              <Mail className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-caption font-medium text-neutral-600">{t("account.emailLabel")}</p>
+              <p className="text-body font-bold text-neutral-900 mt-1 truncate">{user?.email || "-"}</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Security Boundaries */}
+      <section className="rounded-2xl border border-neutral-200 bg-white overflow-hidden shadow-sm">
+        <div className="border-b border-neutral-200 bg-neutral-50 p-5 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white border border-neutral-200 text-neutral-700">
+              <Shield className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <div>
+              <h2 className="text-h4 font-semibold text-neutral-900">{t("security.title")}</h2>
+              <p className="text-body-sm text-neutral-600 mt-1">{t("security.subtitle")}</p>
+            </div>
+          </div>
+          <StatusPill tone="success">{t("security.accessBadge")}</StatusPill>
+        </div>
+
+        <div className="p-5 grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-4">
+            <p className="text-caption font-bold uppercase tracking-wider text-neutral-600 mb-2">
+              {t("security.permissionsLabel")}
+            </p>
+            <p className="text-body-sm font-medium text-neutral-900">{t("security.permissionsValue")}</p>
+          </div>
+
+          <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-4">
+            <p className="text-caption font-bold uppercase tracking-wider text-neutral-600 mb-2">
+              {t("security.restrictionsLabel")}
+            </p>
+            <p className="text-body-sm font-medium text-neutral-900">{t("security.restrictionsValue")}</p>
+          </div>
+        </div>
+      </section>
+
+      {/* Notice */}
+      <div className="rounded-2xl border border-info-500 bg-info-50 p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-start gap-3">
+          <AlertCircle className="h-5 w-5 text-info-700 shrink-0 mt-1" aria-hidden="true" />
+          <div>
+            <h3 className="text-body-sm font-bold text-info-700">{t("notice.title")}</h3>
+            <p className="text-caption text-info-700 mt-1">{t("notice.description")}</p>
+          </div>
+        </div>
+        <StatusPill tone="neutral" className="shrink-0 bg-white">
+          {t("rolePill.role")} · {t("rolePill.access")}
+        </StatusPill>
       </div>
     </div>
   );

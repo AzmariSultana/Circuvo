@@ -12,7 +12,7 @@ const ROAD_DETOUR_FACTOR = 1.35;
 // Average rickshaw-van / small-vehicle speed in city traffic.
 const CITY_SPEED_KMH = 15;
 
-export function straightLineKm(a: LatLng, b: LatLng): number {
+function straightLineKm(a: LatLng, b: LatLng): number {
   const rad = (d: number) => (d * Math.PI) / 180;
   const dLat = rad(b.lat - a.lat);
   const dLng = rad(b.lng - a.lng);

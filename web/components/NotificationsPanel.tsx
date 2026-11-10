@@ -1,10 +1,10 @@
 "use client";
 
 import * as React from "react";
-import { Bell, Check, Circle, Trash2, X } from "lucide-react";
+import { Bell, Check, ShieldAlert } from "lucide-react";
 import { Icon } from "@/components/Icon";
-import { Button } from "@/components/Button";
 import { LoadMoreButton } from "@/components/LoadMoreButton";
+import { PushNotificationToggle } from "@/components/PushNotificationToggle";
 import { useCursorPagination } from "@/hooks/useCursorPagination";
 import { NOTIFICATION_RECEIVED_EVENT, getTrackingSocket } from "@/lib/socket";
 import {
@@ -13,14 +13,42 @@ import {
   markNotificationAsRead,
   type Notification,
 } from "@/lib/api/notifications";
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from "next-intl";
 
 export function NotificationsPanel() {
-  const t = useTranslations('notifications.panel');
-  const [isOpen, setIsOpen] = React.useState(false);
-  const panelRef = React.useRef<HTMLDivElement>(null);
+  const t = useTranslations("notifications.panel");
+  const locale = useLocale();
+  const intlLocale = locale === "bn" ? "bn-BD" : "en-US";
+  const dateFmt = React.useMemo(
+    () =>
+      new Intl.DateTimeFormat(intlLocale, {
+        dateStyle: "medium",
+        timeStyle: "short",
+        timeZone: "Asia/Dhaka",
+      }),
+    [intlLocale],
+  );
 
-  const fetchPage = React.useCallback((cursor: string | undefined) => getNotifications({ cursor }), []);
+  const [isOpen, setIsOpen] = React.useState(false);
+  const [serverUnreadCount, setServerUnreadCount] = React.useState<number | null>(null);
+  const panelRef = React.useRef<HTMLDivElement>(null);
+  const seenIdsRef = React.useRef<Set<string>>(new Set());
+
+  const fetchPage = React.useCallback(async (cursor: string | undefined) => {
+    const res = await getNotifications({ cursor });
+    if (!cursor) {
+      seenIdsRef.current = new Set(res.items.map((n) => n.id));
+      if (typeof res.unreadCount === "number") {
+        setServerUnreadCount(res.unreadCount);
+      }
+    } else {
+      for (const n of res.items) {
+        seenIdsRef.current.add(n.id);
+      }
+    }
+    return res;
+  }, []);
+
   const {
     items: notifications,
     setItems: setNotifications,
@@ -30,14 +58,21 @@ export function NotificationsPanel() {
     loadMore,
   } = useCursorPagination(fetchPage);
 
-  const unreadCount = notifications.filter((n) => !n.isRead).length;
+  const unreadCount = serverUnreadCount ?? notifications.filter((n) => !n.isRead).length;
 
   React.useEffect(() => {
     // Listen for new notifications
     const socket = getTrackingSocket();
 
     const handleNewNotification = (notification: Notification) => {
-      setNotifications((prev) => [notification, ...prev]);
+      if (seenIdsRef.current.has(notification.id)) return;
+      seenIdsRef.current.add(notification.id);
+      setNotifications((prev) =>
+        prev.some((n) => n.id === notification.id) ? prev : [notification, ...prev],
+      );
+      if (!notification.isRead) {
+        setServerUnreadCount((prev) => (prev !== null ? prev + 1 : 1));
+      }
     };
 
     socket.on(NOTIFICATION_RECEIVED_EVENT, handleNewNotification);
@@ -53,34 +88,52 @@ export function NotificationsPanel() {
         setIsOpen(false);
       }
     };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setIsOpen(false);
+      }
+    };
 
     if (isOpen) {
       document.addEventListener("mousedown", handleClickOutside);
+      window.addEventListener("keydown", handleKeyDown);
     }
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
+      window.removeEventListener("keydown", handleKeyDown);
     };
   }, [isOpen]);
 
   const handleMarkAsRead = async (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    // Optimistic update
+    const target = notifications.find((n) => n.id === id);
+    const wasUnread = target ? !target.isRead : false;
     setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, isRead: true } : n)));
+    if (wasUnread) {
+      setServerUnreadCount((prev) => (prev !== null ? Math.max(0, prev - 1) : null));
+    }
     try {
       await markNotificationAsRead(id);
     } catch (err) {
-      // Revert if failed
       setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, isRead: false } : n)));
+      if (wasUnread) {
+        setServerUnreadCount((prev) => (prev !== null ? prev + 1 : null));
+      }
       console.error(err);
     }
   };
 
   const handleMarkAllAsRead = async () => {
     if (unreadCount === 0) return;
+    const prevNotifications = notifications;
+    const prevUnreadCount = serverUnreadCount;
     setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+    setServerUnreadCount(0);
     try {
       await markAllNotificationsAsRead();
     } catch (err) {
+      setNotifications(prevNotifications);
+      setServerUnreadCount(prevUnreadCount);
       console.error(err);
     }
   };
@@ -89,85 +142,95 @@ export function NotificationsPanel() {
     <div className="relative" ref={panelRef}>
       <button
         onClick={() => setIsOpen((prev) => !prev)}
-        className="relative flex h-10 w-10 items-center justify-center rounded-full hover:bg-neutral-100 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 transition-colors"
+        className="relative flex h-12 w-12 items-center justify-center rounded-full hover:bg-neutral-100 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 transition-colors"
         aria-label={t('title')}
       >
-        <Icon icon={Bell} size="sm" className="text-neutral-600" />
+        <Icon icon={Bell} size="sm" className="text-neutral-700" />
         {unreadCount > 0 && (
-          <span className="absolute right-2 top-2 flex h-2 w-2 items-center justify-center rounded-full bg-error-500 text-[10px] font-bold text-white shadow-sm ring-2 ring-white">
-          </span>
+          <span className="absolute right-3 top-3 h-2 w-2 rounded-full bg-error-500 ring-2 ring-white" aria-hidden />
         )}
       </button>
 
       {isOpen && (
-        <div className="fixed inset-x-4 sm:inset-x-auto sm:absolute sm:right-0 top-16 sm:top-12 z-50 w-auto sm:w-[32rem] h-[20rem] sm:h-[24rem] overflow-hidden rounded-xl bg-white shadow-xl ring-1 ring-neutral-200/50 flex flex-col">
-          <div className="flex items-center justify-between border-b border-neutral-100 px-4 py-3 bg-neutral-50/80 backdrop-blur-sm">
+        <div className="fixed inset-x-4 sm:inset-x-auto sm:absolute sm:right-0 top-16 sm:top-12 z-50 w-auto sm:w-[32rem] max-h-[28rem] h-[24rem] overflow-hidden rounded-xl bg-white shadow-xl border border-neutral-200 flex flex-col">
+          <div className="flex items-center justify-between border-b border-neutral-200 px-4 py-3 bg-neutral-50">
             <h3 className="text-h4 text-neutral-900 font-semibold">{t('title')}</h3>
             {unreadCount > 0 && (
               <button
+                type="button"
                 onClick={handleMarkAllAsRead}
-                className="text-caption text-primary-600 hover:text-primary-700 font-medium transition-colors"
+                className="min-h-[48px] px-2 text-body-sm text-primary-700 hover:text-primary-800 font-semibold transition-colors rounded-md"
               >
                 {t('markAllAsRead')}
               </button>
             )}
           </div>
 
+          <PushNotificationToggle variant="compact" />
+
           <div className="flex-1 overflow-y-auto">
             {isInitialLoading ? (
-              <div className="px-4 py-8 text-center text-body-sm text-neutral-500">{t('loading')}</div>
+              <div className="px-4 py-8 text-center text-body-sm text-neutral-600">{t('loading')}</div>
             ) : notifications.length === 0 ? (
               <div className="px-4 py-12 flex flex-col items-center justify-center text-center">
-                <div className="h-12 w-12 rounded-full bg-neutral-50 flex items-center justify-center mb-3">
-                  <Icon icon={Bell} size="md" className="text-neutral-400" />
+                <div className="h-12 w-12 rounded-full bg-neutral-100 flex items-center justify-center mb-3">
+                  <Icon icon={Bell} size="md" className="text-neutral-600" />
                 </div>
                 <p className="text-body font-medium text-neutral-900">{t('allCaughtUp')}</p>
-                <p className="text-body-sm text-neutral-500 mt-1">{t('checkBackLater')}</p>
+                <p className="text-body-sm text-neutral-600 mt-1">{t('checkBackLater')}</p>
               </div>
             ) : (
-              <ul className="divide-y divide-neutral-100">
-                {notifications.map((notification) => (
-                  <li
-                    key={notification.id}
-                    className={`group flex items-start gap-4 p-4 transition-colors hover:bg-neutral-50 ${
-                      notification.isRead ? "opacity-75" : "bg-primary-50/30"
-                    }`}
-                  >
-                    <div className="mt-1 flex-shrink-0">
-                      {!notification.isRead ? (
-                        <div className="h-2 w-2 rounded-full bg-primary-500 mt-1.5 shadow-sm" />
-                      ) : (
-                        <Icon icon={Check} size="sm" className="text-neutral-400" />
+              <ul className="divide-y divide-neutral-200">
+                {notifications.map((notification) => {
+                  const isSecurityAlert = notification.type === "SECURITY_ALERT";
+                  return (
+                    <li
+                      key={notification.id}
+                      className={`group flex items-start gap-4 p-4 transition-colors hover:bg-neutral-50 ${
+                        isSecurityAlert
+                          ? notification.isRead
+                            ? "bg-amber-50/40"
+                            : "bg-warning-50 border-l-4 border-l-warning-500"
+                          : notification.isRead
+                            ? "bg-white"
+                            : "bg-primary-50"
+                      }`}
+                    >
+                      <div className="mt-1 flex-shrink-0">
+                        {isSecurityAlert ? (
+                          <Icon icon={ShieldAlert} size="sm" className="text-warning-700" />
+                        ) : !notification.isRead ? (
+                          <div className="h-2 w-2 rounded-full bg-primary-700 mt-1.5" />
+                        ) : (
+                          <Icon icon={Check} size="sm" className="text-neutral-500" />
+                        )}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className={`text-body-sm ${!notification.isRead ? "font-semibold text-neutral-900" : "font-medium text-neutral-700"}`}>
+                          {notification.title}
+                        </p>
+                        <p className="mt-1 text-body-sm text-neutral-600 leading-snug break-words">
+                          {notification.message}
+                        </p>
+                        <p className="mt-2 text-body-sm font-medium text-neutral-600">
+                          {dateFmt.format(new Date(notification.createdAt))}
+                        </p>
+                      </div>
+
+                      {!notification.isRead && (
+                        <button
+                          type="button"
+                          onClick={(e) => void handleMarkAsRead(notification.id, e)}
+                          className="min-h-[48px] min-w-[48px] flex items-center justify-center shrink-0 hover:bg-neutral-200 rounded-md text-neutral-700 transition-colors"
+                          title={t('markAsRead')}
+                          aria-label={t('markAsRead')}
+                        >
+                          <Icon icon={Check} size="sm" />
+                        </button>
                       )}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className={`text-body-sm ${!notification.isRead ? "font-semibold text-neutral-900" : "font-medium text-neutral-700"}`}>
-                        {notification.title}
-                      </p>
-                      <p className="mt-1 text-caption text-neutral-500 leading-snug break-words">
-                        {notification.message}
-                      </p>
-                      <p className="mt-2 text-[11px] font-medium text-neutral-400 uppercase tracking-wider">
-                        {/* 
-                            date-fns formatDistanceToNow is generally good, but if we don't have it imported 
-                            properly or the timestamp is off, let's just use standard string parsing for safety.
-                            We actually imported formatDistanceToNow, but we'll try/catch it.
-                        */}
-                        {new Date(notification.createdAt).toLocaleString()}
-                      </p>
-                    </div>
-                    
-                    {!notification.isRead && (
-                      <button
-                        onClick={(e) => void handleMarkAsRead(notification.id, e)}
-                        className="opacity-0 group-hover:opacity-100 transition-opacity p-1.5 hover:bg-neutral-200 rounded-md text-neutral-500"
-                        title={t('markAsRead')}
-                      >
-                        <Icon icon={Check} size="sm" />
-                      </button>
-                    )}
-                  </li>
-                ))}
+                    </li>
+                  );
+                })}
               </ul>
             )}
             {hasMore && (

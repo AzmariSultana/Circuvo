@@ -4,6 +4,7 @@ import { requireAuth, requireRole } from "../lib/rbac";
 import { requireCsrf } from "../lib/csrf";
 import { asyncHandler } from "../lib/asyncHandler";
 import { sendData, sendError } from "../lib/apiResponse";
+import { sendValidationError } from "../lib/validationError";
 import { prisma } from "../lib/prisma";
 import {
   getSuggestedRoute,
@@ -65,6 +66,12 @@ routesRouter.get(
     const pickupById = new Map(stopPickups.map((p) => [p.id, p]));
     const nearbyById = new Map(nearbyPickups.map((p) => [p.id, p]));
 
+    const viewerOptions = {
+      currentCollectorId: req.user!.id,
+      viewerUserId: req.user!.id,
+      viewerRole: req.user!.role,
+    };
+
     sendData(res, 200, {
       origin: result.origin,
       stops: result.stops
@@ -75,15 +82,15 @@ routesRouter.get(
             sequence: s.sequence,
             distanceFromPrevKm: s.distanceFromPrevKm,
             etaMinutes: s.etaMinutes,
-            pickup: toPickupSummary(pickup),
+            pickup: toPickupSummary(pickup, viewerOptions),
           };
         })
         .filter((s): s is NonNullable<typeof s> => s !== null),
       nearbyOpenPickups: result.nearbyOpenPickupIds
         .map((id) => nearbyById.get(id))
         .filter((p): p is NonNullable<typeof p> => p !== undefined)
-        .map((p) => toPickupSummary(p)),
-      upcomingPickups: upcomingPickups.map((p) => toPickupSummary(p)),
+        .map((p) => toPickupSummary(p, viewerOptions)),
+      upcomingPickups: upcomingPickups.map((p) => toPickupSummary(p, viewerOptions)),
     });
   }),
 );
@@ -105,6 +112,12 @@ routesRouter.get(
     });
     const pickupById = new Map(pickups.map((p) => [p.id, p]));
 
+    const viewerOptions = {
+      currentCollectorId: req.user!.id,
+      viewerUserId: req.user!.id,
+      viewerRole: req.user!.role,
+    };
+
     sendData(res, 200, {
       routePlan: {
         id: routePlan.id,
@@ -117,7 +130,7 @@ routesRouter.get(
             return {
               sequence: stop.sequence,
               status: stop.status,
-              pickup: toPickupSummary(pickup),
+              pickup: toPickupSummary(pickup, viewerOptions),
             };
           })
           .filter((s): s is NonNullable<typeof s> => s !== null),
@@ -144,7 +157,7 @@ routesRouter.post(
 
     const parsed = startRouteSchema.safeParse(req.body);
     if (!parsed.success) {
-      sendError(res, 400, "VALIDATION_ERROR", parsed.error.issues[0]?.message ?? "Invalid input");
+      sendValidationError(res, parsed.error);
       return;
     }
 

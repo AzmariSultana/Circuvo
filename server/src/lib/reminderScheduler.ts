@@ -81,12 +81,21 @@ async function runReminderSweep() {
     for (const userId of userIds) {
       if (recentlyReminded.has(userId)) continue;
       const reminder = computeRecyclingReminder(datesByUser.get(userId) ?? []);
-      if (!reminder.isDue || !reminder.message) continue;
+      if (
+        !reminder.isDue ||
+        reminder.averageIntervalDays === null ||
+        reminder.daysSinceLastPickup === null
+      ) {
+        continue;
+      }
       await createNotification({
         userId,
         type: NotificationType.REMINDER,
-        title: "Time to schedule your next pickup?",
-        message: reminder.message,
+        template: {
+          kind: "RECYCLING_REMINDER",
+          averageIntervalDays: reminder.averageIntervalDays,
+          daysSinceLastPickup: reminder.daysSinceLastPickup,
+        },
       });
       notified++;
     }

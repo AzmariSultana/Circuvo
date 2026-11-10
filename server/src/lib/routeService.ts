@@ -246,19 +246,19 @@ export async function startRoute(collectorId: string, pickupRequestIds: string[]
       void createNotification({
         userId: requesterId,
         type: "PICKUP_STATUS_UPDATE",
-        title: "Collector On The Way",
-        message: "Your collector has started their route and is on the way to you.",
+        template: { kind: "ROUTE_COLLECTOR_ON_THE_WAY" },
         relatedPickupRequestId: stop.pickupRequestId,
-        emailPreference: "emailNotificationsEnabled",
       });
     } else {
       void createNotification({
         userId: requesterId,
         type: "ROUTE_UPDATE",
-        title: "You're On Your Collector's Route",
-        message: `Your collector started their route today. You're stop ${index + 1} of ${stopsRemaining}.`,
+        template: {
+          kind: "ROUTE_STOP_ASSIGNED",
+          stopNumber: index + 1,
+          totalStops: stopsRemaining,
+        },
         relatedPickupRequestId: stop.pickupRequestId,
-        emailPreference: "emailNotificationsEnabled",
       });
     }
   });
@@ -310,10 +310,8 @@ async function promoteNextQueuedStopOrComplete(routePlanId: string): Promise<voi
     void createNotification({
       userId: updatedPickup.requesterId,
       type: "PICKUP_STATUS_UPDATE",
-      title: "Collector On The Way",
-      message: "Your collector has started their route and is on the way to you.",
+      template: { kind: "ROUTE_COLLECTOR_ON_THE_WAY" },
       relatedPickupRequestId: nextStop.pickupRequestId,
-      emailPreference: "emailNotificationsEnabled",
     });
   }
 }
@@ -423,10 +421,8 @@ export async function attachPickupToActiveRouteIfAny(collectorId: string, pickup
   void createNotification({
     userId: pickup.requesterId,
     type: "ROUTE_UPDATE",
-    title: "Added To Collector's Route",
-    message: "You've been added to your collector's route today.",
+    template: { kind: "ROUTE_STOP_ADDED" },
     relatedPickupRequestId: pickup.id,
-    emailPreference: "emailNotificationsEnabled",
   });
 
   await broadcastQueuePositions(routePlan.id);

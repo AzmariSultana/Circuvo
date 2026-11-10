@@ -1,9 +1,7 @@
 import Image from "next/image";
-import Link from "next/link";
 import { Button } from "@/components/Button";
 import { SiteNavBar } from "@/components/SiteNavBar";
 import { BrandLogo } from "@/components/BrandLogo";
-import { NavAuthActions } from "@/components/NavAuthActions";
 import { PageContainer } from "@/components/PageContainer";
 import {
   Truck,
@@ -11,20 +9,15 @@ import {
   MapPin,
   ShieldCheck,
   Gift,
-  Route,
-  ClipboardList,
-  CheckCircle2,
-  FileText,
-  ThumbsUp,
-  ArrowRight,
   Leaf,
 } from "lucide-react";
 import { HowItWorks } from "@/components/HowItWorks";
-import { ScrollAnimation, ScrollAnimationChild } from "@/components/animations/ScrollAnimation";
+import { ScrollAnimation } from "@/components/animations/ScrollAnimation";
 import { FeaturesSection } from "@/components/FeaturesSection";
 import { ImpactSection } from "@/components/ImpactSection";
 import { SustainabilitySection } from "@/components/SustainabilitySection";
 import { publicEnv } from "@/lib/env";
+import { getSupportHotline, getSupportHotlineHref } from "@/lib/support";
 import { getTranslations } from "next-intl/server";
 
 export default async function Home() {
@@ -47,7 +40,7 @@ export default async function Home() {
         co2Reduced: typeof json.data?.co2Reduced === 'number' ? json.data.co2Reduced : 0,
       };
     }
-  } catch (err) {
+  } catch {
     // Ignore fetch errors, will fallback on client or DEFAULT_STATS
   }
 
@@ -56,23 +49,13 @@ export default async function Home() {
       <SiteNavBar />
       <main className="flex flex-col">
         {/* HERO SECTION */}
-        <section id="home" className="relative bg-[#F4F8F5] pt-16 pb-16 md:pt-24 md:pb-20 lg:pt-32 lg:pb-24 flex flex-col justify-center overflow-hidden border-b border-emerald-100/50">
-          {/* Subtle Ambient Gradients & Organic Shapes */}
-          <div className="absolute top-0 right-0 w-full h-[800px] bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-emerald-100/50 via-transparent to-transparent pointer-events-none"></div>
-          <div className="absolute bottom-0 left-0 w-full h-[600px] bg-[radial-gradient(ellipse_at_bottom_left,_var(--tw-gradient-stops))] from-blue-100/40 via-transparent to-transparent pointer-events-none"></div>
-          
-          <div className="absolute top-1/4 right-1/4 w-[600px] h-[600px] bg-emerald-400/10 rounded-full blur-[120px] pointer-events-none"></div>
-          <div className="absolute bottom-1/4 left-1/4 w-[500px] h-[500px] bg-blue-400/10 rounded-full blur-[120px] pointer-events-none"></div>
-          
+        <section id="home" className="relative bg-primary-50/40 pt-16 pb-16 md:pt-24 md:pb-20 lg:pt-32 lg:pb-24 flex flex-col justify-center overflow-hidden border-b border-neutral-200">
           <ScrollAnimation type="fade-up" triggerOnMount={true}>
             <PageContainer className="relative z-10 grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-8 items-center px-6 md:px-12 lg:px-16 max-w-7xl mx-auto">
               <div className="flex flex-col max-w-[540px]">
               {/* Pill Badge */}
-              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/80 backdrop-blur-md text-neutral-800 text-[13px] font-semibold mb-3 md:mb-4 w-max border border-neutral-200 shadow-sm transition-all hover:bg-white">
-                <span className="relative flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-                </span>
+              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white text-neutral-800 text-body-sm font-semibold mb-3 md:mb-4 w-max border border-neutral-200 shadow-sm">
+                <span className="inline-block h-2 w-2 rounded-full bg-primary-500" aria-hidden />
                 {t("hero.badge")}
               </div>
 
@@ -80,7 +63,7 @@ export default async function Home() {
               <h1 className="font-heading text-3xl md:text-4xl lg:text-5xl font-extrabold text-neutral-900 mb-6 tracking-tight leading-[1.1] max-w-[560px]">
                 {t.rich("hero.headline", {
                   highlight: (chunks) => (
-                    <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#114E29] to-emerald-500 relative inline-block whitespace-nowrap">{chunks}</span>
+                    <span className="text-primary-700 relative inline-block whitespace-nowrap">{chunks}</span>
                   ),
                 })}
               </h1>
@@ -92,33 +75,33 @@ export default async function Home() {
 
               {/* CTA Buttons */}
               <div className="flex flex-col sm:flex-row gap-3 mb-6">
-                <Button size="lg" href="/signup" className="bg-[#114E29] hover:bg-[#0A3019] text-white rounded-[12px] px-8 h-[52px] text-[15px] font-semibold transition-all hover:-translate-y-0.5 border-none shadow-[0_8px_20px_rgb(17,78,41,0.2)]">
+                <Button size="lg" href="/signup" className="bg-primary-700 hover:bg-primary-800 text-white rounded-[12px] px-8 h-[52px] text-[15px] font-semibold transition-colors border-none shadow-sm">
                   {t("hero.ctaPrimary")}
                 </Button>
-                <Button size="lg" variant="secondary" href="#how-it-works" className="rounded-[12px] px-8 h-[52px] border-transparent text-[#114E29] text-[15px] font-semibold transition-all hover:-translate-y-0.5 bg-[#114E29]/5 hover:bg-[#114E29]/10 shadow-none">
+                <Button size="lg" variant="secondary" href="#how-it-works" className="rounded-[12px] px-8 h-[52px] border border-primary-700/20 text-primary-700 text-[15px] font-semibold transition-colors bg-white hover:bg-primary-50 shadow-none">
                   {t("hero.ctaSecondary")}
                 </Button>
               </div>
               
               {/* Trust Badges below CTA */}
-              <div className="flex flex-wrap items-center gap-x-8 gap-y-4 pt-6 border-t border-[#114E29]/10">
+              <div className="flex flex-wrap items-center gap-x-8 gap-y-4 pt-6 border-t border-neutral-200">
                 <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-full bg-emerald-100/50 flex items-center justify-center">
-                    <ShieldCheck className="text-[#114E29]" size={16} />
+                  <div className="w-8 h-8 rounded-full bg-primary-50 flex items-center justify-center">
+                    <ShieldCheck className="text-primary-700" size={16} />
                   </div>
-                  <span className="text-[13px] font-medium text-[#4B6358]">{t("hero.trust.verifiedCollectors")}</span>
+                  <span className="text-body-sm font-medium text-neutral-700">{t("hero.trust.verifiedCollectors")}</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-full bg-emerald-100/50 flex items-center justify-center">
-                    <MapPin className="text-[#114E29]" size={16} />
+                  <div className="w-8 h-8 rounded-full bg-primary-50 flex items-center justify-center">
+                    <MapPin className="text-primary-700" size={16} />
                   </div>
-                  <span className="text-[13px] font-medium text-[#4B6358]">{t("hero.trust.smartTracking")}</span>
+                  <span className="text-body-sm font-medium text-neutral-700">{t("hero.trust.smartTracking")}</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-full bg-emerald-100/50 flex items-center justify-center">
-                    <Gift className="text-[#114E29]" size={16} />
+                  <div className="w-8 h-8 rounded-full bg-primary-50 flex items-center justify-center">
+                    <Gift className="text-primary-700" size={16} />
                   </div>
-                  <span className="text-[13px] font-medium text-[#4B6358]">{t("hero.trust.greenRewards")}</span>
+                  <span className="text-body-sm font-medium text-neutral-700">{t("hero.trust.greenRewards")}</span>
                 </div>
               </div>
             </div>
@@ -127,37 +110,20 @@ export default async function Home() {
               
               <div className="relative flex items-center justify-center w-full h-full">
                 
-                {/* 
-                  SUBTLE ECO-TECH ENVIRONMENT (The Halo)
-                  - No hard geometry, no solid circles
-                  - Soft glowing depth and floating particles
-                */}
+                {/* Subtle geometric frame around mascot */}
                 <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[280px] h-[280px] md:w-[400px] md:h-[400px] pointer-events-none z-0">
-                  {/* Pale radial glow with subtle breathing/pulse */}
-                  <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[220px] h-[220px] md:w-[320px] md:h-[320px] bg-emerald-400/20 rounded-full blur-[60px] md:blur-[80px] animate-pulse"></div>
-
-                  {/* Translucent, broken SVG orbital arcs (Static) */}
                   <svg className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[110%] h-[110%]" viewBox="0 0 100 100">
-                    <circle cx="50" cy="50" r="48" fill="none" stroke="currentColor" className="text-emerald-500/10" strokeWidth="0.5" strokeDasharray="60 40" strokeLinecap="round" />
+                    <circle cx="50" cy="50" r="48" fill="none" stroke="currentColor" className="text-primary-500/15" strokeWidth="0.5" strokeDasharray="60 40" strokeLinecap="round" />
                   </svg>
                   <svg className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[130%] h-[130%]" viewBox="0 0 100 100">
-                    <circle cx="50" cy="50" r="48" fill="none" stroke="currentColor" className="text-emerald-500/5" strokeWidth="0.3" strokeDasharray="30 70" strokeLinecap="round" />
+                    <circle cx="50" cy="50" r="48" fill="none" stroke="currentColor" className="text-primary-500/10" strokeWidth="0.3" strokeDasharray="30 70" strokeLinecap="round" />
                   </svg>
-
-                  {/* Particles and Leaves (Static) */}
-                  <div className="absolute top-[15%] left-[20%] w-1.5 h-1.5 bg-emerald-400/60 rounded-full blur-[0.5px]"></div>
-                  <div className="absolute bottom-[25%] right-[15%] w-2 h-2 bg-emerald-300/40 rounded-full blur-[1px]"></div>
-                  <div className="absolute top-[35%] right-[10%] w-1 h-1 bg-emerald-400/50 rounded-full blur-[0.5px]"></div>
-                  
-                  <div className="absolute top-[20%] right-[25%] text-emerald-400/30"><Leaf size={12} className="md:w-4 md:h-4" /></div>
-                  <div className="absolute bottom-[15%] left-[22%] text-emerald-500/20"><Leaf size={10} className="md:w-3 md:h-3" /></div>
+                  <div className="absolute top-[20%] right-[25%] text-primary-500/30"><Leaf size={12} className="md:w-4 md:h-4" /></div>
+                  <div className="absolute bottom-[15%] left-[22%] text-primary-500/20"><Leaf size={12} className="md:w-4 md:h-4" /></div>
                 </div>
 
-                {/* 
-                  MASCOT (Clear Visual Centerpiece)
-                  - Subtle vertical float
-                */}
-                <div className="relative w-[220px] h-[220px] md:w-[320px] md:h-[320px] lg:w-[360px] lg:h-[360px] flex items-center justify-center group z-10 animate-float" style={{ animationDuration: '6s' }}>
+                {/* Mascot Centerpiece */}
+                <div className="relative w-[220px] h-[220px] md:w-[320px] md:h-[320px] lg:w-[360px] lg:h-[360px] flex items-center justify-center group z-10">
                   <Image
                     src="/images/circuvo-bin.png"
                     alt="Circuvo Mascot"
@@ -167,86 +133,64 @@ export default async function Home() {
                     sizes="(max-width: 768px) 220px, 360px"
                   />
                   
-                  {/* 
-                    ASYMMETRIC, QUIET FEATURE CARDS
-                    - Positioned naturally around the mascot
-                    - Reduced in size and visual weight
-                  */}
-                  
                   {/* 1. AI Recognition (Top Center) */}
-                  <div className="absolute top-[-5%] left-1/2 -translate-x-1/2 md:top-[-8%] pointer-events-auto bg-white/80 backdrop-blur-md pr-2 pl-1.5 py-1 md:pr-3 md:pl-2 md:py-1.5 rounded-full shadow-sm border border-white/60 flex items-center gap-1.5 md:gap-2 z-20 animate-float" style={{ animationDelay: '0.5s', animationDuration: '5s' }}>
-                    <div className="w-5 h-5 md:w-6 md:h-6 rounded-full bg-emerald-50/80 flex items-center justify-center text-emerald-600">
-                      <Camera size={10} className="md:w-3 md:h-3" />
+                  <div className="hidden sm:flex absolute top-[-8%] left-1/2 -translate-x-1/2 bg-white px-3 py-2 rounded-full shadow-sm border border-neutral-200 items-center gap-2 z-20">
+                    <div className="w-7 h-7 rounded-full bg-primary-50 flex items-center justify-center text-primary-700">
+                      <Camera size={14} />
                     </div>
                     <div className="flex flex-col">
-                      <span className="text-[7px] md:text-[8px] font-bold text-neutral-400 uppercase tracking-widest leading-none mb-0.5">{t("hero.card.aiVision.label")}</span>
-                      <span className="text-[9px] md:text-[10px] font-medium text-[#1A2E22] leading-none whitespace-nowrap">{t("hero.card.aiVision.value")}</span>
+                      <span className="text-[14px] font-semibold text-neutral-600 leading-none">{t("hero.card.aiVision.label")}</span>
+                      <span className="text-[14px] font-semibold text-neutral-900 leading-none mt-1 whitespace-nowrap">{t("hero.card.aiVision.value")}</span>
                     </div>
                   </div>
 
                   {/* 2. Estimate (Top Right) */}
-                  <div className="absolute top-[25%] right-[-10%] md:top-[25%] md:right-[-15%] pointer-events-auto bg-white/80 backdrop-blur-md pr-2 pl-1.5 py-1 md:pr-3 md:pl-2 md:py-1.5 rounded-full shadow-sm border border-white/60 flex items-center gap-1.5 md:gap-2 z-20 animate-float" style={{ animationDelay: '1.2s', animationDuration: '4.5s' }}>
-                    <div className="w-5 h-5 md:w-6 md:h-6 rounded-full bg-[#F4F5F0]/80 flex items-center justify-center text-emerald-700">
-                      <span className="font-bold text-[10px] md:text-[11px]">৳</span>
+                  <div className="hidden sm:flex absolute top-[25%] right-[-15%] bg-white px-3 py-2 rounded-full shadow-sm border border-neutral-200 items-center gap-2 z-20">
+                    <div className="w-7 h-7 rounded-full bg-primary-50 flex items-center justify-center text-primary-700">
+                      <span className="font-bold text-[14px]">৳</span>
                     </div>
                     <div className="flex flex-col">
-                      <span className="text-[7px] md:text-[8px] font-bold text-neutral-400 uppercase tracking-widest leading-none mb-0.5">{t("hero.card.estimate.label")}</span>
-                      <span className="text-[9px] md:text-[10px] font-medium text-[#1A2E22] leading-none whitespace-nowrap">{t("hero.card.estimate.value")}</span>
+                      <span className="text-[14px] font-semibold text-neutral-600 leading-none">{t("hero.card.estimate.label")}</span>
+                      <span className="text-[14px] font-semibold text-neutral-900 leading-none mt-1 whitespace-nowrap">{t("hero.card.estimate.value")}</span>
                     </div>
                   </div>
 
                   {/* 3. Logistics (Bottom Right) */}
-                  <div className="absolute bottom-[10%] right-[0%] md:bottom-[10%] md:right-[-5%] pointer-events-auto bg-white/80 backdrop-blur-md pr-2 pl-1.5 py-1 md:pr-3 md:pl-2 md:py-1.5 rounded-full shadow-sm border border-white/60 flex items-center gap-1.5 md:gap-2 z-20 animate-float" style={{ animationDelay: '0.8s', animationDuration: '5.5s' }}>
-                    <div className="w-5 h-5 md:w-6 md:h-6 rounded-full bg-blue-50/80 flex items-center justify-center text-blue-500">
-                      <Truck size={10} className="md:w-3 md:h-3" />
+                  <div className="hidden sm:flex absolute bottom-[10%] right-[-5%] bg-white px-3 py-2 rounded-full shadow-sm border border-neutral-200 items-center gap-2 z-20">
+                    <div className="w-7 h-7 rounded-full bg-info-50 flex items-center justify-center text-info-700">
+                      <Truck size={14} />
                     </div>
                     <div className="flex flex-col">
-                      <span className="text-[7px] md:text-[8px] font-bold text-neutral-400 uppercase tracking-widest leading-none mb-0.5">{t("hero.card.logistics.label")}</span>
-                      <span className="text-[9px] md:text-[10px] font-medium text-[#1A2E22] leading-none whitespace-nowrap">{t("hero.card.logistics.value")}</span>
+                      <span className="text-[14px] font-semibold text-neutral-600 leading-none">{t("hero.card.logistics.label")}</span>
+                      <span className="text-[14px] font-semibold text-neutral-900 leading-none mt-1 whitespace-nowrap">{t("hero.card.logistics.value")}</span>
                     </div>
                   </div>
 
                   {/* 4. Impact Tracking (Bottom Left) */}
-                  <div className="absolute bottom-[10%] left-[0%] md:bottom-[10%] md:left-[-5%] pointer-events-auto bg-white/80 backdrop-blur-md pr-2 pl-1.5 py-1 md:pr-3 md:pl-2 md:py-1.5 rounded-full shadow-sm border border-white/60 flex items-center gap-1.5 md:gap-2 z-20 animate-float" style={{ animationDelay: '1.5s', animationDuration: '5s' }}>
-                    <div className="w-5 h-5 md:w-6 md:h-6 rounded-full bg-emerald-50/80 flex items-center justify-center text-emerald-600">
-                      <Leaf size={10} className="md:w-3 md:h-3" />
+                  <div className="hidden sm:flex absolute bottom-[10%] left-[-5%] bg-white px-3 py-2 rounded-full shadow-sm border border-neutral-200 items-center gap-2 z-20">
+                    <div className="w-7 h-7 rounded-full bg-primary-50 flex items-center justify-center text-primary-700">
+                      <Leaf size={14} />
                     </div>
                     <div className="flex flex-col">
-                      <span className="text-[7px] md:text-[8px] font-bold text-neutral-400 uppercase tracking-widest leading-none mb-0.5">{t("hero.card.impact.label")}</span>
-                      <span className="text-[9px] md:text-[10px] font-medium text-[#1A2E22] leading-none whitespace-nowrap">{t("hero.card.impact.value")}</span>
+                      <span className="text-[14px] font-semibold text-neutral-600 leading-none">{t("hero.card.impact.label")}</span>
+                      <span className="text-[14px] font-semibold text-neutral-900 leading-none mt-1 whitespace-nowrap">{t("hero.card.impact.value")}</span>
                     </div>
                   </div>
                   
-                  {/* 5. AI VISUAL REINFORCEMENT CARD (Top Left) */}
-                  <div className="absolute top-[25%] left-[-10%] md:top-[25%] md:left-[-15%] pointer-events-auto bg-white/90 backdrop-blur-xl p-1 md:p-1.5 rounded-[12px] shadow-[0_4px_15px_-2px_rgba(0,0,0,0.06)] border border-white/60 flex flex-col items-center z-30 animate-float" style={{ animationDelay: '2s', animationDuration: '6s' }}>
-                     <div className="w-10 h-10 md:w-12 md:h-12 relative mb-1 flex items-center justify-center">
+                  {/* 5. AI Visual Card (Top Left) */}
+                  <div className="hidden sm:flex absolute top-[25%] left-[-15%] bg-white p-2 rounded-[12px] shadow-md border border-neutral-200 flex-col items-center z-30">
+                     <div className="w-12 h-12 relative mb-1 flex items-center justify-center">
                         <Image 
                           src="/images/plastic-bottle.png"
                           alt="Plastic Bottle"
                           fill
                           className="object-contain"
-                          sizes="(max-width: 768px) 40px, 48px"
+                          sizes="48px"
                         />
-                        <div 
-                          className="absolute inset-0 z-20 pointer-events-none" 
-                          style={{ 
-                            WebkitMaskImage: 'url(/images/plastic-bottle.png)', 
-                            WebkitMaskSize: 'contain', 
-                            WebkitMaskPosition: 'center', 
-                            WebkitMaskRepeat: 'no-repeat',
-                            maskImage: 'url(/images/plastic-bottle.png)', 
-                            maskSize: 'contain', 
-                            maskPosition: 'center', 
-                            maskRepeat: 'no-repeat' 
-                          }}
-                        >
-                          <div className="absolute inset-0 bg-gradient-to-t from-emerald-500/10 to-transparent"></div>
-                          <div className="w-full h-[2px] bg-emerald-400/90 absolute shadow-[0_0_8px_rgba(52,211,153,0.8)] animate-scan-bottle"></div>
-                        </div>
                      </div>
-                     <div className="flex flex-col w-full px-0.5 text-center pb-0.5">
-                       <span className="text-[7px] md:text-[8px] font-bold text-[#1A2E22] leading-tight">{t("hero.card.scan.name")}</span>
-                       <span className="text-[6px] md:text-[7px] font-bold text-emerald-600 leading-tight mt-0.5">{t("hero.card.scan.match")}</span>
+                     <div className="flex flex-col w-full px-1 text-center">
+                       <span className="text-[14px] font-bold text-neutral-900 leading-tight">{t("hero.card.scan.name")}</span>
+                       <span className="text-[14px] font-bold text-primary-700 leading-tight mt-1">{t("hero.card.scan.match")}</span>
                      </div>
                   </div>
 
@@ -271,10 +215,7 @@ export default async function Home() {
       </main>
 
       {/* FINAL CTA SECTION */}
-      <section className="py-16 md:py-20 lg:py-24 bg-[#F2F6F9] border-t border-blue-100/50 relative overflow-hidden flex flex-col justify-center">
-        <div className="absolute inset-0 pointer-events-none">
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-emerald-300/10 via-blue-300/10 to-transparent rounded-full blur-[80px]"></div>
-        </div>
+      <section className="py-16 md:py-20 lg:py-24 bg-neutral-50 border-t border-neutral-200 relative overflow-hidden flex flex-col justify-center">
         <PageContainer className="px-6 md:px-12 lg:px-16 max-w-4xl mx-auto text-center relative z-10">
           <ScrollAnimation type="fade-up">
             <h2 className="font-heading text-2xl md:text-3xl lg:text-4xl font-bold text-neutral-900 mb-3 tracking-tight leading-tight">{t("finalCta.heading")}</h2>
@@ -282,7 +223,7 @@ export default async function Home() {
               {t("finalCta.description")}
             </p>
             <div className="flex flex-col sm:flex-row justify-center gap-4">
-              <Button href="/signup" className="bg-[#114E29] hover:bg-green-800 text-white rounded-full px-8 h-[52px]">
+              <Button href="/signup" className="bg-primary-700 hover:bg-primary-800 text-white rounded-full px-8 h-[52px]">
                 {t("finalCta.cta")}
               </Button>
             </div>
@@ -292,12 +233,21 @@ export default async function Home() {
 
       {/* FOOTER */}
       <footer className="bg-white py-4 md:py-6 border-t border-neutral-200">
-        <PageContainer className="px-6 md:px-12 lg:px-16 max-w-[800px] mx-auto flex flex-col items-center justify-center text-center gap-1.5">
+        <PageContainer className="px-6 md:px-12 lg:px-16 max-w-[800px] mx-auto flex flex-col items-center justify-center text-center gap-2">
           <BrandLogo footer />
-          <p className="text-[13px] text-neutral-500 leading-tight">
+          <p className="text-body-sm text-neutral-600 leading-tight">
             {t("footer.tagline")}
           </p>
-          <p className="text-[12px] text-neutral-400 leading-tight mt-1">
+          <p className="text-body-sm text-neutral-700 leading-tight">
+            {t("footer.hotlinePrefix")}{" "}
+            <a
+              href={getSupportHotlineHref()}
+              className="font-data font-semibold text-primary-700 hover:underline"
+            >
+              {getSupportHotline()}
+            </a>
+          </p>
+          <p className="text-[14px] text-neutral-600 leading-tight mt-1">
             {t("footer.copyright", { year: new Date().getFullYear() })}
           </p>
         </PageContainer>

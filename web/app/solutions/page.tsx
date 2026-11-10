@@ -1,13 +1,10 @@
-import Link from "next/link";
 import { SiteNavBar } from "@/components/SiteNavBar";
 import { BrandLogo } from "@/components/BrandLogo";
-import { NavAuthActions } from "@/components/NavAuthActions";
 import { PageContainer } from "@/components/PageContainer";
 import { Button } from "@/components/Button";
 import {
-  UserCircle2, Leaf, ScanLine, Gift, Map,
+  UserCircle2, ScanLine, Gift, Map,
   Truck, Route, BarChart3, Star,
-  Factory, PackageOpen, Tag, PieChart
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { Metadata } from "next";
@@ -27,13 +24,13 @@ export default function SolutionsPage() {
           <div className="absolute top-0 left-1/4 w-[500px] h-[500px] bg-emerald-400/5 rounded-full blur-[100px] pointer-events-none"></div>
           <div className="absolute bottom-0 right-1/4 w-[400px] h-[400px] bg-blue-400/5 rounded-full blur-[100px] pointer-events-none"></div>
           <PageContainer className="flex flex-col items-center text-center max-w-3xl mx-auto px-6 md:px-12 lg:px-16">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 text-[13px] font-semibold mb-4 shadow-sm border border-emerald-100/50">
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 text-[14px] font-semibold mb-4 shadow-sm border border-emerald-100/50">
               {t("hero.badge")}
             </div>
             <h1 className="font-heading text-2xl md:text-3xl lg:text-4xl font-bold text-neutral-900 mb-3 tracking-tight leading-tight">
               {t.rich("hero.headline", {
                 highlight: (chunks) => (
-                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-600 to-emerald-400">{chunks}</span>
+                  <span className="text-emerald-700">{chunks}</span>
                 ),
               })}
             </h1>
@@ -65,22 +62,22 @@ export default function SolutionsPage() {
                   <li className="flex items-start gap-3">
                     <ScanLine className="text-blue-500 shrink-0 mt-0.5" size={20} />
                     <div>
-                      <h4 className="font-heading text-sm font-semibold text-neutral-900">{t("individuals.features.aiRecognition.title")}</h4>
-                      <p className="text-neutral-600 text-xs mt-1 leading-relaxed">{t("individuals.features.aiRecognition.description")}</p>
+                      <h4 className="font-heading text-[15px] font-semibold text-neutral-900">{t("individuals.features.aiRecognition.title")}</h4>
+                      <p className="text-neutral-600 text-[14px] mt-1 leading-relaxed">{t("individuals.features.aiRecognition.description")}</p>
                     </div>
                   </li>
                   <li className="flex items-start gap-3">
                     <Map className="text-blue-500 shrink-0 mt-0.5" size={20} />
                     <div>
-                      <h4 className="font-heading text-sm font-semibold text-neutral-900">{t("individuals.features.smartPickup.title")}</h4>
-                      <p className="text-neutral-600 text-xs mt-1 leading-relaxed">{t("individuals.features.smartPickup.description")}</p>
+                      <h4 className="font-heading text-[15px] font-semibold text-neutral-900">{t("individuals.features.smartPickup.title")}</h4>
+                      <p className="text-neutral-600 text-[14px] mt-1 leading-relaxed">{t("individuals.features.smartPickup.description")}</p>
                     </div>
                   </li>
                   <li className="flex items-start gap-3">
                     <Gift className="text-blue-500 shrink-0 mt-0.5" size={20} />
                     <div>
-                      <h4 className="font-heading text-sm font-semibold text-neutral-900">{t("individuals.features.greenRewards.title")}</h4>
-                      <p className="text-neutral-600 text-xs mt-1 leading-relaxed">{t("individuals.features.greenRewards.description")}</p>
+                      <h4 className="font-heading text-[15px] font-semibold text-neutral-900">{t("individuals.features.greenRewards.title")}</h4>
+                      <p className="text-neutral-600 text-[14px] mt-1 leading-relaxed">{t("individuals.features.greenRewards.description")}</p>
                     </div>
                   </li>
                 </ul>
@@ -102,22 +99,22 @@ export default function SolutionsPage() {
                     <li className="flex items-start gap-3">
                       <Route className="text-emerald-500 shrink-0 mt-0.5" size={20} />
                       <div>
-                        <h4 className="font-heading text-sm font-semibold text-neutral-900">{t("collectors.features.routeOptimization.title")}</h4>
-                        <p className="text-neutral-600 text-xs mt-1 leading-relaxed">{t("collectors.features.routeOptimization.description")}</p>
+                        <h4 className="font-heading text-[15px] font-semibold text-neutral-900">{t("collectors.features.routeOptimization.title")}</h4>
+                        <p className="text-neutral-600 text-[14px] mt-1 leading-relaxed">{t("collectors.features.routeOptimization.description")}</p>
                       </div>
                     </li>
                     <li className="flex items-start gap-3">
                       <BarChart3 className="text-emerald-500 shrink-0 mt-0.5" size={20} />
                       <div>
-                        <h4 className="font-heading text-sm font-semibold text-neutral-900">{t("collectors.features.earningsTracker.title")}</h4>
-                        <p className="text-neutral-600 text-xs mt-1 leading-relaxed">{t("collectors.features.earningsTracker.description")}</p>
+                        <h4 className="font-heading text-[15px] font-semibold text-neutral-900">{t("collectors.features.earningsTracker.title")}</h4>
+                        <p className="text-neutral-600 text-[14px] mt-1 leading-relaxed">{t("collectors.features.earningsTracker.description")}</p>
                       </div>
                     </li>
                     <li className="flex items-start gap-3">
                       <Star className="text-emerald-500 shrink-0 mt-0.5" size={20} />
                       <div>
-                        <h4 className="font-heading text-sm font-semibold text-neutral-900">{t("collectors.features.verifiedStatus.title")}</h4>
-                        <p className="text-neutral-600 text-xs mt-1 leading-relaxed">{t("collectors.features.verifiedStatus.description")}</p>
+                        <h4 className="font-heading text-[15px] font-semibold text-neutral-900">{t("collectors.features.verifiedStatus.title")}</h4>
+                        <p className="text-neutral-600 text-[14px] mt-1 leading-relaxed">{t("collectors.features.verifiedStatus.description")}</p>
                       </div>
                     </li>
                   </ul>
@@ -150,10 +147,10 @@ export default function SolutionsPage() {
       <footer className="bg-white py-6 md:py-8 border-t border-neutral-200">
         <PageContainer className="px-6 md:px-12 lg:px-16 max-w-[800px] mx-auto flex flex-col items-center justify-center text-center gap-1.5">
           <BrandLogo footer />
-          <p className="text-[13px] text-neutral-500 leading-tight">
+          <p className="text-[14px] text-neutral-600 leading-tight">
             {t("footer.tagline")}
           </p>
-          <p className="text-[12px] text-neutral-400 leading-tight mt-1">
+          <p className="text-[14px] text-neutral-600 leading-tight mt-1">
             {t("footer.copyright", { year: new Date().getFullYear() })}
           </p>
         </PageContainer>

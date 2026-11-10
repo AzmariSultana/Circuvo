@@ -7,6 +7,7 @@ import { Icon } from "@/components/Icon";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { authFetch, AuthApiError } from "@/lib/api/auth";
 import { getPickupDetail, getPickupTracking, type PickupRequestDetail, type PickupTracking } from "@/lib/api/pickups";
+import { cn } from "@/lib/utils";
 import { orderNumber } from "@/lib/orderNumber";
 
 interface PaymentReceipt {
@@ -25,6 +26,7 @@ interface PaymentReceipt {
  */
 export function ReceiptContent({ pickupId, onRateCollector }: { pickupId: string; onRateCollector?: () => void }) {
   const t = useTranslations("receiptV2");
+  const tCommon = useTranslations("common");
   const tSell = useTranslations("sell");
   const locale = useLocale();
   const nf = new Intl.NumberFormat(locale === "bn" ? "bn-BD" : "en-BD", { maximumFractionDigits: 2 });
@@ -32,11 +34,17 @@ export function ReceiptContent({ pickupId, onRateCollector }: { pickupId: string
   const date = (iso: string) =>
     new Intl.DateTimeFormat(locale === "bn" ? "bn-BD" : "en-BD", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Dhaka" }).format(new Date(iso));
 
-  const [data, setData] = React.useState<{ detail: PickupRequestDetail; tracking: PickupTracking; payment: PaymentReceipt | null } | null>(null);
-  const [failed, setFailed] = React.useState(false);
+  const [loaded, setLoaded] = React.useState<{
+    forId: string;
+    detail: PickupRequestDetail;
+    tracking: PickupTracking;
+    payment: PaymentReceipt | null;
+  } | null>(null);
+  const [failedForId, setFailedForId] = React.useState<string | null>(null);
+  const [retryKey, setRetryKey] = React.useState(0);
 
   React.useEffect(() => {
-    let cancelled = false;
+    let active = true;
     Promise.all([
       getPickupDetail(pickupId),
       getPickupTracking(pickupId),
@@ -46,15 +54,54 @@ export function ReceiptContent({ pickupId, onRateCollector }: { pickupId: string
         throw err;
       }),
     ])
-      .then(([d, tr, payment]) => !cancelled && setData({ detail: d.pickup, tracking: tr, payment }))
-      .catch(() => !cancelled && setFailed(true));
+      .then(([d, tr, payment]) => {
+        if (!active) return;
+        setFailedForId(null);
+        setLoaded({ forId: pickupId, detail: d.pickup, tracking: tr, payment });
+      })
+      .catch(() => {
+        if (!active) return;
+        setFailedForId(pickupId);
+      });
     return () => {
-      cancelled = true;
+      active = false;
     };
-  }, [pickupId]);
+  }, [pickupId, retryKey]);
 
-  if (failed) return <ErrorBanner>{t("loadError")}</ErrorBanner>;
-  if (!data) return <p className="p-6 text-center text-[16px] text-neutral-600">{t("loading")}</p>;
+  const data = loaded?.forId === pickupId ? loaded : null;
+  const failed = failedForId === pickupId && !data;
+
+  if (failed) {
+    return (
+      <div className="flex flex-col gap-3 bg-[#FBF8F1] p-5">
+        <ErrorBanner>{t("loadError")}</ErrorBanner>
+        <button
+          type="button"
+          onClick={() => {
+            setFailedForId(null);
+            setRetryKey((k) => k + 1);
+          }}
+          className="min-h-[48px] self-start rounded-lg border-2 border-primary-700 bg-white px-4 text-[16px] font-semibold text-primary-800 hover:bg-primary-50"
+        >
+          {tCommon("retry")}
+        </button>
+      </div>
+    );
+  }
+  if (!data) {
+    return (
+      <div
+        role="status"
+        aria-label={t("loading")}
+        className="flex flex-col gap-4 bg-[#FBF8F1] p-5 animate-pulse"
+      >
+        <div className="h-6 w-32 rounded bg-neutral-200" />
+        <div className="h-4 w-48 rounded bg-neutral-200" />
+        <div className="h-24 w-full rounded bg-white" />
+        <div className="h-12 w-full rounded bg-neutral-200" />
+      </div>
+    );
+  }
 
   const { detail, tracking, payment } = data;
   const rates = detail.bidAmountsPerKg ?? {};
@@ -78,11 +125,11 @@ export function ReceiptContent({ pickupId, onRateCollector }: { pickupId: string
       <dl className="grid grid-cols-2 gap-2 text-[15px]">
         <div>
           <dt className="text-neutral-600">{t("household")}</dt>
-          <dd className="font-semibold">{payment?.customer.fullName ?? "—"}</dd>
+          <dd className="font-semibold">{payment?.customer.fullName ?? "-"}</dd>
         </div>
         <div>
           <dt className="text-neutral-600">{t("collector")}</dt>
-          <dd className="font-semibold">{tracking.collector?.fullName ?? payment?.payer.fullName ?? "—"}</dd>
+          <dd className="font-semibold">{tracking.collector?.fullName ?? payment?.payer.fullName ?? "-"}</dd>
         </div>
       </dl>
 
@@ -112,9 +159,9 @@ export function ReceiptContent({ pickupId, onRateCollector }: { pickupId: string
         </tfoot>
       </table>
 
-      <div className="flex flex-col gap-1 rounded-lg border-2 border-dashed p-3 text-[17px] font-bold" style={{ borderColor: payment ? "#1F7A4D" : "#B45309", color: payment ? "#1F7A4D" : "#B45309" }}>
+      <div className={cn("flex flex-col gap-1 rounded-lg border-2 border-dashed p-3 text-[17px] font-bold", payment ? "border-primary-700 text-primary-800" : "border-warning-700 text-warning-700")}>
         <span>{payment ? t("paid", { method: method ?? "" }) : t("due")}</span>
-        {payment?.transactionId && <span className="break-all text-[13px] font-normal text-neutral-700">{t("txn", { id: payment.transactionId })}</span>}
+        {payment?.transactionId && <span className="break-all text-[14px] font-normal text-neutral-700">{t("txn", { id: payment.transactionId })}</span>}
       </div>
 
       {(detail.pointsEarned ?? 0) > 0 && <p className="text-[15px] text-neutral-700">{t("points", { points: detail.pointsEarned ?? 0 })}</p>}
@@ -128,7 +175,7 @@ export function ReceiptContent({ pickupId, onRateCollector }: { pickupId: string
         </p>
       ) : (
         onRateCollector && (
-          <button type="button" onClick={onRateCollector} className="min-h-[48px] rounded-lg border-2 border-primary-600 text-[16px] font-semibold text-primary-800">
+          <button type="button" onClick={onRateCollector} className="min-h-[48px] rounded-lg border-2 border-primary-700 text-[16px] font-semibold text-primary-800">
             {t("rate")}
           </button>
         )

@@ -18,7 +18,9 @@ export async function runEmailVerificationReminderSweep(): Promise<void> {
 
   const dueUsers = await prisma.user.findMany({
     where: {
+      email: { not: null },
       isEmailVerified: false,
+      pinHash: null,
       createdAt: { lte: cutoff, gte: new Date(Date.now() - 14 * REMINDER_INTERVAL_MS) },
       role: { in: ["USER", "COLLECTOR"] },
       OR: [{ emailVerificationReminderSentAt: null }, { emailVerificationReminderSentAt: { lte: cutoff } }],
@@ -29,18 +31,14 @@ export async function runEmailVerificationReminderSweep(): Promise<void> {
   });
 
   // createNotification does a required per-row Socket.IO emit, so this
-  // stays a loop — but it already catches and logs its own errors and
-  // returns undefined on failure (see lib/notifications.ts), so track
-  // success by return value rather than a try/catch that would never
-  // actually fire on a notification-creation failure.
+  // stays a loop, tracking success by return value.
   const sweepTimestamp = new Date();
   const successUserIds: string[] = [];
   for (const user of dueUsers) {
     const created = await createNotification({
       userId: user.id,
       type: "REMINDER",
-      title: "Verify your email",
-      message: "Please verify your email address to keep your Circuvo account secure.",
+      template: { kind: "EMAIL_VERIFICATION_REMINDER" },
     });
     if (created) successUserIds.push(user.id);
   }

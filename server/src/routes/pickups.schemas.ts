@@ -2,6 +2,7 @@ import { z } from "zod";
 import { PickupStatus, PickupStopReason, WasteCategory } from "@prisma/client";
 import { startOfTodayInDhaka } from "../lib/dhakaTime";
 import { env } from "../lib/env";
+import { normalizeHandoverCode } from "../lib/doorSafety";
 
 const pickupRequestItemSchema = z
   .object({
@@ -117,8 +118,20 @@ export const submitWeightsSchema = z.object({
   // Household pickups, not industrial loads: 1 t per category is a generous
   // ceiling that still stops a typo (or abuse) inflating payment and points.
   weights: z.partialRecord(z.nativeEnum(WasteCategory), z.number().positive().max(MAX_WEIGHT_PER_CATEGORY_KG)),
+  scalePhotos: z.partialRecord(z.nativeEnum(WasteCategory), z.string().trim().max(500)).optional(),
 });
 export type SubmitWeightsInput = z.infer<typeof submitWeightsSchema>;
+
+export const verifyHandoverSchema = z
+  .object({
+    code: z
+      .string()
+      .trim()
+      .transform((value) => normalizeHandoverCode(value))
+      .refine((value) => /^\d{4}$/.test(value), "Enter the 4-digit handover code"),
+  })
+  .strict();
+export type VerifyHandoverInput = z.infer<typeof verifyHandoverSchema>;
 
 export const acceptWeightsSchema = z.object({
   pickupRequestId: pickupIdSchema,
@@ -154,3 +167,10 @@ export const ratePickupSchema = z.object({
   comment: z.string().trim().max(500).optional(),
 });
 export type RatePickupInput = z.infer<typeof ratePickupSchema>;
+
+export const confirmWeightsSchema = z
+  .object({
+    cashReceived: z.boolean().optional().default(false),
+  })
+  .strict();
+export type ConfirmWeightsInput = z.infer<typeof confirmWeightsSchema>;

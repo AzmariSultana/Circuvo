@@ -2,40 +2,43 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { PhoneCall } from "lucide-react";
 import { PageContainer } from "@/components/PageContainer";
 import { Card } from "@/components/Card";
 import { Input } from "@/components/Input";
 import { Button } from "@/components/Button";
 import { TurnstileWidget, isBotCheckEnabled } from "@/components/TurnstileWidget";
 import { ErrorBanner } from "@/components/ErrorBanner";
-import { forgotPassword, resetPassword, AuthApiError } from "@/lib/api/auth";
-import { useTranslations } from 'next-intl';
-
-import Link from "next/link";
+import { forgotPassword, resetPassword } from "@/lib/api/auth";
+import { resolveApiError } from "@/lib/apiError";
+import { isValidPin, normalizeDigits, normalizePin } from "@/lib/phoneNumber";
+import { getSupportHotline, getSupportHotlineHref } from "@/lib/support";
+import { cn } from "@/lib/utils";
+import { useTranslations } from "next-intl";
 
 const RESEND_COOLDOWN_SECONDS = 60;
 
-function resolveErrorMessage(err: unknown, fallback: string, t: ReturnType<typeof useTranslations>): string {
-  if (err instanceof AuthApiError) {
-    if (err.code === "INVALID_CODE") return t('errors.INVALID_CODE');
-    if (err.code === "VALIDATION_ERROR") return t('errors.VALIDATION_ERROR');
-  }
-  return fallback;
-}
-
 export function ForgotPasswordForm() {
   const router = useRouter();
-  const t = useTranslations('forgotPassword');
+  const t = useTranslations("forgotPassword");
+  const tSignup = useTranslations("signup");
+  const tErrors = useTranslations("apiErrors");
+  const tFields = useTranslations("apiErrorFields");
   const [step, setStep] = React.useState<"email" | "reset">("email");
+  const [resetMode, setResetMode] = React.useState<"pin" | "password">("pin");
   const [email, setEmail] = React.useState("");
   const [code, setCode] = React.useState("");
   const [botToken, setBotToken] = React.useState<string | null>(null);
+  const [newPin, setNewPin] = React.useState("");
+  const [confirmPin, setConfirmPin] = React.useState("");
   const [newPassword, setNewPassword] = React.useState("");
   const [confirmPassword, setConfirmPassword] = React.useState("");
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
   const [infoMessage, setInfoMessage] = React.useState<string | null>(null);
   const [cooldown, setCooldown] = React.useState(0);
+  const hotline = getSupportHotline();
 
   React.useEffect(() => {
     if (cooldown <= 0) return;
@@ -49,11 +52,11 @@ export function ForgotPasswordForm() {
     setIsSubmitting(true);
     try {
       await forgotPassword({ email: email.trim() }, botToken);
-      setInfoMessage(t('info.codeSent'));
+      setInfoMessage(t("info.codeSent"));
       setStep("reset");
       setCooldown(RESEND_COOLDOWN_SECONDS);
     } catch (err) {
-      setErrorMessage(resolveErrorMessage(err, t('errors.sendFailed'), t));
+      setErrorMessage(resolveApiError(err, tErrors, tFields, t("errors.sendFailed")));
     } finally {
       setIsSubmitting(false);
     }
@@ -64,21 +67,42 @@ export function ForgotPasswordForm() {
     setIsSubmitting(true);
     try {
       await forgotPassword({ email: email.trim() }, botToken);
-      setInfoMessage(t('info.codeResent'));
+      setInfoMessage(t("info.codeResent"));
       setCooldown(RESEND_COOLDOWN_SECONDS);
     } catch (err) {
-      setErrorMessage(resolveErrorMessage(err, t('errors.resendFailed'), t));
+      setErrorMessage(resolveApiError(err, tErrors, tFields, t("errors.resendFailed")));
     } finally {
       setIsSubmitting(false);
     }
   }
 
-  async function handleResetPassword(event: React.FormEvent) {
+  async function handleReset(event: React.FormEvent) {
     event.preventDefault();
     setErrorMessage(null);
 
+    if (resetMode === "pin") {
+      const cleanPin = normalizePin(newPin);
+      if (!isValidPin(cleanPin)) {
+        setErrorMessage(tSignup("errors.INVALID_PIN_FORMAT"));
+        return;
+      }
+      if (cleanPin !== normalizePin(confirmPin)) {
+        setErrorMessage(tSignup("errors.PINS_DO_NOT_MATCH"));
+        return;
+      }
+      setIsSubmitting(true);
+      try {
+        await resetPassword({ email: email.trim(), code, newPin: cleanPin });
+        router.push("/login?passwordReset=1");
+      } catch (err) {
+        setErrorMessage(resolveApiError(err, tErrors, tFields, t("errors.resetFailed")));
+        setIsSubmitting(false);
+      }
+      return;
+    }
+
     if (newPassword !== confirmPassword) {
-      setErrorMessage("Passwords do not match.");
+      setErrorMessage(tSignup("errors.PASSWORDS_DO_NOT_MATCH"));
       return;
     }
 
@@ -87,7 +111,7 @@ export function ForgotPasswordForm() {
       await resetPassword({ email: email.trim(), code, newPassword });
       router.push("/login?passwordReset=1");
     } catch (err) {
-      setErrorMessage(resolveErrorMessage(err, t('errors.resetFailed'), t));
+      setErrorMessage(resolveApiError(err, tErrors, tFields, t("errors.resetFailed")));
       setIsSubmitting(false);
     }
   }
@@ -104,88 +128,198 @@ export function ForgotPasswordForm() {
         <Card>
           {step === "email" ? (
             <>
-              <h1 className="text-h3 text-neutral-900">{t('stepEmail.title')}</h1>
-              <p className="mt-1 text-body-sm text-neutral-500">
-                {t('stepEmail.description')}
+              <h1 className="text-h3 text-neutral-900">{t("stepEmail.title")}</h1>
+              <p className="mt-1 text-body-sm text-neutral-600">
+                {t("stepEmail.description")}
               </p>
 
               <form className="mt-6 flex flex-col gap-4" onSubmit={(event) => void handleRequestCode(event)}>
                 {errorMessage && <ErrorBanner>{errorMessage}</ErrorBanner>}
 
                 <Input
-                  label={t('stepEmail.emailLabel')}
+                  label={t("stepEmail.emailLabel")}
                   name="email"
                   type="email"
                   autoComplete="email"
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
+                  comfortable
                   required
                   disabled={isSubmitting}
                 />
 
                 <TurnstileWidget onToken={setBotToken} />
-                <Button type="submit" fullWidth disabled={isSubmitting || (isBotCheckEnabled && !botToken)}>
-                  {isSubmitting ? t('stepEmail.sending') : t('stepEmail.sendCode')}
+                <Button
+                  type="submit"
+                  size="xl"
+                  fullWidth
+                  disabled={isSubmitting || (isBotCheckEnabled && !botToken)}
+                >
+                  {isSubmitting ? t("stepEmail.sending") : t("stepEmail.sendCode")}
                 </Button>
               </form>
+
+              <div className="mt-5 rounded-xl border border-neutral-200 bg-neutral-50 p-3.5 text-[15px] text-neutral-700">
+                <p>{t("noRecoveryEmailHint")}</p>
+                <a
+                  href={getSupportHotlineHref(hotline)}
+                  className="mt-1.5 inline-flex min-h-[48px] items-center gap-1.5 font-semibold text-primary-700 hover:underline"
+                >
+                  <PhoneCall className="h-4 w-4" aria-hidden />
+                  {t("callSupport", { phone: hotline })}
+                </a>
+              </div>
             </>
           ) : (
             <>
-              <h1 className="text-h3 text-neutral-900">{t('stepReset.title')}</h1>
-              <p className="mt-1 text-body-sm text-neutral-500">
-                {t.rich('stepReset.description', {
+              <h1 className="text-h3 text-neutral-900">{t("stepReset.title")}</h1>
+              <p className="mt-1 text-body-sm text-neutral-600">
+                {t.rich("stepReset.description", {
                   email,
                   highlight: (chunks) => <span className="font-medium text-neutral-700">{chunks}</span>,
                 })}
               </p>
 
-              <form className="mt-6 flex flex-col gap-4" onSubmit={(event) => void handleResetPassword(event)}>
+              <form className="mt-6 flex flex-col gap-4" onSubmit={(event) => void handleReset(event)}>
+                <div
+                  role="tablist"
+                  aria-label={t("stepReset.modeLabel")}
+                  className="grid grid-cols-2 rounded-xl border border-neutral-200 bg-neutral-100 p-1"
+                >
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={resetMode === "pin"}
+                    disabled={isSubmitting}
+                    onClick={() => {
+                      setResetMode("pin");
+                      setErrorMessage(null);
+                    }}
+                    className={cn(
+                      "min-h-[48px] rounded-lg px-3 py-2 text-[15px] font-semibold transition-colors",
+                      resetMode === "pin"
+                        ? "bg-white text-neutral-900 shadow-sm"
+                        : "text-neutral-600 hover:text-neutral-900",
+                    )}
+                  >
+                    {t("stepReset.modePin")}
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={resetMode === "password"}
+                    disabled={isSubmitting}
+                    onClick={() => {
+                      setResetMode("password");
+                      setErrorMessage(null);
+                    }}
+                    className={cn(
+                      "min-h-[48px] rounded-lg px-3 py-2 text-[15px] font-semibold transition-colors",
+                      resetMode === "password"
+                        ? "bg-white text-neutral-900 shadow-sm"
+                        : "text-neutral-600 hover:text-neutral-900",
+                    )}
+                  >
+                    {t("stepReset.modePassword")}
+                  </button>
+                </div>
+
                 {errorMessage && <ErrorBanner>{errorMessage}</ErrorBanner>}
                 {infoMessage && !errorMessage && (
                   <p className="text-body-sm text-success-700">{infoMessage}</p>
                 )}
 
                 <Input
-                  label={t('stepReset.codeLabel')}
+                  label={t("stepReset.codeLabel")}
                   name="code"
                   inputMode="numeric"
                   autoComplete="one-time-code"
                   maxLength={6}
                   value={code}
-                  onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
-                  disabled={isSubmitting}
-                  required
-                />
-                <Input
-                  label={t('stepReset.newPasswordLabel')}
-                  name="newPassword"
-                  type="password"
-                  autoComplete="new-password"
-                  helperText={t('stepReset.newPasswordHelper')}
-                  value={newPassword}
-                  onChange={(event) => setNewPassword(event.target.value)}
-                  minLength={8}
-                  disabled={isSubmitting}
-                  required
-                />
-                <Input
-                  label={t('stepReset.confirmPasswordLabel')}
-                  name="confirmPassword"
-                  type="password"
-                  autoComplete="new-password"
-                  value={confirmPassword}
-                  onChange={(event) => setConfirmPassword(event.target.value)}
-                  minLength={8}
+                  onChange={(event) => setCode(normalizeDigits(event.target.value).replace(/\D/g, "").slice(0, 6))}
+                  comfortable
                   disabled={isSubmitting}
                   required
                 />
 
-                <Button type="submit" fullWidth disabled={isSubmitting || code.length !== 6}>
-                  {isSubmitting ? t('stepReset.resetting') : t('stepReset.resetPassword')}
+                {resetMode === "pin" ? (
+                  <React.Fragment key="pin-reset-fields">
+                    <Input
+                      key="newPin"
+                      label={t("stepReset.newPinLabel")}
+                      name="newPin"
+                      type="password"
+                      inputMode="numeric"
+                      autoComplete="new-password"
+                      maxLength={4}
+                      helperText={t("stepReset.newPinHelper")}
+                      value={newPin}
+                      onChange={(event) =>
+                        setNewPin(normalizeDigits(event.target.value).replace(/\D/g, "").slice(0, 4))
+                      }
+                      comfortable
+                      disabled={isSubmitting}
+                      required
+                    />
+                    <Input
+                      key="confirmPin"
+                      label={t("stepReset.confirmPinLabel")}
+                      name="confirmPin"
+                      type="password"
+                      inputMode="numeric"
+                      autoComplete="new-password"
+                      maxLength={4}
+                      value={confirmPin}
+                      onChange={(event) =>
+                        setConfirmPin(normalizeDigits(event.target.value).replace(/\D/g, "").slice(0, 4))
+                      }
+                      comfortable
+                      disabled={isSubmitting}
+                      required
+                    />
+                  </React.Fragment>
+                ) : (
+                  <React.Fragment key="password-reset-fields">
+                    <Input
+                      key="newPassword"
+                      label={t("stepReset.newPasswordLabel")}
+                      name="newPassword"
+                      type="password"
+                      autoComplete="new-password"
+                      helperText={t("stepReset.newPasswordHelper")}
+                      value={newPassword}
+                      onChange={(event) => setNewPassword(event.target.value)}
+                      minLength={8}
+                      comfortable
+                      disabled={isSubmitting}
+                      required
+                    />
+                    <Input
+                      key="confirmPassword"
+                      label={t("stepReset.confirmPasswordLabel")}
+                      name="confirmPassword"
+                      type="password"
+                      autoComplete="new-password"
+                      value={confirmPassword}
+                      onChange={(event) => setConfirmPassword(event.target.value)}
+                      minLength={8}
+                      comfortable
+                      disabled={isSubmitting}
+                      required
+                    />
+                  </React.Fragment>
+                )}
+
+                <Button type="submit" size="xl" fullWidth disabled={isSubmitting || code.length !== 6}>
+                  {isSubmitting
+                    ? t("stepReset.resetting")
+                    : resetMode === "pin"
+                      ? t("stepReset.resetPin")
+                      : t("stepReset.resetPassword")}
                 </Button>
               </form>
 
-              <div className="mt-4 flex items-center justify-between text-body-sm">
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-body-sm">
                 <button
                   type="button"
                   onClick={() => {
@@ -193,26 +327,26 @@ export function ForgotPasswordForm() {
                     setErrorMessage(null);
                     setInfoMessage(null);
                   }}
-                  className="text-neutral-500 hover:text-neutral-700 underline"
+                  className="min-h-[48px] px-2 text-neutral-600 hover:text-neutral-900 underline"
                 >
-                  {t('stepReset.useDifferentEmail')}
+                  {t("stepReset.useDifferentEmail")}
                 </button>
                 <button
                   type="button"
                   onClick={() => void handleResend()}
                   disabled={isSubmitting || cooldown > 0}
-                  className="text-primary-700 hover:text-primary-800 disabled:text-neutral-400 disabled:cursor-not-allowed underline"
+                  className="min-h-[48px] px-2 text-primary-700 hover:text-primary-800 disabled:text-neutral-500 disabled:cursor-not-allowed underline"
                 >
-                  {cooldown > 0 ? t('stepReset.resendCodeIn', { cooldown }) : t('stepReset.resendCode')}
+                  {cooldown > 0 ? t("stepReset.resendCodeIn", { cooldown }) : t("stepReset.resendCode")}
                 </button>
               </div>
             </>
           )}
 
-          <p className="mt-6 text-center text-body-sm text-neutral-500">
-            {t('remembered.text')}{" "}
-            <a href="/login" className="text-primary-600 hover:text-primary-700">
-              {t('remembered.login')}
+          <p className="mt-4 text-center text-body-sm text-neutral-600">
+            {t("remembered.text")}{" "}
+            <a href="/login" className="inline-flex min-h-[48px] items-center px-1 font-medium text-primary-700 hover:text-primary-800">
+              {t("remembered.login")}
             </a>
           </p>
         </Card>

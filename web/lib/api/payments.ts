@@ -10,6 +10,8 @@ export interface PaymentRecord {
   paymentMethod: "CASH" | "CARD" | "MOBILE_BANKING" | "SSLCOMMERZ" | "COD" | "NOT_SELECTED";
   status: "PENDING" | "COMPLETED" | "FAILED" | "CANCELLED";
   transactionId: string | null;
+  cashDisputedAt?: string | null;
+  cashRejectionCount?: number;
   createdAt: string;
   updatedAt: string;
   /** Emails are only included for admins. */

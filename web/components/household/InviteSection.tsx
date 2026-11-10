@@ -1,42 +1,96 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { PageContainer } from "@/components/PageContainer";
-import { PageHeader } from "@/components/PageHeader";
-import { Card } from "@/components/Card";
-import { Button } from "@/components/Button";
-import { getReferralDashboard, ReferralDashboardData } from "@/lib/api/referrals";
-import { useTranslations } from "next-intl";
+import { Check, CheckCircle2, Copy, Gift, Share2, Sparkles, Trophy, Users } from "lucide-react";
+import { ErrorBanner } from "@/components/ErrorBanner";
+import { LoadMoreButton } from "@/components/LoadMoreButton";
+import { getReferralDashboard, type ReferralDashboardData } from "@/lib/api/referrals";
+import { resolveApiError } from "@/lib/apiError";
+import { useLocale, useTranslations } from "next-intl";
+import { cn } from "@/lib/utils";
 
 export function InviteSection() {
   const t = useTranslations("referralsPage");
+  const tErrors = useTranslations("apiErrors");
+  const tFields = useTranslations("apiErrorFields");
+  const locale = useLocale();
+  const intlLocale = locale === "bn" ? "bn-BD" : "en-BD";
+  const nf = new Intl.NumberFormat(intlLocale);
+
   const [data, setData] = useState<ReferralDashboardData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [loadMoreError, setLoadMoreError] = useState<string | null>(null);
+  const [copiedMsg, setCopiedMsg] = useState<string | null>(null);
+  const [retryKey, setRetryKey] = React.useState(0);
+  const feedbackTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 3000);
+  const showFeedback = (msg: string) => {
+    if (feedbackTimerRef.current) {
+      clearTimeout(feedbackTimerRef.current);
+    }
+    setCopiedMsg(msg);
+    feedbackTimerRef.current = setTimeout(() => {
+      setCopiedMsg(null);
+      feedbackTimerRef.current = null;
+    }, 3000);
   };
 
   useEffect(() => {
+    return () => {
+      if (feedbackTimerRef.current) {
+        clearTimeout(feedbackTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
     getReferralDashboard()
       .then((res) => {
+        if (!active) return;
+        setError(null);
         setData(res);
       })
-      .catch((err) => {
-        setError(err.message || t("loadError"));
+      .catch((err: unknown) => {
+        if (!active) return;
+        setError(resolveApiError(err, tErrors, tFields, t("loadError")));
       })
       .finally(() => {
-        setLoading(false);
+        if (active) setLoading(false);
       });
-  }, [t]);
+    return () => {
+      active = false;
+    };
+  }, [retryKey, t, tErrors, tFields]);
+
+  const handleLoadMore = async () => {
+    if (!data?.nextCursor || loadingMore) return;
+    setLoadingMore(true);
+    setLoadMoreError(null);
+    try {
+      const res = await getReferralDashboard(data.nextCursor);
+      setData((prev) => {
+        if (!prev) return res;
+        const existingIds = new Set(prev.history.map((item) => item.id));
+        const appended = res.history.filter((item) => !existingIds.has(item.id));
+        return {
+          ...res,
+          history: [...prev.history, ...appended],
+        };
+      });
+    } catch (err: unknown) {
+      setLoadMoreError(resolveApiError(err, tErrors, tFields, t("loadError")));
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   const handleCopyCode = () => {
     if (data?.referralCode) {
-      navigator.clipboard.writeText(data.referralCode).then(() => {
-        showToast(t("codeCopied"));
+      void navigator.clipboard.writeText(data.referralCode).then(() => {
+        showFeedback(t("codeCopied"));
       });
     }
   };
@@ -45,20 +99,22 @@ export function InviteSection() {
     if (data?.referralCode) {
       const link = `${window.location.origin}/signup?ref=${data.referralCode}`;
       if (navigator.share) {
-        navigator.share({
-          title: t("shareLinkTitle"),
-          text: t("shareLinkText"),
-          url: link,
-        }).catch((err) => {
-          if (err.name !== 'AbortError') {
-            navigator.clipboard.writeText(link).then(() => {
-              showToast(t("linkCopied"));
-            });
-          }
-        });
+        navigator
+          .share({
+            title: t("shareLinkTitle"),
+            text: t("shareLinkText"),
+            url: link,
+          })
+          .catch((err) => {
+            if (err.name !== "AbortError") {
+              void navigator.clipboard.writeText(link).then(() => {
+                showFeedback(t("linkCopied"));
+              });
+            }
+          });
       } else {
-        navigator.clipboard.writeText(link).then(() => {
-          showToast(t("linkCopied"));
+        void navigator.clipboard.writeText(link).then(() => {
+          showFeedback(t("linkCopied"));
         });
       }
     }
@@ -66,21 +122,41 @@ export function InviteSection() {
 
   if (loading) {
     return (
-      <PageContainer>
-        <div className="flex h-64 items-center justify-center">
-          <p className="text-neutral-500">{t("loading")}</p>
+      <div role="status" aria-label={t("loading")} className="flex flex-col gap-6 animate-pulse">
+        <div className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm">
+          <div className="h-5 w-[176px] rounded bg-neutral-200" />
+          <div className="mt-2 h-4 w-[288px] max-w-full rounded bg-neutral-100" />
+          <div className="mt-4 h-12 w-[192px] rounded-xl bg-neutral-200" />
         </div>
-      </PageContainer>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="h-24 rounded-2xl border border-neutral-200 bg-white p-5" />
+          ))}
+        </div>
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <div className="h-[256px] rounded-2xl border border-neutral-200 bg-white lg:col-span-5" />
+          <div className="h-[256px] rounded-2xl border border-neutral-200 bg-white lg:col-span-7" />
+        </div>
+      </div>
     );
   }
 
   if (error || !data) {
     return (
-      <PageContainer>
-        <div className="flex h-64 items-center justify-center">
-          <p className="text-red-500">{error || t("errorGeneric")}</p>
-        </div>
-      </PageContainer>
+      <div className="flex flex-col gap-3 rounded-2xl border border-error-500/30 bg-white p-5 shadow-sm">
+        <ErrorBanner>{error || t("errorGeneric")}</ErrorBanner>
+        <button
+          type="button"
+          onClick={() => {
+            setLoading(true);
+            setError(null);
+            setRetryKey((k) => k + 1);
+          }}
+          className="min-h-[48px] self-start rounded-xl border-2 border-primary-700 px-4 text-body-sm font-semibold text-primary-800 hover:bg-primary-50 transition-colors"
+        >
+          {t("retry")}
+        </button>
+      </div>
     );
   }
 
@@ -91,159 +167,272 @@ export function InviteSection() {
     { count: 50, reward: t("rewards.treeSapling") },
   ];
 
+  const formatDate = (iso: string) =>
+    new Date(iso).toLocaleDateString(intlLocale, {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      timeZone: "Asia/Dhaka",
+    });
+
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-6 pb-8">
-
-        {/* My Referral Code */}
-        <section>
-          <div className="flex flex-col md:flex-row items-center justify-between gap-4 p-4 rounded-md bg-gradient-to-br from-primary-50 to-emerald-50 border border-primary-100 shadow-sm">
-            <div>
-              <h2 className="text-[14px] font-bold text-[#0F172A]">{t("yourReferralCode")}</h2>
-              <p className="text-[11px] font-medium text-[#64748B] mt-1">{t("yourReferralCodeSubtitle")}</p>
-              <div className="mt-3 flex items-center gap-4 bg-white px-4 py-2 rounded-md border border-primary-200 shadow-sm w-fit">
-                <span className="text-xl font-mono font-bold tracking-widest text-primary-600">
-                  {data.referralCode}
-                </span>
-              </div>
-            </div>
-            <div className="flex flex-col sm:flex-row gap-2 w-full md:w-auto">
-              <Button onClick={handleCopyCode} variant="secondary" size="sm" className="w-full sm:w-auto min-w-[120px]">
-                {t("copyCodeBtn")}
-              </Button>
-              <Button onClick={handleShareLink} size="sm" className="w-full sm:w-auto min-w-[120px]">
-                {t("shareLinkBtn")}
-              </Button>
+    <div className="flex flex-col gap-6">
+      {/* Referral Code & Share Hero Card */}
+      <section className="rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6 shadow-sm">
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="min-w-0">
+            <h2 className="font-heading text-h3 font-bold text-neutral-900">{t("yourReferralCode")}</h2>
+            <p className="mt-1 text-body-sm text-neutral-600">{t("yourReferralCodeSubtitle")}</p>
+            <div className="mt-4 inline-flex items-center rounded-xl border-2 border-dashed border-primary-300 bg-primary-50 px-5 py-3">
+              <span className="font-data text-h3 font-bold tracking-widest text-primary-800">
+                {data.referralCode}
+              </span>
             </div>
           </div>
-        </section>
 
-        {/* Statistics */}
-        <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="bg-white rounded-md shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)] border border-[#E2E8F0] border-t-2 border-t-neutral-800 p-4 text-center hover:bg-[#F8FAFC] transition-colors flex flex-col justify-center h-[85px]">
-            <h3 className="text-[10px] font-bold text-[#64748B] uppercase tracking-widest mb-1">{t("stats.friendsInvited")}</h3>
-            <p className="text-xl font-bold text-[#0F172A] leading-none">{data.friendsInvited}</p>
+          <div className="flex flex-col gap-3 sm:flex-row lg:flex-col xl:flex-row shrink-0">
+            <button
+              type="button"
+              onClick={handleShareLink}
+              className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-primary-700 px-5 text-body font-semibold text-white shadow-sm hover:bg-primary-800 transition-colors"
+            >
+              <Share2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{t("shareLinkBtn")}</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleCopyCode}
+              className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-neutral-300 bg-white px-5 text-body-sm font-semibold text-neutral-900 hover:bg-neutral-50 transition-colors"
+            >
+              <Copy className="h-4 w-4 shrink-0 text-neutral-600" aria-hidden="true" />
+              <span>{t("copyCodeBtn")}</span>
+            </button>
           </div>
-          <div className="bg-white rounded-md shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)] border border-[#E2E8F0] border-t-2 border-t-emerald-500 p-4 text-center hover:bg-[#F8FAFC] transition-colors flex flex-col justify-center h-[85px]">
-            <h3 className="text-[10px] font-bold text-[#64748B] uppercase tracking-widest mb-1">{t("stats.successfulReferrals")}</h3>
-            <p className="text-xl font-bold text-[#0F172A] leading-none">{data.successfulReferrals}</p>
-          </div>
-          <div className="bg-white rounded-md shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)] border border-[#E2E8F0] border-t-2 border-t-primary-500 p-4 text-center hover:bg-[#F8FAFC] transition-colors flex flex-col justify-center h-[85px] relative overflow-hidden">
-            <div className="absolute inset-0 bg-gradient-to-tr from-primary-400 to-emerald-500 opacity-5 pointer-events-none" />
-            <h3 className="text-[10px] font-bold text-[#64748B] uppercase tracking-widest mb-1 relative z-10">{t("stats.greenPointsEarned")}</h3>
-            <p className="text-xl font-bold text-[#0F172A] leading-none relative z-10">{data.referralPointsEarned}</p>
-          </div>
-        </section>
+        </div>
 
-        {/* Milestone Rewards */}
-        <section>
-          <h2 className="text-[14px] font-bold text-[#0F172A] mb-3">{t("milestoneRewards")}</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {copiedMsg && (
+          <p className="mt-4 inline-flex items-center gap-2 rounded-xl border border-success-500/30 bg-success-50 px-4 py-2 text-body-sm font-semibold text-success-700">
+            <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{copiedMsg}</span>
+          </p>
+        )}
+      </section>
+
+      {/* 3-Column KPI Stat Strip */}
+      <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-body-sm font-medium text-neutral-600">{t("stats.friendsInvited")}</span>
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-info-50 text-info-700">
+              <Users className="h-5 w-5" aria-hidden="true" />
+            </span>
+          </div>
+          <p className="mt-3 font-data text-data-xl font-bold tabular-nums text-neutral-900 leading-none">
+            {nf.format(data.friendsInvited)}
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-body-sm font-medium text-neutral-600">{t("stats.successfulReferrals")}</span>
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-success-50 text-success-700">
+              <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
+            </span>
+          </div>
+          <p className="mt-3 font-data text-data-xl font-bold tabular-nums text-neutral-900 leading-none">
+            {nf.format(data.successfulReferrals)}
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-body-sm font-medium text-neutral-600">{t("stats.greenPointsEarned")}</span>
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-50 text-primary-700">
+              <Sparkles className="h-5 w-5" aria-hidden="true" />
+            </span>
+          </div>
+          <p className="mt-3 font-data text-data-xl font-bold tabular-nums text-primary-700 leading-none">
+            {nf.format(data.referralPointsEarned)}
+          </p>
+        </div>
+      </section>
+
+      {/* 12-Column Split: Milestones (5 cols) & History (7 cols) */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
+        <section
+          aria-labelledby="referrals-milestones"
+          className="lg:col-span-5 rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6 shadow-sm"
+        >
+          <div className="flex items-center gap-3 mb-4">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-warning-50 text-warning-700 border border-warning-500/30">
+              <Trophy className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <h3 id="referrals-milestones" className="font-heading text-h4 font-bold text-neutral-900">
+              {t("milestoneRewards")}
+            </h3>
+          </div>
+
+          <div className="flex flex-col divide-y divide-neutral-200 overflow-hidden rounded-xl border border-neutral-200">
             {milestones.map((m) => {
               const achieved = data.successfulReferrals >= m.count;
               const claimed = data.milestonesClaimed.includes(m.count);
-              
+
               return (
-                <div 
-                  key={m.count} 
-                  className={`p-4 flex flex-col items-center text-center transition-all rounded-md shadow-sm border ${
-                    achieved ? "border-primary-500 bg-primary-50/50" : "border-[#E2E8F0] bg-white opacity-70 grayscale hover:grayscale-0"
-                  }`}
-                >
-                  <div className={`w-8 h-8 rounded-full flex items-center justify-center mb-2 text-[12px] font-bold ${
-                    achieved ? "bg-primary-100 text-primary-700" : "bg-[#F1F5F9] text-[#64748B]"
-                  }`}>
-                    {m.count}
+                <div key={m.count} className="flex items-center justify-between gap-3 bg-white p-4">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div
+                      className={cn(
+                        "flex h-10 w-10 shrink-0 items-center justify-center rounded-full font-data text-body-sm font-bold",
+                        achieved
+                          ? "bg-primary-100 text-primary-800 border border-primary-200"
+                          : "bg-neutral-100 text-neutral-700",
+                      )}
+                    >
+                      {nf.format(m.count)}
+                    </div>
+                    <p className="text-body-sm font-semibold text-neutral-900">{m.reward}</p>
                   </div>
-                  <h4 className="font-bold text-[12px] text-[#0F172A] mb-1">{m.reward}</h4>
-                  <p className="text-[10px] text-[#64748B] mt-auto font-medium">
+                  <span className="shrink-0 text-caption font-semibold">
                     {claimed ? (
-                      <span className="text-primary-600 font-bold flex items-center gap-1 justify-center uppercase tracking-wider">
-                        <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" /></svg>
+                      <span className="inline-flex items-center gap-1 rounded-full bg-success-50 px-3 py-1 text-success-700">
+                        <Check className="h-3 w-3" />
                         {t("milestoneClaimed")}
                       </span>
                     ) : achieved ? (
-                      <span className="text-primary-600 font-bold uppercase tracking-wider">{t("milestoneAchieved")}</span>
+                      <span className="inline-flex items-center rounded-full bg-primary-50 px-3 py-1 text-primary-700">
+                        {t("milestoneAchieved")}
+                      </span>
                     ) : (
-                      t("milestoneMoreToGo", { count: m.count - data.successfulReferrals })
+                      <span className="text-neutral-600">
+                        {t("milestoneMoreToGo", { count: nf.format(m.count - data.successfulReferrals) })}
+                      </span>
                     )}
-                  </p>
+                  </span>
                 </div>
               );
             })}
           </div>
         </section>
 
-        {/* Referral History */}
-        <section>
-          <h2 className="text-[14px] font-bold text-[#0F172A] mb-3">{t("history.title")}</h2>
-          <div className="overflow-hidden bg-white rounded-md border border-[#E2E8F0] shadow-sm">
-            {data.history.length === 0 ? (
-              <div className="p-8 text-center text-[#64748B] text-[12px] font-medium">
-                {t("history.empty")}
-              </div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="min-w-full divide-y divide-[#E2E8F0]">
-                  <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0]">
-                    <tr>
-                      <th className="px-4 py-2.5 text-left text-[10px] font-bold text-[#64748B] uppercase tracking-widest">{t("history.columns.friendName")}</th>
-                      <th className="px-4 py-2.5 text-left text-[10px] font-bold text-[#64748B] uppercase tracking-widest">{t("history.columns.registrationDate")}</th>
-                      <th className="px-4 py-2.5 text-left text-[10px] font-bold text-[#64748B] uppercase tracking-widest">{t("history.columns.firstPickupStatus")}</th>
-                      <th className="px-4 py-2.5 text-left text-[10px] font-bold text-[#64748B] uppercase tracking-widest">{t("history.columns.rewardStatus")}</th>
-                      <th className="px-4 py-2.5 text-left text-[10px] font-bold text-[#64748B] uppercase tracking-widest">{t("history.columns.greenPoints")}</th>
+        <section
+          aria-labelledby="referrals-history"
+          className="lg:col-span-7 rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6 shadow-sm"
+        >
+          <div className="flex items-center gap-3 mb-4">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-700 border border-primary-100">
+              <Gift className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <h3 id="referrals-history" className="font-heading text-h4 font-bold text-neutral-900">
+              {t("history.title")}
+            </h3>
+          </div>
+
+          {data.history.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-neutral-300 bg-neutral-50/70 p-8 text-center text-body-sm text-neutral-600">
+              {t("history.empty")}
+            </div>
+          ) : (
+            <>
+              {/* Desktop Table */}
+              <div className="hidden md:block overflow-x-auto rounded-xl border border-neutral-200">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="border-b border-neutral-200 bg-neutral-50 text-caption font-semibold uppercase tracking-wide text-neutral-500">
+                      <th className="px-4 py-3">{t("history.columns.friendName")}</th>
+                      <th className="px-4 py-3">{t("history.columns.registrationDate")}</th>
+                      <th className="px-4 py-3">{t("history.columns.firstPickupStatus")}</th>
+                      <th className="px-4 py-3">{t("history.columns.rewardStatus")}</th>
+                      <th className="px-4 py-3 text-right">{t("history.columns.greenPoints")}</th>
                     </tr>
                   </thead>
-                  <tbody className="bg-white divide-y divide-[#E2E8F0]">
-                    {data.history.map((item) => (
-                      <tr key={item.id} className="hover:bg-[#F8FAFC] transition-colors">
-                        <td className="px-4 py-3 whitespace-nowrap text-[12px] font-bold text-[#0F172A]">
-                          {item.friendName}
-                        </td>
-                        <td className="px-4 py-3 whitespace-nowrap text-[12px] font-medium text-[#64748B]">
-                          {new Date(item.registrationDate).toLocaleDateString()}
-                        </td>
-                        <td className="px-4 py-3 whitespace-nowrap text-[12px]">
-                          <span className={`inline-flex items-center px-2 py-0.5 rounded border text-[10px] font-bold uppercase tracking-wider ${
-                            item.firstPickupStatus === "Completed" ? "bg-emerald-50 text-emerald-700 border-emerald-100" :
-                            item.firstPickupStatus === "In Progress" ? "bg-blue-50 text-blue-700 border-blue-100" :
-                            "bg-neutral-50 text-neutral-700 border-neutral-200"
-                          }`}>
-                            {item.firstPickupStatus}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3 whitespace-nowrap text-[12px]">
-                          <span className={`inline-flex items-center px-2 py-0.5 rounded border text-[10px] font-bold uppercase tracking-wider ${
-                            item.rewardStatus === "Rewarded" ? "bg-emerald-50 text-emerald-700 border-emerald-100" :
-                            item.rewardStatus === "Pending Approval" ? "bg-amber-50 text-amber-700 border-amber-100" :
-                            "bg-neutral-50 text-neutral-700 border-neutral-200"
-                          }`}>
-                            {item.rewardStatus}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3 whitespace-nowrap text-[12px] font-bold text-[#64748B]">
-                          <span className={item.greenPointsEarned !== "0" ? "text-success-600" : ""}>
-                            {item.greenPointsEarned}
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
+                  <tbody className="divide-y divide-neutral-200 text-body-sm">
+                    {data.history.map((item) => {
+                      const pickupLabel = item.firstPickupStatusCode
+                        ? t(`history.pickupStatuses.${item.firstPickupStatusCode}`)
+                        : item.firstPickupStatus;
+                      const rewardLabel = item.rewardStatusCode
+                        ? t(`history.rewardStatuses.${item.rewardStatusCode}`)
+                        : item.rewardStatus;
+                      const pointsLabel =
+                        item.greenPointsEarned === "+100"
+                          ? `+${nf.format(100)}`
+                          : item.greenPointsEarned === "0"
+                            ? nf.format(0)
+                            : item.greenPointsEarned;
+                      return (
+                        <tr key={item.id} className="hover:bg-neutral-50/70 transition-colors">
+                          <td className="px-4 py-3 font-semibold text-neutral-900">{item.friendName}</td>
+                          <td className="px-4 py-3 text-neutral-600 whitespace-nowrap">
+                            {formatDate(item.registrationDate)}
+                          </td>
+                          <td className="px-4 py-3 text-neutral-700">{pickupLabel}</td>
+                          <td className="px-4 py-3 text-neutral-700">{rewardLabel}</td>
+                          <td
+                            className={cn(
+                              "px-4 py-3 text-right font-data font-bold tabular-nums whitespace-nowrap",
+                              item.greenPointsEarned !== "0" ? "text-success-700" : "text-neutral-500",
+                            )}
+                          >
+                            {pointsLabel}
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
-            )}
-          </div>
+
+              {/* Mobile Stacked Cards */}
+              <ul className="md:hidden flex flex-col divide-y divide-neutral-200 overflow-hidden rounded-xl border border-neutral-200 bg-white">
+                {data.history.map((item) => {
+                  const pickupLabel = item.firstPickupStatusCode
+                    ? t(`history.pickupStatuses.${item.firstPickupStatusCode}`)
+                    : item.firstPickupStatus;
+                  const rewardLabel = item.rewardStatusCode
+                    ? t(`history.rewardStatuses.${item.rewardStatusCode}`)
+                    : item.rewardStatus;
+                  const pointsLabel =
+                    item.greenPointsEarned === "+100"
+                      ? `+${nf.format(100)}`
+                      : item.greenPointsEarned === "0"
+                        ? nf.format(0)
+                        : item.greenPointsEarned;
+                  return (
+                    <li key={item.id} className="flex items-start justify-between gap-3 p-4">
+                      <div className="min-w-0">
+                        <p className="text-body font-semibold text-neutral-900">{item.friendName}</p>
+                        <p className="text-caption text-neutral-500">{formatDate(item.registrationDate)}</p>
+                        <p className="mt-1 text-body-sm text-neutral-700">
+                          {pickupLabel} · {rewardLabel}
+                        </p>
+                      </div>
+                      <span
+                        className={cn(
+                          "shrink-0 font-data text-body font-bold tabular-nums",
+                          item.greenPointsEarned !== "0" ? "text-success-700" : "text-neutral-600",
+                        )}
+                      >
+                        {pointsLabel}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+
+              {loadMoreError && <ErrorBanner className="mt-4">{loadMoreError}</ErrorBanner>}
+              {data.nextCursor && (
+                <div className="mt-4 flex justify-center">
+                  <LoadMoreButton
+                    hasMore={Boolean(data.nextCursor)}
+                    isLoading={loadingMore}
+                    onClick={() => void handleLoadMore()}
+                  />
+                </div>
+              )}
+            </>
+          )}
         </section>
       </div>
-
-      {toastMessage && (
-        <div className="fixed bottom-4 right-4 bg-neutral-900 text-white px-4 py-3 rounded shadow-lg z-50 flex items-center gap-2 animate-in fade-in slide-in-from-bottom-4">
-          <svg className="w-5 h-5 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-          </svg>
-          {toastMessage}
-        </div>
-      )}
     </div>
   );
 }

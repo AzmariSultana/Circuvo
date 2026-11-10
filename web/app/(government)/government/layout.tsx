@@ -4,32 +4,32 @@ import * as React from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import {
+  Archive,
+  FileText,
+  LayoutDashboard,
+  Map,
+  PieChart,
+  Truck,
+} from "lucide-react";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { DashboardNav, type DashboardNavSection } from "@/components/DashboardNav";
 import { NavBar } from "@/components/NavBar";
 import { NavAuthActions } from "@/components/NavAuthActions";
 import { ForcePasswordChangeOverlay } from "@/components/ForcePasswordChangeOverlay";
-import {
-  BarChart3, 
-  Map, 
-  PieChart, 
-  FileText, 
-  Leaf, 
-  Settings, 
-  LogOut,
-  LayoutDashboard,
-  Archive
-} from "lucide-react";
 
 export default function GovernmentLayout({ children }: { children: React.ReactNode }) {
-  const { user, isLoading, logout } = useAuth();
+  const { user, isLoading, isLoggingOut } = useAuth();
   const router = useRouter();
-  const pathname = usePathname();
+  const pathname = usePathname() ?? "";
+  const t = useTranslations("governmentLayout");
+  const tCommon = useTranslations("common");
 
   React.useEffect(() => {
     let rafId: number;
-    if (!isLoading && pathname !== "/government/login") {
+    if (!isLoading && !isLoggingOut && pathname !== "/government/login") {
       if (!user || user.role !== "GOVERNMENT") {
         rafId = requestAnimationFrame(() => router.replace("/government/login"));
       }
@@ -37,54 +37,101 @@ export default function GovernmentLayout({ children }: { children: React.ReactNo
     return () => {
       if (rafId) cancelAnimationFrame(rafId);
     };
-  }, [user, isLoading, pathname, router]);
+  }, [user, isLoading, isLoggingOut, pathname, router]);
 
-  const navSections: DashboardNavSection[] = React.useMemo(() => [
-    {
-      section: "Analytics Portal",
-      items: [
-        { label: "Dashboard", href: "/government", icon: LayoutDashboard, active: pathname === "/government" },
-        { label: "Waste analysis", href: "/government/categories", icon: PieChart },
-        { label: "Waste Handover", href: "/government/handovers", icon: Archive },
-        { label: "Waste Hotspots", href: "/government/hotspots", icon: Map },
-        { label: "Sustainability", href: "/government/sustainability", icon: Leaf },
-        { label: "Reports", href: "/government/reports", icon: FileText },
-      ],
-    },
-  ], [pathname]);
+  const navSections: DashboardNavSection[] = React.useMemo(
+    () => [
+      {
+        section: t("section"),
+        items: [
+          {
+            label: t("nav.dashboard"),
+            href: "/government",
+            icon: LayoutDashboard,
+            active: pathname === "/government",
+          },
+          {
+            label: t("nav.categories"),
+            href: "/government/categories",
+            icon: PieChart,
+            active: pathname.startsWith("/government/categories") ? true : undefined,
+          },
+          {
+            label: t("nav.hotspots"),
+            href: "/government/hotspots",
+            icon: Map,
+            active: pathname.startsWith("/government/hotspots") ? true : undefined,
+          },
+          {
+            label: t("nav.collectors"),
+            href: "/government/collectors",
+            icon: Truck,
+            active: pathname.startsWith("/government/collectors") ? true : undefined,
+          },
+          {
+            label: t("nav.handovers"),
+            href: "/government/handovers",
+            icon: Archive,
+            active: pathname.startsWith("/government/handovers") ? true : undefined,
+          },
+          {
+            label: t("nav.reports"),
+            href: "/government/reports",
+            icon: FileText,
+            active: pathname.startsWith("/government/reports") ? true : undefined,
+          },
+        ],
+      },
+    ],
+    [pathname, t],
+  );
 
   if (isLoading) return null;
 
-  // Don't render the sidebar/header on the login page itself
   if (pathname === "/government/login") {
     return <>{children}</>;
   }
 
+  if (!user || user.role !== "GOVERNMENT") {
+    return null;
+  }
+
   return (
     <>
-      {user?.role === "GOVERNMENT" && user.mustChangePassword && <ForcePasswordChangeOverlay />}
+      {user.mustChangePassword && <ForcePasswordChangeOverlay />}
       <DashboardLayout
-        bgClassName="bg-white"
+        bgClassName="bg-[#F4F7FA]"
+        tabletSidebarMode="expanded"
         sidebar={
           <DashboardNav
             accent="government"
+            tabletSidebarMode="expanded"
             roleLabel={
-              user?.cityCorporation === "DNCC"
-                ? "Dhaka North City Corporation Government"
-                : user?.cityCorporation === "DSCC"
-                ? "Dhaka South City Corporation Government"
-                : "Government Portal"
+              user.cityCorporation === "DNCC"
+                ? t("roleDncc")
+                : user.cityCorporation === "DSCC"
+                  ? t("roleDscc")
+                  : t("roleDefault")
             }
             sections={navSections}
+            logoutLabel={t("logOut")}
+            moreLabel={t("more")}
+            profileLabel={t("profileLabel")}
           />
         }
         header={
           <NavBar
             edgeToEdge
             brand={
-              <Link href="/" className="flex items-center">
-                <Image src="/images/circuvo.png" alt="Circuvo Logo" width={200} height={40} className="h-6 w-auto rounded-sm mr-2" />
-                <span>Circuvo</span>
+              <Link href="/government" className="flex items-center">
+                <Image
+                  src="/images/circuvo.png"
+                  alt="Circuvo Logo"
+                  width={200}
+                  height={40}
+                  className="h-6 w-auto rounded-sm mr-2"
+                />
+                <span>{tCommon("circuvo")}</span>
               </Link>
             }
             accent="government"
@@ -92,7 +139,7 @@ export default function GovernmentLayout({ children }: { children: React.ReactNo
           />
         }
       >
-        <div className="p-6 md:p-8 max-w-[1600px] mx-auto w-full min-h-screen">
+        <div className="mx-auto w-full max-w-[1440px] px-4 md:px-6 py-6">
           {children}
         </div>
       </DashboardLayout>

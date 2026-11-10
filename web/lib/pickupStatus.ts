@@ -2,18 +2,6 @@ import * as React from "react";
 import { useTranslations } from "next-intl";
 import type { PickupStatus, PickupStopReason } from "@/lib/api/pickups";
 
-export type PickupStatusTone = "warning" | "info" | "success" | "error";
-
-export const PICKUP_STATUS_TONE: Record<PickupStatus, PickupStatusTone> = {
-  PENDING: "warning",
-  ASSIGNED: "info",
-  EN_ROUTE: "info",
-  ARRIVED: "info",
-  VERIFYING_WEIGHTS: "info",
-  COMPLETED: "success",
-  CANCELLED: "error",
-};
-
 /** Whether a pickup's scheduled date has already passed (calendar day, local time). */
 export function isPickupDateExpired(pickupDateIso: string): boolean {
   const startOfToday = new Date();

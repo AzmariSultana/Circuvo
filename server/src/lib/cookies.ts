@@ -4,6 +4,14 @@ import type { Role } from "@prisma/client";
 import { secureCookieOptions } from "../middleware/security";
 import type { TokenPair } from "./authTokens";
 import { env } from "./env";
+import {
+  KNOWN_DEVICES_COOKIE,
+  KNOWN_DEVICE_MAX_AGE_MS,
+  buildKnownDeviceCookieValue,
+  isKnownDeviceInCookie,
+} from "./knownDevices";
+
+export { KNOWN_DEVICES_COOKIE };
 
 export const OAUTH_STATE_COOKIE = "oauth_state";
 
@@ -97,4 +105,24 @@ export function clearAuthCookies(res: Response, portal: Portal | null): void {
   res.clearCookie(names.access, secureCookieOptions);
   res.clearCookie(names.refresh, secureCookieOptions);
   res.clearCookie(names.csrf, { ...secureCookieOptions, httpOnly: false });
+}
+
+export function isKnownDeviceForUser(req: Request, userId: string): boolean {
+  const rawCookie = typeof req.cookies?.[KNOWN_DEVICES_COOKIE] === "string"
+    ? req.cookies[KNOWN_DEVICES_COOKIE]
+    : undefined;
+  return isKnownDeviceInCookie(rawCookie, userId, env.JWT_REFRESH_SECRET);
+}
+
+/** Records a browser device token persistently across logouts so returning sign-ins stay silent. */
+export function recordKnownDeviceCookie(req: Request, res: Response, userId: string): boolean {
+  const rawCookie = typeof req.cookies?.[KNOWN_DEVICES_COOKIE] === "string"
+    ? req.cookies[KNOWN_DEVICES_COOKIE]
+    : undefined;
+  const { knownBefore, cookieValue } = buildKnownDeviceCookieValue(rawCookie, userId, env.JWT_REFRESH_SECRET);
+  res.cookie(KNOWN_DEVICES_COOKIE, cookieValue, {
+    ...secureCookieOptions,
+    maxAge: KNOWN_DEVICE_MAX_AGE_MS,
+  });
+  return knownBefore;
 }

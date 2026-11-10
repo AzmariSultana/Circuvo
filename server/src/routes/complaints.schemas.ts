@@ -10,3 +10,7 @@ export const updateComplaintStatusSchema = z.object({
   status: z.enum(["OPEN", "IN_REVIEW", "RESOLVED", "DISMISSED"]),
   resolutionNotes: z.string().trim().max(2000).optional(),
 });
+
+export const replyToComplaintSchema = z.object({
+  reply: z.string().trim().min(5, "Response must be at least 5 characters long").max(1000),
+});

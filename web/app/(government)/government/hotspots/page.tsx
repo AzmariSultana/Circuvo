@@ -1,166 +1,307 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { getGovernmentHotspots, type WasteHotspot } from "@/lib/api/government";
-import { Card } from "@/components/Card";
-import { PageHeader } from "@/components/PageHeader";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, Cell } from "recharts";
-import { MapPin } from "lucide-react";
+import * as React from "react";
+import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { MapPin, RefreshCw, Settings, ShieldOff } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  ResponsiveContainer,
+  Tooltip as RechartsTooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import { AuthApiError } from "@/lib/api/auth";
+import {
+  getGovernmentHotspots,
+  type AnalyticsRange,
+  type MunicipalHotspotRow,
+} from "@/lib/api/government";
+import { resolveApiError } from "@/lib/apiError";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/Button";
+import { ErrorBanner } from "@/components/ErrorBanner";
 
-export default function GovernmentHotspots() {
-  const [hotspots, setHotspots] = useState<WasteHotspot[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+const RANGES: AnalyticsRange[] = ["7d", "30d", "month", "all"];
 
-  useEffect(() => {
-    getGovernmentHotspots()
-      .then(data => setHotspots(data.hotspots))
-      .catch(() => {})
-      .finally(() => setIsLoading(false));
-  }, []);
+function HotspotsSkeleton() {
+  return (
+    <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 animate-pulse" role="status" aria-busy="true">
+      <div className="h-[440px] rounded-2xl border border-neutral-200 bg-white p-5" />
+      <div className="h-[440px] rounded-2xl border border-neutral-200 bg-white p-5" />
+    </div>
+  );
+}
 
-  if (isLoading) {
-    return (
-      <div className="min-h-[60vh] flex flex-col items-center justify-center space-y-4">
-        <div className="w-12 h-12 border-4 border-[#E2E8F0] border-t-[#2563EB] rounded-full animate-spin" />
-        <p className="text-[#475569] text-sm font-medium">Analyzing Hotspots...</p>
-      </div>
-    );
-  }
+function GovernmentHotspotsContent() {
+  const locale = useLocale();
+  const intlLocale = locale === "bn" ? "bn-BD" : "en-US";
+  const router = useRouter();
+  const pathname = usePathname() ?? "/government/hotspots";
+  const searchParams = useSearchParams();
 
-  const maxCount = hotspots.length > 0 ? Math.max(...hotspots.map(h => h.count)) : 1;
+  const t = useTranslations("governmentHotspots");
+  const tCommon = useTranslations("common");
+  const tErrors = useTranslations("apiErrors");
+  const tFields = useTranslations("apiErrorFields");
+
+  const rawRange = searchParams.get("range");
+  const range: AnalyticsRange = RANGES.includes(rawRange as AnalyticsRange)
+    ? (rawRange as AnalyticsRange)
+    : "30d";
+
+  const [hotspots, setHotspots] = React.useState<MunicipalHotspotRow[]>([]);
+  const [isLoading, setIsLoading] = React.useState(true);
+  const [isRefreshing, setIsRefreshing] = React.useState(false);
+  const [isDisabled, setIsDisabled] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+
+  const requestCounterRef = React.useRef(0);
+
+  const updateRange = (nextRange: AnalyticsRange) => {
+    const next = new URLSearchParams(searchParams.toString());
+    next.set("range", nextRange);
+    router.replace(`${pathname}?${next.toString()}`, { scroll: false });
+  };
+
+  const loadData = React.useCallback(
+    async (opts?: { silent?: boolean }) => {
+      const requestId = ++requestCounterRef.current;
+      if (!opts?.silent) {
+        setIsLoading(true);
+      } else {
+        setIsRefreshing(true);
+      }
+      setIsDisabled(false);
+      setError(null);
+
+      try {
+        const res = await getGovernmentHotspots(range);
+        if (requestId !== requestCounterRef.current) return;
+        setHotspots(res.hotspots);
+      } catch (err: unknown) {
+        if (requestId !== requestCounterRef.current) return;
+        if (err instanceof AuthApiError && err.code === "TRENDS_SHARING_DISABLED") {
+          setIsDisabled(true);
+          setHotspots([]);
+        } else {
+          setError(resolveApiError(err, tErrors, tFields, t("loadError")));
+        }
+      } finally {
+        if (requestId === requestCounterRef.current) {
+          setIsLoading(false);
+          setIsRefreshing(false);
+        }
+      }
+    },
+    [range, t, tErrors, tFields],
+  );
+
+  React.useEffect(() => {
+    void loadData({ silent: hotspots.length > 0 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [range]);
+
+  const nf = React.useMemo(() => new Intl.NumberFormat(intlLocale), [intlLocale]);
+  const nf1 = React.useMemo(
+    () => new Intl.NumberFormat(intlLocale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+    [intlLocale],
+  );
+
+  const maxRequests = hotspots.length > 0 ? Math.max(1, ...hotspots.map((h) => h.totalRequests)) : 1;
+  const chartHotspots = React.useMemo(() => hotspots.slice(0, 10), [hotspots]);
 
   return (
-    <div className="flex flex-col gap-4 animate-slide-up bg-[#F1F5F9] -m-4 md:-m-6 p-4 md:p-5 min-h-[calc(100vh-4rem)] font-sans">
-      <div className="bg-white p-3 md:p-4 rounded-md border border-[#E2E8F0] shadow-sm">
-        <h1 className="text-2xl md:text-[28px] font-bold text-[#0F172A] tracking-tight">Waste Collection Hotspots</h1>
-        <p className="text-[14px] md:text-[15px] font-medium text-[#64748B] mt-1.5">Identifying high-density collection areas across the municipality.</p>
+    <div className="space-y-6">
+      <div className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div>
+          <h1 className="text-h2 font-bold text-neutral-900">{t("title")}</h1>
+          <p className="text-body-sm text-neutral-600 mt-1">{t("subtitle")}</p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex flex-wrap rounded-xl border border-neutral-200 bg-neutral-50 p-1" role="group" aria-label={t("ranges.label")}>
+            {RANGES.map((item) => (
+              <button
+                key={item}
+                type="button"
+                aria-pressed={range === item}
+                onClick={() => updateRange(item)}
+                className={cn(
+                  "min-h-[40px] rounded-lg px-3 text-caption font-semibold transition-colors",
+                  range === item ? "bg-primary-700 text-white shadow-sm" : "text-neutral-700 hover:bg-white",
+                )}
+              >
+                {t(`ranges.${item}` as Parameters<typeof t>[0])}
+              </button>
+            ))}
+          </div>
+
+          <Button
+            variant="secondary"
+            onClick={() => void loadData({ silent: true })}
+            disabled={isLoading || isRefreshing}
+            className="min-h-[48px] bg-white gap-2"
+          >
+            <RefreshCw className={cn("h-4 w-4", (isLoading || isRefreshing) && "animate-spin")} aria-hidden="true" />
+            <span>{t("refresh")}</span>
+          </Button>
+        </div>
       </div>
 
-      {hotspots.length > 0 ? (
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-          <Card className="p-4 bg-white border border-[#E2E8F0] shadow-sm flex flex-col h-[500px]">
-            <h3 className="text-lg font-bold text-[#0F172A] mb-4">Top Collection Zones</h3>
-            
-            <div className="flex-1 w-full relative">
+      {error && (
+        <ErrorBanner>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span>{error}</span>
+            <Button variant="secondary" className="min-h-[48px] bg-white" onClick={() => void loadData()}>
+              {tCommon("retry")}
+            </Button>
+          </div>
+        </ErrorBanner>
+      )}
+
+      {isLoading && hotspots.length === 0 && !isDisabled ? (
+        <HotspotsSkeleton />
+      ) : isDisabled ? (
+        <div className="rounded-2xl border border-neutral-200 bg-white p-10 shadow-sm flex flex-col items-center text-center gap-3">
+          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-neutral-100 text-neutral-600">
+            <ShieldOff className="h-6 w-6" aria-hidden="true" />
+          </div>
+          <h2 className="text-h4 font-bold text-neutral-900">{t("disabledTitle")}</h2>
+          <p className="text-body-sm text-neutral-600 max-w-md">{t("disabledDescription")}</p>
+          <Link
+            href="/government/settings"
+            className="inline-flex min-h-[48px] items-center gap-2 rounded-xl border border-neutral-300 bg-white px-4 text-body-sm font-semibold text-neutral-900 hover:bg-neutral-50 mt-2"
+          >
+            <Settings className="h-4 w-4" aria-hidden="true" />
+            <span>{t("settingsLink")}</span>
+          </Link>
+        </div>
+      ) : hotspots.length > 0 ? (
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+          <div className="rounded-2xl border border-neutral-200 bg-white overflow-hidden shadow-sm flex flex-col">
+            <div className="border-b border-neutral-200 bg-neutral-50 p-4">
+              <h2 className="text-h4 font-semibold text-neutral-900">{t("topZonesTitle")}</h2>
+              <p className="text-caption text-neutral-600 mt-1">{t("topZonesSubtitle")}</p>
+            </div>
+            <div className="p-5 h-[420px]">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={hotspots} layout="vertical" margin={{ top: 0, right: 30, left: 40, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} stroke="#f5f5f5" />
-                  <XAxis type="number" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#888' }} />
-                  <YAxis 
-                    dataKey="area" 
-                    type="category" 
-                    axisLine={false} 
-                    tickLine={false} 
-                    tick={{ fontSize: 11, fill: '#555', fontWeight: 500 }}
-                    width={100}
+                <BarChart
+                  data={chartHotspots}
+                  layout="vertical"
+                  margin={{ top: 0, right: 20, left: 20, bottom: 0 }}
+                >
+                  <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#E2E8F0" />
+                  <XAxis
+                    type="number"
+                    axisLine={false}
+                    tickLine={false}
+                    tickFormatter={(val: number) => nf.format(val)}
+                    tick={{ fontSize: 12, fill: "#475569" }}
                   />
-                  <RechartsTooltip 
-                    cursor={{ fill: '#f1f5f9' }}
-                    contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
+                  <YAxis
+                    dataKey="area"
+                    type="category"
+                    width={120}
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{ fontSize: 12, fill: "#0F172A", fontWeight: 500 }}
                   />
-                  <Bar dataKey="count" radius={[0, 4, 4, 0]} barSize={24}>
-                    {hotspots.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={index === 0 ? '#1E40AF' : '#60A5FA'} />
+                  <RechartsTooltip
+                    cursor={{ fill: "#F1F5F9" }}
+                    formatter={(value: unknown) => [nf.format(Number(value ?? 0)), t("tooltipRequests")]}
+                    contentStyle={{
+                      borderRadius: "12px",
+                      border: "1px solid #E2E8F0",
+                      boxShadow: "0 4px 12px rgba(22,21,18,0.08)",
+                      fontSize: "13px",
+                    }}
+                  />
+                  <Bar dataKey="totalRequests" radius={[0, 6, 6, 0]} barSize={22}>
+                    {chartHotspots.map((entry, index) => (
+                      <Cell key={entry.area} fill={index === 0 ? "#1E4E7D" : "#2C6FB0"} />
                     ))}
                   </Bar>
                 </BarChart>
               </ResponsiveContainer>
             </div>
-          </Card>
+          </div>
 
-          <Card className="p-0 bg-white border border-[#E2E8F0] shadow-sm overflow-hidden flex flex-col h-[500px]">
-            <div className="p-4 border-b border-[#E2E8F0] bg-[#F8FAFC]">
-              <h3 className="text-lg font-bold text-[#0F172A]">Ranked Zones</h3>
-              <p className="text-sm text-[#475569] mt-1">Areas with the highest volume of pickup requests.</p>
+          <div className="rounded-2xl border border-neutral-200 bg-white overflow-hidden shadow-sm flex flex-col">
+            <div className="border-b border-neutral-200 bg-neutral-50 p-4">
+              <h2 className="text-h4 font-semibold text-neutral-900">{t("rankedTitle")}</h2>
+              <p className="text-caption text-neutral-600 mt-1">{t("rankedSubtitle")}</p>
             </div>
-            
-            <div className="flex-1 overflow-y-auto p-4 space-y-3">
+
+            <div className="p-4 space-y-3 max-h-[420px] overflow-y-auto">
               {hotspots.map((h, i) => (
-                <div key={h.area} className="flex items-center gap-4 p-3 rounded-xl border border-[#E2E8F0] bg-white hover:border-[#60A5FA] hover:shadow-sm transition-all group">
-                  <div className="w-8 h-8 rounded-full bg-[#F8FAFC] flex items-center justify-center text-[#1E40AF] font-bold text-xs shrink-0 group-hover:bg-[#E2E8F0] transition-colors">
-                    #{i + 1}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="font-semibold text-[#0F172A] truncate">{h.area}</p>
-                    <div className="flex items-center gap-1 mt-1 text-xs text-[#475569]">
-                      <MapPin size={12} />
-                      <span>{h.count} requests</span>
+                <div
+                  key={h.area}
+                  className="rounded-xl border border-neutral-200 bg-neutral-50 p-4 flex flex-col gap-3"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white border border-neutral-200 font-data text-caption font-bold text-info-700">
+                        #{nf.format(i + 1)}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="font-semibold text-neutral-900 truncate">{h.area}</p>
+                        <p className="text-caption text-neutral-600 font-data tabular-nums mt-1">
+                          {t("rowSummary", {
+                            requests: nf.format(h.totalRequests),
+                            rate: nf1.format(h.completionRatePercent),
+                            inFlight: nf.format(h.inFlightRequests),
+                          })}
+                        </p>
+                      </div>
                     </div>
+
+                    {h.recoveredKg !== null && (
+                      <span className="font-data tabular-nums text-body-sm font-semibold text-primary-700 shrink-0">
+                        {t("recoveredKg", { kg: nf1.format(h.recoveredKg) })}
+                      </span>
+                    )}
                   </div>
-                  <div className="w-24 shrink-0">
-                    <div className="h-2 w-full bg-[#F8FAFC] rounded-full overflow-hidden">
-                      <div 
-                        className="h-full bg-[#166534] rounded-full"
-                        style={{ width: `${(h.count / maxCount) * 100}%` }}
-                      />
-                    </div>
+
+                  <div className="h-2 w-full rounded-full bg-white overflow-hidden border border-neutral-100">
+                    <div
+                      className="h-full rounded-full bg-primary-700"
+                      style={{ width: `${Math.max(4, (h.totalRequests / maxRequests) * 100)}%` }}
+                    />
                   </div>
                 </div>
               ))}
             </div>
-          </Card>
+          </div>
         </div>
       ) : (
-        <div className="flex flex-col items-center justify-center flex-1 w-full max-w-4xl mx-auto py-8">
-          <Card className="w-full p-8 md:p-10 bg-white border border-[#E2E8F0] shadow-sm rounded-xl">
-            <div className="flex flex-col md:flex-row gap-8 items-start">
-              
-              <div className="w-14 h-14 shrink-0 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] flex items-center justify-center shadow-sm">
-                <MapPin size={28} className="text-[#475569]" />
-              </div>
-              
-              <div className="flex-1 space-y-6">
-                <div>
-                  <h3 className="text-[20px] md:text-[22px] font-semibold text-[#0F172A]">Geographic Analytics Unavailable</h3>
-                  <p className="mt-2 text-[#64748B] text-[14px] md:text-[15px] leading-relaxed max-w-2xl">
-                    Waste hotspot analytics are currently unavailable because verified pickup location or area information has not yet been collected.
-                  </p>
-                </div>
-
-                <div className="p-5 bg-[#F8FAFC] rounded-lg border border-[#E2E8F0]">
-                  <h4 className="text-[12px] font-bold text-[#475569] uppercase tracking-wider mb-4">
-                    Future Capabilities
-                  </h4>
-                  <ul className="space-y-3 text-[14px] text-[#475569] font-medium">
-                    <li className="flex items-center gap-3">
-                      <div className="w-1.5 h-1.5 rounded-full bg-[#94A3B8]"></div>
-                      Top Collection Zones
-                    </li>
-                    <li className="flex items-center gap-3">
-                      <div className="w-1.5 h-1.5 rounded-full bg-[#94A3B8]"></div>
-                      Area-wise Waste Recovery
-                    </li>
-                    <li className="flex items-center gap-3">
-                      <div className="w-1.5 h-1.5 rounded-full bg-[#94A3B8]"></div>
-                      Pickup Density Analysis
-                    </li>
-                    <li className="flex items-center gap-3">
-                      <div className="w-1.5 h-1.5 rounded-full bg-[#94A3B8]"></div>
-                      Waste Category Distribution by Area
-                    </li>
-                    <li className="flex items-center gap-3">
-                      <div className="w-1.5 h-1.5 rounded-full bg-[#94A3B8]"></div>
-                      Geographic Trend Visualization (when supported)
-                    </li>
-                  </ul>
-                </div>
-
-                <div className="flex items-center gap-2 pt-2">
-                  <div className="px-3 py-1.5 bg-[#EFF6FF] border border-[#BFDBFE] rounded-md flex items-center gap-2">
-                    <span className="relative flex h-2 w-2">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#3B82F6] opacity-75"></span>
-                      <span className="relative inline-flex rounded-full h-2 w-2 bg-[#2563EB]"></span>
-                    </span>
-                    <span className="text-[12px] font-semibold text-[#1E40AF]">
-                      Status: Waiting for sufficient geographic data.
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </Card>
+        <div className="rounded-2xl border border-dashed border-neutral-300 bg-white p-10 text-center flex flex-col items-center gap-3">
+          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-neutral-100 text-neutral-600">
+            <MapPin className="h-6 w-6" aria-hidden="true" />
+          </div>
+          <h2 className="text-h4 font-bold text-neutral-900">{t("emptyState.title")}</h2>
+          <p className="text-body-sm text-neutral-600 max-w-lg">{t("emptyState.description")}</p>
         </div>
       )}
     </div>
+  );
+}
+
+export default function GovernmentHotspotsPage() {
+  const t = useTranslations("governmentHotspots");
+  return (
+    <React.Suspense
+      fallback={
+        <div className="rounded-2xl border border-neutral-200 bg-white p-8 text-body-sm text-neutral-600">
+          {t("loading")}
+        </div>
+      }
+    >
+      <GovernmentHotspotsContent />
+    </React.Suspense>
   );
 }

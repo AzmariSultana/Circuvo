@@ -8,6 +8,8 @@ import { requireAuth, requireRole } from "../lib/rbac";
 import { requireCsrf } from "../lib/csrf";
 import { asyncHandler } from "../lib/asyncHandler";
 import { sendData, sendError } from "../lib/apiResponse";
+import { sendValidationError } from "../lib/validationError";
+import { formatOrderNumber } from "../lib/orderCode";
 import { prisma } from "../lib/prisma";
 import { logger } from "../lib/logger";
 import { createNotification } from "../lib/notifications";
@@ -43,7 +45,7 @@ offersRouter.post(
   asyncHandler(async (req, res) => {
     const parsed = submitOfferSchema.safeParse(req.body);
     if (!parsed.success) {
-      sendError(res, 400, "VALIDATION_ERROR", parsed.error.issues[0]?.message ?? "Invalid input");
+      sendValidationError(res, parsed.error);
       return;
     }
     const { pickupRequestId, bidAmountsPerKg, message } = parsed.data;
@@ -112,15 +114,22 @@ offersRouter.post(
         409,
         "PICKUP_NOT_OPEN",
         `This pickup is no longer open for offers (current status: ${pickup.status}).`,
+        { status: pickup.status },
       );
       return;
     }
 
     // Every requested category needs a rate, and the headline total is derived
-    // here from those rates — never taken from the client.
+    // here from those rates; never taken from the client.
     const missingRate = pickup.items.find((i) => !(bidAmountsPerKg[i.category] && bidAmountsPerKg[i.category]! > 0));
     if (missingRate) {
-      sendError(res, 400, "VALIDATION_ERROR", `Enter a price per kg for ${missingRate.category}.`);
+      sendError(
+        res,
+        400,
+        "MISSING_CATEGORY_RATE",
+        `Enter a price per kg for ${missingRate.category}.`,
+        { category: missingRate.category },
+      );
       return;
     }
     const estimatedTotal = estimateOfferTotal(pickup.items, bidAmountsPerKg);
@@ -175,11 +184,11 @@ offersRouter.post(
     }
 
     // Notify the requester about the new offer
+    const pickupOrderCode = formatOrderNumber(pickup.id);
     void createNotification({
       userId: pickup.requesterId,
       type: "OFFER_RECEIVED",
-      title: "New Offer Received",
-      message: `A collector has submitted a new bid on your pickup request.`,
+      template: { kind: "NEW_OFFER_RECEIVED", orderCode: pickupOrderCode },
       relatedPickupRequestId: pickup.id,
       emailPreference: "emailNotificationsEnabled",
     });
@@ -213,6 +222,7 @@ offersRouter.post(
         409,
         "PICKUP_NOT_OPEN",
         `This pickup is no longer open for offers (current status: ${offer.pickupRequest.status}).`,
+        { status: offer.pickupRequest.status },
       );
       return;
     }
@@ -308,12 +318,12 @@ offersRouter.post(
 
     void attachPickupToActiveRouteIfAny(offer.collectorId, offer.pickupRequestId);
 
+    const acceptOrderCode = formatOrderNumber(offer.pickupRequestId);
     // Notify the collector that their offer was accepted
     void createNotification({
       userId: offer.collectorId,
       type: "PICKUP_STATUS_UPDATE",
-      title: "Offer Accepted!",
-      message: `Your bid for the pickup request has been accepted. You have been assigned the pickup.`,
+      template: { kind: "OFFER_ACCEPTED", orderCode: acceptOrderCode },
       relatedPickupRequestId: offer.pickupRequestId,
       emailPreference: "emailNotificationsEnabled",
     });
@@ -323,8 +333,7 @@ offersRouter.post(
       void createNotification({
         userId: collectorId,
         type: "GENERIC",
-        title: "Offer Not Selected",
-        message: "The household chose another collector for this pickup request.",
+        template: { kind: "OFFER_NOT_SELECTED", orderCode: acceptOrderCode },
         relatedPickupRequestId: offer.pickupRequestId,
       });
     }

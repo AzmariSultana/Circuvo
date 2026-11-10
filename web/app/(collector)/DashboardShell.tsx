@@ -1,79 +1,154 @@
 "use client";
-import { NavAuthActions } from "@/components/NavAuthActions";
-import { NavBar } from "@/components/NavBar";
-import { DashboardLayout } from "@/components/DashboardLayout";
 
-import Image from "next/image";
 import * as React from "react";
-import { Search, User, LayoutDashboard, Briefcase, History, Megaphone, Route, Banknote, Package } from "lucide-react";
-import { DashboardNav, type DashboardNavSection } from "@/components/DashboardNav";
-import { PageContainer } from "@/components/PageContainer";
-import { useRequireRole } from "@/lib/auth/AuthContext";
-import { getMyProfile, type UserProfile } from "@/lib/api/users";
+import Image from "next/image";
+import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import {
+  Home,
+  Megaphone,
+  Package,
+  Route,
+  Search,
+  Settings,
+  Wallet,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
+import { CollectorMain } from "@/components/collector/CollectorMain";
+import { CollectorVerificationLock } from "@/components/CollectorVerificationLock";
+import { DashboardLayout } from "@/components/DashboardLayout";
+import { DashboardNav, type DashboardNavSection } from "@/components/DashboardNav";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { NavBar } from "@/components/NavBar";
+import { NotificationsPanel } from "@/components/NotificationsPanel";
+import { SupportHelpButton } from "@/components/SupportHelpSheet";
+import { getMyProfile, type UserProfile } from "@/lib/api/users";
+import { useRequireRole } from "@/lib/auth/AuthContext";
 import { CollectorProfileProvider } from "@/lib/collector/CollectorProfileContext";
 import { getCollectorLockStatus } from "@/lib/collectorVerification";
-import { CollectorVerificationLock } from "@/components/CollectorVerificationLock";
-
-import Link from "next/link";
 
 const UNLOCKED_PATHS = new Set(["/collector/profile"]);
 
 export function DashboardShell({ children }: { children: React.ReactNode }) {
   const { user, isLoading } = useRequireRole(["COLLECTOR"]);
-  const [profile, setProfile] = React.useState<UserProfile | null>(null);
-  const [isProfileLoading, setIsProfileLoading] = React.useState(true);
-  const pathname = usePathname();
+  const [profileState, setProfileState] = React.useState<{
+    forUserId: string;
+    profile: UserProfile | null;
+  } | null>(null);
+  const [isRefreshingProfile, setIsRefreshingProfile] = React.useState(false);
+  const [refreshTick, setRefreshTick] = React.useState(0);
+  const pathname = usePathname() ?? "";
   const router = useRouter();
   const t = useTranslations("collectorNav");
 
-  const navSections: DashboardNavSection[] = React.useMemo(() => [
-    {
-      section: t("core"),
-      items: [
-        { label: t("dashboard"), href: "/collector", icon: LayoutDashboard, active: pathname === "/collector" },
-        { label: t("stock"), href: "/collector/stock", icon: Package, active: pathname === "/collector/stock" },
-        { label: t("myRoute"), href: "/collector/route", icon: Route },
-        { label: t("findJobs"), href: "/collector/jobs", icon: Search },
-      ],
-    },
-    {
-      section: t("recordsAndBilling"),
-      items: [
-        { label: t("history"), href: "/collector/collection-history", icon: History },
-        { label: t("paymentHistory"), href: "/collector/payment-history", icon: Banknote },
-      ],
-    },
-    {
-      section: t("supportAndMore"),
-      items: [
-        { label: t("complaints"), href: "/collector/complaints", icon: Megaphone },
-      ],
-    }
-  ], [pathname, t]);
+  const navSections: DashboardNavSection[] = React.useMemo(
+    () => [
+      {
+        section: t("core"),
+        items: [
+          {
+            label: t("dashboard"),
+            href: "/collector",
+            icon: Home,
+            active: pathname === "/collector",
+          },
+          {
+            label: t("findJobs"),
+            href: "/collector/jobs",
+            icon: Search,
+            active: pathname.startsWith("/collector/jobs"),
+          },
+          {
+            label: t("myRoute"),
+            href: "/collector/route",
+            icon: Route,
+            active: pathname.startsWith("/collector/route"),
+          },
+          {
+            label: t("paymentHistory"),
+            href: "/collector/payment-history",
+            icon: Wallet,
+            active:
+              pathname.startsWith("/collector/payment-history") ||
+              pathname.startsWith("/collector/collection-history"),
+          },
+        ],
+      },
+      {
+        section: t("recordsAndBilling"),
+        items: [
+          {
+            label: t("stock"),
+            href: "/collector/stock",
+            icon: Package,
+            active: pathname.startsWith("/collector/stock"),
+          },
+        ],
+      },
+      {
+        section: t("supportAndMore"),
+        items: [
+          {
+            label: t("complaints"),
+            href: "/collector/complaints",
+            icon: Megaphone,
+            active: pathname.startsWith("/collector/complaints"),
+          },
+          {
+            label: t("profile"),
+            href: "/collector/profile",
+            icon: Settings,
+            active: pathname.startsWith("/collector/profile"),
+          },
+        ],
+      },
+    ],
+    [t, pathname],
+  );
 
   const fetchProfile = React.useCallback(() => {
-    setIsProfileLoading(true);
-    getMyProfile()
-      .then((res) => setProfile(res.user))
-      .catch(() => setProfile(null))
-      .finally(() => setIsProfileLoading(false));
-  }, []);
+    if (!user) return;
+    setIsRefreshingProfile(true);
+    setRefreshTick((n) => n + 1);
+  }, [user]);
 
   React.useEffect(() => {
-    if (user) {
-      fetchProfile();
-    } else {
-      setIsProfileLoading(false);
-    }
-  }, [user, fetchProfile]);
+    if (!user) return;
+    let active = true;
+    const targetUserId = user.id;
+    getMyProfile()
+      .then((res) => {
+        if (!active) return;
+        setProfileState({ forUserId: targetUserId, profile: res.user });
+      })
+      .catch(() => {
+        if (!active) return;
+        setProfileState({ forUserId: targetUserId, profile: null });
+      })
+      .finally(() => {
+        if (active) setIsRefreshingProfile(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [user, refreshTick]);
+
+  const profile = user && profileState?.forUserId === user.id ? profileState.profile : null;
+  const isProfileLoading = Boolean(user) && profileState?.forUserId !== user?.id;
 
   if (isLoading || isProfileLoading) {
     return (
-      <PageContainer className="flex min-h-[60vh] items-center justify-center py-16">
-        <p className="text-body-sm text-neutral-500">{t("loading")}</p>
-      </PageContainer>
+      <CollectorMain>
+        <div role="status" aria-label={t("loading")} className="flex flex-col gap-6 animate-pulse">
+          <div className="h-[104px] rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm" />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="h-[112px] rounded-2xl border border-neutral-200 bg-white p-5" />
+            ))}
+          </div>
+          <div className="h-[240px] rounded-2xl border border-neutral-200 bg-white p-5" />
+        </div>
+      </CollectorMain>
     );
   }
 
@@ -86,33 +161,55 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 
   return (
     <DashboardLayout
-      bgClassName="bg-[#F5F9FF]"
-      sidebar={<DashboardNav accent="collector" roleLabel={t("portalLabel")} sections={navSections} />}
+      bgClassName="bg-[#F4F7FA]"
+      tabletSidebarMode="rail"
+      sidebar={
+        <DashboardNav
+          accent="collector"
+          roleLabel={t("portalLabel")}
+          sections={navSections}
+          tabletSidebarMode="rail"
+          profileLabel={t("profile")}
+          profileHref="/collector/profile"
+          logoutLabel={t("logout")}
+          moreLabel={t("more")}
+        />
+      }
       header={
         <NavBar
           edgeToEdge
+          hideBrandFrom="lg"
           brand={
-            <Link href="/" className="flex items-center">
-              <Image src="/images/circuvo.png" alt="Circuvo Logo" width={200} height={40} className="h-6 w-auto rounded-sm mr-2" />
+            <Link href="/collector" className="flex items-center gap-2 font-brand text-xl font-bold text-neutral-900">
+              <Image src="/images/circuvo.png" alt="Circuvo Logo" width={200} height={40} className="h-6 w-auto rounded-sm" />
               <span>Circuvo</span>
             </Link>
           }
           accent="collector"
-          actions={<NavAuthActions />}
+          actions={
+            <div className="flex items-center gap-2 sm:gap-3">
+              <LanguageSwitcher />
+              <SupportHelpButton variant="collector" />
+              <NotificationsPanel />
+            </div>
+          }
         />
       }
     >
       {isLocked ? (
-        <PageContainer className="flex flex-col gap-4 animate-slide-up py-4 md:py-5 lg:py-6 min-h-[calc(100vh-4rem)] font-sans">
+        <CollectorMain>
           <CollectorVerificationLock
             status={lockStatus!}
+            rejectionReason={profile?.collectorProfile?.verificationRejectionReason ?? null}
             onGoToProfile={() => router.push("/collector/profile")}
             onRefresh={fetchProfile}
-            isRefreshing={isProfileLoading}
+            isRefreshing={isProfileLoading || isRefreshingProfile}
           />
-        </PageContainer>
+        </CollectorMain>
       ) : (
-        <CollectorProfileProvider value={{ profile, isProfileLoading, refetchProfile: fetchProfile }}>
+        <CollectorProfileProvider
+          value={{ profile, isProfileLoading: isProfileLoading || isRefreshingProfile, refetchProfile: fetchProfile }}
+        >
           {children}
         </CollectorProfileProvider>
       )}

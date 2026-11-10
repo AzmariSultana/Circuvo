@@ -7,12 +7,16 @@ import { requireCsrf } from "../lib/csrf";
 import { asyncHandler } from "../lib/asyncHandler";
 import { processGreenPointsForPickup } from "../lib/paymentRewards";
 import { sendData, sendPaginated, sendError } from "../lib/apiResponse";
+import { sendValidationError } from "../lib/validationError";
+import { formatOrderNumber } from "../lib/orderCode";
 import { paginationQuerySchema, paginationArgs, paginateResults } from "../lib/pagination";
 import { createNotification } from "../lib/notifications";
 import { logger } from "../lib/logger";
 import { env } from "../lib/env";
 import { writeRateLimiter } from "../middleware/security";
 import { calculateSmartPickupAmount } from "../lib/paymentCalculator";
+import { invalidateAdminOverviewCache } from "../lib/adminOverview";
+import { deriveGeneralArea } from "../lib/doorSafety";
 // @ts-expect-error sslcommerz-lts types are incomplete
 import SSLCommerzPayment from "sslcommerz-lts";
 
@@ -46,7 +50,7 @@ interface SSLCommerzValidation {
 async function preparePayment(req: Request, res: Response) {
   const parsed = pickupBodySchema.safeParse(req.body);
   if (!parsed.success) {
-    sendError(res, 400, "VALIDATION_ERROR", "A valid pickupId is required.");
+    sendValidationError(res, parsed.error);
     return null;
   }
   const { pickupId } = parsed.data;
@@ -90,18 +94,20 @@ async function preparePayment(req: Request, res: Response) {
 async function completePayment(paymentId: string, data: Prisma.PaymentUpdateManyMutationInput): Promise<boolean> {
   const { count } = await prisma.payment.updateMany({
     where: { id: paymentId, status: { not: PaymentStatus.COMPLETED } },
-    data: { ...data, status: PaymentStatus.COMPLETED },
+    data: { ...data, status: PaymentStatus.COMPLETED, cashDisputedAt: null },
   });
   if (count !== 1) return false;
 
   const payment = await prisma.payment.findUniqueOrThrow({ where: { id: paymentId } });
   if (payment.pickupId) await processGreenPointsForPickup(payment.pickupId);
+  void invalidateAdminOverviewCache();
+  const orderCode = formatOrderNumber(payment.pickupId);
   void createNotification({
     userId: payment.customerId,
     type: "GENERIC",
-    title: "Payment Received",
-    message: `৳${payment.amount.toLocaleString()} for your pickup has been paid.`,
+    template: { kind: "PAYMENT_RECEIVED", orderCode, amount: payment.amount },
     relatedPickupRequestId: payment.pickupId ?? undefined,
+    emailPreference: "emailNotificationsEnabled",
   });
   return true;
 }
@@ -175,11 +181,11 @@ router.post(
       data: { paymentMethod: PaymentMethod.COD, status: PaymentStatus.PENDING },
     });
 
+    const codOrderCode = formatOrderNumber(payment.pickupId);
     void createNotification({
       userId: payment.customerId,
       type: "GENERIC",
-      title: "Confirm Cash Payment",
-      message: `Your collector says they paid you ৳${payment.amount.toLocaleString()} in cash. Please confirm in Payments.`,
+      template: { kind: "CASH_PAYMENT_CLAIM", orderCode: codOrderCode, amount: payment.amount },
       relatedPickupRequestId: payment.pickupId ?? undefined,
       emailPreference: "emailNotificationsEnabled",
     });
@@ -211,11 +217,11 @@ router.post(
     const payment = await loadCashClaim(req, res);
     if (!payment) return;
     await completePayment(payment.id, {});
+    const cashConfirmCode = formatOrderNumber(payment.pickupId);
     void createNotification({
       userId: payment.payerId,
       type: "GENERIC",
-      title: "Cash Payment Confirmed",
-      message: "The household confirmed they received your cash payment.",
+      template: { kind: "CASH_PAYMENT_CONFIRMED", orderCode: cashConfirmCode },
       relatedPickupRequestId: payment.pickupId ?? undefined,
     });
     sendData(res, 200, { success: true });
@@ -230,12 +236,20 @@ router.post(
   asyncHandler(async (req, res) => {
     const payment = await loadCashClaim(req, res);
     if (!payment) return;
-    await prisma.payment.update({ where: { id: payment.id }, data: { paymentMethod: PaymentMethod.NOT_SELECTED } });
+    await prisma.payment.update({
+      where: { id: payment.id },
+      data: {
+        paymentMethod: PaymentMethod.NOT_SELECTED,
+        cashDisputedAt: new Date(),
+        cashRejectionCount: { increment: 1 },
+      },
+    });
+    void invalidateAdminOverviewCache();
+    const cashRejectCode = formatOrderNumber(payment.pickupId);
     void createNotification({
       userId: payment.payerId,
       type: "GENERIC",
-      title: "Cash Payment Not Received",
-      message: "The household says they did not receive your cash payment. Please pay again or contact them.",
+      template: { kind: "CASH_PAYMENT_REJECTED", orderCode: cashRejectCode },
       relatedPickupRequestId: payment.pickupId ?? undefined,
       emailPreference: "emailNotificationsEnabled",
     });
@@ -365,7 +379,15 @@ router.get(
       include: {
         customer: role === "ADMIN" ? { select: { fullName: true, accountType: true, email: true } } : partySelect,
         payer: role === "ADMIN" ? { select: { fullName: true, accountType: true, email: true } } : partySelect,
-        pickup: { select: { id: true, createdAt: true, completedAt: true, pickupFormattedAddress: true } },
+        pickup: {
+          select: {
+            id: true,
+            createdAt: true,
+            completedAt: true,
+            serviceArea: true,
+            pickupFormattedAddress: true,
+          },
+        },
       },
     });
 
@@ -374,7 +396,23 @@ router.get(
       sendError(res, 404, "NOT_FOUND", "No completed payment found for this pickup.");
       return;
     }
-    sendData(res, 200, payment);
+
+    const hideHouseholdStreet = role === "COLLECTOR" && payment.customerId !== userId;
+    const responsePayment = payment.pickup
+      ? {
+          ...payment,
+          pickup: {
+            ...payment.pickup,
+            serviceArea: deriveGeneralArea(
+              payment.pickup.pickupFormattedAddress,
+              payment.pickup.serviceArea,
+            ),
+            pickupFormattedAddress: hideHouseholdStreet ? null : payment.pickup.pickupFormattedAddress,
+          },
+        }
+      : payment;
+
+    sendData(res, 200, responsePayment);
   }),
 );
 

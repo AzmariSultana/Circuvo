@@ -17,6 +17,8 @@ export interface EditableFieldProps {
   disabled?: boolean;
   type?: React.InputHTMLAttributes<HTMLInputElement>["type"];
   className?: string;
+  comfortable?: boolean;
+  accent?: "user" | "collector";
 }
 
 export function EditableField({
@@ -30,6 +32,8 @@ export function EditableField({
   disabled = false,
   type = "text",
   className,
+  comfortable = false,
+  accent = "user",
 }: EditableFieldProps) {
   const t = useTranslations("editableField");
   const [isEditing, setIsEditing] = React.useState(false);
@@ -38,10 +42,6 @@ export function EditableField({
   const editButtonRef = React.useRef<HTMLButtonElement>(null);
   const wasSavingRef = React.useRef(false);
   const wasEditingRef = React.useRef(false);
-
-  React.useEffect(() => {
-    if (!isEditing) setDraftValue(value);
-  }, [value, isEditing]);
 
   React.useEffect(() => {
     if (wasSavingRef.current && !isSaving && !errorText) {
@@ -87,6 +87,8 @@ export function EditableField({
         onEdit={handleEdit}
         editDisabled={disabled}
         editButtonRef={editButtonRef}
+        comfortable={comfortable}
+        accent={accent}
       />
     );
   }
@@ -102,6 +104,7 @@ export function EditableField({
         helperText={helperText}
         errorText={errorText ?? undefined}
         disabled={isSaving}
+        comfortable={comfortable}
         onChange={(event) => setDraftValue(event.target.value)}
         onKeyDown={(event) => {
           if (event.key === "Enter") {
@@ -113,14 +116,39 @@ export function EditableField({
           }
         }}
       />
-      <div className="mt-2 flex items-center gap-2">
-        <Button size="sm" disabled={isSaving} onClick={handleSave}>
-          {isSaving ? t("saving") : t("save")}
-        </Button>
-        <Button variant="ghost" size="sm" disabled={isSaving} onClick={handleCancel}>
-          {t("cancel")}
-        </Button>
-      </div>
+      {comfortable ? (
+        <div className="mt-3 flex items-center gap-2">
+          <button
+            type="button"
+            disabled={isSaving}
+            onClick={handleSave}
+            className={
+              accent === "collector"
+                ? "min-h-[48px] rounded-xl bg-role-collector-700 px-5 text-[16px] font-semibold text-white hover:bg-role-collector-900 disabled:bg-neutral-200 disabled:text-neutral-600 transition-colors"
+                : "min-h-[48px] rounded-xl bg-primary-700 px-5 text-[16px] font-semibold text-white hover:bg-primary-800 disabled:bg-neutral-200 disabled:text-neutral-600 transition-colors"
+            }
+          >
+            {isSaving ? t("saving") : t("save")}
+          </button>
+          <button
+            type="button"
+            disabled={isSaving}
+            onClick={handleCancel}
+            className="min-h-[48px] rounded-xl border border-neutral-300 bg-white px-5 text-[16px] font-semibold text-neutral-800 hover:bg-neutral-50 disabled:opacity-50 transition-colors"
+          >
+            {t("cancel")}
+          </button>
+        </div>
+      ) : (
+        <div className="mt-2 flex items-center gap-2">
+          <Button size="sm" className="min-h-[48px] px-4 text-[14px]" disabled={isSaving} onClick={handleSave}>
+            {isSaving ? t("saving") : t("save")}
+          </Button>
+          <Button variant="ghost" size="sm" className="min-h-[48px] px-4 text-[14px]" disabled={isSaving} onClick={handleCancel}>
+            {t("cancel")}
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

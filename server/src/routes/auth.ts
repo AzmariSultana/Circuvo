@@ -9,6 +9,7 @@ import {
   signAccessTokenFor,
   rotateRefreshToken,
   revokeRefreshToken,
+  requiresEmailVerification,
   RefreshTokenError,
 } from "../lib/authTokens";
 import { calculateMembershipLevel, getMembershipBadge } from "../lib/rewards";
@@ -16,6 +17,7 @@ import {
   setAuthCookies,
   setAccessCookie,
   clearAuthCookies,
+  recordKnownDeviceCookie,
   OAUTH_STATE_COOKIE,
   cookieNames,
   loginPortal,
@@ -23,6 +25,17 @@ import {
   requestPortal,
   type Portal,
 } from "../lib/cookies";
+import {
+  buildPhoneLookupVariants,
+  computeNextPinFailureState,
+  isPinLocked,
+  MAX_PIN_ATTEMPTS,
+  normalizeBdPhone,
+  normalizeDigits,
+  normalizePin,
+} from "../lib/pinAuth";
+import { createNotification } from "../lib/notifications";
+import { normalizeLocale, type AppLocale } from "../lib/serverI18n";
 
 const PUBLIC_PORTALS: readonly Portal[] = ["user", "collector"];
 import { verifyAccessToken, verifyRefreshToken } from "../lib/jwt";
@@ -32,6 +45,7 @@ import { requireHuman } from "../lib/botCheck";
 import { requireCsrf } from "../lib/csrf";
 import { asyncHandler } from "../lib/asyncHandler";
 import { sendData, sendError } from "../lib/apiResponse";
+import { sendValidationError } from "../lib/validationError";
 import { authRateLimiter, accountRateLimiter, secureCookieOptions } from "../middleware/security";
 import { env } from "../lib/env";
 import { logger } from "../lib/logger";
@@ -55,6 +69,7 @@ export const authRouter = Router();
 const FRONTEND_ORIGIN = env.CLIENT_ORIGIN[0];
 const POST_LOGIN_REDIRECT_PATH = "/";
 const OAUTH_STATE_COOKIE_MAX_AGE_MS = 10 * 60 * 1000;
+const OAUTH_LOCALE_COOKIE = "oauth_locale";
 
 function loginErrorRedirect(reason: string): string {
   return `${FRONTEND_ORIGIN}/login?error=${encodeURIComponent(reason)}`;
@@ -73,7 +88,10 @@ function toPublicUser(user: User) {
     role: user.role,
     accountType: user.accountType,
     isEmailVerified: user.isEmailVerified,
+    requiresEmailVerification: requiresEmailVerification(user),
+    hasPin: Boolean(user.pinHash),
     hasPassword: Boolean(user.passwordHash),
+    preferredLocale: normalizeLocale(user.preferredLocale),
     avatarUrl: user.avatarUrl,
     membershipLevel: computedMembershipLevel,
     membershipBadge: computedMembershipBadge,
@@ -92,11 +110,16 @@ function toPublicUser(user: User) {
 const EMAIL_VERIFICATION_CODE_TTL_MS = 30 * 60 * 1000;
 
 /** Returns false when the resend cooldown blocked a new code. */
-async function issueEmailVerificationCode(userId: string, email: string, fullName: string): Promise<boolean> {
+async function issueEmailVerificationCode(
+  userId: string,
+  email: string,
+  fullName: string,
+  locale: AppLocale,
+): Promise<boolean> {
   const code = await issueCode("email", userId, EMAIL_VERIFICATION_CODE_TTL_MS);
   if (!code) return false;
 
-  const { subject, html, text } = buildVerificationCodeEmail(fullName, code);
+  const { subject, html, text } = buildVerificationCodeEmail(fullName, code, locale);
   void sendEmail({ to: email, subject, html, text }).catch((err) => {
     logger.error({ err, userId }, "Failed to send email verification code");
   });
@@ -115,17 +138,35 @@ authRouter.post(
   asyncHandler(async (req, res) => {
     const parsed = registerSchema.safeParse(req.body);
     if (!parsed.success) {
-      sendError(res, 400, "VALIDATION_ERROR", parsed.error.issues[0]?.message ?? "Invalid input");
+      sendValidationError(res, parsed.error);
       return;
     }
-    const { email, phone, password, fullName, role, accountType, referralCode } = parsed.data;
+    const {
+      email,
+      phone,
+      pin,
+      password,
+      fullName,
+      role,
+      accountType,
+      referralCode,
+      preferredLocale,
+    } = parsed.data;
 
-    const passwordHash = await hashPassword(password);
+    const normalizedPhone = phone
+      ? (normalizeBdPhone(phone) ?? normalizeDigits(phone).replace(/[\s()-]/g, "").trim())
+      : null;
+
+    const [pinHash, passwordHash] = await Promise.all([
+      pin ? hashPassword(normalizePin(pin)) : Promise.resolve(null),
+      password ? hashPassword(password) : Promise.resolve(null),
+    ]);
 
     let referredById: string | undefined = undefined;
     if (referralCode) {
       const referrer = await prisma.user.findUnique({
         where: { referralCode },
+        select: { id: true },
       });
       if (!referrer) {
         sendError(res, 400, "INVALID_REFERRAL_CODE", "The referral code is invalid.");
@@ -137,24 +178,28 @@ authRouter.post(
     let user: User;
     try {
       user = await prisma.user.create({
-        data: { 
-          email, 
-          phone, 
-          passwordHash, 
-          fullName, 
-          role, 
+        data: {
+          email: email ?? null,
+          phone: normalizedPhone,
+          pinHash,
+          passwordHash,
+          fullName,
+          role,
           accountType,
+          preferredLocale: normalizeLocale(preferredLocale),
           referredById,
-          collectorProfile: role === "COLLECTOR" ? {
-            create: {
-              vehicleType: "BICYCLE_VAN",
-              vehicleNumber: "",
-              licenseNumber: "",
-              serviceArea: "",
-              verificationStatus: "PENDING",
-            }
-          } : undefined,
-
+          collectorProfile:
+            role === "COLLECTOR"
+              ? {
+                  create: {
+                    vehicleType: "BICYCLE_VAN",
+                    vehicleNumber: "",
+                    licenseNumber: "",
+                    serviceArea: "",
+                    verificationStatus: "PENDING",
+                  },
+                }
+              : undefined,
         },
       });
     } catch (err) {
@@ -170,12 +215,18 @@ authRouter.post(
       throw err;
     }
 
-    if (user.email) {
-      await issueEmailVerificationCode(user.id, user.email, user.fullName);
+    if (user.email && requiresEmailVerification(user)) {
+      await issueEmailVerificationCode(
+        user.id,
+        user.email,
+        user.fullName,
+        normalizeLocale(user.preferredLocale),
+      );
     }
 
     const tokens = await issueTokenPair(user);
     setAuthCookies(res, tokens, loginPortal(req, user.role));
+    recordKnownDeviceCookie(req, res, user.id);
     sendData(res, 201, { user: toPublicUser(user) });
   }),
 );
@@ -195,10 +246,14 @@ authRouter.post(
       sendData(res, 200, { user: toPublicUser(dbUser) });
       return;
     }
+    if (!dbUser.email) {
+      sendError(res, 400, "NO_EMAIL", "There is no email address on this account.");
+      return;
+    }
 
     const parsed = verifyEmailSchema.safeParse(req.body);
     if (!parsed.success) {
-      sendError(res, 400, "VALIDATION_ERROR", parsed.error.issues[0]?.message ?? "Invalid input");
+      sendValidationError(res, parsed.error);
       return;
     }
 
@@ -211,8 +266,7 @@ authRouter.post(
       where: { id: dbUser.id },
       data: { isEmailVerified: true, emailVerificationReminderSentAt: null },
     });
-    // The old access token still says "unverified" — swap it now so the
-    // user isn't blocked until the next refresh.
+    // Swap the access cookie immediately so updated email verification claims take effect.
     setAccessCookie(res, signAccessTokenFor(updatedUser), requestPortal(req));
 
     sendData(res, 200, { user: toPublicUser(updatedUser) });
@@ -239,7 +293,13 @@ authRouter.post(
       return;
     }
 
-    if (!(await issueEmailVerificationCode(dbUser.id, dbUser.email, dbUser.fullName))) {
+    const sent = await issueEmailVerificationCode(
+      dbUser.id,
+      dbUser.email,
+      dbUser.fullName,
+      normalizeLocale(dbUser.preferredLocale),
+    );
+    if (!sent) {
       sendError(res, 429, "CODE_COOLDOWN", "A code was just sent. Please wait a minute before requesting another.");
       return;
     }
@@ -254,44 +314,136 @@ authRouter.post(
   asyncHandler(async (req, res) => {
     const parsed = loginSchema.safeParse(req.body);
     if (!parsed.success) {
-      sendError(res, 400, "VALIDATION_ERROR", parsed.error.issues[0]?.message ?? "Invalid input");
+      sendValidationError(res, parsed.error);
       return;
     }
-    const { identifier, password } = parsed.data;
+    const { identifier, pin, password } = parsed.data;
+    const isPinAttempt = typeof pin === "string" && pin.length > 0;
+    const secretToVerify = isPinAttempt ? normalizePin(pin) : (password ?? "");
 
-    const user = await prisma.user.findFirst({
-      where: { OR: [{ email: identifier }, { phone: identifier }] },
+    const phoneVariants = buildPhoneLookupVariants(identifier);
+    const orConditions: Prisma.UserWhereInput[] = [{ email: identifier }];
+    if (phoneVariants.length > 0) {
+      orConditions.push({ phone: { in: phoneVariants } });
+    }
+
+    let user = await prisma.user.findFirst({
+      where: { OR: orConditions },
     });
 
     if (!user) {
-      await verifyPassword(password, DUMMY_PASSWORD_HASH);
-      sendError(res, 401, "INVALID_CREDENTIALS", "Incorrect email/phone or password.");
-      return;
-    }
-
-    if (!user.passwordHash) {
+      await verifyPassword(secretToVerify, DUMMY_PASSWORD_HASH);
       sendError(
         res,
         401,
-        "OAUTH_ONLY_ACCOUNT",
-        "This account uses social login. Continue with Google instead.",
+        "INVALID_CREDENTIALS",
+        isPinAttempt ? "Incorrect phone/email or PIN." : "Incorrect email/phone or password.",
       );
       return;
     }
 
-    const passwordMatches = await verifyPassword(password, user.passwordHash);
-    if (!passwordMatches) {
-      sendError(res, 401, "INVALID_CREDENTIALS", "Incorrect email/phone or password.");
-      return;
-    }
+    if (isPinAttempt) {
+      if (!user.pinHash) {
+        await verifyPassword(secretToVerify, DUMMY_PASSWORD_HASH);
+        sendError(res, 401, "INVALID_CREDENTIALS", "Incorrect phone/email or PIN.");
+        return;
+      }
 
-    if (user.isBanned) {
-      sendError(res, 403, "ACCOUNT_BANNED", "This account has been banned.");
-      return;
+      const lockStatus = isPinLocked(user.pinLockedUntil);
+      if (lockStatus.locked) {
+        sendError(
+          res,
+          429,
+          "PIN_LOCKED",
+          `Too many wrong PIN attempts. Please try again in ${lockStatus.retryAfterMinutes} minute(s).`,
+          { retryAfterMinutes: lockStatus.retryAfterMinutes },
+        );
+        return;
+      }
+
+      const pinMatches = await verifyPassword(secretToVerify, user.pinHash);
+      if (!pinMatches) {
+        const effectiveFailures =
+          user.pinLockedUntil && user.pinLockedUntil.getTime() <= Date.now()
+            ? 0
+            : user.failedPinAttempts;
+        const nextState = computeNextPinFailureState(effectiveFailures);
+        await prisma.user.update({
+          where: { id: user.id },
+          data: {
+            failedPinAttempts: nextState.failedPinAttempts,
+            pinLockedUntil: nextState.pinLockedUntil,
+          },
+        });
+        if (nextState.justLocked) {
+          sendError(
+            res,
+            429,
+            "PIN_LOCKED",
+            "Too many wrong PIN attempts. Please try again in 15 minutes.",
+            { retryAfterMinutes: 15 },
+          );
+          return;
+        }
+        sendError(res, 401, "INVALID_CREDENTIALS", "Incorrect phone/email or PIN.", {
+          remainingAttempts: Math.max(0, MAX_PIN_ATTEMPTS - nextState.failedPinAttempts),
+        });
+        return;
+      }
+
+      if (user.isBanned) {
+        sendError(res, 403, "ACCOUNT_BANNED", "This account has been banned.");
+        return;
+      }
+
+      if (user.failedPinAttempts > 0 || user.pinLockedUntil !== null) {
+        user = await prisma.user.update({
+          where: { id: user.id },
+          data: { failedPinAttempts: 0, pinLockedUntil: null },
+        });
+      }
+    } else {
+      if (!user.passwordHash) {
+        await verifyPassword(secretToVerify, DUMMY_PASSWORD_HASH);
+        if (!user.pinHash) {
+          sendError(
+            res,
+            401,
+            "OAUTH_ONLY_ACCOUNT",
+            "This account uses social login. Continue with Google instead.",
+          );
+          return;
+        }
+        sendError(res, 401, "INVALID_CREDENTIALS", "Incorrect email/phone or password.");
+        return;
+      }
+
+      const passwordMatches = await verifyPassword(secretToVerify, user.passwordHash);
+      if (!passwordMatches) {
+        sendError(res, 401, "INVALID_CREDENTIALS", "Incorrect email/phone or password.");
+        return;
+      }
+
+      if (user.isBanned) {
+        sendError(res, 403, "ACCOUNT_BANNED", "This account has been banned.");
+        return;
+      }
     }
 
     const tokens = await issueTokenPair(user);
     setAuthCookies(res, tokens, loginPortal(req, user.role));
+
+    const knownBefore = recordKnownDeviceCookie(req, res, user.id);
+    if (!knownBefore) {
+      void createNotification({
+        userId: user.id,
+        type: "SECURITY_ALERT",
+        userRole: user.role,
+        emailPreference: "securityAlways",
+        template: { kind: "SECURITY_NEW_DEVICE_LOGIN" },
+      });
+    }
+
     sendData(res, 200, { user: toPublicUser(user) });
   }),
 );
@@ -306,28 +458,28 @@ authRouter.post(
   asyncHandler(async (req, res) => {
     const parsed = forgotPasswordSchema.safeParse(req.body);
     if (!parsed.success) {
-      sendError(res, 400, "VALIDATION_ERROR", parsed.error.issues[0]?.message ?? "Invalid input");
+      sendValidationError(res, parsed.error);
       return;
     }
 
     const dbUser = await prisma.user.findUnique({ where: { email: parsed.data.email } });
-    // Government accounts are provisioned by an admin and have no
-    // self-service password recovery by design — if they forget it, an
-    // admin deletes and recreates the account. Silently skip sending a
-    // code (same generic response either way, so this isn't observable).
+    // Government accounts have no self-service password recovery by design.
     const code =
-      dbUser && dbUser.role !== "GOVERNMENT" && !dbUser.isBanned
+      dbUser && dbUser.email && dbUser.role !== "GOVERNMENT" && !dbUser.isBanned
         ? await issueCode("reset", dbUser.id, PASSWORD_RESET_CODE_TTL_MS)
         : null;
-    if (dbUser && code) {
-      const { subject, html, text } = buildPasswordResetCodeEmail(dbUser.fullName, code);
+    if (dbUser && dbUser.email && code) {
+      const { subject, html, text } = buildPasswordResetCodeEmail(
+        dbUser.fullName,
+        code,
+        normalizeLocale(dbUser.preferredLocale),
+      );
       void sendEmail({ to: dbUser.email, subject, html, text }).catch((err) => {
         logger.error({ err, userId: dbUser.id }, "Failed to send password reset code");
       });
     }
 
-    // Always respond the same way whether or not the email matched an
-    // account — otherwise this endpoint becomes an email-enumeration oracle.
+    // Always respond identically to avoid leaking which emails exist.
     sendData(res, 200, { success: true });
   }),
 );
@@ -339,10 +491,10 @@ authRouter.post(
   asyncHandler(async (req, res) => {
     const parsed = resetPasswordSchema.safeParse(req.body);
     if (!parsed.success) {
-      sendError(res, 400, "VALIDATION_ERROR", parsed.error.issues[0]?.message ?? "Invalid input");
+      sendValidationError(res, parsed.error);
       return;
     }
-    const { email, code, newPassword } = parsed.data;
+    const { email, code, newPassword, newPin } = parsed.data;
 
     const dbUser = await prisma.user.findUnique({ where: { email } });
     if (!dbUser || !(await consumeCode("reset", dbUser.id, code))) {
@@ -350,21 +502,61 @@ authRouter.post(
       return;
     }
 
-    const passwordHash = await hashPassword(newPassword);
+    if (newPin && dbUser.role !== "USER") {
+      sendError(
+        res,
+        400,
+        "PIN_NOT_SUPPORTED_FOR_ROLE",
+        "4-digit PIN is only supported for household accounts.",
+      );
+      return;
+    }
 
-    await prisma.$transaction([
-      // Resetting a password is a "this account may have been at risk"
-      // signal — sign every other session out rather than leaving old
-      // refresh tokens usable.
-      prisma.refreshToken.updateMany({
-        where: { userId: dbUser.id, revokedAt: null },
-        data: { revokedAt: new Date() },
-      }),
-      prisma.user.update({
-        where: { id: dbUser.id },
-        data: { passwordHash },
-      }),
-    ]);
+    if (newPin) {
+      const pinHash = await hashPassword(normalizePin(newPin));
+      await prisma.$transaction([
+        prisma.refreshToken.updateMany({
+          where: { userId: dbUser.id, revokedAt: null },
+          data: { revokedAt: new Date() },
+        }),
+        prisma.user.update({
+          where: { id: dbUser.id },
+          data: {
+            pinHash,
+            failedPinAttempts: 0,
+            pinLockedUntil: null,
+          },
+        }),
+      ]);
+
+      void createNotification({
+        userId: dbUser.id,
+        type: "SECURITY_ALERT",
+        userRole: dbUser.role,
+        emailPreference: "securityAlways",
+        template: { kind: "SECURITY_PIN_CHANGED" },
+      });
+    } else if (newPassword) {
+      const passwordHash = await hashPassword(newPassword);
+      await prisma.$transaction([
+        prisma.refreshToken.updateMany({
+          where: { userId: dbUser.id, revokedAt: null },
+          data: { revokedAt: new Date() },
+        }),
+        prisma.user.update({
+          where: { id: dbUser.id },
+          data: { passwordHash },
+        }),
+      ]);
+
+      void createNotification({
+        userId: dbUser.id,
+        type: "SECURITY_ALERT",
+        userRole: dbUser.role,
+        emailPreference: "securityAlways",
+        template: { kind: "SECURITY_PASSWORD_CHANGED" },
+      });
+    }
 
     sendData(res, 200, { success: true });
   }),
@@ -470,8 +662,9 @@ authRouter.get(
 async function findOrCreateOAuthUser(
   provider: "GOOGLE",
   profile: OAuthProfile,
-  roleChoice?: string
-): Promise<{ user: User } | { error: string }> {
+  roleChoice?: string,
+  localeChoice?: string,
+): Promise<{ user: User; isNewUser: boolean } | { error: string }> {
   const existingAccount = await prisma.oAuthAccount.findUnique({
     where: {
       provider_providerAccountId: { provider, providerAccountId: profile.providerAccountId },
@@ -484,9 +677,9 @@ async function findOrCreateOAuthUser(
         where: { id: existingAccount.userId },
         data: { avatarUrl: profile.avatarUrl },
       });
-      return { user: updatedUser };
+      return { user: updatedUser, isNewUser: false };
     }
-    return { user: existingAccount.user };
+    return { user: existingAccount.user, isNewUser: false };
   }
 
   if (!profile.email || !profile.emailVerified) {
@@ -495,10 +688,7 @@ async function findOrCreateOAuthUser(
 
   const existingUserByEmail = await prisma.user.findUnique({ where: { email: profile.email } });
   if (existingUserByEmail) {
-    // Don't silently attach this Google identity to an account whose email
-    // was never confirmed as belonging to whoever controls it (e.g. it was
-    // just set via account settings) — that would hand a same-named
-    // pre-existing account to whoever actually owns the address.
+    // Only link Google identity if the address on record was already verified.
     if (!existingUserByEmail.isEmailVerified) {
       return { error: "oauth_email_unverified" };
     }
@@ -516,10 +706,10 @@ async function findOrCreateOAuthUser(
         where: { id: existingUserByEmail.id },
         data: { avatarUrl: profile.avatarUrl },
       });
-      return { user: updatedUser };
+      return { user: updatedUser, isNewUser: false };
     }
 
-    return { user: existingUserByEmail };
+    return { user: existingUserByEmail, isNewUser: false };
   }
 
   if (!roleChoice) {
@@ -539,33 +729,43 @@ async function findOrCreateOAuthUser(
       email: profile.email,
       fullName: profile.fullName,
       passwordHash: null,
+      pinHash: null,
       role,
       accountType,
+      preferredLocale: normalizeLocale(localeChoice),
       avatarUrl: profile.avatarUrl,
       isEmailVerified: true, // provider already verified this email address
       oauthAccounts: {
         create: { provider, providerAccountId: profile.providerAccountId },
       },
-      collectorProfile: role === "COLLECTOR" ? {
-        create: {
-          vehicleType: "BICYCLE_VAN",
-          serviceArea: "Dhaka",
-          verificationStatus: "PENDING",
-        }
-      } : undefined,
-
+      collectorProfile:
+        role === "COLLECTOR"
+          ? {
+              create: {
+                vehicleType: "BICYCLE_VAN",
+                serviceArea: "Dhaka",
+                verificationStatus: "PENDING",
+              },
+            }
+          : undefined,
     },
   });
-  return { user };
+  return { user, isNewUser: true };
 }
 
 async function completeOAuthLogin(
   provider: "GOOGLE",
   profile: OAuthProfile,
-  roleChoice?: string
-): Promise<{ redirectUrl: string; tokens?: Awaited<ReturnType<typeof issueTokenPair>>; role?: User["role"] }> {
+  roleChoice?: string,
+  localeChoice?: string,
+): Promise<{
+  redirectUrl: string;
+  tokens?: Awaited<ReturnType<typeof issueTokenPair>>;
+  user?: User;
+  isNewUser?: boolean;
+}> {
   try {
-    const result = await findOrCreateOAuthUser(provider, profile, roleChoice);
+    const result = await findOrCreateOAuthUser(provider, profile, roleChoice, localeChoice);
     if ("error" in result) {
       return { redirectUrl: loginErrorRedirect(result.error) };
     }
@@ -574,7 +774,12 @@ async function completeOAuthLogin(
     }
     const tokens = await issueTokenPair(result.user);
     const home = result.user.role === "COLLECTOR" ? "/collector" : POST_LOGIN_REDIRECT_PATH;
-    return { redirectUrl: `${FRONTEND_ORIGIN}${home}`, tokens, role: result.user.role };
+    return {
+      redirectUrl: `${FRONTEND_ORIGIN}${home}`,
+      tokens,
+      user: result.user,
+      isNewUser: result.isNewUser,
+    };
   } catch (err) {
     logger.error({ err, provider }, "OAuth login failed unexpectedly");
     return { redirectUrl: loginErrorRedirect("oauth_failed") };
@@ -582,7 +787,7 @@ async function completeOAuthLogin(
 }
 
 authRouter.get("/google", authRateLimiter, (req, res) => {
-  const { roleChoice } = req.query;
+  const { roleChoice, locale } = req.query;
   if (!isGoogleOAuthConfigured()) {
     sendError(res, 503, "OAUTH_NOT_CONFIGURED", "Google sign-in is not available right now.");
     return;
@@ -595,7 +800,13 @@ authRouter.get("/google", authRateLimiter, (req, res) => {
   if (roleChoice && typeof roleChoice === "string") {
     res.cookie("oauth_role_choice", roleChoice, {
       ...secureCookieOptions,
-      maxAge: 10 * 60 * 1000,
+      maxAge: OAUTH_STATE_COOKIE_MAX_AGE_MS,
+    });
+  }
+  if (locale === "bn" || locale === "en") {
+    res.cookie(OAUTH_LOCALE_COOKIE, locale, {
+      ...secureCookieOptions,
+      maxAge: OAUTH_STATE_COOKIE_MAX_AGE_MS,
     });
   }
   res.redirect(buildGoogleAuthorizationUrl(state));
@@ -619,7 +830,9 @@ authRouter.get(
     }
 
     const roleChoice = req.cookies?.["oauth_role_choice"];
+    const localeChoice = req.cookies?.[OAUTH_LOCALE_COOKIE];
     res.clearCookie("oauth_role_choice", secureCookieOptions);
+    res.clearCookie(OAUTH_LOCALE_COOKIE, secureCookieOptions);
 
     let profile: OAuthProfile;
     try {
@@ -629,9 +842,25 @@ authRouter.get(
       return;
     }
 
-    const { redirectUrl, tokens, role } = await completeOAuthLogin("GOOGLE", profile, roleChoice);
-    // Google sign-in is web-only, so it always lands in the role's own portal session.
-    if (tokens && role) setAuthCookies(res, tokens, portalForRole(role));
+    const { redirectUrl, tokens, user, isNewUser } = await completeOAuthLogin(
+      "GOOGLE",
+      profile,
+      roleChoice,
+      localeChoice,
+    );
+    if (tokens && user) {
+      setAuthCookies(res, tokens, portalForRole(user.role));
+      const knownBefore = recordKnownDeviceCookie(req, res, user.id);
+      if (!isNewUser && !knownBefore) {
+        void createNotification({
+          userId: user.id,
+          type: "SECURITY_ALERT",
+          userRole: user.role,
+          emailPreference: "securityAlways",
+          template: { kind: "SECURITY_NEW_DEVICE_LOGIN" },
+        });
+      }
+    }
     res.redirect(redirectUrl);
   }),
 );

@@ -25,7 +25,7 @@ const envSchema = z.object({
   JWT_ACCESS_SECRET: z.string().min(16, "must be at least 16 characters"),
   JWT_REFRESH_SECRET: z.string().min(16, "must be at least 16 characters"),
   JWT_ACCESS_EXPIRES_IN: z.string().default("15m"),
-  JWT_REFRESH_EXPIRES_IN: z.string().default("7d"),
+  JWT_REFRESH_EXPIRES_IN: z.string().default("30d"),
 
   GOOGLE_CLIENT_ID: z.string().optional().default(""),
   GOOGLE_CLIENT_SECRET: z.string().optional().default(""),
@@ -84,6 +84,21 @@ const envSchema = z.object({
 
   // --- Bot protection (Cloudflare Turnstile, free). Blank = disabled. ---
   TURNSTILE_SECRET_KEY: z.string().optional().default(""),
+
+  // --- Web Push (VAPID, free, optional: disabled if keys are blank) ---
+  VAPID_PUBLIC_KEY: z.string().trim().optional().default(""),
+  VAPID_PRIVATE_KEY: z.string().trim().optional().default(""),
+  VAPID_SUBJECT: z
+    .string()
+    .trim()
+    .optional()
+    .default("mailto:support@circuvo.com")
+    .refine((v) => !v || v.startsWith("mailto:") || v.startsWith("https://"), {
+      message: "must start with mailto: or https://",
+    }),
+
+  // --- Support hotline shown in help menus ---
+  SUPPORT_HOTLINE: z.string().trim().optional().default("01234567891"),
 }).superRefine((e, ctx) => {
   if (e.NODE_ENV !== "production") return;
   const need = (ok: boolean, path: string, message: string) => {

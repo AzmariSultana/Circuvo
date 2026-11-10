@@ -9,7 +9,7 @@ interface EstimableItem {
   quantityUnit?: string | null;
 }
 
-export function itemKgRange(item: EstimableItem): { min: number; max: number } {
+function itemKgRange(item: EstimableItem): { min: number; max: number } {
   const q = item.quantity ?? 0;
   if (item.exactWeightKg) return { min: item.exactWeightKg, max: item.exactWeightKg };
   if (!q) return { min: 0, max: 0 };

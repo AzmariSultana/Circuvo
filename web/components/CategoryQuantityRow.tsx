@@ -1,6 +1,6 @@
 import * as React from "react";
 import { WasteCategoryChip } from "@/components/WasteCategoryChip";
-import type { WasteCategory } from "@/components/WasteCategorySelector";
+import type { WasteCategory } from "@/lib/wasteCategories";
 import { cn } from "@/lib/utils";
 
 export interface CategoryQuantityRowProps {

@@ -1,8 +1,9 @@
 import type { NextFunction, Request, Response } from "express";
 import helmet from "helmet";
-import rateLimit, { type Options, type Store, type IncrementResponse } from "express-rate-limit";
+import rateLimit, { ipKeyGenerator, type Options, type Store, type IncrementResponse } from "express-rate-limit";
 import { env } from "../lib/env";
 import { redis } from "../lib/redis";
+import { normalizeAccountRateLimitKey } from "../lib/pinAuth";
 
 // The API only ever returns JSON (plus 303 redirects), so it can run the
 // strictest CSP: nothing may load or execute from an API response.
@@ -69,6 +70,10 @@ export const generalRateLimiter = limiter("general", 15 * 60 * 1000, env.RATE_LI
  */
 export const authRateLimiter = limiter("auth", 15 * 60 * 1000, 30);
 
+function fallbackIpKey(req: Request): string {
+  return req.ip ? ipKeyGenerator(req.ip) : "unknown";
+}
+
 /**
  * Same endpoints keyed by the account being targeted, so a botnet rotating
  * IPs still can't hammer one email/phone (credential stuffing, code guessing).
@@ -77,8 +82,10 @@ export const accountRateLimiter = limiter("acct", 60 * 60 * 1000, 10, {
   // Only failures count, so a real user who signs in normally is never throttled.
   skipSuccessfulRequests: true,
   keyGenerator: (req) => {
-    const id = String(req.body?.identifier ?? req.body?.email ?? req.user?.id ?? "").trim().toLowerCase();
-    return id ? `id:${id}` : `ip:${req.ip}`;
+    const normalized = normalizeAccountRateLimitKey(
+      req.body?.identifier ?? req.body?.phone ?? req.body?.email ?? req.user?.id,
+    );
+    return normalized ? `id:${normalized}` : `ip:${fallbackIpKey(req)}`;
   },
 });
 
@@ -91,10 +98,14 @@ export const uploadRateLimiter = limiter("upload", 15 * 60 * 1000, 20);
  * IPs, or many accounts on one, still get a fixed daily allowance each.
  */
 export const aiDailyQuota = limiter("ai-day", 24 * 60 * 60 * 1000, env.AI_CALLS_PER_USER_PER_DAY, {
-  keyGenerator: (req) => `u:${req.user?.id ?? req.ip}`,
+  keyGenerator: (req) => `u:${req.user?.id ?? fallbackIpKey(req)}`,
 });
 export const photoDailyQuota = limiter("photo-day", 24 * 60 * 60 * 1000, env.PHOTO_UPLOADS_PER_USER_PER_DAY, {
-  keyGenerator: (req) => `u:${req.user?.id ?? req.ip}`,
+  limit: (req) =>
+    req.user?.role === "COLLECTOR"
+      ? Math.max(env.PHOTO_UPLOADS_PER_USER_PER_DAY * 3, 120)
+      : env.PHOTO_UPLOADS_PER_USER_PER_DAY,
+  keyGenerator: (req) => `u:${req.user?.id ?? fallbackIpKey(req)}`,
 });
 
 /** Writes that notify other people (offers, messages, complaints) — spam control. */

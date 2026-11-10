@@ -1,394 +1,489 @@
 import { Router, type Request, type Response } from "express";
-import { prisma } from "../lib/prisma";
+import { z } from "zod";
+import { PickupStatus, Prisma, Role, VerificationStatus } from "@prisma/client";
 import { asyncHandler } from "../lib/asyncHandler";
 import { requireAuth, requireRole } from "../lib/rbac";
 import { sendData, sendError } from "../lib/apiResponse";
-import { PickupStatus, Role } from "@prisma/client";
-import { getDataSharingSettings } from "../lib/dataSharingSettings";
-import { getWasteReport } from "../lib/wasteReport";
-import { cached } from "../lib/cache";
+import { getDataSharingSettings, pickPermissionFlags } from "../lib/dataSharingSettings";
+import {
+  getMunicipalAnalytics,
+  getMunicipalTrends,
+  governmentAnalyticsRangeQuerySchema,
+  type AnalyticsCity,
+} from "../lib/municipalAnalytics";
+import { paginateResults, paginationArgs, paginationQuerySchema } from "../lib/pagination";
+import { sendValidationError } from "../lib/validationError";
+import { buildPhoneSearchVariants } from "../lib/adminSearch";
+import { prisma } from "../lib/prisma";
 
 export const governmentRouter = Router();
 
 governmentRouter.use(requireAuth, requireRole("GOVERNMENT"));
 
-// Anonymized (deleted) accounts are not real residents/collectors any more.
 const DELETED_EMAIL_SUFFIX = "@deleted.circuvo.invalid";
-/** Dashboards are aggregate reads over the whole city: cache briefly per city. */
-const DASHBOARD_TTL_SECONDS = 120;
 
+function getGovCityScope(req: Request): AnalyticsCity {
+  const city = req.user?.cityCorporation;
+  if (city === "DNCC" || city === "DSCC") return city;
+  return "ALL";
+}
+
+// Exposes exact sharing permissions configured by Platform Admin so the UI
+// adapts cleanly to granted capabilities without trial-and-error 403s.
+governmentRouter.get(
+  "/sharing-status",
+  asyncHandler(async (req: Request, res: Response) => {
+    const settings = await getDataSharingSettings();
+    sendData(res, 200, {
+      cityCorporation: req.user?.cityCorporation ?? null,
+      permissions: pickPermissionFlags(settings),
+      updatedAt: settings.updatedAt.toISOString(),
+    });
+  }),
+);
+
+// Municipal overview metrics, scoped strictly to jurisdiction & sharing policy
 governmentRouter.get(
   "/overview",
   asyncHandler(async (req: Request, res: Response) => {
-    const cityCorporation = req.user?.cityCorporation;
-    const collectorFilter = cityCorporation ? { cityCorporation } : {};
-    const pickupFilter = cityCorporation ? { assignedCollector: { cityCorporation } } : {};
-
-    const { showCollectorDetails } = await getDataSharingSettings();
-
-    const thirtyDaysAgo = new Date();
-    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-
-    const sevenDaysAgo = new Date();
-    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
-
-    const [
-      totalHouseholds,
-      totalCollectors,
-      activePickups,
-      completedPickups,
-      totalPendingPickups,
-      totalCancelledPickups,
-      totalWasteCollectedRecords,
-      totalPickups,
-      totalCollectorRating,
-      recentPickupRequests,
-      newUsersLast7Days,
-      activeHouseholds,
-      greenPointsData
-    ] = await Promise.all([
-      prisma.user.count({ 
-        where: { 
-          role: Role.USER, 
-          accountType: "HOUSEHOLD", 
-          isBanned: false,
-          NOT: { email: { endsWith: DELETED_EMAIL_SUFFIX } }
-        } 
-      }),
-      prisma.user.count({ 
-        where: { 
-          role: Role.COLLECTOR,
-          isBanned: false,
-          NOT: { email: { endsWith: DELETED_EMAIL_SUFFIX } },
-          ...collectorFilter
-        } 
-      }),
-      prisma.pickupRequest.count({
-        where: {
-          status: { in: [PickupStatus.PENDING, PickupStatus.ASSIGNED, PickupStatus.EN_ROUTE, PickupStatus.ARRIVED, PickupStatus.VERIFYING_WEIGHTS] },
-          ...pickupFilter
-        },
-      }),
-      prisma.pickupRequest.count({ where: { status: PickupStatus.COMPLETED, ...pickupFilter } }),
-      prisma.pickupRequest.count({ where: { status: PickupStatus.PENDING, ...pickupFilter } }),
-      prisma.pickupRequest.count({ where: { status: PickupStatus.CANCELLED, ...pickupFilter } }),
-      prisma.pickupRequestItem.aggregate({
-        _sum: { exactWeightKg: true },
-        where: { pickupRequest: { status: PickupStatus.COMPLETED, ...pickupFilter } }
-      }),
-      prisma.pickupRequest.count({ where: { ...pickupFilter } }),
-      prisma.collectorProfile.aggregate({ 
-        _avg: { averageRating: true },
-        where: { user: { ...collectorFilter } }
-      }),
-      prisma.pickupRequest.count({
-        where: {
-          createdAt: { gte: thirtyDaysAgo },
-          ...pickupFilter
-        }
-      }),
-      prisma.user.count({ 
-        where: { 
-          createdAt: { gte: sevenDaysAgo },
-          isBanned: false,
-          NOT: { email: { endsWith: DELETED_EMAIL_SUFFIX } }
-        } 
-      }),
-      prisma.user.count({
-        where: {
-          role: Role.USER,
-          accountType: "HOUSEHOLD",
-          isBanned: false,
-          NOT: { email: { endsWith: DELETED_EMAIL_SUFFIX } },
-          pickupRequestsMade: { some: { status: PickupStatus.COMPLETED, ...pickupFilter } }
-        }
-      }),
-      prisma.greenPointsTransaction.aggregate({
-        _sum: { points: true },
-        where: { type: 'EARNED', pickupRequest: { ...pickupFilter } }
-      })
-    ]);
-
-    const pickupCompletionRate = totalPickups > 0 ? (completedPickups / totalPickups) * 100 : 0;
-    const totalWasteCollected = totalWasteCollectedRecords._sum.exactWeightKg || 0;
-    const averagePickupsPerHousehold = totalHouseholds > 0 ? (completedPickups / totalHouseholds) : 0;
-    const averageCollectorRating = totalCollectorRating._avg.averageRating || 0;
-    const totalGreenPointsIssued = greenPointsData._sum.points || 0;
-
-    // Estimate average completion time for recent completed pickups
-    const recentCompleted = await prisma.pickupRequest.findMany({
-      where: { status: PickupStatus.COMPLETED, completedAt: { gte: thirtyDaysAgo }, ...pickupFilter },
-      select: { createdAt: true, completedAt: true },
-      orderBy: { completedAt: "desc" },
-      take: 100
-    });
-    
-    let avgCompletionHours = 0;
-    if (recentCompleted.length > 0) {
-      const totalHours = recentCompleted.reduce((acc, p) => {
-        const diffMs = (p.completedAt ?? p.createdAt).getTime() - p.createdAt.getTime();
-        return acc + (diffMs / (1000 * 60 * 60));
-      }, 0);
-      avgCompletionHours = totalHours / recentCompleted.length;
+    const parsed = governmentAnalyticsRangeQuerySchema.safeParse(req.query);
+    if (!parsed.success) {
+      sendValidationError(res, parsed.error);
+      return;
     }
 
+    const settings = await getDataSharingSettings();
+    const permissions = pickPermissionFlags(settings);
+
+    if (!settings.showOverviewSummary) {
+      sendError(
+        res,
+        403,
+        "OVERVIEW_SHARING_DISABLED",
+        "Municipal overview metrics are currently disabled by the platform administrator.",
+      );
+      return;
+    }
+
+    const city = getGovCityScope(req);
+    const analytics = await getMunicipalAnalytics(city, parsed.data.range);
+
     sendData(res, 200, {
-      totalHouseholds,
-      activePickups,
-      completedPickups,
-      totalPendingPickups,
-      totalCancelledPickups,
-      totalPickups,
-      pickupCompletionRate,
-      totalWasteCollected,
-      averagePickupsPerHousehold,
-      recentPickupRequests,
-      newUsersLast7Days,
-      activeHouseholds,
-      totalGreenPointsIssued,
-      averageCompletionHours: avgCompletionHours,
-      showCollectorDetails,
-      ...(showCollectorDetails && { totalCollectors, averageCollectorRating }),
+      meta: analytics.meta,
+      permissions,
+      participatingHouseholds: analytics.summary.participatingHouseholds,
+      registeredCityHouseholds: analytics.summary.registeredCityHouseholds,
+      totalPickupsRequested: analytics.summary.totalPickupsRequested,
+      completedPickups: analytics.summary.completedPickups,
+      cancelledPickups: analytics.summary.cancelledPickups,
+      inFlightPickups: analytics.summary.inFlightPickups,
+      pendingPickups: analytics.summary.pendingPickups,
+      completionRatePercent: analytics.summary.completionRatePercent,
+      avgCompletionHours: analytics.summary.avgCompletionHours,
+      avgPickupsPerHousehold: analytics.summary.avgPickupsPerHousehold,
+      ...(settings.showWasteAnalysisReport && {
+        totalWasteRecoveredKg: analytics.summary.totalWasteRecoveredKg,
+        avgWeightPerPickupKg: analytics.summary.avgWeightPerPickupKg,
+        co2AvoidedKg: analytics.summary.co2AvoidedKg,
+        landfillDivertedKg: analytics.summary.landfillDivertedKg,
+      }),
+      ...(settings.showCollectorDetails && {
+        approvedCollectors: analytics.summary.approvedCollectors,
+        avgCollectorRating: analytics.summary.avgCollectorRating,
+        collectorRatingCount: analytics.summary.collectorRatingCount,
+        collectorStockOnHandKg: analytics.summary.collectorStockOnHandKg,
+      }),
+      ...(settings.showHandovers && {
+        pendingHandoversCount: analytics.summary.pendingHandoversCount,
+        pendingHandoversKg: analytics.summary.pendingHandoversKg,
+        acceptedHandoversCount: analytics.summary.acceptedHandoversCount,
+        acceptedHandoversKg: analytics.summary.acceptedHandoversKg,
+      }),
+      // Preserve explicit flag for downstream checks
+      showCollectorDetails: settings.showCollectorDetails,
     });
   }),
 );
 
+// Daily Dhaka-calendar pickup & tonnage trends
 governmentRouter.get(
   "/trends",
   asyncHandler(async (req: Request, res: Response) => {
-    const cityCorporation = req.user?.cityCorporation;
-    const thirtyDaysAgo = new Date();
-    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+    const parsed = governmentAnalyticsRangeQuerySchema.safeParse(req.query);
+    if (!parsed.success) {
+      sendValidationError(res, parsed.error);
+      return;
+    }
 
-    // Grouped in Postgres by Dhaka calendar day — constant memory however many pickups there are.
-    const trends = await cached(`gov:trends:${cityCorporation ?? "all"}`, DASHBOARD_TTL_SECONDS, async () => {
-      const rows = await prisma.$queryRaw<{ date: string; count: number; weight: number }[]>`
-        SELECT to_char((p."completedAt" AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Dhaka', 'YYYY-MM-DD') AS date,
-               COUNT(DISTINCT p.id)::int AS count,
-               COALESCE(SUM(i."exactWeightKg"), 0)::float8 AS weight
-        FROM "PickupRequest" p
-        LEFT JOIN "PickupRequestItem" i ON i."pickupRequestId" = p.id
-        LEFT JOIN "User" c ON c.id = p."assignedCollectorId"
-        WHERE p.status = 'COMPLETED' AND p."completedAt" >= ${thirtyDaysAgo}
-          AND (${cityCorporation ?? null}::text IS NULL OR c."cityCorporation"::text = ${cityCorporation ?? null})
-        GROUP BY 1 ORDER BY 1`;
-      return rows;
+    const settings = await getDataSharingSettings();
+    if (!settings.showHotspotsAndTrends) {
+      sendError(
+        res,
+        403,
+        "TRENDS_SHARING_DISABLED",
+        "Trends and hotspot analytics are currently disabled by the platform administrator.",
+      );
+      return;
+    }
+
+    const city = getGovCityScope(req);
+    const trends = await getMunicipalTrends(city, parsed.data.trendDays);
+
+    sendData(res, 200, {
+      trendDays: parsed.data.trendDays,
+      trends: settings.showWasteAnalysisReport
+        ? trends
+        : trends.map(({ date, completedCount, requestedCount }) => ({
+            date,
+            completedCount,
+            requestedCount,
+            weightKg: null,
+          })),
     });
-
-    sendData(res, 200, { trends });
   }),
 );
 
+// Unified Waste Stream Breakdown & Environmental Impact
 governmentRouter.get(
   "/categories",
   asyncHandler(async (req: Request, res: Response) => {
-    const { showWasteAnalysisReport } = await getDataSharingSettings();
-    if (!showWasteAnalysisReport) {
-      sendError(res, 403, "WASTE_ANALYSIS_DISABLED", "The waste analysis report is currently disabled.");
+    const parsed = governmentAnalyticsRangeQuerySchema.safeParse(req.query);
+    if (!parsed.success) {
+      sendValidationError(res, parsed.error);
       return;
     }
-    const { categories } = await getWasteReport(req.user?.cityCorporation ?? undefined);
-    sendData(res, 200, { categories });
+
+    const settings = await getDataSharingSettings();
+    if (!settings.showWasteAnalysisReport) {
+      sendError(
+        res,
+        403,
+        "WASTE_ANALYSIS_DISABLED",
+        "Waste composition and environmental impact analytics are currently disabled by the platform administrator.",
+      );
+      return;
+    }
+
+    const city = getGovCityScope(req);
+    const analytics = await getMunicipalAnalytics(city, parsed.data.range);
+
+    sendData(res, 200, {
+      meta: analytics.meta,
+      categories: analytics.categories,
+      impact: {
+        totalWasteRecoveredKg: analytics.summary.totalWasteRecoveredKg,
+        co2AvoidedKg: analytics.summary.co2AvoidedKg,
+        landfillDivertedKg: analytics.summary.landfillDivertedKg,
+        avgWeightPerPickupKg: analytics.summary.avgWeightPerPickupKg,
+        completedPickups: analytics.summary.completedPickups,
+        inFlightPickups: analytics.summary.inFlightPickups,
+        cancelledPickups: analytics.summary.cancelledPickups,
+        completionRatePercent: analytics.summary.completionRatePercent,
+      },
+    });
   }),
 );
 
+// Neighborhood Demand & Recovery Hotspots
 governmentRouter.get(
   "/hotspots",
   asyncHandler(async (req: Request, res: Response) => {
-    const cityCorporation = req.user?.cityCorporation;
-    const pickupFilter = cityCorporation ? { assignedCollector: { cityCorporation } } : {};
-
-    const pickups = await prisma.pickupRequest.groupBy({
-      by: ['serviceArea'],
-      _count: { _all: true },
-      where: {
-        serviceArea: { not: "" },
-        NOT: { serviceArea: null },
-        ...pickupFilter
-      }
-    });
-
-    const hotspots = pickups
-      .filter(p => p.serviceArea)
-      .map(p => ({
-        area: p.serviceArea!,
-        count: p._count._all
-      }))
-      .sort((a, b) => b.count - a.count)
-      .slice(0, 10);
-
-    sendData(res, 200, { hotspots });
-  }),
-);
-
-governmentRouter.get(
-  "/sustainability",
-  asyncHandler(async (req: Request, res: Response) => {
-    const { showWasteAnalysisReport } = await getDataSharingSettings();
-    if (!showWasteAnalysisReport) {
-      sendError(res, 403, "WASTE_ANALYSIS_DISABLED", "The waste analysis report is currently disabled.");
+    const parsed = governmentAnalyticsRangeQuerySchema.safeParse(req.query);
+    if (!parsed.success) {
+      sendValidationError(res, parsed.error);
       return;
     }
-    const { sustainability } = await getWasteReport(req.user?.cityCorporation ?? undefined);
-    sendData(res, 200, sustainability);
-  }),
-);
 
-governmentRouter.get(
-  "/reports",
-  asyncHandler(async (req: Request, res: Response) => {
-    const cityCorporation = req.user?.cityCorporation;
-    const pickupFilter = cityCorporation ? { assignedCollector: { cityCorporation } } : {};
+    const settings = await getDataSharingSettings();
+    if (!settings.showHotspotsAndTrends) {
+      sendError(
+        res,
+        403,
+        "TRENDS_SHARING_DISABLED",
+        "Trends and hotspot analytics are currently disabled by the platform administrator.",
+      );
+      return;
+    }
 
-    const [completedPickups, totalWaste, activeHouseholds] = await Promise.all([
-      prisma.pickupRequest.count({ where: { status: PickupStatus.COMPLETED, ...pickupFilter } }),
-      prisma.pickupRequestItem.aggregate({
-        _sum: { exactWeightKg: true },
-        where: { pickupRequest: { status: PickupStatus.COMPLETED, ...pickupFilter } }
-      }),
-      prisma.user.count({
-        where: {
-          role: Role.USER,
-          accountType: "HOUSEHOLD",
-          isBanned: false,
-          NOT: { email: { endsWith: DELETED_EMAIL_SUFFIX } },
-          pickupRequestsMade: { some: { status: PickupStatus.COMPLETED, ...pickupFilter } }
-        }
-      })
-    ]);
+    const city = getGovCityScope(req);
+    const analytics = await getMunicipalAnalytics(city, parsed.data.range);
 
     sendData(res, 200, {
-      monthly: {
-        completedPickups,
-        totalWasteCollectedKg: totalWaste._sum.exactWeightKg || 0,
-        activeHouseholds
-      }
+      meta: analytics.meta,
+      hotspots: settings.showWasteAnalysisReport
+        ? analytics.hotspots
+        : analytics.hotspots.map(({ recoveredKg: _omitted, ...rest }) => ({
+            ...rest,
+            recoveredKg: null,
+          })),
     });
   }),
 );
 
+// Automated Insights filtered strictly against active permissions
 governmentRouter.get(
   "/insights",
   asyncHandler(async (req: Request, res: Response) => {
-    const cityCorporation = req.user?.cityCorporation;
-    const pickupFilter = cityCorporation ? { assignedCollector: { cityCorporation } } : {};
-
-    const thirtyDaysAgo = new Date();
-    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-    const sixtyDaysAgo = new Date();
-    sixtyDaysAgo.setDate(sixtyDaysAgo.getDate() - 60);
-
-    const [currentMonthPickups, lastMonthPickups, currentWeight, lastWeight, topCategories] = await Promise.all([
-      prisma.pickupRequest.count({ where: { status: PickupStatus.COMPLETED, completedAt: { gte: thirtyDaysAgo }, ...pickupFilter } }),
-      prisma.pickupRequest.count({ where: { status: PickupStatus.COMPLETED, completedAt: { gte: sixtyDaysAgo, lt: thirtyDaysAgo }, ...pickupFilter } }),
-      prisma.pickupRequestItem.aggregate({
-        where: { pickupRequest: { status: PickupStatus.COMPLETED, completedAt: { gte: thirtyDaysAgo }, ...pickupFilter } },
-        _sum: { exactWeightKg: true }
-      }),
-      prisma.pickupRequestItem.aggregate({
-        where: { pickupRequest: { status: PickupStatus.COMPLETED, completedAt: { gte: sixtyDaysAgo, lt: thirtyDaysAgo }, ...pickupFilter } },
-        _sum: { exactWeightKg: true }
-      }),
-      prisma.pickupRequestItem.groupBy({
-        by: ['category'],
-        where: { pickupRequest: { status: PickupStatus.COMPLETED, ...pickupFilter } },
-        _count: { _all: true },
-        orderBy: { _count: { category: 'desc' } },
-        take: 1
-      })
-    ]);
-
-    const insights = [];
-
-    if (currentMonthPickups > lastMonthPickups && lastMonthPickups > 0) {
-      const inc = (((currentMonthPickups - lastMonthPickups) / lastMonthPickups) * 100).toFixed(1);
-      insights.push(`Completed pickups increased by ${inc}% compared to the previous 30 days.`);
-    } else if (currentMonthPickups < lastMonthPickups && lastMonthPickups > 0) {
-      const dec = (((lastMonthPickups - currentMonthPickups) / lastMonthPickups) * 100).toFixed(1);
-      insights.push(`Completed pickups decreased by ${dec}% compared to the previous 30 days.`);
-    }
-
-    const currentW = currentWeight._sum.exactWeightKg || 0;
-    const lastW = lastWeight._sum.exactWeightKg || 0;
-
-    if (currentW > lastW && lastW > 0) {
-      const inc = (((currentW - lastW) / lastW) * 100).toFixed(1);
-      insights.push(`Waste collection weight increased by ${inc}% over the last 30 days.`);
-    }
-
-    if (topCategories.length > 0) {
-      insights.push(`${topCategories[0].category} is the most frequently collected waste category.`);
-    }
-
-    if (insights.length === 0) {
-      insights.push("Data collection is ongoing. Check back later for more insights.");
-    }
-
-    sendData(res, 200, { insights });
-  }),
-);
-
-governmentRouter.get(
-  "/collectors",
-  asyncHandler(async (req: Request, res: Response) => {
-    const { showCollectorDetails } = await getDataSharingSettings();
-    if (!showCollectorDetails) {
-      sendError(res, 403, "COLLECTOR_DETAILS_DISABLED", "Collector details are currently disabled by the admin.");
+    const parsed = governmentAnalyticsRangeQuerySchema.safeParse(req.query);
+    if (!parsed.success) {
+      sendValidationError(res, parsed.error);
       return;
     }
 
+    const settings = await getDataSharingSettings();
+    if (!settings.showOverviewSummary) {
+      sendError(
+        res,
+        403,
+        "OVERVIEW_SHARING_DISABLED",
+        "Municipal overview insights are currently disabled by the platform administrator.",
+      );
+      return;
+    }
+
+    const city = getGovCityScope(req);
+    const analytics = await getMunicipalAnalytics(city, parsed.data.range);
+
+    const filteredInsights = analytics.insights.filter((item) => {
+      if (
+        (item.code === "WEIGHT_INCREASED" ||
+          item.code === "WEIGHT_DECREASED" ||
+          item.code === "TOP_CATEGORY") &&
+        !settings.showWasteAnalysisReport
+      ) {
+        return false;
+      }
+      if (item.code === "TOP_HOTSPOT" && !settings.showHotspotsAndTrends) {
+        return false;
+      }
+      if (item.code === "HANDOVER_BACKLOG" && !settings.showHandovers) {
+        return false;
+      }
+      return true;
+    });
+
+    sendData(res, 200, {
+      insightItems: filteredInsights.length > 0 ? filteredInsights : [{ code: "DATA_ONGOING" as const }],
+    });
+  }),
+);
+
+// Structured Official Municipal Report (strictly respects timeframe & every sharing flag)
+governmentRouter.get(
+  "/reports",
+  asyncHandler(async (req: Request, res: Response) => {
+    const parsed = governmentAnalyticsRangeQuerySchema.safeParse(req.query);
+    if (!parsed.success) {
+      sendValidationError(res, parsed.error);
+      return;
+    }
+
+    const settings = await getDataSharingSettings();
+    const permissions = pickPermissionFlags(settings);
+
+    if (!settings.showReportsExport) {
+      sendError(
+        res,
+        403,
+        "REPORTS_SHARING_DISABLED",
+        "Municipal report exports are currently disabled by the platform administrator.",
+      );
+      return;
+    }
+
+    const city = getGovCityScope(req);
+    const analytics = await getMunicipalAnalytics(city, parsed.data.range);
+
+    sendData(res, 200, {
+      meta: analytics.meta,
+      permissions,
+      ...(settings.showOverviewSummary
+        ? {
+            participation: {
+              participatingHouseholds: analytics.summary.participatingHouseholds,
+              registeredCityHouseholds: analytics.summary.registeredCityHouseholds,
+              avgPickupsPerHousehold: analytics.summary.avgPickupsPerHousehold,
+            },
+            operations: {
+              totalPickupsRequested: analytics.summary.totalPickupsRequested,
+              completedPickups: analytics.summary.completedPickups,
+              cancelledPickups: analytics.summary.cancelledPickups,
+              inFlightPickups: analytics.summary.inFlightPickups,
+              completionRatePercent: analytics.summary.completionRatePercent,
+              avgCompletionHours: analytics.summary.avgCompletionHours,
+            },
+            thisMonth: {
+              completedPickups: analytics.thisMonth.completedPickups,
+              participatingHouseholds: analytics.thisMonth.participatingHouseholds,
+              ...(settings.showWasteAnalysisReport && {
+                totalWasteRecoveredKg: analytics.thisMonth.totalWasteRecoveredKg,
+              }),
+              ...(settings.showHandovers && {
+                acceptedHandoversKg: analytics.thisMonth.acceptedHandoversKg,
+              }),
+            },
+            allTime: {
+              completedPickups: analytics.allTime.completedPickups,
+              participatingHouseholds: analytics.allTime.participatingHouseholds,
+              ...(settings.showWasteAnalysisReport && {
+                totalWasteRecoveredKg: analytics.allTime.totalWasteRecoveredKg,
+              }),
+              ...(settings.showHandovers && {
+                acceptedHandoversKg: analytics.allTime.acceptedHandoversKg,
+              }),
+            },
+          }
+        : {}),
+      ...(settings.showWasteAnalysisReport
+        ? {
+            recovery: {
+              totalWasteRecoveredKg: analytics.summary.totalWasteRecoveredKg,
+              avgWeightPerPickupKg: analytics.summary.avgWeightPerPickupKg,
+              co2AvoidedKg: analytics.summary.co2AvoidedKg,
+              landfillDivertedKg: analytics.summary.landfillDivertedKg,
+            },
+            categories: analytics.categories,
+          }
+        : {}),
+      ...(settings.showCollectorDetails
+        ? {
+            collectors: {
+              approvedCollectors: analytics.summary.approvedCollectors,
+              avgCollectorRating: analytics.summary.avgCollectorRating,
+              collectorRatingCount: analytics.summary.collectorRatingCount,
+              collectorStockOnHandKg: analytics.summary.collectorStockOnHandKg,
+            },
+          }
+        : {}),
+      ...(settings.showHandovers
+        ? {
+            handovers: {
+              pendingHandoversCount: analytics.summary.pendingHandoversCount,
+              pendingHandoversKg: analytics.summary.pendingHandoversKg,
+              acceptedHandoversCount: analytics.summary.acceptedHandoversCount,
+              acceptedHandoversKg: analytics.summary.acceptedHandoversKg,
+              rejectedHandoversCount: analytics.summary.rejectedHandoversCount,
+            },
+          }
+        : {}),
+      ...(settings.showHotspotsAndTrends
+        ? {
+            hotspots: settings.showWasteAnalysisReport
+              ? analytics.hotspots
+              : analytics.hotspots.map(({ recoveredKg: _omitted, ...rest }) => ({
+                  ...rest,
+                  recoveredKg: null,
+                })),
+          }
+        : {}),
+    });
+  }),
+);
+
+const govCollectorsQuerySchema = paginationQuerySchema.extend({
+  search: z.string().trim().max(200).optional(),
+});
+
+// Verified collector fleet directory (cursor-paginated, strictly gated by showCollectorDetails)
+governmentRouter.get(
+  "/collectors",
+  asyncHandler(async (req: Request, res: Response) => {
+    const settings = await getDataSharingSettings();
+    if (!settings.showCollectorDetails) {
+      sendError(
+        res,
+        403,
+        "COLLECTOR_DETAILS_DISABLED",
+        "Collector details sharing is currently disabled by the platform administrator.",
+      );
+      return;
+    }
+
+    const parsed = govCollectorsQuerySchema.safeParse(req.query);
+    if (!parsed.success) {
+      sendValidationError(res, parsed.error);
+      return;
+    }
+    const query = parsed.data;
+
     const cityCorporation = req.user?.cityCorporation;
-    const collectorFilter = cityCorporation ? { cityCorporation } : {};
+    const andClauses: Prisma.UserWhereInput[] = [
+      { role: Role.COLLECTOR },
+      { OR: [{ email: null }, { email: { not: { endsWith: DELETED_EMAIL_SUFFIX } } }] },
+      { collectorProfile: { verificationStatus: VerificationStatus.APPROVED } },
+    ];
+    if (cityCorporation) {
+      andClauses.push({ cityCorporation });
+    }
+    if (query.search) {
+      const phoneVariants = buildPhoneSearchVariants(query.search);
+      andClauses.push({
+        OR: [
+          { id: query.search },
+          { fullName: { contains: query.search, mode: "insensitive" } },
+          { email: { contains: query.search, mode: "insensitive" } },
+          { collectorProfile: { serviceArea: { contains: query.search, mode: "insensitive" } } },
+          { collectorProfile: { nidNumber: { contains: query.search, mode: "insensitive" } } },
+          ...phoneVariants.map((prefix) => ({ phone: { startsWith: prefix } })),
+        ],
+      });
+    }
 
     const collectors = await prisma.user.findMany({
-      where: {
-        role: Role.COLLECTOR,
-        NOT: { email: { endsWith: DELETED_EMAIL_SUFFIX } },
-        ...collectorFilter
-      },
-      // Counts and sums come from the database — no loading every pickup/handover row.
+      where: { AND: andClauses },
       include: {
         collectorProfile: true,
         collectorStocks: { select: { weightKg: true } },
         _count: { select: { pickupRequestsAssigned: { where: { status: PickupStatus.COMPLETED } } } },
       },
-      orderBy: { createdAt: 'desc' },
-      take: 500,
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      ...paginationArgs(query),
     });
 
-    const handoverCounts = await prisma.handoverRequest.groupBy({
-      by: ["collectorId", "status"],
-      where: { collectorId: { in: collectors.map((c) => c.id) }, status: { in: ["PENDING", "ACCEPTED"] } },
-      _count: { _all: true },
-    });
+    const { items: paginatedCollectors, nextCursor } = paginateResults(collectors, query.limit);
+
+    const handoverCounts =
+      paginatedCollectors.length > 0 && settings.showHandovers
+        ? await prisma.handoverRequest.groupBy({
+            by: ["collectorId", "status"],
+            where: {
+              collectorId: { in: paginatedCollectors.map((c) => c.id) },
+              status: { in: ["PENDING", "ACCEPTED"] },
+            },
+            _count: { _all: true },
+          })
+        : [];
     const handoverCount = (id: string, status: string) =>
       handoverCounts.find((h) => h.collectorId === id && h.status === status)?._count._all ?? 0;
 
-    const formattedCollectors = collectors.map(c => {
-      const currentStock = Math.round(c.collectorStocks.reduce((sum, stock) => sum + stock.weightKg, 0) * 100) / 100;
-      const pendingHandovers = handoverCount(c.id, "PENDING");
-      const acceptedHandovers = handoverCount(c.id, "ACCEPTED");
+    const formattedCollectors = paginatedCollectors.map((c) => {
+      const currentStock =
+        Math.round(c.collectorStocks.reduce((sum, stock) => sum + stock.weightKg, 0) * 100) / 100;
 
       return {
         id: c.id,
         name: c.fullName,
         email: c.email,
-        phone: c.phone || 'N/A',
-        nidNumber: c.collectorProfile?.nidNumber || 'N/A',
-        vehicleType: c.collectorProfile?.vehicleType,
-        vehicleNumber: c.collectorProfile?.vehicleNumber || 'N/A',
-        licenseNumber: c.collectorProfile?.licenseNumber || 'N/A',
+        phone: c.phone ?? null,
+        nidNumber: c.collectorProfile?.nidNumber || null,
+        vehicleType: c.collectorProfile?.vehicleType ?? null,
+        vehicleNumber: c.collectorProfile?.vehicleNumber || null,
+        licenseNumber: c.collectorProfile?.licenseNumber || null,
         cityCorporation: c.cityCorporation,
-        assignedArea: c.collectorProfile?.serviceArea || 'Unassigned',
+        assignedArea: c.collectorProfile?.serviceArea || null,
         serviceAreaRadiusKm: c.collectorProfile?.serviceAreaRadiusKm ?? null,
         totalCompletedPickups: c._count.pickupRequestsAssigned,
         currentStock,
-        pendingHandovers,
-        acceptedHandovers,
-        status: c.isBanned ? 'Inactive' : 'Active',
+        pendingHandovers: settings.showHandovers ? handoverCount(c.id, "PENDING") : null,
+        acceptedHandovers: settings.showHandovers ? handoverCount(c.id, "ACCEPTED") : null,
+        status: c.isBanned ? ("BANNED" as const) : ("ACTIVE" as const),
       };
     });
 
-    sendData(res, 200, { collectors: formattedCollectors });
+    sendData(res, 200, {
+      collectors: formattedCollectors,
+      nextCursor,
+      handoversShared: settings.showHandovers,
+    });
   }),
 );

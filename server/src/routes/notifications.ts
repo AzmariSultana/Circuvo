@@ -1,9 +1,19 @@
-import { requireCsrf } from "../lib/csrf";
 import { Router } from "express";
+import { requireCsrf } from "../lib/csrf";
 import { prisma } from "../lib/prisma";
 import { requireAuth } from "../lib/rbac";
-import { sendData, sendPaginated, sendError } from "../lib/apiResponse";
+import { sendData, sendError } from "../lib/apiResponse";
+import { asyncHandler } from "../lib/asyncHandler";
+import { writeRateLimiter } from "../middleware/security";
+import { sendValidationError } from "../lib/validationError";
 import { paginationQuerySchema, paginationArgs, paginateResults } from "../lib/pagination";
+import {
+  deletePushSubscription,
+  getWebPushPublicConfig,
+  pushSubscriptionSchema,
+  unsubscribePushSchema,
+  upsertPushSubscription,
+} from "../lib/webPush";
 
 export const notificationsRouter = Router();
 
@@ -12,18 +22,73 @@ notificationsRouter.use(requireAuth);
 notificationsRouter.get("/", async (req, res, next) => {
   try {
     const query = paginationQuerySchema.parse(req.query);
-    const notifications = await prisma.notification.findMany({
-      where: { userId: req.user!.id },
-      orderBy: { createdAt: "desc" },
-      ...paginationArgs(query),
-    });
+    const [notifications, unreadCount] = await Promise.all([
+      prisma.notification.findMany({
+        where: { userId: req.user!.id },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        ...paginationArgs(query),
+      }),
+      prisma.notification.count({
+        where: { userId: req.user!.id, isRead: false },
+      }),
+    ]);
     const { items, nextCursor } = paginateResults(notifications, query.limit);
 
-    sendPaginated(res, 200, items, nextCursor);
+    sendData(res, 200, { items, nextCursor, unreadCount });
   } catch (error) {
     next(error);
   }
 });
+
+notificationsRouter.get(
+  "/push/config",
+  asyncHandler(async (_req, res) => {
+    sendData(res, 200, getWebPushPublicConfig());
+  }),
+);
+
+notificationsRouter.post(
+  "/push/subscribe",
+  writeRateLimiter,
+  requireCsrf,
+  asyncHandler(async (req, res) => {
+    const config = getWebPushPublicConfig();
+    if (!config.enabled) {
+      sendError(res, 503, "PUSH_NOT_CONFIGURED", "Web push notifications are not configured on this server.");
+      return;
+    }
+
+    const parsed = pushSubscriptionSchema.safeParse(req.body);
+    if (!parsed.success) {
+      sendValidationError(res, parsed.error);
+      return;
+    }
+
+    const saved = await upsertPushSubscription(
+      req.user!.id,
+      parsed.data,
+      req.get("user-agent") ?? null,
+    );
+
+    sendData(res, 201, { subscription: saved });
+  }),
+);
+
+notificationsRouter.delete(
+  "/push/subscribe",
+  writeRateLimiter,
+  requireCsrf,
+  asyncHandler(async (req, res) => {
+    const parsed = unsubscribePushSchema.safeParse(req.body ?? {});
+    if (!parsed.success) {
+      sendValidationError(res, parsed.error);
+      return;
+    }
+
+    const removed = await deletePushSubscription(req.user!.id, parsed.data.endpoint);
+    sendData(res, 200, { success: true, removed });
+  }),
+);
 
 notificationsRouter.patch("/:id/read", requireCsrf, async (req, res, next) => {
   try {

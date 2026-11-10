@@ -36,7 +36,7 @@ export function SustainabilitySection() {
                 <div className="w-14 h-14 rounded-full bg-white shadow-sm border border-emerald-100 flex items-center justify-center text-neutral-600 mb-3 relative z-10 hover:scale-110 transition-transform">
                   <Trash2 size={24} />
                 </div>
-                <span className="text-[13px] md:text-sm font-semibold text-neutral-800">{t("circularEconomy.steps.waste")}</span>
+                <span className="text-[14px] md:text-sm font-semibold text-neutral-800">{t("circularEconomy.steps.waste")}</span>
               </div>
 
               <ArrowRight className="hidden lg:block text-emerald-300 shrink-0 relative z-0" />
@@ -46,7 +46,7 @@ export function SustainabilitySection() {
                 <div className="w-14 h-14 rounded-full bg-white shadow-sm border border-emerald-100 flex items-center justify-center text-emerald-600 mb-3 relative z-10 hover:scale-110 transition-transform">
                   <Truck size={24} />
                 </div>
-                <span className="text-[13px] md:text-sm font-semibold text-neutral-800">{t("circularEconomy.steps.collection")}</span>
+                <span className="text-[14px] md:text-sm font-semibold text-neutral-800">{t("circularEconomy.steps.collection")}</span>
               </div>
 
               <ArrowRight className="hidden lg:block text-emerald-300 shrink-0" />
@@ -56,7 +56,7 @@ export function SustainabilitySection() {
                 <div className="w-14 h-14 rounded-full bg-white shadow-sm border border-emerald-100 flex items-center justify-center text-emerald-600 mb-3 relative z-10 hover:scale-110 transition-transform">
                   <Factory size={24} />
                 </div>
-                <span className="text-[13px] md:text-sm font-semibold text-neutral-800">{t("circularEconomy.steps.processing")}</span>
+                <span className="text-[14px] md:text-sm font-semibold text-neutral-800">{t("circularEconomy.steps.processing")}</span>
               </div>
 
               <ArrowRight className="hidden lg:block text-emerald-300 shrink-0" />
@@ -66,7 +66,7 @@ export function SustainabilitySection() {
                 <div className="w-14 h-14 rounded-full bg-white shadow-sm border border-emerald-100 flex items-center justify-center text-emerald-600 mb-3 relative z-10 hover:scale-110 transition-transform">
                   <Recycle size={24} />
                 </div>
-                <span className="text-[13px] md:text-sm font-semibold text-neutral-800">{t("circularEconomy.steps.recovery")}</span>
+                <span className="text-[14px] md:text-sm font-semibold text-neutral-800">{t("circularEconomy.steps.recovery")}</span>
               </div>
 
               <ArrowRight className="hidden lg:block text-emerald-300 shrink-0" />
@@ -76,7 +76,7 @@ export function SustainabilitySection() {
                 <div className="w-14 h-14 rounded-full bg-emerald-600 shadow-md border border-emerald-500 flex items-center justify-center text-white mb-3 relative z-10 hover:scale-110 transition-transform">
                   <Leaf size={24} />
                 </div>
-                <span className="text-[13px] md:text-sm font-semibold text-emerald-700 leading-tight whitespace-pre-line">{t("circularEconomy.steps.resourcesReenter")}</span>
+                <span className="text-[14px] md:text-sm font-semibold text-emerald-700 leading-tight whitespace-pre-line">{t("circularEconomy.steps.resourcesReenter")}</span>
               </div>
             </div>
 
@@ -100,23 +100,23 @@ export function SustainabilitySection() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5 max-w-5xl mx-auto">
             {/* SDG 8 */}
             <div className="bg-white rounded-[20px] p-6 border border-emerald-100 shadow-sm relative overflow-hidden group hover:border-[#A21942]/30 transition-all hover:shadow-md">
-              <div className="absolute top-0 right-0 bg-[#A21942] text-white font-bold text-[11px] px-3 py-1 rounded-bl-lg tracking-wider">{t("sdgs.sdg8.badge")}</div>
-              <h4 className="font-heading font-bold text-neutral-900 mt-3 mb-2 text-[15px] leading-tight">{t("sdgs.sdg8.title")}</h4>
-              <p className="text-[13px] md:text-[14px] text-neutral-600 leading-relaxed">{t("sdgs.sdg8.description")}</p>
+              <div className="inline-block bg-[#A21942] text-white font-bold text-[14px] px-3 py-1 rounded-full tracking-wider">{t("sdgs.sdg8.badge")}</div>
+              <h4 className="font-heading font-bold text-neutral-900 mt-3 mb-2 text-[16px] leading-tight">{t("sdgs.sdg8.title")}</h4>
+              <p className="text-[14px] text-neutral-600 leading-relaxed">{t("sdgs.sdg8.description")}</p>
             </div>
 
             {/* SDG 11 */}
             <div className="bg-white rounded-[20px] p-6 border border-emerald-100 shadow-sm relative overflow-hidden group hover:border-[#FD9D24]/30 transition-all hover:shadow-md">
-              <div className="absolute top-0 right-0 bg-[#FD9D24] text-white font-bold text-[11px] px-3 py-1 rounded-bl-lg tracking-wider">{t("sdgs.sdg11.badge")}</div>
-              <h4 className="font-heading font-bold text-neutral-900 mt-3 mb-2 text-[15px] leading-tight">{t("sdgs.sdg11.title")}</h4>
-              <p className="text-[13px] md:text-[14px] text-neutral-600 leading-relaxed">{t("sdgs.sdg11.description")}</p>
+              <div className="inline-block bg-[#B45309] text-white font-bold text-[14px] px-3 py-1 rounded-full tracking-wider">{t("sdgs.sdg11.badge")}</div>
+              <h4 className="font-heading font-bold text-neutral-900 mt-3 mb-2 text-[16px] leading-tight">{t("sdgs.sdg11.title")}</h4>
+              <p className="text-[14px] text-neutral-600 leading-relaxed">{t("sdgs.sdg11.description")}</p>
             </div>
 
             {/* SDG 12 */}
             <div className="bg-white rounded-[20px] p-6 border border-emerald-100 shadow-sm relative overflow-hidden group hover:border-[#BF8B2E]/30 transition-all hover:shadow-md">
-              <div className="absolute top-0 right-0 bg-[#BF8B2E] text-white font-bold text-[11px] px-3 py-1 rounded-bl-lg tracking-wider">{t("sdgs.sdg12.badge")}</div>
-              <h4 className="font-heading font-bold text-neutral-900 mt-3 mb-2 text-[15px] leading-tight">{t("sdgs.sdg12.title")}</h4>
-              <p className="text-[13px] md:text-[14px] text-neutral-600 leading-relaxed">{t("sdgs.sdg12.description")}</p>
+              <div className="inline-block bg-[#854D0E] text-white font-bold text-[14px] px-3 py-1 rounded-full tracking-wider">{t("sdgs.sdg12.badge")}</div>
+              <h4 className="font-heading font-bold text-neutral-900 mt-3 mb-2 text-[16px] leading-tight">{t("sdgs.sdg12.title")}</h4>
+              <p className="text-[14px] text-neutral-600 leading-relaxed">{t("sdgs.sdg12.description")}</p>
             </div>
           </div>
         </ScrollAnimation>

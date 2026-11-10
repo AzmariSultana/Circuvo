@@ -5,6 +5,7 @@ import { Modal } from "./Modal";
 import { Button } from "./Button";
 import { ErrorBanner } from "./ErrorBanner";
 import { createComplaint } from "@/lib/api/complaints";
+import { resolveApiError } from "@/lib/apiError";
 import { useTranslations } from "next-intl";
 
 interface NewComplaintModalProps {
@@ -16,6 +17,8 @@ interface NewComplaintModalProps {
 
 export function NewComplaintModal({ isOpen, onClose, onSuccess, limitedOptions }: NewComplaintModalProps) {
   const t = useTranslations("complaints.newModal");
+  const tErrors = useTranslations("apiErrors");
+  const tFields = useTranslations("apiErrorFields");
   const [requestId, setRequestId] = React.useState("");
   const [description, setDescription] = React.useState("");
   const [againstUserId, setAgainstUserId] = React.useState("");
@@ -56,8 +59,8 @@ export function NewComplaintModal({ isOpen, onClose, onSuccess, limitedOptions }
       setDescription("");
       setAgainstUserId("");
       setPhotos([]);
-    } catch (err: any) {
-      setError(err.message || t("errors.submitFailed"));
+    } catch (err: unknown) {
+      setError(resolveApiError(err, tErrors, tFields, t("errors.submitFailed")));
     } finally {
       setIsSubmitting(false);
     }
@@ -70,19 +73,19 @@ export function NewComplaintModal({ isOpen, onClose, onSuccess, limitedOptions }
 
         <div>
           <label htmlFor="requestId" className="block text-body-sm font-medium text-neutral-700 mb-1">
-            {t("fields.requestId")} <span className="text-red-500">*</span>
+            {t("fields.requestId")} <span className="text-error-700">*</span>
           </label>
           <input
             id="requestId"
             type="text"
-            className="w-full rounded-xl border-neutral-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 text-body"
+            className="w-full min-h-[48px] rounded-xl border border-neutral-300 px-3 py-2.5 shadow-sm focus:border-primary-500 focus:ring-primary-500 text-body"
             value={requestId}
             onChange={(e) => setRequestId(e.target.value)}
             placeholder={t("fields.requestIdPlaceholder")}
             disabled={isSubmitting}
             required
           />
-          <p className="text-xs text-neutral-500 mt-1">
+          <p className="text-sm text-neutral-600 mt-1">
             {t("fields.requestIdHelper")}
           </p>
         </div>
@@ -90,12 +93,12 @@ export function NewComplaintModal({ isOpen, onClose, onSuccess, limitedOptions }
         {!limitedOptions && (
           <div>
             <label htmlFor="againstUserId" className="block text-body-sm font-medium text-neutral-700 mb-1">
-              {t("fields.againstUserId")} <span className="text-neutral-400 font-normal">{t("fields.optional")}</span>
+              {t("fields.againstUserId")} <span className="text-neutral-600 font-normal">{t("fields.optional")}</span>
             </label>
             <input
               id="againstUserId"
               type="text"
-              className="w-full rounded-xl border-neutral-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 text-body"
+              className="w-full min-h-[48px] rounded-xl border border-neutral-300 px-3 py-2.5 shadow-sm focus:border-primary-500 focus:ring-primary-500 text-body"
               value={againstUserId}
               onChange={(e) => setAgainstUserId(e.target.value)}
               placeholder={t("fields.againstUserIdPlaceholder")}
@@ -106,7 +109,7 @@ export function NewComplaintModal({ isOpen, onClose, onSuccess, limitedOptions }
 
         <div>
           <label htmlFor="description" className="block text-body-sm font-medium text-neutral-700 mb-1">
-            {t("fields.description")} <span className="text-red-500">*</span>
+            {t("fields.description")} <span className="text-error-700">*</span>
           </label>
           <textarea
             id="description"
@@ -150,7 +153,7 @@ export function NewComplaintModal({ isOpen, onClose, onSuccess, limitedOptions }
               setPhotos(files);
             }}
           />
-          <p className="text-xs text-neutral-500 mt-1">
+          <p className="text-sm text-neutral-600 mt-1">
             {t("fields.attachmentsHelper")}
           </p>
         </div>

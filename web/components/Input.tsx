@@ -9,10 +9,11 @@ export interface InputProps extends Omit<React.InputHTMLAttributes<HTMLInputElem
   wrapperClassName?: string;
   icon?: React.ReactNode;
   iconPosition?: "left" | "right";
+  comfortable?: boolean;
 }
 
 export const Input = React.forwardRef<HTMLInputElement, InputProps>(
-  ({ label, helperText, errorText, id, className, wrapperClassName, disabled, type, icon, iconPosition = "left", ...rest }, ref) => {
+  ({ label, helperText, errorText, id, className, wrapperClassName, disabled, type, icon, iconPosition = "left", comfortable = false, ...rest }, ref) => {
     const generatedId = React.useId();
     const inputId = id ?? generatedId;
     const descriptionId = `${inputId}-description`;
@@ -24,7 +25,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
     return (
       <div className={cn("flex flex-col gap-1", wrapperClassName)}>
         {label && (
-          <label htmlFor={inputId} className="text-label text-neutral-800">
+          <label htmlFor={inputId} className={cn(comfortable ? "text-[16px] font-semibold text-neutral-800" : "text-[14px] font-medium text-neutral-800")}>
             {label}
           </label>
         )}
@@ -42,12 +43,13 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             aria-invalid={hasError || undefined}
             aria-describedby={message ? descriptionId : undefined}
             className={cn(
-              "w-full rounded-md border bg-neutral-0 px-3 py-2 text-body-sm text-neutral-900",
+              "w-full border bg-neutral-0 text-neutral-900",
+              comfortable ? "min-h-[48px] rounded-xl px-4 py-3 text-[17px]" : "rounded-md px-3 py-2 text-body-sm",
               "placeholder:text-neutral-500",
               "focus:outline-none focus-visible:shadow-focus",
               hasError ? "border-error-500 focus:border-error-500" : "border-neutral-300 focus:border-primary-500",
               disabled && "cursor-not-allowed border-neutral-300 bg-neutral-100 text-neutral-500",
-              isPassword && "pr-10",
+              isPassword && "pr-12",
               Boolean(icon) && iconPosition === "left" && "pl-10",
               Boolean(icon) && iconPosition === "right" && !isPassword && "pr-10",
               className
@@ -62,25 +64,24 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           {isPassword && (
             <button
               type="button"
-              tabIndex={-1}
               aria-label={showPassword ? "Hide password" : "Show password"}
               onClick={() => setShowPassword((v) => !v)}
               className={cn(
-                "absolute inset-y-0 right-0 flex items-center px-3",
-                "text-neutral-400 hover:text-neutral-600 transition-colors",
+                "absolute inset-y-0 right-0 flex min-w-[48px] items-center justify-center px-3 text-neutral-600 hover:text-neutral-900",
+                "transition-colors",
                 disabled && "pointer-events-none opacity-50"
               )}
             >
               {showPassword ? (
-                <EyeOff className="h-4 w-4" aria-hidden />
+                <EyeOff className={comfortable ? "h-5 w-5" : "h-4 w-4"} aria-hidden />
               ) : (
-                <Eye className="h-4 w-4" aria-hidden />
+                <Eye className={comfortable ? "h-5 w-5" : "h-4 w-4"} aria-hidden />
               )}
             </button>
           )}
         </div>
         {message && (
-          <p id={descriptionId} className={cn("text-body-sm", hasError ? "text-error-700" : "text-neutral-500")}>
+          <p id={descriptionId} className={cn(comfortable ? "text-[16px]" : "text-body-sm", hasError ? "text-error-700" : "text-neutral-600")}>
             {message}
           </p>
         )}

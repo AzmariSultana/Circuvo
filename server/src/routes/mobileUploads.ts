@@ -171,7 +171,7 @@ mobileUploadsRouter.post(
       await runPhotoUpload(req, res);
     } catch (err) {
       if (err instanceof MulterError && err.code === "LIMIT_FILE_SIZE") {
-        sendError(res, 400, "FILE_TOO_LARGE", "Photos must be 5MB or smaller.");
+        sendError(res, 400, "FILE_TOO_LARGE", "Photos must be 5MB or smaller.", { maxMb: 5 });
         return;
       }
       if (err instanceof Error && err.message === "UNSUPPORTED_FILE_TYPE") {
@@ -179,7 +179,7 @@ mobileUploadsRouter.post(
         return;
       }
       if (err instanceof MulterError && err.code === "LIMIT_UNEXPECTED_FILE") {
-        sendError(res, 400, "TOO_MANY_FILES", `You can upload a maximum of ${MAX_PHOTOS} photos.`);
+        sendError(res, 400, "TOO_MANY_FILES", `You can upload a maximum of ${MAX_PHOTOS} photos.`, { max: MAX_PHOTOS });
         return;
       }
       throw err;

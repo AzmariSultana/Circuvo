@@ -3,25 +3,27 @@ import { AuthPageShell } from "../_components/AuthPageShell";
 import { OAuthButtons } from "../_components/OAuthButtons";
 import { OrDivider } from "../_components/OrDivider";
 import { LoginForm } from "./LoginForm";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = { title: "Log in", robots: { index: false } };
 
+interface LoginTranslator {
+  (key: string): string;
+  has?: (key: string) => boolean;
+}
 
-
-const oauthErrorMessages: Record<string, string> = {
-  oauth_state_mismatch: "Your sign-in attempt expired or looked suspicious. Please try again.",
-  oauth_email_required:
-    "That account doesn't have a verified email address on file, so we can't create a Circuvo account from it. Please sign up with email instead.",
-  oauth_failed: "Something went wrong signing you in. Please try again.",
-  oauth_account_not_found: "No account found with this email. Please sign up instead.",
-};
-
-function resolveOAuthErrorMessage(errorParam: string | string[] | undefined, t: any): string | null {
+function resolveOAuthErrorMessage(
+  errorParam: string | string[] | undefined,
+  t: LoginTranslator,
+): string | null {
   const code = Array.isArray(errorParam) ? errorParam[0] : errorParam;
   if (!code) return null;
-  return t(`oauthErrors.${code}`) ?? t(`errors.UNKNOWN`);
+  const key = `oauthErrors.${code}`;
+  if (typeof t.has === "function" && t.has(key)) {
+    return t(key);
+  }
+  return t("errors.UNKNOWN");
 }
 
 export default async function LoginPage({
@@ -29,8 +31,11 @@ export default async function LoginPage({
 }: {
   searchParams: Promise<{ error?: string | string[]; passwordReset?: string | string[] }>;
 }) {
-  const t = await getTranslations("auth");
-  const searchParamsValue = await searchParams;
+  const [t, locale, searchParamsValue] = await Promise.all([
+    getTranslations("auth"),
+    getLocale(),
+    searchParams,
+  ]);
   const errorMessage = resolveOAuthErrorMessage(searchParamsValue.error, t);
   const passwordWasReset = Boolean(searchParamsValue.passwordReset);
 
@@ -57,7 +62,7 @@ export default async function LoginPage({
       }
     >
       <div className="mb-6">
-        <OAuthButtons />
+        <OAuthButtons locale={locale} />
       </div>
       <OrDivider />
       <LoginForm />

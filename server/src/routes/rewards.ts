@@ -5,6 +5,7 @@ import { requireAuth, requireRole } from "../lib/rbac";
 import { requireCsrf } from "../lib/csrf";
 import { asyncHandler } from "../lib/asyncHandler";
 import { sendData, sendError, sendPaginated } from "../lib/apiResponse";
+import { sendValidationError } from "../lib/validationError";
 import { prisma } from "../lib/prisma";
 import { calculateMembershipLevel, getMembershipBadge } from "../lib/rewards";
 import { claimPlatinumGiftSchema } from "./rewards.schemas";
@@ -97,7 +98,7 @@ rewardsRouter.post(
   asyncHandler(async (req, res) => {
     const parsed = claimPlatinumGiftSchema.safeParse(req.body);
     if (!parsed.success) {
-      sendError(res, 400, "VALIDATION_ERROR", parsed.error.issues[0]?.message ?? "Invalid input");
+      sendValidationError(res, parsed.error);
       return;
     }
     const { gift } = parsed.data;

@@ -4,17 +4,9 @@
 // Reuses auth.ts's authFetch/readCsrfToken/AuthApiError, same pattern as
 // lib/api/users.ts.
 import { authFetch, readCsrfToken } from "./auth";
-import type { PaginatedResult } from "@/hooks/useCursorPagination";
+import type { WasteCategory } from "@/lib/wasteCategories";
 
-export type WasteCategory =
-  | "PLASTIC"
-  | "PAPER"
-  | "METAL"
-  | "GLASS"
-  | "ELECTRONIC"
-  | "ORGANIC"
-  | "MIXED"
-  | "OTHER";
+export type { WasteCategory };
 
 export interface WasteAnalysisReport {
   id: string;
@@ -86,44 +78,5 @@ export function scanWastePhotos(
     method: "POST",
     body: formData,
     headers: { "x-csrf-token": readCsrfToken() },
-  });
-}
-
-/**
- * POST /api/v1/waste-analysis/:id/estimate — user submits answers to
- * dynamic questions for final value estimation.
- */
-export function estimateWasteValue(
-  id: string,
-  userAnswers: Record<string, string>,
-  language?: string,
-): Promise<{ report: WasteAnalysisReport }> {
-  return authFetch<{ report: WasteAnalysisReport }>(`/waste-analysis/${id}/estimate`, {
-    method: "POST",
-    body: JSON.stringify({ userAnswers, language }),
-    headers: { "x-csrf-token": readCsrfToken() },
-  });
-}
-
-/** GET /api/v1/waste-analysis/:id — gets a specific scan report. */
-export function getWasteScanById(id: string): Promise<{ scan: WasteAnalysisReport }> {
-  return authFetch<{ scan: WasteAnalysisReport }>(`/waste-analysis/${id}`, { 
-    method: "GET",
-    cache: "no-store"
-  });
-}
-
-/** GET /api/v1/waste-analysis — the current user's own scan history. */
-export function getMyWasteScans(params?: {
-  cursor?: string;
-  limit?: number;
-}): Promise<PaginatedResult<WasteAnalysisReport>> {
-  const qs = new URLSearchParams();
-  if (params?.cursor) qs.set("cursor", params.cursor);
-  if (params?.limit) qs.set("limit", String(params.limit));
-  const query = qs.toString();
-  return authFetch(`/waste-analysis${query ? `?${query}` : ""}`, {
-    method: "GET",
-    cache: "no-store",
   });
 }

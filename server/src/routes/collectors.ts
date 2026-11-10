@@ -1,7 +1,8 @@
 import { Router } from "express";
 import { prisma } from "../lib/prisma";
 import { getVerifiedCollectorsSchema } from "./collectors.schemas";
-import { sendError, sendData } from "../lib/apiResponse";
+import { sendData } from "../lib/apiResponse";
+import { sendValidationError } from "../lib/validationError";
 import { boundingBox, distanceKm, MAX_COLLECTOR_MATCH_DISTANCE_KM } from "../lib/geoDistance";
 import { requireAuth, requireRole } from "../lib/rbac";
 import { asyncHandler } from "../lib/asyncHandler";
@@ -17,7 +18,7 @@ const DIRECTORY_RESULT_LIMIT = 100;
 collectorsRouter.get("/", requireAuth, requireRole("USER", "ADMIN"), asyncHandler(async (req, res) => {
   const parsed = getVerifiedCollectorsSchema.safeParse(req.query);
   if (!parsed.success) {
-    sendError(res, 400, "VALIDATION_ERROR", parsed.error.issues[0]?.message ?? "Invalid input");
+    sendValidationError(res, parsed.error);
     return;
   }
 

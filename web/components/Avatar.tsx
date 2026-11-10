@@ -15,7 +15,7 @@ export interface AvatarProps {
 }
 
 const sizeClasses: Record<AvatarSize, string> = {
-  sm: "h-8 w-8 text-caption",
+  sm: "h-8 w-8 text-[14px]",
   md: "h-10 w-10 text-body-sm",
   lg: "h-20 w-20 text-h4",
   xl: "h-[150px] w-[150px] text-h3",
@@ -66,7 +66,7 @@ export function Avatar({ src, name, size = "md", accent = "user", className }: A
       role="img"
       aria-label={name}
       className={cn(
-        "flex items-center justify-center rounded-full text-label font-semibold text-neutral-0",
+        "flex items-center justify-center rounded-full text-[14px] font-semibold text-neutral-0",
         sizeClasses[size],
         accentFillClasses[accent],
         className

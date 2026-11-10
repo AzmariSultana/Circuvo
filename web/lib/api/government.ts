@@ -1,109 +1,280 @@
-import { authFetch } from "./auth";
+import { authFetch, readCsrfToken } from "./auth";
+import type {
+  AnalyticsRange,
+  DataSharingPermissions,
+  HandoverSummaryCounts,
+  MunicipalCategoryRow,
+  MunicipalHotspotRow,
+  MunicipalInsightItem,
+  MunicipalTrendPoint,
+  TrendDays,
+} from "./admin";
+
+export type {
+  AnalyticsRange,
+  DataSharingPermissions,
+  HandoverSummaryCounts,
+  MunicipalCategoryRow,
+  MunicipalHotspotRow,
+  MunicipalInsightItem,
+  MunicipalTrendPoint,
+  TrendDays,
+};
+
+export interface GovernmentSharingStatus {
+  cityCorporation: "DNCC" | "DSCC" | null;
+  permissions: DataSharingPermissions;
+  updatedAt: string;
+}
+
+export function getGovernmentSharingStatus(): Promise<GovernmentSharingStatus> {
+  return authFetch<GovernmentSharingStatus>("/government/sharing-status");
+}
 
 export interface GovernmentOverview {
-  totalHouseholds: number;
-  activePickups: number;
+  meta: {
+    city: "ALL" | "DNCC" | "DSCC";
+    range: AnalyticsRange;
+    periodStart: string | null;
+    periodEnd: string;
+    generatedAt: string;
+  };
+  permissions: DataSharingPermissions;
+  participatingHouseholds: number;
+  registeredCityHouseholds: number;
+  totalPickupsRequested: number;
   completedPickups: number;
-  totalPendingPickups: number;
-  totalCancelledPickups: number;
-  totalPickups: number;
-  pickupCompletionRate: number;
-  totalWasteCollected: number;
-  averagePickupsPerHousehold: number;
-  recentPickupRequests: number;
-  newUsersLast7Days: number;
-  activeHouseholds: number;
-  totalGreenPointsIssued: number;
-  averageCompletionHours: number;
-  // Present only when the admin has Collector Details turned on.
-  showCollectorDetails: boolean;
-  totalCollectors?: number;
-  averageCollectorRating?: number;
-}
-
-export function getGovernmentOverview(): Promise<GovernmentOverview> {
-  return authFetch<GovernmentOverview>("/government/overview");
-}
-
-export interface WasteTrend {
-  date: string;
-  count: number;
-  weight: number;
-}
-
-export function getGovernmentTrends(): Promise<{ trends: WasteTrend[] }> {
-  return authFetch<{ trends: WasteTrend[] }>("/government/trends");
-}
-
-export interface WasteCategoryCount {
-  category: string;
-  count: number;
-  totalWeight: number;
-}
-
-export function getGovernmentCategories(): Promise<{ categories: WasteCategoryCount[] }> {
-  return authFetch<{ categories: WasteCategoryCount[] }>("/government/categories");
-}
-
-export interface WasteHotspot {
-  area: string;
-  count: number;
-}
-
-export function getGovernmentHotspots(): Promise<{ hotspots: WasteHotspot[] }> {
-  return authFetch<{ hotspots: WasteHotspot[] }>("/government/hotspots");
-}
-
-export interface SustainabilityMetrics {
-  totalRecyclableMaterialsRecoveredKg: number;
-  verifiedRecyclingActivities: number;
-  totalGreenPointsAwarded: number;
   cancelledPickups: number;
-  processingPickups: number;
+  inFlightPickups: number;
+  pendingPickups: number;
+  completionRatePercent: number;
+  avgCompletionHours: number | null;
+  avgPickupsPerHousehold: number;
+  totalWasteRecoveredKg?: number;
+  avgWeightPerPickupKg?: number;
+  co2AvoidedKg?: number;
+  landfillDivertedKg?: number;
+  approvedCollectors?: number;
+  avgCollectorRating?: number | null;
+  collectorRatingCount?: number;
+  collectorStockOnHandKg?: number;
+  pendingHandoversCount?: number;
+  pendingHandoversKg?: number;
+  acceptedHandoversCount?: number;
+  acceptedHandoversKg?: number;
+  showCollectorDetails: boolean;
 }
 
-export function getGovernmentSustainability(): Promise<SustainabilityMetrics> {
-  return authFetch<SustainabilityMetrics>("/government/sustainability");
+export function getGovernmentOverview(range: AnalyticsRange = "all"): Promise<GovernmentOverview> {
+  const qs = new URLSearchParams();
+  qs.set("range", range);
+  return authFetch<GovernmentOverview>(`/government/overview?${qs.toString()}`);
 }
 
-export interface GovernmentReports {
-  monthly: {
+export function getGovernmentTrends(trendDays: TrendDays = 30): Promise<{
+  trendDays: TrendDays;
+  trends: MunicipalTrendPoint[];
+}> {
+  return authFetch<{ trendDays: TrendDays; trends: MunicipalTrendPoint[] }>(
+    `/government/trends?trendDays=${trendDays}`,
+  );
+}
+
+export interface GovernmentCategoriesResponse {
+  meta: {
+    city: "ALL" | "DNCC" | "DSCC";
+    range: AnalyticsRange;
+    periodStart: string | null;
+    periodEnd: string;
+    generatedAt: string;
+  };
+  categories: MunicipalCategoryRow[];
+  impact: {
+    totalWasteRecoveredKg: number;
+    co2AvoidedKg: number;
+    landfillDivertedKg: number;
+    avgWeightPerPickupKg: number;
     completedPickups: number;
-    totalWasteCollectedKg: number;
-    activeHouseholds: number;
+    inFlightPickups: number;
+    cancelledPickups: number;
+    completionRatePercent: number;
   };
 }
 
-export function getGovernmentReports(): Promise<GovernmentReports> {
-  return authFetch<GovernmentReports>("/government/reports");
+export function getGovernmentCategories(
+  range: AnalyticsRange = "all",
+): Promise<GovernmentCategoriesResponse> {
+  return authFetch<GovernmentCategoriesResponse>(`/government/categories?range=${range}`);
 }
 
-export function getGovernmentInsights(): Promise<{ insights: string[] }> {
-  return authFetch<{ insights: string[] }>("/government/insights");
+export function getGovernmentHotspots(range: AnalyticsRange = "all"): Promise<{
+  meta: GovernmentOverview["meta"];
+  hotspots: MunicipalHotspotRow[];
+}> {
+  return authFetch<{ meta: GovernmentOverview["meta"]; hotspots: MunicipalHotspotRow[] }>(
+    `/government/hotspots?range=${range}`,
+  );
+}
+
+export function getGovernmentInsights(range: AnalyticsRange = "all"): Promise<{
+  insightItems: MunicipalInsightItem[];
+}> {
+  return authFetch<{ insightItems: MunicipalInsightItem[] }>(
+    `/government/insights?range=${range}`,
+  );
+}
+
+export interface GovernmentReportResponse {
+  meta: GovernmentOverview["meta"];
+  permissions: DataSharingPermissions;
+  participation?: {
+    participatingHouseholds: number;
+    registeredCityHouseholds: number;
+    avgPickupsPerHousehold: number;
+  };
+  operations?: {
+    totalPickupsRequested: number;
+    completedPickups: number;
+    cancelledPickups: number;
+    inFlightPickups: number;
+    completionRatePercent: number;
+    avgCompletionHours: number | null;
+  };
+  thisMonth?: {
+    completedPickups: number;
+    participatingHouseholds: number;
+    totalWasteRecoveredKg?: number;
+    acceptedHandoversKg?: number;
+  };
+  allTime?: {
+    completedPickups: number;
+    participatingHouseholds: number;
+    totalWasteRecoveredKg?: number;
+    acceptedHandoversKg?: number;
+  };
+  recovery?: {
+    totalWasteRecoveredKg: number;
+    avgWeightPerPickupKg: number;
+    co2AvoidedKg: number;
+    landfillDivertedKg: number;
+  };
+  categories?: MunicipalCategoryRow[];
+  collectors?: {
+    approvedCollectors: number;
+    avgCollectorRating: number | null;
+    collectorRatingCount: number;
+    collectorStockOnHandKg: number;
+  };
+  handovers?: {
+    pendingHandoversCount: number;
+    pendingHandoversKg: number;
+    acceptedHandoversCount: number;
+    acceptedHandoversKg: number;
+    rejectedHandoversCount: number;
+  };
+  hotspots?: MunicipalHotspotRow[];
+}
+
+export function getGovernmentReports(
+  range: AnalyticsRange = "month",
+): Promise<GovernmentReportResponse> {
+  return authFetch<GovernmentReportResponse>(`/government/reports?range=${range}`);
 }
 
 export interface GovernmentCollectorData {
   id: string;
-  name: string;
-  email: string;
-  phone: string;
-  nidNumber: string;
-  vehicleType?: string;
-  vehicleNumber: string;
-  licenseNumber: string;
-  cityCorporation?: string | null;
-  assignedArea: string;
+  name: string | null;
+  email: string | null;
+  phone: string | null;
+  nidNumber: string | null;
+  vehicleType: string | null;
+  vehicleNumber: string | null;
+  licenseNumber: string | null;
+  cityCorporation: string | null;
+  assignedArea: string | null;
   serviceAreaRadiusKm: number | null;
   totalCompletedPickups: number;
   currentStock: number;
-  pendingHandovers: number;
-  acceptedHandovers: number;
-  status: string;
+  pendingHandovers: number | null;
+  acceptedHandovers: number | null;
+  status: "ACTIVE" | "BANNED";
 }
 
-// GET /government/collectors 403s with COLLECTOR_DETAILS_DISABLED when the
-// admin has Collector Details turned off — there's nothing partial to show,
-// so callers should catch that AuthApiError code rather than check a flag.
-export function getGovernmentCollectors(): Promise<{ collectors: GovernmentCollectorData[] }> {
-  return authFetch<{ collectors: GovernmentCollectorData[] }>("/government/collectors");
+export function getGovernmentCollectors(params?: {
+  cursor?: string;
+  limit?: number;
+  search?: string;
+}): Promise<{
+  collectors: GovernmentCollectorData[];
+  nextCursor: string | null;
+  handoversShared: boolean;
+}> {
+  const qs = new URLSearchParams();
+  if (params?.cursor) qs.set("cursor", params.cursor);
+  if (params?.limit) qs.set("limit", String(params.limit));
+  if (params?.search) qs.set("search", params.search);
+  const query = qs.toString();
+  return authFetch<{
+    collectors: GovernmentCollectorData[];
+    nextCursor: string | null;
+    handoversShared: boolean;
+  }>(`/government/collectors${query ? `?${query}` : ""}`);
+}
+
+export interface GovernmentHandoverItem {
+  id: string;
+  status: "PENDING" | "ACCEPTED" | "REJECTED";
+  totalWeightKg: number;
+  materials: { material: string; weightKg: number }[];
+  rejectionReason?: string | null;
+  createdAt: string;
+  reviewedAt?: string | null;
+  collector: {
+    id: string;
+    fullName: string | null;
+    cityCorporation: string | null;
+    collectorProfile: {
+      serviceArea: string | null;
+    } | null;
+  };
+}
+
+export function getGovernmentHandovers(params?: {
+  cursor?: string;
+  limit?: number;
+  status?: "ALL" | "PENDING" | "ACCEPTED" | "REJECTED";
+}): Promise<{
+  handovers: GovernmentHandoverItem[];
+  nextCursor: string | null;
+  handoversEnabled: boolean;
+  collectorDetailsShared: boolean;
+  summary?: HandoverSummaryCounts;
+}> {
+  const qs = new URLSearchParams();
+  if (params?.cursor) qs.set("cursor", params.cursor);
+  if (params?.limit) qs.set("limit", String(params.limit));
+  if (params?.status) qs.set("status", params.status);
+  const query = qs.toString();
+  return authFetch<{
+    handovers: GovernmentHandoverItem[];
+    nextCursor: string | null;
+    handoversEnabled: boolean;
+    collectorDetailsShared: boolean;
+    summary?: HandoverSummaryCounts;
+  }>(`/handovers${query ? `?${query}` : ""}`);
+}
+
+export function acceptGovernmentHandover(id: string): Promise<unknown> {
+  return authFetch<unknown>(`/handovers/${id}/accept`, {
+    method: "POST",
+    headers: { "x-csrf-token": readCsrfToken() },
+  });
+}
+
+export function rejectGovernmentHandover(id: string, reason: string): Promise<unknown> {
+  return authFetch<unknown>(`/handovers/${id}/reject`, {
+    method: "POST",
+    body: JSON.stringify({ reason }),
+    headers: { "x-csrf-token": readCsrfToken() },
+  });
 }

@@ -3,6 +3,7 @@ import { prisma } from "../lib/prisma";
 import { sendData, sendError } from "../lib/apiResponse";
 import { logger } from "../lib/logger";
 import { cached } from "../lib/cache";
+import { CO2_SAVED_KG_PER_KG_SCRAP } from "../lib/municipalAnalytics";
 import { publicRateLimiter } from "../middleware/security";
 
 const landingRouter = Router();
@@ -60,8 +61,7 @@ async function computeStats() {
     const totalWasteRecycled = Math.round(standardPickupItems._sum.exactWeightKg || 0);
 
     // 4. CO2 Reduced
-    // Using an industry standard multiplier: ~1.2 kg CO2 saved per 1 kg of mixed waste recycled
-    const co2Reduced = Math.round(totalWasteRecycled * 1.2);
+    const co2Reduced = Math.round(totalWasteRecycled * CO2_SAVED_KG_PER_KG_SCRAP);
 
     return {
       totalWasteRecycled,

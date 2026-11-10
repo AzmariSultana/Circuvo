@@ -24,7 +24,7 @@ export function whenToDate(day: Day, slot: Slot): Date {
 /** A slot can be booked until 30 minutes before it starts. */
 const slotOpen = (day: Day, slot: Slot) => whenToDate(day, slot).getTime() > Date.now() + 30 * 60 * 1000;
 
-/** Day (আজ / কাল / পরশু) then time-of-day chips — no calendar, no typing. */
+/** Day (আজ / কাল / পরশু) then time-of-day chips, no calendar, no typing. */
 export function WhenPicker({ value, onChange }: { value: When; onChange: (v: When) => void }) {
   const t = useTranslations("sell");
   const { day, slot } = value;
@@ -40,7 +40,7 @@ export function WhenPicker({ value, onChange }: { value: When; onChange: (v: Whe
             onClick={() => onChange({ day: d, slot: slot && slotOpen(d, slot) ? slot : null })}
             className={cn(
               "min-h-[56px] rounded-lg border-2 text-[17px] font-semibold disabled:opacity-40",
-              day === d ? "border-primary-600 bg-primary-600 text-white" : "border-neutral-200 bg-white text-neutral-900",
+              day === d ? "border-primary-700 bg-primary-700 text-white" : "border-neutral-200 bg-white text-neutral-900",
             )}
           >
             {t(`day.${d}`)}
@@ -58,11 +58,11 @@ export function WhenPicker({ value, onChange }: { value: When; onChange: (v: Whe
               onClick={() => onChange({ day, slot: s })}
               className={cn(
                 "flex min-h-[64px] flex-col items-center justify-center rounded-lg border-2 text-[16px] font-semibold disabled:opacity-40",
-                slot === s ? "border-primary-600 bg-primary-600 text-white" : "border-neutral-200 bg-white text-neutral-900",
+                slot === s ? "border-primary-700 bg-primary-700 text-white" : "border-neutral-200 bg-white text-neutral-900",
               )}
             >
               {t(`slot.${s}`)}
-              <span className={cn("text-[13px] font-normal", slot === s ? "text-white/90" : "text-neutral-600")}>{t(`slotHint.${s}`)}</span>
+              <span className={cn("text-[14px] font-normal", slot === s ? "text-white" : "text-neutral-600")}>{t(`slotHint.${s}`)}</span>
             </button>
           ))}
         </div>

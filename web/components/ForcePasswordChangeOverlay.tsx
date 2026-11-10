@@ -6,18 +6,21 @@ import { Button } from "./Button";
 import { Input } from "./Input";
 import { ErrorBanner } from "./ErrorBanner";
 import { changeMyPassword } from "@/lib/api/users";
-import { AuthApiError } from "@/lib/api/auth";
+import { resolveApiError } from "@/lib/apiError";
 import { useAuth } from "@/lib/auth/AuthContext";
+import { useTranslations } from "next-intl";
 
 /**
  * Blocking, non-dismissable overlay shown to a GOVERNMENT account on first
  * login (see mustChangePassword in server/src/routes/admin.ts). There's no
- * close button and no Escape handler by design — this is a mandatory
+ * close button and no Escape handler by design: this is a mandatory
  * one-time step, not a normal settings form. Once the change succeeds the
  * backend clears mustChangePassword, refetchUser() picks that up, and this
  * stops rendering on its own.
  */
 export function ForcePasswordChangeOverlay() {
+  const tErrors = useTranslations("apiErrors");
+  const tFields = useTranslations("apiErrorFields");
   const { refetchUser } = useAuth();
   const [currentPassword, setCurrentPassword] = React.useState("");
   const [newPassword, setNewPassword] = React.useState("");
@@ -43,23 +46,23 @@ export function ForcePasswordChangeOverlay() {
       await changeMyPassword({ currentPassword, newPassword });
       await refetchUser();
     } catch (err) {
-      setError(err instanceof AuthApiError ? err.message : "Couldn't change your password. Try again.");
+      setError(resolveApiError(err, tErrors, tFields, "Couldn't change your password. Try again."));
       setIsSubmitting(false);
     }
   }
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-neutral-900/60 backdrop-blur-sm">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-neutral-900/60">
       <div className="bg-white rounded-2xl w-full max-w-md shadow-xl p-6">
         <div className="flex items-center gap-3 mb-2">
-          <div className="p-2 rounded-xl bg-primary-50 text-primary-600">
+          <div className="p-2 rounded-xl bg-primary-50 text-primary-700">
             <ShieldAlert className="w-5 h-5" />
           </div>
           <h2 className="text-h4 text-neutral-900">Set a New Password</h2>
         </div>
-        <p className="text-body-sm text-neutral-500 mb-6">
+        <p className="text-body-sm text-neutral-600 mb-6">
           For security, you must set your own password before you can use this account. This is a one-time
-          step — make sure to remember it, since there&apos;s no self-service reset for this account afterward.
+          step; make sure to remember it, since there&apos;s no self-service reset for this account afterward.
         </p>
 
         {error && <ErrorBanner className="mb-4">{error}</ErrorBanner>}

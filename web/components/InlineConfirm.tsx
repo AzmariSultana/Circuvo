@@ -12,6 +12,8 @@ export interface InlineConfirmProps {
   confirmLabel?: string;
   cancelLabel?: string;
   isConfirmPending?: boolean;
+  buttonSize?: "sm" | "md" | "lg";
+  buttonClassName?: string;
   "aria-label"?: string;
   className?: string;
 }
@@ -26,6 +28,8 @@ export function InlineConfirm({
   confirmLabel = "Confirm",
   cancelLabel = "Cancel",
   isConfirmPending = false,
+  buttonSize = "sm",
+  buttonClassName,
   "aria-label": ariaLabel,
   className,
 }: InlineConfirmProps) {
@@ -68,14 +72,15 @@ export function InlineConfirm({
           ref={confirmButtonRef}
           type="button"
           variant="destructive"
-          size="sm"
+          size={buttonSize}
           aria-describedby={messageId}
           disabled={isConfirmPending}
           onClick={onConfirm}
+          className={buttonClassName}
         >
           {confirmLabel}
         </Button>
-        <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
+        <Button type="button" variant="ghost" size={buttonSize} onClick={onCancel} className={buttonClassName}>
           {cancelLabel}
         </Button>
       </div>

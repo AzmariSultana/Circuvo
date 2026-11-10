@@ -1,33 +1,65 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
-import { Compass, MapPin, Navigation, Route as RouteIcon, Clock, Package, MessageSquare, Phone } from "lucide-react";
-import { Button } from "@/components/Button";
+import Link from "next/link";
+import {
+  ChevronDown,
+  ChevronUp,
+  Clock,
+  Compass,
+  MapPin,
+  MessageSquare,
+  Navigation,
+  Package,
+  Phone,
+  Route,
+  Search,
+} from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+import { ActiveJobTracker } from "@/components/ActiveJobTracker";
+import { Avatar } from "@/components/Avatar";
+import { formatDate } from "@/components/AvailableJobListItem";
+import { ChatWidget } from "@/components/ChatWidget";
 import { CollectorEmptyState } from "@/components/CollectorEmptyState";
 import { ErrorBanner } from "@/components/ErrorBanner";
-import { Icon } from "@/components/Icon";
-import { Avatar } from "@/components/Avatar";
+import { describeWhen } from "@/components/household/WhenPicker";
 import { Map } from "@/components/Map";
-import { ChatWidget } from "@/components/ChatWidget";
-import { formatDate } from "@/components/AvailableJobListItem";
-import { ActiveJobTracker } from "@/components/ActiveJobTracker";
 import { AuthApiError } from "@/lib/api/auth";
-import { formatEstimatedWeightRange } from "@/lib/api/pickups";
-import { resolveAvatarUrl } from "@/lib/api/users";
-import { formatAddressParts } from "@/lib/utils";
-import { getActiveRoute, getSuggestedRoute, startRoute, type SuggestedRoute } from "@/lib/api/routes";
-import { groupRouteStopsByHousehold, groupHasSingleDate, buildRouteMapWaypoints, type GroupedRouteStop } from "@/lib/routeGrouping";
-import { getTrackingSocket, CHAT_RECEIVE_MESSAGE_EVENT } from "@/lib/socket";
 import { getUnreadMessageSenders, type Message } from "@/lib/api/messages";
+import { formatEstimatedWeightRange } from "@/lib/api/pickups";
+import { getActiveRoute, getSuggestedRoute, startRoute, type SuggestedRoute } from "@/lib/api/routes";
+import { resolveAvatarUrl } from "@/lib/api/users";
+import { resolveApiError } from "@/lib/apiError";
 import { useAuth } from "@/lib/auth/AuthContext";
-import { useTranslations } from "next-intl";
+import {
+  buildRouteMapWaypoints,
+  groupHasSingleDate,
+  groupRouteStopsByHousehold,
+  type GroupedRouteStop,
+} from "@/lib/routeGrouping";
+import { CHAT_RECEIVE_MESSAGE_EVENT, getTrackingSocket } from "@/lib/socket";
+import { cn, formatAddressParts } from "@/lib/utils";
+import { isWasteCategory } from "@/lib/wasteCategories";
 
 type LoadState = "loading" | "ready" | "error" | "already_active" | "no_origin";
 
 export function RoutePlannerView() {
   const t = useTranslations("routePlannerView");
-  const router = useRouter();
+  const tSell = useTranslations("sell");
+  const tWaste = useTranslations("wasteCategories");
+  const tErrors = useTranslations("apiErrors");
+  const tFields = useTranslations("apiErrorFields");
+  const tCommon = useTranslations("common");
+  const locale = useLocale();
+  const nf = new Intl.NumberFormat(locale === "bn" ? "bn-BD" : "en-BD", {
+    maximumFractionDigits: 1,
+  });
+  const intFmt = new Intl.NumberFormat(locale === "bn" ? "bn-BD" : "en-BD");
+
+  const categoryLabel = React.useCallback(
+    (category: string) => (isWasteCategory(category) ? tWaste(`${category}.label`) : category),
+    [tWaste],
+  );
   const { user } = useAuth();
   const [loadState, setLoadState] = React.useState<LoadState>("loading");
   const [loadError, setLoadError] = React.useState<string | null>(null);
@@ -36,11 +68,10 @@ export function RoutePlannerView() {
   const [starting, setStarting] = React.useState(false);
   const [startError, setStartError] = React.useState<string | null>(null);
   const [isNearbyOpen, setIsNearbyOpen] = React.useState(false);
+  const [isMapOpen, setIsMapOpen] = React.useState(false);
   const [openChatRequesterId, setOpenChatRequesterId] = React.useState<string | null>(null);
   const [unreadRequesterIds, setUnreadRequesterIds] = React.useState<Set<string>>(new Set());
 
-  // Seed unread state from the backend (messages that arrived before this
-  // page was even open), then keep it live via the socket listener below.
   React.useEffect(() => {
     if (!user) return;
     let cancelled = false;
@@ -54,9 +85,6 @@ export function RoutePlannerView() {
     };
   }, [user]);
 
-  // Flags a household's chat icon with a red dot the instant they message us,
-  // regardless of which (if any) chat panel is currently expanded — cleared
-  // when the collector actually opens that conversation below.
   React.useEffect(() => {
     if (!user) return;
     const socket = getTrackingSocket();
@@ -105,28 +133,20 @@ export function RoutePlannerView() {
               setLoadState("no_origin");
               return;
             }
-            setLoadError(
-              err instanceof AuthApiError && err.code === "COLLECTOR_NOT_VERIFIED"
-                ? t("loadErrors.collectorNotVerified")
-                : t("loadErrors.generic"),
-            );
+            setLoadError(resolveApiError(err, tErrors, tFields, t("loadErrors.generic")));
             setLoadState("error");
           });
       })
       .catch((err: unknown) => {
-        const msg = err instanceof Error ? err.message : String(err);
-        setLoadError(t("loadErrors.withError", { message: msg }));
+        setLoadError(resolveApiError(err, tErrors, tFields, t("loadErrors.generic")));
         setLoadState("error");
       });
-  }, [t]);
+  }, [t, tErrors, tFields]);
 
   React.useEffect(() => {
     fetchRoute();
   }, [fetchRoute]);
 
-  // A grouped stop is one visit — toggling it includes/excludes every pickup
-  // in the group together, since there's no separate travel cost to save by
-  // splitting them.
   function toggleGroup(group: GroupedRouteStop) {
     const allExcluded = group.pickups.every((p) => excludedPickupIds.has(p.id));
     setExcludedPickupIds((prev) => {
@@ -141,7 +161,9 @@ export function RoutePlannerView() {
 
   function handleStart() {
     if (!route) return;
-    const includedIds = route.stops.map((s) => s.pickup.id).filter((id) => !excludedPickupIds.has(id));
+    const includedIds = route.stops
+      .map((s) => s.pickup.id)
+      .filter((id) => !excludedPickupIds.has(id));
     if (includedIds.length === 0) {
       setStartError(t("includeAtLeastOneStop"));
       return;
@@ -154,25 +176,36 @@ export function RoutePlannerView() {
       })
       .catch((err: unknown) => {
         setStarting(false);
-        setStartError(
-          err instanceof AuthApiError
-            ? (err.message || t("startFailed"))
-            : t("startFailed"),
-        );
+        setStartError(resolveApiError(err, tErrors, tFields, t("startFailed")));
       });
   }
 
   if (loadState === "loading") {
     return (
-      <div className="flex flex-col items-center justify-center p-12 bg-white rounded-md border border-[#E2E8F0]">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-role-collector-500 mb-4"></div>
-        <p className="text-[12px] font-bold text-neutral-500">{t("calculating")}</p>
+      <div
+        role="status"
+        aria-label={t("calculating")}
+        className="flex flex-col items-center justify-center rounded-2xl border border-neutral-200 bg-white p-12 shadow-sm"
+      >
+        <div className="mb-4 h-8 w-8 animate-spin rounded-full border-b-2 border-role-collector-700" />
+        <p className="text-body-sm font-semibold text-neutral-600">{t("calculating")}</p>
       </div>
     );
   }
 
   if (loadState === "error") {
-    return <ErrorBanner className="mt-8">{loadError}</ErrorBanner>;
+    return (
+      <div className="flex flex-col gap-3 rounded-2xl border border-error-500/30 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+        <ErrorBanner>{loadError}</ErrorBanner>
+        <button
+          type="button"
+          onClick={() => fetchRoute()}
+          className="min-h-[48px] shrink-0 self-start rounded-xl border border-role-collector-700 px-4 text-body-sm font-semibold text-role-collector-700 transition-colors hover:bg-role-collector-50 sm:self-auto"
+        >
+          {tCommon("retry")}
+        </button>
+      </div>
+    );
   }
 
   if (loadState === "already_active") {
@@ -187,242 +220,320 @@ export function RoutePlannerView() {
         title={t("noOrigin.title")}
         description={t("noOrigin.description")}
       >
-        <Button href="/collector/profile" className="px-8 bg-role-collector-500 hover:bg-role-collector-700 text-white border-0">{t("noOrigin.goToProfile")}</Button>
+        <Link
+          href="/collector/profile"
+          className="inline-flex min-h-[48px] items-center justify-center rounded-xl bg-role-collector-700 px-6 text-body-sm font-semibold text-white transition-colors hover:bg-role-collector-900"
+        >
+          {t("noOrigin.goToProfile")}
+        </Link>
       </CollectorEmptyState>
     );
   }
 
   if (!route) return null;
 
-  // Assigned but not due yet — held out of today's route, so surface it here
-  // instead of letting the job disappear from the collector's view entirely.
   const upcomingPickupsPanel = route.upcomingPickups.length > 0 && (
-    <div className="mt-4 border border-[#E2E8F0] rounded-md overflow-hidden bg-white">
-      <div className="p-3 bg-amber-50 border-b border-amber-100">
-        <h3 className="text-[12px] font-bold text-[#0F172A] flex items-center justify-between">
-          {t("upcomingPickups.title")}
-          <span className="text-[10px] font-bold uppercase tracking-wide text-amber-700 bg-amber-50 border border-amber-100 px-2 py-0.5 rounded">
-            {t("upcomingPickups.count", { count: route.upcomingPickups.length })}
-          </span>
-        </h3>
-        <p className="text-[11px] font-medium text-neutral-500 mt-1">{t("upcomingPickups.description")}</p>
+    <section
+      aria-labelledby="upcoming-pickups-heading"
+      className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-warning-500/20 bg-warning-50 px-5 py-4">
+        <div>
+          <h3 id="upcoming-pickups-heading" className="font-heading text-h4 font-semibold text-neutral-900">
+            {t("upcomingPickups.title")}
+          </h3>
+          <p className="mt-1 text-caption text-neutral-600">{t("upcomingPickups.description")}</p>
+        </div>
+        <span className="rounded-full border border-warning-500/30 bg-white px-3 py-1 text-caption font-semibold text-warning-700">
+          {t("upcomingPickups.count", { count: route.upcomingPickups.length })}
+        </span>
       </div>
-      <div className="p-3 flex flex-col gap-2">
-        {route.upcomingPickups.map((pickup) => (
-          <div key={pickup.id} className="flex flex-col gap-2 p-2 border border-[#E2E8F0] rounded-md bg-[#F8FAFC]">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2 min-w-0">
-                <Avatar
-                  src={resolveAvatarUrl(pickup.requester?.avatarUrl ?? null)}
-                  name={pickup.requester?.fullName ?? t("householdFallback")}
-                  size="sm"
-                  className="shrink-0"
-                />
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5">
-                    <p className="text-[11px] font-bold text-[#0F172A] truncate">{pickup.requester?.fullName ?? t("householdFallback")}</p>
-                    {pickup.requester?.phone && (
-                      <a
-                        href={`tel:${pickup.requester.phone}`}
-                        className="shrink-0 flex items-center justify-center w-5 h-5 rounded-md bg-role-collector-50 text-role-collector-500 hover:bg-role-collector-500 hover:text-white transition-colors"
-                      >
-                        <Icon icon={Phone} size="sm" className="w-3 h-3" />
-                      </a>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => toggleChat(pickup.requesterId)}
-                      aria-label={
-                        openChatRequesterId === pickup.requesterId
-                          ? t("hideChat")
-                          : t("messageHousehold", { name: pickup.requester?.fullName?.split(" ")[0] ?? t("householdFallback") })
-                      }
-                      className={`relative shrink-0 flex items-center justify-center w-5 h-5 rounded-md transition-colors ${openChatRequesterId === pickup.requesterId
-                          ? "bg-role-collector-500 text-white"
-                          : "bg-role-collector-50 text-role-collector-500 hover:bg-role-collector-500 hover:text-white"
-                        }`}
-                    >
-                      <Icon icon={MessageSquare} size="sm" className="w-3 h-3" />
-                      {unreadRequesterIds.has(pickup.requesterId) && (
-                        <span className="absolute -top-1 -right-1 h-2 w-2 rounded-full bg-error-500 ring-2 ring-white animate-pulse" />
-                      )}
-                    </button>
+
+      <div className="divide-y divide-neutral-200">
+        {route.upcomingPickups.map((pickup) => {
+          const customerName = pickup.requester?.fullName ?? t("householdFallback");
+          return (
+            <div key={pickup.id} className="flex flex-col gap-3 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex min-w-0 flex-1 items-center gap-3">
+                  <Avatar
+                    src={resolveAvatarUrl(pickup.requester?.avatarUrl ?? null)}
+                    name={customerName}
+                    size="sm"
+                    className="shrink-0"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-body-sm font-semibold text-neutral-900 truncate">
+                      {customerName}
+                    </p>
+                    <p className="text-caption text-neutral-600 truncate">
+                      {formatAddressParts(pickup.pickupFormattedAddress, pickup.serviceArea).title}
+                      {" · "}
+                      {describeWhen(pickup.pickupDate, (k) => tSell(k), locale)}
+                    </p>
                   </div>
-                  <p className="text-[10px] font-medium text-neutral-500 truncate">{formatAddressParts(pickup.pickupFormattedAddress).title}</p>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  {pickup.requester?.phone && (
+                    <a
+                      href={`tel:${pickup.requester.phone}`}
+                      aria-label={t("callHousehold", { name: customerName })}
+                      className="flex h-12 w-12 items-center justify-center rounded-xl border border-role-collector-500/30 bg-role-collector-50 text-role-collector-700 transition-colors hover:bg-role-collector-700 hover:text-white"
+                    >
+                      <Phone className="h-4 w-4" aria-hidden="true" />
+                    </a>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => toggleChat(pickup.requesterId)}
+                    aria-label={
+                      openChatRequesterId === pickup.requesterId
+                        ? t("hideChat")
+                        : t("messageHousehold", {
+                            name: customerName.split(" ")[0] ?? t("householdFallback"),
+                          })
+                    }
+                    className={cn(
+                      "relative flex h-12 w-12 items-center justify-center rounded-xl border transition-colors",
+                      openChatRequesterId === pickup.requesterId
+                        ? "border-role-collector-700 bg-role-collector-700 text-white"
+                        : "border-role-collector-500/30 bg-role-collector-50 text-role-collector-700 hover:bg-role-collector-700 hover:text-white",
+                    )}
+                  >
+                    <MessageSquare className="h-4 w-4" aria-hidden="true" />
+                    {unreadRequesterIds.has(pickup.requesterId) && (
+                      <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-error-500 ring-2 ring-white" />
+                    )}
+                  </button>
                 </div>
               </div>
-              <span className="shrink-0 text-[10px] font-bold text-neutral-700 bg-white border border-[#E2E8F0] px-2 py-0.5 rounded">
-                {formatDate(pickup.pickupDate)}
-              </span>
-            </div>
 
-            {openChatRequesterId === pickup.requesterId && (
-              <ChatWidget
-                targetUserId={pickup.requesterId}
-                targetUserName={pickup.requester?.fullName ?? t("householdFallback")}
-                isActive={true}
-                showHeader={false}
-                className="border border-[#E2E8F0] rounded-md bg-white h-[280px]"
-              />
-            )}
-          </div>
-        ))}
+              {openChatRequesterId === pickup.requesterId && (
+                <ChatWidget
+                  targetUserId={pickup.requesterId}
+                  targetUserName={customerName}
+                  isActive={true}
+                  showHeader={false}
+                  className="h-[280px] rounded-xl border border-neutral-200 bg-neutral-50"
+                />
+              )}
+            </div>
+          );
+        })}
       </div>
-    </div>
+    </section>
   );
 
+  // If there are NO stops due today: distinguish between "has future upcoming pickups" vs "truly all clear"
   if (route.stops.length === 0) {
+    if (route.upcomingPickups.length > 0) {
+      return (
+        <div className="flex flex-col gap-6">
+          <section className="flex flex-col gap-4 rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-4">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-role-collector-500/20 bg-role-collector-50 text-role-collector-700">
+                <Clock className="h-6 w-6" aria-hidden="true" />
+              </div>
+              <div>
+                <h2 className="font-heading text-h3 font-semibold text-neutral-900">
+                  {t("upcomingOnly.title")}
+                </h2>
+                <p className="mt-1 text-body-sm text-neutral-600">{t("upcomingOnly.description")}</p>
+              </div>
+            </div>
+            <Link
+              href="/collector/jobs"
+              className="inline-flex min-h-[48px] shrink-0 items-center justify-center gap-2 rounded-xl border border-role-collector-700 px-5 text-body-sm font-semibold text-role-collector-700 transition-colors hover:bg-role-collector-50"
+            >
+              <Search className="h-4 w-4" aria-hidden="true" />
+              <span>{t("allClear.findJobs")}</span>
+            </Link>
+          </section>
+
+          {upcomingPickupsPanel}
+        </div>
+      );
+    }
+
     return (
-      <div className="flex flex-col gap-2">
-        <CollectorEmptyState
-          icon={Compass}
-          title={t("allClear.title")}
-          description={t("allClear.description")}
+      <CollectorEmptyState
+        icon={Compass}
+        title={t("allClear.title")}
+        description={t("allClear.description")}
+      >
+        <Link
+          href="/collector/jobs"
+          className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-role-collector-700 px-6 text-body-sm font-semibold text-white transition-colors hover:bg-role-collector-900"
         >
-          {route.nearbyOpenPickups.length === 0 && (
-            <Button href="/collector/jobs" className="px-8 bg-role-collector-500 hover:bg-role-collector-700 text-white border-0">{t("allClear.findJobs")}</Button>
-          )}
-        </CollectorEmptyState>
-        {upcomingPickupsPanel}
-      </div>
+          <Search className="h-4 w-4" aria-hidden="true" />
+          <span>{t("allClear.findJobs")}</span>
+        </Link>
+      </CollectorEmptyState>
     );
   }
 
   const includedCount = route.stops.length - excludedPickupIds.size;
   const totalIncludedDistance = route.stops
-    .filter(s => !excludedPickupIds.has(s.pickup.id))
+    .filter((s) => !excludedPickupIds.has(s.pickup.id))
     .reduce((acc, curr) => acc + curr.distanceFromPrevKm, 0);
   const totalIncludedEta = route.stops
-    .filter(s => !excludedPickupIds.has(s.pickup.id))
+    .filter((s) => !excludedPickupIds.has(s.pickup.id))
     .reduce((acc, curr) => acc + curr.etaMinutes, 0);
 
-  // Same household → one physical visit, so collapse those into a single
-  // stop card (and a single map marker) even though each pickup keeps its
-  // own offer/weight/payment underneath.
   const groupedStops = groupRouteStopsByHousehold(route.stops);
 
   return (
-    <div className="flex flex-col gap-4">
-      {/* Action Bar (Top) */}
-      <div className="flex flex-col sm:flex-row items-center justify-between bg-white border border-[#E2E8F0] rounded-md p-4 shadow-sm">
-        <div className="flex items-center gap-6 mb-4 sm:mb-0">
-          <div>
-            <p className="text-[10px] font-bold text-neutral-400 uppercase tracking-widest mb-1">{t("readyToStart")}</p>
-            <div className="flex items-center gap-4 text-[12px] font-bold text-[#0F172A]">
-              <span className="flex items-center gap-1"><MapPin className="w-4 h-4 text-role-collector-500" /> {t("stopsCount", { count: includedCount })}</span>
-              <span className="flex items-center gap-1"><Navigation className="w-4 h-4 text-neutral-400" /> {t("distanceKm", { km: totalIncludedDistance.toFixed(1) })}</span>
-              <span className="flex items-center gap-1"><Clock className="w-4 h-4 text-neutral-400" /> {t("etaMin", { min: totalIncludedEta })}</span>
-            </div>
+    <div className="flex flex-col gap-5">
+      {/* Top Action Card */}
+      <section className="flex flex-col gap-4 rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p className="text-body-sm font-medium text-neutral-600">{t("readyToStart")}</p>
+          <div className="mt-2 flex flex-wrap items-center gap-4 text-body-sm font-semibold text-neutral-900">
+            <span className="inline-flex items-center gap-1">
+              <MapPin className="h-4 w-4 text-role-collector-700" aria-hidden="true" />
+              <span>{t("stopsCount", { count: includedCount })}</span>
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <Navigation className="h-4 w-4 text-neutral-500" aria-hidden="true" />
+              <span className="font-data tabular-nums">
+                {t("distanceKm", { km: nf.format(totalIncludedDistance) })}
+              </span>
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <Clock className="h-4 w-4 text-neutral-500" aria-hidden="true" />
+              <span className="font-data tabular-nums">
+                {t("etaMin", { min: intFmt.format(totalIncludedEta) })}
+              </span>
+            </span>
           </div>
         </div>
-        <Button
-          size="lg"
+
+        <button
+          type="button"
           disabled={starting || includedCount === 0}
           onClick={handleStart}
-          className="w-full sm:w-auto bg-role-collector-500 hover:bg-role-collector-700 text-white font-bold px-8 shadow-sm border-0"
+          className="inline-flex min-h-[56px] w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-role-collector-700 px-6 text-body font-semibold text-white shadow-sm transition-colors hover:bg-role-collector-900 disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-500 sm:w-auto"
         >
-          {starting ? t("starting") : t("startRoute")}
-        </Button>
-      </div>
+          <Route className="h-5 w-5 shrink-0" aria-hidden="true" />
+          <span>{starting ? t("starting") : t("startRoute")}</span>
+        </button>
+      </section>
 
       {startError && <ErrorBanner>{startError}</ErrorBanner>}
 
-      {/* Main Workspace */}
-      <div className="flex flex-col lg:flex-row gap-4 lg:h-[70vh] min-h-[600px]">
-        {/* Map Area (60%) */}
-        <div className="lg:w-[60%] flex flex-col h-[400px] lg:h-full relative rounded-md overflow-hidden border border-[#E2E8F0] shadow-sm bg-neutral-100">
+      {/* Mobile Collapsible Map Button */}
+      <div className="lg:hidden">
+        <button
+          type="button"
+          onClick={() => setIsMapOpen((v) => !v)}
+          aria-expanded={isMapOpen}
+          className="flex min-h-[48px] w-full items-center justify-between rounded-2xl border border-neutral-200 bg-white px-5 py-3 text-body-sm font-semibold text-neutral-900 shadow-sm transition-colors hover:bg-neutral-50"
+        >
+          <span className="inline-flex items-center gap-2">
+            <MapPin className="h-4 w-4 text-role-collector-700" aria-hidden="true" />
+            <span>{isMapOpen ? t("hideMap") : t("showMap")}</span>
+          </span>
+          {isMapOpen ? (
+            <ChevronUp className="h-5 w-5 text-neutral-500" aria-hidden="true" />
+          ) : (
+            <ChevronDown className="h-5 w-5 text-neutral-500" aria-hidden="true" />
+          )}
+        </button>
+      </div>
+
+      {/* Main Split Workspace */}
+      <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
+        {/* Route Map (collapsible on < lg, side-by-side 55% on lg) */}
+        <div
+          className={cn(
+            "relative overflow-hidden rounded-2xl border border-neutral-200 bg-neutral-100 shadow-sm lg:sticky lg:top-24 lg:block lg:h-[560px] lg:w-[55%]",
+            isMapOpen ? "block h-[320px]" : "hidden",
+          )}
+        >
           <Map
             center={route.origin}
             waypoints={buildRouteMapWaypoints(
               groupedStops.filter((g) => g.pickups.some((p) => !excludedPickupIds.has(p.id))),
             )}
             routeOrigin={route.origin}
-            className="absolute inset-0 w-full h-full border-0 shadow-none"
+            className="h-full w-full border-0 shadow-none"
           />
         </div>
 
-        {/* Route List (40%) */}
-        <div className="lg:w-[40%] flex flex-col h-full bg-white border border-[#E2E8F0] rounded-md overflow-hidden shadow-sm">
-          <div className="bg-[#F1F5F9] px-4 py-3 border-b border-[#E2E8F0]">
-            <h3 className="text-[12px] font-bold text-[#1E293B] uppercase tracking-wide">{t("routeSequence")}</h3>
-          </div>
+        {/* Route Sequence Stops List (45% on lg) */}
+        <div className="flex w-full flex-col gap-5 lg:w-[45%]">
+          <section className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
+            <div className="border-b border-neutral-200 px-5 py-4">
+              <h2 className="font-heading text-h4 font-semibold text-neutral-900">
+                {t("routeSequence")}
+              </h2>
+            </div>
 
-          <div className="flex-1 overflow-y-auto p-2">
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col divide-y divide-neutral-200">
               {groupedStops.map((group) => {
                 const isGroupExcluded = group.pickups.every((p) => excludedPickupIds.has(p.id));
                 const isGrouped = group.pickups.length > 1;
                 const primary = group.pickups[0];
                 const hasSingleDate = groupHasSingleDate(group);
+                const customerName = primary.requester?.fullName ?? t("householdFallback");
 
                 return (
                   <div
                     key={group.key}
-                    className={`group relative p-3 rounded-md border transition-colors ${isGroupExcluded ? "bg-[#F8FAFC] border-transparent opacity-60" : "bg-white border-[#E2E8F0] hover:border-[#CBD5E1] shadow-sm"
-                      }`}
+                    className={cn(
+                      "p-4 transition-colors",
+                      isGroupExcluded ? "bg-neutral-50 opacity-60" : "bg-white",
+                    )}
                   >
                     <div className="flex items-start gap-3">
-                      <Avatar
-                        src={resolveAvatarUrl(primary.requester?.avatarUrl ?? null)}
-                        name={primary.requester?.fullName ?? t("householdFallback")}
-                        size="sm"
-                        className="shrink-0"
-                      />
+                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-role-collector-50 font-data text-body-sm font-bold text-role-collector-700 border border-role-collector-500/20">
+                        {intFmt.format(group.sequence)}
+                      </div>
 
-                      <div className="flex-1 min-w-0">
+                      <div className="min-w-0 flex-1">
                         <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-2.5">
-                              <p className="text-[12px] font-bold text-[#0F172A] truncate">{primary.requester?.fullName ?? t("householdFallback")}</p>
-                              {primary.requester?.phone && (
-                                <a
-                                  href={`tel:${primary.requester.phone}`}
-                                  className="shrink-0 flex items-center justify-center w-5 h-5 rounded-md bg-role-collector-50 text-role-collector-500 hover:bg-role-collector-500 hover:text-white transition-colors"
-                                >
-                                  <Icon icon={Phone} size="sm" className="w-3 h-3" />
-                                </a>
-                              )}
-                              <button
-                                type="button"
-                                onClick={() => toggleChat(primary.requesterId)}
-                                aria-label={
-                                  openChatRequesterId === primary.requesterId
-                                    ? t("hideChat")
-                                    : t("messageHousehold", { name: primary.requester?.fullName?.split(" ")[0] ?? t("householdFallback") })
-                                }
-                                className={`relative shrink-0 flex items-center justify-center w-5 h-5 rounded-md transition-colors ${openChatRequesterId === primary.requesterId
-                                    ? "bg-role-collector-500 text-white"
-                                    : "bg-role-collector-50 text-role-collector-500 hover:bg-role-collector-500 hover:text-white"
-                                  }`}
-                              >
-                                <Icon icon={MessageSquare} size="sm" className="w-3 h-3" />
-                                {unreadRequesterIds.has(primary.requesterId) && (
-                                  <span className="absolute -top-1 -right-1 h-2 w-2 rounded-full bg-error-500 ring-2 ring-white animate-pulse" />
-                                )}
-                              </button>
+                          <div className="flex min-w-0 items-center gap-2">
+                            <Avatar
+                              src={resolveAvatarUrl(primary.requester?.avatarUrl ?? null)}
+                              name={customerName}
+                              size="sm"
+                              className="shrink-0"
+                            />
+                            <div className="min-w-0">
+                              <p className="text-body-sm font-semibold text-neutral-900 truncate">
+                                {customerName}
+                              </p>
+                              <p className="text-caption text-neutral-600 truncate">
+                                {formatAddressParts(primary.pickupFormattedAddress, primary.serviceArea).title}
+                              </p>
                             </div>
-                            <p className="text-[10px] font-medium text-neutral-500 truncate">{formatAddressParts(primary.pickupFormattedAddress).title}</p>
                           </div>
-                          <label className="flex items-center cursor-pointer shrink-0 mt-1">
+
+                          <label
+                            aria-label={t("toggleStopAria", { name: customerName })}
+                            className="flex min-h-[48px] min-w-[48px] shrink-0 cursor-pointer items-center justify-center"
+                          >
                             <input
                               type="checkbox"
                               checked={!isGroupExcluded}
                               onChange={() => toggleGroup(group)}
-                              className="h-4 w-4 rounded border-neutral-300 text-role-collector-500 focus:ring-role-collector-500 transition-colors"
+                              className="h-5 w-5 rounded border-neutral-300 accent-role-collector-700"
                             />
                           </label>
                         </div>
 
                         {!isGrouped && (
-                          <div className="mt-2 flex items-center flex-wrap gap-2 text-[11px]">
-                            <span className="inline-flex items-center px-1.5 py-0.5 rounded border border-neutral-200 bg-neutral-50 text-neutral-700 font-bold">
-                              {primary.items.map(i => i.category).join(" · ")}
+                          <div className="mt-2 flex flex-wrap items-center gap-2 text-caption">
+                            <span className="inline-flex items-center rounded-md border border-neutral-200 bg-neutral-50 px-2 py-1 font-semibold text-neutral-800">
+                              {primary.items.map((i) => categoryLabel(i.category)).join(" · ")}
                             </span>
-
                             {formatEstimatedWeightRange(primary.estimatedMinKg, primary.estimatedMaxKg, primary.items) && (
-                              <span className="flex items-center text-neutral-500">
-                                <Package className="w-3 h-3 mr-1" />
-                                {formatEstimatedWeightRange(primary.estimatedMinKg, primary.estimatedMaxKg, primary.items)}
+                              <span className="inline-flex items-center gap-1 text-neutral-600">
+                                <Package className="h-4 w-4 shrink-0" aria-hidden="true" />
+                                <span>
+                                  {formatEstimatedWeightRange(primary.estimatedMinKg, primary.estimatedMaxKg, primary.items)}
+                                </span>
                               </span>
                             )}
                           </div>
@@ -431,22 +542,24 @@ export function RoutePlannerView() {
                         {isGrouped && (
                           <div className="mt-2 flex flex-col gap-2">
                             {group.pickups.map((pickup, idx) => (
-                              <div key={pickup.id} className="flex items-center gap-2 pl-3.5 border-l-2 border-neutral-200">
-                                <span className="shrink-0 w-4 h-4 rounded-full bg-role-collector-50 text-role-collector-500 text-[10px] font-bold flex items-center justify-center">
+                              <div
+                                key={pickup.id}
+                                className="flex flex-wrap items-center gap-2 border-l-2 border-neutral-200 pl-3 text-caption"
+                              >
+                                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-role-collector-50 font-bold text-role-collector-700">
                                   {String.fromCharCode(65 + idx)}
                                 </span>
-                                <span className="inline-flex items-center px-1.5 py-0.5 rounded border border-neutral-200 bg-neutral-50 text-neutral-700 font-bold text-[10px]">
-                                  {pickup.items.map(i => i.category).join(" · ")}
+                                <span className="inline-flex items-center rounded-md border border-neutral-200 bg-neutral-50 px-2 py-1 font-semibold text-neutral-800">
+                                  {pickup.items.map((i) => categoryLabel(i.category)).join(" · ")}
                                 </span>
                                 {formatEstimatedWeightRange(pickup.estimatedMinKg, pickup.estimatedMaxKg, pickup.items) && (
-                                  <span className="flex items-center text-neutral-500 text-[10px]">
-                                    <Package className="w-3 h-3 mr-1" />
+                                  <span className="text-neutral-600">
                                     {formatEstimatedWeightRange(pickup.estimatedMinKg, pickup.estimatedMaxKg, pickup.items)}
                                   </span>
                                 )}
                                 {!hasSingleDate && (
-                                  <span className="text-neutral-400 text-[10px] font-medium">
-                                    {formatDate(pickup.pickupDate)}
+                                  <span className="text-neutral-500">
+                                    {formatDate(pickup.pickupDate, locale)}
                                   </span>
                                 )}
                               </div>
@@ -454,26 +567,63 @@ export function RoutePlannerView() {
                           </div>
                         )}
 
-                        <div className="mt-2 flex items-center justify-between text-[10px] text-neutral-500">
-                          <span className="flex items-center gap-1">
-                            <Navigation className="w-3 h-3" />
-                            {group.distanceFromPrevKm.toFixed(1)} km · ~{group.etaMinutes} min
+                        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-caption text-neutral-600">
+                          <span className="inline-flex items-center gap-1">
+                            <Navigation className="h-4 w-4 text-neutral-400" aria-hidden="true" />
+                            <span>
+                              {nf.format(group.distanceFromPrevKm)} km · {intFmt.format(group.etaMinutes)} min
+                            </span>
                           </span>
                           {hasSingleDate ? (
-                            <span className="font-bold text-neutral-900">{formatDate(primary.pickupDate)}</span>
+                            <span className="font-semibold text-neutral-800">
+                              {describeWhen(primary.pickupDate, (k) => tSell(k), locale)}
+                            </span>
                           ) : (
-                            <span className="font-bold text-amber-700">{t("multipleDates")}</span>
+                            <span className="font-semibold text-warning-700">{t("multipleDates")}</span>
                           )}
+                        </div>
+
+                        {/* Quick Actions: Call & Chat */}
+                        <div className="mt-3 flex flex-wrap items-center gap-2">
+                          {primary.requester?.phone && (
+                            <a
+                              href={`tel:${primary.requester.phone}`}
+                              className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-role-collector-500/30 bg-role-collector-50 px-4 text-body-sm font-semibold text-role-collector-700 transition-colors hover:bg-role-collector-700 hover:text-white"
+                            >
+                              <Phone className="h-4 w-4 shrink-0" aria-hidden="true" />
+                              <span>{t("callButton")}</span>
+                            </a>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => toggleChat(primary.requesterId)}
+                            className={cn(
+                              "relative inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border px-4 text-body-sm font-semibold transition-colors",
+                              openChatRequesterId === primary.requesterId
+                                ? "border-role-collector-700 bg-role-collector-700 text-white"
+                                : "border-neutral-300 bg-white text-neutral-800 hover:bg-neutral-50",
+                            )}
+                          >
+                            <MessageSquare className="h-4 w-4 shrink-0" aria-hidden="true" />
+                            <span>
+                              {openChatRequesterId === primary.requesterId
+                                ? t("hideChat")
+                                : t("chatButton")}
+                            </span>
+                            {unreadRequesterIds.has(primary.requesterId) && (
+                              <span className="h-2 w-2 rounded-full bg-error-500" />
+                            )}
+                          </button>
                         </div>
 
                         {openChatRequesterId === primary.requesterId && (
                           <div className="mt-3">
                             <ChatWidget
                               targetUserId={primary.requesterId}
-                              targetUserName={primary.requester?.fullName ?? t("householdFallback")}
+                              targetUserName={customerName}
                               isActive={true}
                               showHeader={false}
-                              className="border border-[#E2E8F0] rounded-md bg-[#F8FAFC] h-[320px]"
+                              className="h-[300px] rounded-xl border border-neutral-200 bg-neutral-50"
                             />
                           </div>
                         )}
@@ -483,44 +633,58 @@ export function RoutePlannerView() {
                 );
               })}
             </div>
+          </section>
 
-            {upcomingPickupsPanel}
+          {upcomingPickupsPanel}
 
-            {/* Nearby Jobs Expandable Panel */}
-            {route.nearbyOpenPickups.length > 0 && (
-              <div className="mt-4 border border-[#E2E8F0] rounded-md overflow-hidden">
-                <button
-                  onClick={() => setIsNearbyOpen(!isNearbyOpen)}
-                  className="w-full flex items-center justify-between p-3 bg-[#F8FAFC] hover:bg-[#F1F5F9] transition-colors text-[12px] font-bold text-[#0F172A]"
-                >
+          {route.nearbyOpenPickups.length > 0 && (
+            <section className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
+              <button
+                type="button"
+                onClick={() => setIsNearbyOpen((v) => !v)}
+                className="flex min-h-[48px] w-full items-center justify-between gap-3 px-5 py-4 text-left transition-colors hover:bg-neutral-50"
+              >
+                <span className="text-body-sm font-semibold text-neutral-900">
                   {t("nearbyOpportunities")}
-                  <span className="text-[10px] font-bold uppercase tracking-wide text-role-collector-700 bg-role-collector-50 border border-role-collector-500/20 px-2 py-0.5 rounded">{t("available", { count: route.nearbyOpenPickups.length })}</span>
-                </button>
+                </span>
+                <span className="rounded-full border border-role-collector-500/20 bg-role-collector-50 px-3 py-1 text-caption font-semibold text-role-collector-700">
+                  {t("available", { count: route.nearbyOpenPickups.length })}
+                </span>
+              </button>
 
-                {isNearbyOpen && (
-                  <div className="p-3 bg-white border-t border-[#E2E8F0] flex flex-col gap-3">
-                    <p className="text-[11px] font-medium text-neutral-500">{t("openPickupsAlongRoute")}</p>
-                    <div className="flex flex-col gap-2">
-                      {route.nearbyOpenPickups.map((pickup) => (
-                        <div key={pickup.id} className="flex flex-col gap-1 p-2 border border-[#E2E8F0] rounded-md bg-[#F8FAFC]">
-                          <div className="flex items-center justify-between">
-                            <span className="text-[11px] font-bold text-[#0F172A] truncate">{formatAddressParts(pickup.pickupFormattedAddress).title}</span>
-                            {formatEstimatedWeightRange(pickup.estimatedMinKg, pickup.estimatedMaxKg, pickup.items) && (
-                              <span className="text-[10px] text-neutral-500 font-medium">{formatEstimatedWeightRange(pickup.estimatedMinKg, pickup.estimatedMaxKg, pickup.items)}</span>
-                            )}
-                          </div>
-                          <div className="flex items-center justify-between mt-1">
-                            <span className="text-[10px] text-neutral-500 truncate">{pickup.items.map(i => i.category).join(" · ")}</span>
-                            <Button href="/collector/jobs" variant="ghost" size="sm" className="h-6 px-2 text-[10px] text-role-collector-700 hover:bg-role-collector-50">{t("viewJobs")}</Button>
-                          </div>
+              {isNearbyOpen && (
+                <div className="flex flex-col gap-3 border-t border-neutral-200 p-4">
+                  <p className="text-caption text-neutral-600">{t("openPickupsAlongRoute")}</p>
+                  <div className="flex flex-col gap-2">
+                    {route.nearbyOpenPickups.map((pickup) => (
+                      <div
+                        key={pickup.id}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-neutral-200 bg-neutral-50/70 p-3"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <p className="text-body-sm font-semibold text-neutral-900 truncate">
+                            {formatAddressParts(pickup.pickupFormattedAddress, pickup.serviceArea).title}
+                          </p>
+                          <p className="text-caption text-neutral-600 truncate">
+                            {pickup.items.map((i) => categoryLabel(i.category)).join(" · ")}
+                            {formatEstimatedWeightRange(pickup.estimatedMinKg, pickup.estimatedMaxKg, pickup.items)
+                              ? ` · ${formatEstimatedWeightRange(pickup.estimatedMinKg, pickup.estimatedMaxKg, pickup.items)}`
+                              : ""}
+                          </p>
                         </div>
-                      ))}
-                    </div>
+                        <Link
+                          href="/collector/jobs"
+                          className="inline-flex min-h-[48px] shrink-0 items-center justify-center rounded-xl border border-role-collector-700 px-4 text-body-sm font-semibold text-role-collector-700 transition-colors hover:bg-role-collector-50"
+                        >
+                          {t("viewJobs")}
+                        </Link>
+                      </div>
+                    ))}
                   </div>
-                )}
-              </div>
-            )}
-          </div>
+                </div>
+              )}
+            </section>
+          )}
         </div>
       </div>
     </div>

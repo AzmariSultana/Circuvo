@@ -5,10 +5,17 @@ import { asyncHandler } from "../lib/asyncHandler";
 import { requireAuth, requireRole } from "../lib/rbac";
 import { requireCsrf } from "../lib/csrf";
 import { sendData, sendPaginated, sendError } from "../lib/apiResponse";
+import { sendValidationError } from "../lib/validationError";
+import { formatOrderNumber } from "../lib/orderCode";
 import { paginationQuerySchema, paginationArgs, paginateResults } from "../lib/pagination";
-import { VerificationStatus, PickupStatus, RoutePlanStatus, WasteCategory, ComplaintStatus, Prisma } from "@prisma/client";
+import { VerificationStatus, WasteCategory, ComplaintStatus, CityCorporation, VehicleType, PickupStatus, Prisma } from "@prisma/client";
 import { createNotification } from "../lib/notifications";
 import { sendEmail, buildAccountStatusEmail } from "../lib/mailer";
+import {
+  normalizeLocale,
+  renderAccountStatusEmailCopy,
+  renderNotificationText,
+} from "../lib/serverI18n";
 import { logger } from "../lib/logger";
 import { toPublicCollectorProfile } from "./users";
 import { releaseActiveWork } from "../lib/releaseActiveWork";
@@ -16,8 +23,56 @@ import { getIO, userRoomName } from "../realtime/socket";
 import { updateComplaintStatusSchema } from "./complaints.schemas";
 import { hashPassword } from "../lib/passwords";
 import { getDataSharingSettings, updateDataSharingSettings } from "../lib/dataSharingSettings";
-import { getWasteReport } from "../lib/wasteReport";
-import { dhakaDayKey, startOfTodayInDhaka } from "../lib/dhakaTime";
+import { adminOverviewQuerySchema, getAdminOverview, invalidateAdminOverviewCache } from "../lib/adminOverview";
+import { invalidateCache } from "../lib/cache";
+import { recordAdminAudit } from "../lib/adminAudit";
+import { buildPhoneSearchVariants, parseAdminSearchQuery } from "../lib/adminSearch";
+import {
+  adminPickupActionSchema,
+  adminPickupsQuerySchema,
+  getAdminPickupDetail,
+  listAdminPickups,
+  performAdminPickupAction,
+} from "../lib/adminPickups";
+import {
+  adminBanActionSchema,
+  adminHouseholdsQuerySchema,
+  banOrUnbanHousehold,
+  getAdminPersonDetail,
+  listAdminHouseholds,
+} from "../lib/adminPeople";
+import {
+  adminPaymentsExportQuerySchema,
+  adminPaymentsQuerySchema,
+  listAdminPayments,
+  resolveCashDispute,
+  resolveCashDisputeSchema,
+  streamAdminPaymentsCsv,
+} from "../lib/adminPayments";
+import { adminInboxQuerySchema, getAdminInboxCounts, listAdminInbox } from "../lib/adminInbox";
+import {
+  getMunicipalAnalytics,
+  getMunicipalTrends,
+  municipalAnalyticsQuerySchema,
+} from "../lib/municipalAnalytics";
+import {
+  adminHandoversQuerySchema,
+  adminRejectHandoverSchema,
+  listAdminHandovers,
+  reviewHandoverAsAdmin,
+} from "../lib/adminHandovers";
+import {
+  adminSupportThreadsQuerySchema,
+  getAdminSupportThreadMessages,
+  listAdminSupportThreads,
+  markSupportThreadReadByAdmin,
+  sendAdminSupportMessage,
+  sendSupportMessageSchema,
+  supportMessagesQuerySchema,
+  updateAdminSupportThreadStatus,
+  updateSupportThreadStatusSchema,
+} from "../lib/supportChat";
+import { writeRateLimiter } from "../middleware/security";
 
 export const adminRouter = Router();
 
@@ -30,67 +85,107 @@ adminRouter.get(
   "/overview",
   requireAuth,
   requireRole("ADMIN"),
-  asyncHandler(async (_req: Request, res: Response) => {
-    const startOfToday = startOfTodayInDhaka();
+  asyncHandler(async (req: Request, res: Response) => {
+    const parsed = adminOverviewQuerySchema.safeParse(req.query);
+    if (!parsed.success) {
+      sendValidationError(res, parsed.error);
+      return;
+    }
 
-    const [activeRoutes, pendingPickups, completedPickupsToday, pendingCollectors, pendingWasteAnalysisReviews] =
-      await Promise.all([
-        prisma.routePlan.count({ where: { status: RoutePlanStatus.ACTIVE } }),
-        prisma.pickupRequest.count({ where: { status: PickupStatus.PENDING } }),
-        prisma.pickupRequest.count({
-          where: {
-            status: PickupStatus.COMPLETED,
-            completedAt: { gte: startOfToday },
-          },
-        }),
-        prisma.collectorProfile.count({ where: { verificationStatus: VerificationStatus.PENDING } }),
-        prisma.wasteAnalysisReport.count({ where: { needsAdminReview: true } }),
-      ]);
+    const overview = await getAdminOverview(parsed.data.range, parsed.data.city);
+    sendData(res, 200, overview);
+  }),
+);
+
+// Admin Superset Municipal Analytics: exposes trends, hotspots, categories,
+// environmental impact, handovers, and insights across ALL | DNCC | DSCC.
+adminRouter.get(
+  "/analytics",
+  requireAuth,
+  requireRole("ADMIN"),
+  asyncHandler(async (req: Request, res: Response) => {
+    const parsed = municipalAnalyticsQuerySchema.safeParse(req.query);
+    if (!parsed.success) {
+      sendValidationError(res, parsed.error);
+      return;
+    }
+
+    const { range, city, trendDays } = parsed.data;
+    const [analytics, trends] = await Promise.all([
+      getMunicipalAnalytics(city, range),
+      getMunicipalTrends(city, trendDays),
+    ]);
 
     sendData(res, 200, {
-      activeRoutes,
-      pendingPickups,
-      completedPickupsToday,
-      pendingCollectors,
-      pendingWasteAnalysisReviews,
+      ...analytics,
+      trendDays,
+      trends,
     });
   }),
 );
 
-function bucketByDay(dates: Date[]): { date: string; count: number }[] {
-  const counts: Record<string, number> = {};
-  for (const d of dates) {
-    const key = dhakaDayKey(d);
-    counts[key] = (counts[key] ?? 0) + 1;
-  }
-  return Object.keys(counts)
-    .sort()
-    .map((date) => ({ date, count: counts[date] }));
-}
-
+// Admin Centralized Material Handovers Oversight
 adminRouter.get(
-  "/overview-trends",
+  "/handovers",
   requireAuth,
   requireRole("ADMIN"),
-  asyncHandler(async (_req: Request, res: Response) => {
-    const thirtyDaysAgo = new Date();
-    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+  asyncHandler(async (req: Request, res: Response) => {
+    const parsed = adminHandoversQuerySchema.safeParse(req.query);
+    if (!parsed.success) {
+      sendValidationError(res, parsed.error);
+      return;
+    }
 
-    const [pickups, complaints] = await Promise.all([
-      prisma.pickupRequest.findMany({
-        where: { status: PickupStatus.COMPLETED, completedAt: { gte: thirtyDaysAgo } },
-        select: { completedAt: true },
-      }),
-      prisma.complaint.findMany({
-        where: { createdAt: { gte: thirtyDaysAgo } },
-        select: { createdAt: true },
-      }),
-    ]);
-
+    const result = await listAdminHandovers(parsed.data);
     sendData(res, 200, {
-      pickupsCompleted: bucketByDay(pickups.map((p) => p.completedAt!)),
-      complaintsFiled: bucketByDay(complaints.map((c) => c.createdAt)),
+      handovers: result.items,
+      nextCursor: result.nextCursor,
+      summary: result.summary,
     });
+  }),
+);
+
+adminRouter.post(
+  "/handovers/:id/accept",
+  requireAuth,
+  requireRole("ADMIN"),
+  requireCsrf,
+  asyncHandler(async (req: Request, res: Response) => {
+    const result = await reviewHandoverAsAdmin({
+      adminId: req.user!.id,
+      handoverId: req.params.id,
+      action: "ACCEPT",
+    });
+    if (!result.ok) {
+      sendError(res, result.status, result.code, result.message);
+      return;
+    }
+    sendData(res, 200, { handover: result.handover });
+  }),
+);
+
+adminRouter.post(
+  "/handovers/:id/reject",
+  requireAuth,
+  requireRole("ADMIN"),
+  requireCsrf,
+  asyncHandler(async (req: Request, res: Response) => {
+    const parsed = adminRejectHandoverSchema.safeParse(req.body);
+    if (!parsed.success) {
+      sendValidationError(res, parsed.error);
+      return;
+    }
+    const result = await reviewHandoverAsAdmin({
+      adminId: req.user!.id,
+      handoverId: req.params.id,
+      action: "REJECT",
+      reason: parsed.data.reason,
+    });
+    if (!result.ok) {
+      sendError(res, result.status, result.code, result.message);
+      return;
+    }
+    sendData(res, 200, { handover: result.handover });
   }),
 );
 
@@ -127,13 +222,13 @@ adminRouter.patch(
   asyncHandler(async (req: Request, res: Response) => {
     const parsed = updateMarketPriceSchema.safeParse(req.body);
     if (!parsed.success) {
-      sendError(res, 400, "VALIDATION_ERROR", parsed.error.issues[0]?.message ?? "Invalid input");
+      sendValidationError(res, parsed.error);
       return;
     }
 
     const { category } = req.params;
     if (!(category in WasteCategory)) {
-      sendError(res, 400, "VALIDATION_ERROR", "Invalid waste category");
+      sendError(res, 400, "VALIDATION_INVALID_VALUE", "Invalid waste category", { field: "category" });
       return;
     }
 
@@ -143,6 +238,8 @@ adminRouter.patch(
       update: { pricePerKgMin, pricePerKgMax },
       create: { category: category as WasteCategory, pricePerKgMin, pricePerKgMax },
     });
+
+    void invalidateCache("landing:market-prices");
 
     sendData(res, 200, { price: updated });
   }),
@@ -164,9 +261,11 @@ adminRouter.get(
     const userFilter: Prisma.UserWhereInput = {};
     if (query.isBanned !== undefined) userFilter.isBanned = query.isBanned;
     if (query.search) {
+      const phoneVariants = buildPhoneSearchVariants(query.search);
       userFilter.OR = [
         { fullName: { contains: query.search, mode: "insensitive" } },
         { email: { contains: query.search, mode: "insensitive" } },
+        ...phoneVariants.map((prefix) => ({ phone: { startsWith: prefix } })),
       ];
     }
 
@@ -191,16 +290,43 @@ adminRouter.get(
 
     const { items, nextCursor } = paginateResults(collectors, query.limit);
 
-    const complaintCounts = await prisma.complaint.groupBy({
-      by: ["againstUserId"],
-      where: { againstUserId: { in: items.map((c) => c.user.id) } },
-      _count: true,
-    });
+    const collectorUserIds = items.map((c) => c.user.id);
+    const [complaintCounts, completedCounts, stockSums] =
+      collectorUserIds.length > 0
+        ? await Promise.all([
+            prisma.complaint.groupBy({
+              by: ["againstUserId"],
+              where: { againstUserId: { in: collectorUserIds } },
+              _count: true,
+            }),
+            prisma.pickupRequest.groupBy({
+              by: ["assignedCollectorId"],
+              where: {
+                assignedCollectorId: { in: collectorUserIds },
+                status: PickupStatus.COMPLETED,
+              },
+              _count: true,
+            }),
+            prisma.collectorStock.groupBy({
+              by: ["collectorId"],
+              where: { collectorId: { in: collectorUserIds } },
+              _sum: { weightKg: true },
+            }),
+          ])
+        : [[], [], []];
     const complaintCountByUserId = new Map(complaintCounts.map((c) => [c.againstUserId, c._count]));
+    const completedByCollectorId = new Map(
+      completedCounts.map((c) => [c.assignedCollectorId, c._count]),
+    );
+    const stockByCollectorId = new Map(
+      stockSums.map((s) => [s.collectorId, Math.round((s._sum.weightKg ?? 0) * 100) / 100]),
+    );
 
     const publicCollectors = items.map((c) => ({
       ...toPublicCollectorProfile(c),
       complaintCount: complaintCountByUserId.get(c.user.id) ?? 0,
+      completedPickups: completedByCollectorId.get(c.user.id) ?? 0,
+      currentStockKg: stockByCollectorId.get(c.user.id) ?? 0,
       user: {
         id: c.user.id,
         email: c.user.email,
@@ -219,9 +345,19 @@ adminRouter.get(
   }),
 );
 
-const banSchema = z.object({
-  action: z.enum(["BAN", "UNBAN"]),
-});
+adminRouter.get(
+  "/collectors/:id",
+  requireAuth,
+  requireRole("ADMIN"),
+  asyncHandler(async (req: Request, res: Response) => {
+    const detail = await getAdminPersonDetail("COLLECTOR", req.params.id);
+    if (!detail) {
+      sendError(res, 404, "NOT_FOUND", "Collector not found.");
+      return;
+    }
+    sendData(res, 200, detail);
+  }),
+);
 
 adminRouter.post(
   "/collectors/:id/ban",
@@ -229,14 +365,14 @@ adminRouter.post(
   requireRole("ADMIN"),
   requireCsrf,
   asyncHandler(async (req: Request, res: Response) => {
-    const parsed = banSchema.safeParse(req.body);
+    const parsed = adminBanActionSchema.safeParse(req.body);
     if (!parsed.success) {
-      sendError(res, 400, "VALIDATION_ERROR", parsed.error.issues[0]?.message ?? "Invalid input");
+      sendValidationError(res, parsed.error);
       return;
     }
 
     const { id } = req.params;
-    const { action } = parsed.data;
+    const { action, reason } = parsed.data;
 
     const collector = await prisma.collectorProfile.findUnique({ where: { userId: id } });
     if (!collector) {
@@ -244,31 +380,57 @@ adminRouter.post(
       return;
     }
 
-    const updated = await prisma.user.update({
-      where: { id },
-      data: {
-        isBanned: action === "BAN",
-        bannedAt: action === "BAN" ? new Date() : null,
-      },
+    const updated = await prisma.$transaction(async (tx) => {
+      const user = await tx.user.update({
+        where: { id },
+        data: {
+          isBanned: action === "BAN",
+          bannedAt: action === "BAN" ? new Date() : null,
+        },
+      });
+      await recordAdminAudit(tx, {
+        adminId: req.user!.id,
+        action: action === "BAN" ? "COLLECTOR_BAN" : "COLLECTOR_UNBAN",
+        entityType: "COLLECTOR",
+        entityId: id,
+        reason,
+      });
+      return user;
     });
 
     if (action === "BAN") {
       // Cut access now, not in 15 minutes: kill refresh tokens and live sockets,
       // and hand their jobs back to the board so households aren't stranded.
       await prisma.refreshToken.updateMany({ where: { userId: id, revokedAt: null }, data: { revokedAt: new Date() } });
-      getIO().in(userRoomName(id)).disconnectSockets(true);
-      await releaseActiveWork(id, "was suspended");
+      try {
+        getIO().in(userRoomName(id)).disconnectSockets(true);
+      } catch (err) {
+        logger.debug({ err, userId: id }, "Skipped socket disconnect during collector ban");
+      }
+      await releaseActiveWork(id, "SUSPENDED");
     }
 
-    const banEmailTitle = action === "BAN" ? "Your Circuvo Collector Account Has Been Suspended" : "Your Circuvo Collector Account Has Been Reinstated";
-    const banEmailMessage =
-      action === "BAN"
-        ? "Your Circuvo collector account has been suspended due to a violation of our platform policies. You will not be able to log in or access pickup requests while suspended. If you believe this was a mistake, please contact Circuvo support."
-        : "Your Circuvo collector account has been reinstated. You can now log in and resume collecting.";
-    const { subject, html, text } = buildAccountStatusEmail(updated.fullName, banEmailTitle, banEmailMessage);
-    void sendEmail({ to: updated.email, subject, html, text }).catch((err) => {
-      logger.error({ err, userId: id }, "Failed to send collector ban status email");
-    });
+    void invalidateAdminOverviewCache();
+
+    if (updated.email) {
+      const locale = normalizeLocale(updated.preferredLocale);
+      const copy = renderAccountStatusEmailCopy(
+        updated.fullName,
+        action === "BAN" ? "BAN" : "UNBAN",
+        "COLLECTOR",
+        locale,
+        reason,
+      );
+      const { subject, html, text } = buildAccountStatusEmail(
+        updated.fullName,
+        copy.title,
+        copy.message,
+        locale,
+      );
+      void sendEmail({ to: updated.email, subject, html, text }).catch((err) => {
+        logger.error({ err, userId: id }, "Failed to send collector ban status email");
+      });
+    }
 
     sendData(res, 200, {
       user: {
@@ -288,7 +450,7 @@ adminRouter.patch(
   asyncHandler(async (req: Request, res: Response) => {
     const parsed = verifySchema.safeParse(req.body);
     if (!parsed.success) {
-      sendError(res, 400, "VALIDATION_ERROR", parsed.error.issues[0]?.message ?? "Invalid input");
+      sendValidationError(res, parsed.error);
       return;
     }
 
@@ -304,18 +466,31 @@ adminRouter.patch(
       return;
     }
 
-    const updated = await prisma.collectorProfile.update({
-      where: { userId: id },
-      data: {
-        verificationStatus: action === "APPROVE" ? VerificationStatus.APPROVED : VerificationStatus.REJECTED,
-        verificationRejectionReason: action === "REJECT" ? rejectionReason : null,
-        verificationReviewedAt: new Date(),
-        verificationReviewedByAdminId: req.user!.id,
-      },
-      include: {
-        user: true,
-      }
+    const updated = await prisma.$transaction(async (tx) => {
+      const profile = await tx.collectorProfile.update({
+        where: { userId: id },
+        data: {
+          verificationStatus: action === "APPROVE" ? VerificationStatus.APPROVED : VerificationStatus.REJECTED,
+          verificationRejectionReason: action === "REJECT" ? rejectionReason : null,
+          verificationReviewedAt: new Date(),
+          verificationReviewedByAdminId: req.user!.id,
+        },
+        include: {
+          user: true,
+        },
+      });
+      await recordAdminAudit(tx, {
+        adminId: req.user!.id,
+        action: action === "APPROVE" ? "COLLECTOR_APPROVE" : "COLLECTOR_REJECT",
+        entityType: "COLLECTOR",
+        entityId: id,
+        reason: rejectionReason,
+        metadata: { previousStatus: collector.verificationStatus },
+      });
+      return profile;
     });
+
+    void invalidateAdminOverviewCache();
 
     const publicCollector = {
       ...toPublicCollectorProfile(updated),
@@ -328,23 +503,31 @@ adminRouter.patch(
       }
     };
 
-    const verificationTitle = action === "APPROVE" ? "Collector Account Verified" : "Collector Verification Rejected";
-    const verificationMessage =
-      action === "APPROVE"
-        ? "You're verified! You can now view and bid on open pickup requests."
-        : `Your collector verification was rejected.${rejectionReason ? ` Reason: ${rejectionReason}` : " Please review your submitted documents and try again."}`;
+    const verificationTemplate = {
+      kind: "COLLECTOR_VERIFICATION_REVIEWED" as const,
+      approved: action === "APPROVE",
+      rejectionReason: rejectionReason ?? null,
+    };
 
     void createNotification({
       userId: id,
       type: "VERIFICATION_UPDATE",
-      title: verificationTitle,
-      message: verificationMessage,
+      template: verificationTemplate,
     });
 
-    const { subject, html, text } = buildAccountStatusEmail(updated.user.fullName, verificationTitle, verificationMessage);
-    void sendEmail({ to: updated.user.email, subject, html, text }).catch((err) => {
-      logger.error({ err, userId: id }, "Failed to send collector verification status email");
-    });
+    if (updated.user.email) {
+      const locale = normalizeLocale(updated.user.preferredLocale);
+      const localized = renderNotificationText(verificationTemplate, locale);
+      const { subject, html, text } = buildAccountStatusEmail(
+        updated.user.fullName,
+        localized.title,
+        localized.message,
+        locale,
+      );
+      void sendEmail({ to: updated.user.email, subject, html, text }).catch((err) => {
+        logger.error({ err, userId: id }, "Failed to send collector verification status email");
+      });
+    }
 
     sendData(res, 200, { collector: publicCollector });
   }),
@@ -352,6 +535,7 @@ adminRouter.patch(
 
 const profileUpdateActionSchema = z.object({
   action: z.enum(["APPROVE", "REJECT"]),
+  rejectionReason: z.string().trim().max(500).optional(),
 });
 
 adminRouter.post(
@@ -362,11 +546,12 @@ adminRouter.post(
   asyncHandler(async (req: Request, res: Response) => {
     const parsed = profileUpdateActionSchema.safeParse(req.body);
     if (!parsed.success) {
-      sendError(res, 400, "VALIDATION_ERROR", parsed.error.issues[0]?.message ?? "Invalid input");
+      sendValidationError(res, parsed.error);
       return;
     }
 
-    const { action } = parsed.data;
+    const { action, rejectionReason } = parsed.data;
+    const cleanRejectionReason = rejectionReason?.trim() || null;
     const { id, requestId } = req.params;
 
     const request = await prisma.collectorProfileUpdateRequest.findUnique({
@@ -385,7 +570,18 @@ adminRouter.post(
     }
 
     if (action === "APPROVE") {
-      const changes: any = request.requestedChanges;
+      const changes = (request.requestedChanges ?? {}) as {
+        cityCorporation?: CityCorporation;
+        vehicleType?: VehicleType;
+        vehicleNumber?: string;
+        licenseNumber?: string;
+        nidNumber?: string;
+        serviceArea?: string;
+        serviceAreaPlaceId?: string | null;
+        serviceAreaLatitude?: number | null;
+        serviceAreaLongitude?: number | null;
+        serviceAreaRadiusKm?: number | null;
+      };
       const { cityCorporation, vehicleType, vehicleNumber, licenseNumber, nidNumber, serviceArea, serviceAreaPlaceId, serviceAreaLatitude, serviceAreaLongitude, serviceAreaRadiusKm } = changes;
       
       await prisma.$transaction(async (tx) => {
@@ -419,35 +615,270 @@ adminRouter.post(
             data: { cityCorporation },
           });
         }
+
+        await recordAdminAudit(tx, {
+          adminId: req.user!.id,
+          action: "COLLECTOR_PROFILE_UPDATE_APPROVE",
+          entityType: "COLLECTOR",
+          entityId: id,
+          metadata: { requestId, requestedChanges: request.requestedChanges },
+        });
       });
+
+      void invalidateAdminOverviewCache();
 
       void createNotification({
         userId: id,
         type: "VERIFICATION_UPDATE",
-        title: "Profile Update Approved",
-        message: "Your requested profile update has been approved and applied to your account.",
+        template: { kind: "COLLECTOR_PROFILE_UPDATE_REVIEWED", approved: true },
       });
 
       sendData(res, 200, { success: true });
     } else {
-      await prisma.collectorProfileUpdateRequest.update({
-        where: { id: requestId },
-        data: {
-          status: "REJECTED",
-          reviewedAt: new Date(),
-          reviewedById: req.user!.id,
-        },
+      await prisma.$transaction(async (tx) => {
+        await tx.collectorProfileUpdateRequest.update({
+          where: { id: requestId },
+          data: {
+            status: "REJECTED",
+            rejectionReason: cleanRejectionReason,
+            reviewedAt: new Date(),
+            reviewedById: req.user!.id,
+          },
+        });
+
+        await recordAdminAudit(tx, {
+          adminId: req.user!.id,
+          action: "COLLECTOR_PROFILE_UPDATE_REJECT",
+          entityType: "COLLECTOR",
+          entityId: id,
+          reason: cleanRejectionReason,
+          metadata: { requestId, requestedChanges: request.requestedChanges },
+        });
       });
+
+      void invalidateAdminOverviewCache();
 
       void createNotification({
         userId: id,
         type: "VERIFICATION_UPDATE",
-        title: "Profile Update Rejected",
-        message: "Your requested profile update was rejected. Please review your information and submit a new request if needed.",
+        template: {
+          kind: "COLLECTOR_PROFILE_UPDATE_REVIEWED",
+          approved: false,
+          rejectionReason: cleanRejectionReason,
+        },
       });
 
       sendData(res, 200, { success: true });
     }
+  }),
+);
+
+adminRouter.get(
+  "/households",
+  requireAuth,
+  requireRole("ADMIN"),
+  asyncHandler(async (req: Request, res: Response) => {
+    const parsed = adminHouseholdsQuerySchema.safeParse(req.query);
+    if (!parsed.success) {
+      sendValidationError(res, parsed.error);
+      return;
+    }
+
+    const { items, nextCursor } = await listAdminHouseholds(parsed.data);
+    sendPaginated(res, 200, items, nextCursor);
+  }),
+);
+
+adminRouter.get(
+  "/households/:id",
+  requireAuth,
+  requireRole("ADMIN"),
+  asyncHandler(async (req: Request, res: Response) => {
+    const detail = await getAdminPersonDetail("USER", req.params.id);
+    if (!detail) {
+      sendError(res, 404, "NOT_FOUND", "Household not found.");
+      return;
+    }
+    sendData(res, 200, detail);
+  }),
+);
+
+adminRouter.post(
+  "/households/:id/ban",
+  requireAuth,
+  requireRole("ADMIN"),
+  requireCsrf,
+  asyncHandler(async (req: Request, res: Response) => {
+    const parsed = adminBanActionSchema.safeParse(req.body);
+    if (!parsed.success) {
+      sendValidationError(res, parsed.error);
+      return;
+    }
+
+    const result = await banOrUnbanHousehold(req.params.id, req.user!.id, parsed.data);
+    if (!result.ok) {
+      sendError(res, result.status, result.code, result.message);
+      return;
+    }
+
+    sendData(res, 200, { user: result.user });
+  }),
+);
+
+adminRouter.get(
+  "/pickups",
+  requireAuth,
+  requireRole("ADMIN"),
+  asyncHandler(async (req: Request, res: Response) => {
+    const parsed = adminPickupsQuerySchema.safeParse(req.query);
+    if (!parsed.success) {
+      sendValidationError(res, parsed.error);
+      return;
+    }
+
+    const result = await listAdminPickups(parsed.data);
+    if (!result.ok) {
+      sendError(res, result.status, result.code, result.message);
+      return;
+    }
+
+    sendPaginated(res, 200, result.items, result.nextCursor);
+  }),
+);
+
+adminRouter.get(
+  "/pickups/:id",
+  requireAuth,
+  requireRole("ADMIN"),
+  asyncHandler(async (req: Request, res: Response) => {
+    const pickup = await getAdminPickupDetail(req.params.id);
+    if (!pickup) {
+      sendError(res, 404, "NOT_FOUND", "Pickup not found.");
+      return;
+    }
+    sendData(res, 200, { pickup });
+  }),
+);
+
+adminRouter.post(
+  "/pickups/:id/action",
+  requireAuth,
+  requireRole("ADMIN"),
+  requireCsrf,
+  asyncHandler(async (req: Request, res: Response) => {
+    const parsed = adminPickupActionSchema.safeParse(req.body);
+    if (!parsed.success) {
+      sendValidationError(res, parsed.error);
+      return;
+    }
+
+    const result = await performAdminPickupAction(req.params.id, req.user!.id, parsed.data);
+    if (!result.ok) {
+      sendError(res, result.status, result.code, result.message);
+      return;
+    }
+
+    sendData(res, 200, { pickup: result.pickup, auditLog: result.auditLog });
+  }),
+);
+
+adminRouter.get(
+  "/payments",
+  requireAuth,
+  requireRole("ADMIN"),
+  asyncHandler(async (req: Request, res: Response) => {
+    const parsed = adminPaymentsQuerySchema.safeParse(req.query);
+    if (!parsed.success) {
+      sendValidationError(res, parsed.error);
+      return;
+    }
+
+    const result = await listAdminPayments(parsed.data);
+    if (!result.ok) {
+      sendError(res, result.status, result.code, result.message);
+      return;
+    }
+
+    sendData(res, 200, {
+      items: result.items,
+      nextCursor: result.nextCursor,
+      summary: result.summary,
+    });
+  }),
+);
+
+adminRouter.get(
+  "/payments/export",
+  requireAuth,
+  requireRole("ADMIN"),
+  asyncHandler(async (req: Request, res: Response) => {
+    const parsed = adminPaymentsExportQuerySchema.safeParse(req.query);
+    if (!parsed.success) {
+      sendValidationError(res, parsed.error);
+      return;
+    }
+
+    const result = await streamAdminPaymentsCsv(req, res, parsed.data);
+    if (!result.ok && !res.headersSent) {
+      sendError(res, result.status, result.code, result.message);
+    }
+  }),
+);
+
+adminRouter.post(
+  "/payments/:id/resolve-dispute",
+  requireAuth,
+  requireRole("ADMIN"),
+  requireCsrf,
+  asyncHandler(async (req: Request, res: Response) => {
+    const parsed = resolveCashDisputeSchema.safeParse(req.body);
+    if (!parsed.success) {
+      sendValidationError(res, parsed.error);
+      return;
+    }
+
+    const result = await resolveCashDispute(req.params.id, req.user!.id, parsed.data);
+    if (!result.ok) {
+      sendError(res, result.status, result.code, result.message);
+      return;
+    }
+
+    sendData(res, 200, { payment: result.payment, auditLog: result.auditLog });
+  }),
+);
+
+adminRouter.get(
+  "/inbox/counts",
+  requireAuth,
+  requireRole("ADMIN"),
+  asyncHandler(async (_req: Request, res: Response) => {
+    const counts = await getAdminInboxCounts();
+    sendData(res, 200, { counts });
+  }),
+);
+
+adminRouter.get(
+  "/inbox",
+  requireAuth,
+  requireRole("ADMIN"),
+  asyncHandler(async (req: Request, res: Response) => {
+    const parsed = adminInboxQuerySchema.safeParse(req.query);
+    if (!parsed.success) {
+      sendValidationError(res, parsed.error);
+      return;
+    }
+
+    const result = await listAdminInbox(parsed.data);
+    if (!result.ok) {
+      sendError(res, result.status, result.code, result.message);
+      return;
+    }
+
+    sendData(res, 200, {
+      counts: result.counts,
+      items: result.items,
+      nextCursor: result.nextCursor,
+    });
   }),
 );
 
@@ -462,23 +893,38 @@ adminRouter.get(
   requireRole("ADMIN"),
   asyncHandler(async (req: Request, res: Response) => {
     const query = adminComplaintsQuerySchema.parse(req.query);
+    let searchWhere: Prisma.ComplaintWhereInput | undefined;
+    if (query.search) {
+      const parsedSearch = parseAdminSearchQuery(query.search);
+      const orClauses: Prisma.ComplaintWhereInput[] = [];
+      if (parsedSearch.exactId) {
+        orClauses.push({ id: parsedSearch.exactId }, { pickupRequestId: parsedSearch.exactId });
+      } else if (parsedSearch.shortOrderCode) {
+        orClauses.push(
+          { id: { endsWith: parsedSearch.shortOrderCode.toLowerCase() } },
+          { pickupRequestId: { endsWith: parsedSearch.shortOrderCode.toLowerCase() } },
+        );
+      }
+      if (parsedSearch.textQuery) {
+        const q = parsedSearch.textQuery;
+        orClauses.push(
+          { complainant: { fullName: { contains: q, mode: "insensitive" } } },
+          { complainant: { email: { contains: q, mode: "insensitive" } } },
+          { againstUser: { fullName: { contains: q, mode: "insensitive" } } },
+          { againstUser: { email: { contains: q, mode: "insensitive" } } },
+        );
+      }
+      if (orClauses.length > 0) searchWhere = { OR: orClauses };
+    }
+
     const complaints = await prisma.complaint.findMany({
       where: {
         ...(query.status ? { status: query.status } : {}),
-        ...(query.search
-          ? {
-              OR: [
-                { complainant: { fullName: { contains: query.search, mode: "insensitive" } } },
-                { complainant: { email: { contains: query.search, mode: "insensitive" } } },
-                { againstUser: { fullName: { contains: query.search, mode: "insensitive" } } },
-                { againstUser: { email: { contains: query.search, mode: "insensitive" } } },
-              ],
-            }
-          : {}),
+        ...(searchWhere ?? {}),
       },
       include: {
-        complainant: { select: { id: true, fullName: true, email: true, role: true } },
-        againstUser: { select: { id: true, fullName: true, email: true, role: true } },
+        complainant: { select: { id: true, fullName: true, email: true, phone: true, role: true } },
+        againstUser: { select: { id: true, fullName: true, email: true, phone: true, role: true } },
         pickupRequest: {
           select: {
             id: true,
@@ -508,7 +954,7 @@ adminRouter.patch(
   asyncHandler(async (req: Request, res: Response) => {
     const parsed = updateComplaintStatusSchema.safeParse(req.body);
     if (!parsed.success) {
-      sendError(res, 400, "VALIDATION_ERROR", parsed.error.issues[0]?.message ?? "Invalid input");
+      sendValidationError(res, parsed.error);
       return;
     }
 
@@ -525,36 +971,66 @@ adminRouter.patch(
       return;
     }
 
-    const updated = await prisma.complaint.update({
-      where: { id },
-      data: {
-        status,
-        resolutionNotes,
-        resolvedAt: status === "RESOLVED" || status === "DISMISSED" ? new Date() : null,
-        resolvedByAdminId: req.user!.id,
-      },
-      include: {
-        complainant: { select: { id: true, fullName: true, email: true, role: true } },
-        againstUser: { select: { id: true, fullName: true, email: true, role: true } },
-        pickupRequest: { select: { id: true, status: true } },
-        resolvedByAdmin: { select: { id: true, fullName: true } },
-      },
+    const updated = await prisma.$transaction(async (tx) => {
+      const next = await tx.complaint.update({
+        where: { id },
+        data: {
+          status,
+          resolutionNotes,
+          resolvedAt: status === "RESOLVED" || status === "DISMISSED" ? new Date() : null,
+          resolvedByAdminId: req.user!.id,
+        },
+        include: {
+          complainant: { select: { id: true, fullName: true, email: true, phone: true, role: true } },
+          againstUser: { select: { id: true, fullName: true, email: true, phone: true, role: true } },
+          pickupRequest: { select: { id: true, status: true } },
+          resolvedByAdmin: { select: { id: true, fullName: true } },
+        },
+      });
+      await recordAdminAudit(tx, {
+        adminId: req.user!.id,
+        action: "COMPLAINT_STATUS_UPDATE",
+        entityType: "COMPLAINT",
+        entityId: id,
+        reason: resolutionNotes,
+        metadata: {
+          previousStatus: complaint.status,
+          nextStatus: status,
+          pickupRequestId: complaint.pickupRequestId,
+        },
+      });
+      return next;
     });
 
+    void invalidateAdminOverviewCache();
+
     if (complaint.status !== status) {
+      const complaintCode = formatOrderNumber(complaint.id);
       void createNotification({
         userId: complaint.complainant.id,
         type: "COMPLAINT_UPDATE",
-        title: "Complaint Status Updated",
-        message: `Your complaint (ID: ${complaint.id.slice(-6).toUpperCase()}) status has been updated to ${status}.${resolutionNotes ? ` Admin Notes: ${resolutionNotes}` : ""}`,
+        template: {
+          kind: "COMPLAINT_STATUS_UPDATED",
+          complaintCode,
+          againstRecipient: false,
+          status,
+          notes: resolutionNotes ?? null,
+        },
+        relatedPickupRequestId: complaint.pickupRequestId ?? undefined,
       });
 
       if (complaint.againstUserId && complaint.againstUserId !== complaint.complainant.id) {
         void createNotification({
           userId: complaint.againstUserId,
           type: "COMPLAINT_UPDATE",
-          title: "Complaint Against You Updated",
-          message: `A complaint filed against you (ID: ${complaint.id.slice(-6).toUpperCase()}) has been updated to ${status}.${resolutionNotes ? ` Admin Notes: ${resolutionNotes}` : ""}`,
+          template: {
+            kind: "COMPLAINT_STATUS_UPDATED",
+            complaintCode,
+            againstRecipient: true,
+            status,
+            notes: resolutionNotes ?? null,
+          },
+          relatedPickupRequestId: complaint.pickupRequestId ?? undefined,
         });
       }
     }
@@ -563,164 +1039,15 @@ adminRouter.patch(
   }),
 );
 
-
 const wasteAnalysisReportInclude = {
-  requester: { select: { id: true, fullName: true, email: true, role: true } },
+  requester: { select: { id: true, fullName: true, email: true, phone: true, role: true } },
   pickupRequest: { select: { id: true, status: true, pickupDate: true, pickupFormattedAddress: true } },
-
   reviewedByAdmin: { select: { id: true, fullName: true } },
 } as const;
-
-// Verified pickup weights and recycling impact, platform-wide and broken
-// down per city corporation — distinct from the AI classification reports
-// below, which come from the Vision AI review queue rather than completed
-// pickups.
-adminRouter.get(
-  "/waste-report",
-  requireAuth,
-  requireRole("ADMIN"),
-  asyncHandler(async (_req: Request, res: Response) => {
-    const [total, dncc, dscc] = await Promise.all([
-      getWasteReport(),
-      getWasteReport("DNCC"),
-      getWasteReport("DSCC"),
-    ]);
-    sendData(res, 200, { total, byCityCorporation: { DNCC: dncc, DSCC: dscc } });
-  }),
-);
-
-adminRouter.get(
-  "/waste-analysis-reports",
-  requireAuth,
-  requireRole("ADMIN"),
-  asyncHandler(async (req: Request, res: Response) => {
-    const query = paginationQuerySchema.parse(req.query);
-    const reports = await prisma.wasteAnalysisReport.findMany({
-      where: { needsAdminReview: true },
-      include: wasteAnalysisReportInclude,
-      orderBy: { createdAt: "desc" },
-      ...paginationArgs(query),
-    });
-    const { items, nextCursor } = paginateResults(reports, query.limit);
-
-    sendPaginated(res, 200, items, nextCursor);
-  }),
-);
-
-const TOP_CLASSIFIED_PER_CATEGORY = 20;
-
-// A report's own AI-assigned confidence is what keeps it out of the manual
-// review queue in the first place (see geminiClient.ts — needsReview flips
-// on below ~0.5, among other triggers). These bands are for spot-checking
-// the auto-accepted population itself: MEDIUM/LOW here are still "passed",
-// just borderline enough to be worth a second look.
-const CONFIDENCE_HIGH = 0.85;
-const CONFIDENCE_MEDIUM = 0.65;
-
-adminRouter.get(
-  "/waste-analysis-summary",
-  requireAuth,
-  requireRole("ADMIN"),
-  asyncHandler(async (_req: Request, res: Response) => {
-    const classifiedWhere = { needsAdminReview: false } as const;
-
-    const [
-      byCategoryGroups,
-      byConditionGroups,
-      byRecyclabilityGroups,
-      totals,
-      highConfidenceCount,
-      mediumConfidenceCount,
-      lowConfidenceCount,
-      topClassifiedByCategory,
-    ] = await Promise.all([
-      prisma.wasteAnalysisReport.groupBy({
-        by: ["suggestedCategory"],
-        where: classifiedWhere,
-        _count: { _all: true },
-      }),
-      prisma.wasteAnalysisReport.groupBy({
-        by: ["visualCondition"],
-        where: classifiedWhere,
-        _count: { _all: true },
-      }),
-      prisma.wasteAnalysisReport.groupBy({
-        by: ["recyclabilityLevel"],
-        where: classifiedWhere,
-        _count: { _all: true },
-      }),
-      prisma.wasteAnalysisReport.aggregate({
-        where: classifiedWhere,
-        _count: { _all: true },
-        _avg: { confidence: true },
-        _sum: {
-          estimatedScrapValue: true,
-          estimatedValueMin: true,
-          estimatedValueMax: true,
-          estimatedCo2BenefitKg: true,
-          estimatedLandfillDiversionKg: true,
-        },
-      }),
-      prisma.wasteAnalysisReport.count({ where: { ...classifiedWhere, confidence: { gte: CONFIDENCE_HIGH } } }),
-      prisma.wasteAnalysisReport.count({
-        where: { ...classifiedWhere, confidence: { gte: CONFIDENCE_MEDIUM, lt: CONFIDENCE_HIGH } },
-      }),
-      prisma.wasteAnalysisReport.count({ where: { ...classifiedWhere, confidence: { lt: CONFIDENCE_MEDIUM } } }),
-      // Top N highest-confidence, photo-bearing examples per category — run
-      // per-category (rather than scanning every classified row into memory)
-      // so this stays cheap regardless of how many reports exist.
-      Promise.all(
-        Object.values(WasteCategory).map(async (category) => {
-          const items = await prisma.wasteAnalysisReport.findMany({
-            where: { ...classifiedWhere, suggestedCategory: category, photoUrls: { isEmpty: false } },
-            include: wasteAnalysisReportInclude,
-            orderBy: { confidence: "desc" },
-            take: TOP_CLASSIFIED_PER_CATEGORY,
-          });
-          return [category, items] as const;
-        }),
-      ),
-    ]);
-
-    const byCategory = Object.fromEntries(
-      byCategoryGroups.filter((g) => g.suggestedCategory).map((g) => [g.suggestedCategory as string, g._count._all]),
-    );
-    const byCondition = Object.fromEntries(
-      byConditionGroups.filter((g) => g.visualCondition).map((g) => [g.visualCondition as string, g._count._all]),
-    );
-    const byRecyclabilityLevel = Object.fromEntries(
-      byRecyclabilityGroups.filter((g) => g.recyclabilityLevel).map((g) => [g.recyclabilityLevel as string, g._count._all]),
-    );
-    const topClassified = Object.fromEntries(topClassifiedByCategory.filter(([, items]) => items.length > 0));
-
-    sendData(res, 200, {
-      summary: { byCategory, byCondition, byRecyclabilityLevel },
-      confidenceDistribution: {
-        high: highConfidenceCount,
-        medium: mediumConfidenceCount,
-        low: lowConfidenceCount,
-      },
-      impact: {
-        classifiedCount: totals._count._all,
-        averageConfidence: totals._avg.confidence ?? null,
-        totalEstimatedScrapValue: totals._sum.estimatedScrapValue ?? 0,
-        totalEstimatedValueMin: totals._sum.estimatedValueMin ?? 0,
-        totalEstimatedValueMax: totals._sum.estimatedValueMax ?? 0,
-        totalCo2BenefitKg: totals._sum.estimatedCo2BenefitKg ?? 0,
-        totalLandfillDiversionKg: totals._sum.estimatedLandfillDiversionKg ?? 0,
-      },
-      topClassified,
-    });
-  }),
-);
 
 const updateWasteAnalysisReviewSchema = z.object({
   status: z.enum(["REVIEWED", "DISMISSED"]),
   reviewNotes: z.string().trim().max(1000).optional(),
-});
-
-const deleteWasteAnalysisReportsSchema = z.object({
-  ids: z.array(z.string()),
 });
 
 adminRouter.patch(
@@ -731,58 +1058,68 @@ adminRouter.patch(
   asyncHandler(async (req: Request, res: Response) => {
     const parsed = updateWasteAnalysisReviewSchema.safeParse(req.body);
     if (!parsed.success) {
-      sendError(res, 400, "VALIDATION_ERROR", parsed.error.issues[0]?.message ?? "Invalid input");
+      sendValidationError(res, parsed.error);
       return;
     }
 
     const { id } = req.params;
-    const report = await prisma.wasteAnalysisReport.findUnique({ where: { id } });
+    const report = await prisma.wasteAnalysisReport.findUnique({
+      where: { id },
+      include: { pickupRequest: { select: { id: true } } },
+    });
     if (!report) {
       sendError(res, 404, "NOT_FOUND", "Waste analysis report not found.");
       return;
     }
 
     if (parsed.data.status === "DISMISSED") {
-      await prisma.wasteAnalysisReport.delete({ where: { id } });
+      await prisma.$transaction(async (tx) => {
+        await tx.wasteAnalysisReport.delete({ where: { id } });
+        await recordAdminAudit(tx, {
+          adminId: req.user!.id,
+          action: "WASTE_REVIEW_DISMISS",
+          entityType: "WASTE_REVIEW",
+          entityId: id,
+          reason: parsed.data.reviewNotes,
+          metadata: {
+            pickupRequestId: report.pickupRequest?.id ?? null,
+            suggestedCategory: report.suggestedCategory,
+          },
+        });
+      });
+      void invalidateAdminOverviewCache();
       sendData(res, 200, { deleted: true, id });
       return;
     }
 
-    const updated = await prisma.wasteAnalysisReport.update({
-      where: { id },
-      data: {
-        reviewStatus: parsed.data.status,
-        reviewNotes: parsed.data.reviewNotes,
-        reviewedAt: new Date(),
-        reviewedByAdminId: req.user!.id,
-        needsAdminReview: false,
-      },
-      include: wasteAnalysisReportInclude,
+    const updated = await prisma.$transaction(async (tx) => {
+      const next = await tx.wasteAnalysisReport.update({
+        where: { id },
+        data: {
+          reviewStatus: parsed.data.status,
+          reviewNotes: parsed.data.reviewNotes,
+          reviewedAt: new Date(),
+          reviewedByAdminId: req.user!.id,
+          needsAdminReview: false,
+        },
+        include: wasteAnalysisReportInclude,
+      });
+      await recordAdminAudit(tx, {
+        adminId: req.user!.id,
+        action: "WASTE_REVIEW_APPROVE",
+        entityType: "WASTE_REVIEW",
+        entityId: id,
+        reason: parsed.data.reviewNotes,
+        metadata: {
+          pickupRequestId: report.pickupRequest?.id ?? null,
+          suggestedCategory: report.suggestedCategory,
+        },
+      });
+      return next;
     });
 
+    void invalidateAdminOverviewCache();
     sendData(res, 200, { deleted: false, report: updated });
-  }),
-);
-
-adminRouter.delete(
-  "/waste-analysis-reports",
-  requireAuth,
-  requireRole("ADMIN"),
-  requireCsrf,
-  asyncHandler(async (req: Request, res: Response) => {
-    const parsed = deleteWasteAnalysisReportsSchema.safeParse(req.body);
-    if (!parsed.success) {
-      sendError(res, 400, "VALIDATION_ERROR", parsed.error.issues[0]?.message ?? "Invalid input");
-      return;
-    }
-
-    const { count } = await prisma.wasteAnalysisReport.deleteMany({
-      where: {
-        id: { in: parsed.data.ids },
-      },
-    });
-
-    sendData(res, 200, { deletedCount: count });
   }),
 );
 
@@ -838,7 +1175,7 @@ adminRouter.post(
   asyncHandler(async (req: Request, res: Response) => {
     const parsed = createGovernmentAccountSchema.safeParse(req.body);
     if (!parsed.success) {
-      sendError(res, 400, "VALIDATION_ERROR", parsed.error.issues[0]?.message ?? "Invalid input");
+      sendValidationError(res, parsed.error);
       return;
     }
     const { email, password, cityCorporation } = parsed.data;
@@ -891,7 +1228,7 @@ adminRouter.post(
 
     const parsed = resetGovernmentPasswordSchema.safeParse(req.body);
     if (!parsed.success) {
-      sendError(res, 400, "VALIDATION_ERROR", parsed.error.issues[0]?.message ?? "Invalid input");
+      sendValidationError(res, parsed.error);
       return;
     }
 
@@ -942,16 +1279,17 @@ adminRouter.delete(
   }),
 );
 
-// Controls what the GOVERNMENT role can see: showCollectorDetails gates
-// everything collector-related (personal details, stock, status, completed
-// pickups, total collector count/rating, and the handover workflow),
-// showWasteAnalysisReport separately gates the city-wide waste/sustainability
-// report. A single policy shared by every government account — see
-// getDataSharingSettings / government.ts / handovers.ts.
+// Controls what datasets and capabilities GOVERNMENT accounts can view and act
+// upon. Managed centrally by Platform Admin and enforced across every
+// /government/* and /handovers (for GOVERNMENT) endpoint.
 const dataSharingSettingsSchema = z
   .object({
-    showCollectorDetails: z.boolean().optional(),
+    showOverviewSummary: z.boolean().optional(),
     showWasteAnalysisReport: z.boolean().optional(),
+    showHotspotsAndTrends: z.boolean().optional(),
+    showCollectorDetails: z.boolean().optional(),
+    showHandovers: z.boolean().optional(),
+    showReportsExport: z.boolean().optional(),
   })
   .strict();
 
@@ -973,10 +1311,118 @@ adminRouter.patch(
   asyncHandler(async (req: Request, res: Response) => {
     const parsed = dataSharingSettingsSchema.safeParse(req.body);
     if (!parsed.success) {
-      sendError(res, 400, "VALIDATION_ERROR", parsed.error.issues[0]?.message ?? "Invalid input");
+      sendValidationError(res, parsed.error);
       return;
     }
     const settings = await updateDataSharingSettings(parsed.data);
+    await recordAdminAudit(prisma, {
+      adminId: req.user!.id,
+      action: "DATA_SHARING_UPDATE",
+      entityType: "SETTINGS",
+      entityId: "gov-data-sharing",
+      metadata: parsed.data,
+    }).catch((err) => logger.warn({ err }, "Failed to record data sharing audit log"));
+
     sendData(res, 200, { settings });
+  }),
+);
+
+// ---------- Live In-App Support Chat ----------
+
+adminRouter.get(
+  "/support/threads",
+  requireAuth,
+  requireRole("ADMIN"),
+  asyncHandler(async (req: Request, res: Response) => {
+    const parsed = adminSupportThreadsQuerySchema.safeParse(req.query);
+    if (!parsed.success) {
+      sendValidationError(res, parsed.error);
+      return;
+    }
+    const { items, nextCursor } = await listAdminSupportThreads(parsed.data);
+    sendPaginated(res, 200, items, nextCursor);
+  }),
+);
+
+adminRouter.get(
+  "/support/threads/:threadId/messages",
+  requireAuth,
+  requireRole("ADMIN"),
+  asyncHandler(async (req: Request, res: Response) => {
+    const parsed = supportMessagesQuerySchema.safeParse(req.query);
+    if (!parsed.success) {
+      sendValidationError(res, parsed.error);
+      return;
+    }
+    const result = await getAdminSupportThreadMessages(req.params.threadId, parsed.data);
+    if (!result) {
+      sendError(res, 404, "NOT_FOUND", "Support conversation not found.");
+      return;
+    }
+    sendData(res, 200, result);
+  }),
+);
+
+adminRouter.post(
+  "/support/threads/:threadId/messages",
+  requireAuth,
+  requireRole("ADMIN"),
+  writeRateLimiter,
+  requireCsrf,
+  asyncHandler(async (req: Request, res: Response) => {
+    const parsed = sendSupportMessageSchema.safeParse(req.body);
+    if (!parsed.success) {
+      sendValidationError(res, parsed.error);
+      return;
+    }
+    const result = await sendAdminSupportMessage(
+      req.user!.id,
+      req.params.threadId,
+      parsed.data.content,
+    );
+    if (!result) {
+      sendError(res, 404, "NOT_FOUND", "Support conversation not found.");
+      return;
+    }
+    sendData(res, 201, result);
+  }),
+);
+
+adminRouter.post(
+  "/support/threads/:threadId/read",
+  requireAuth,
+  requireRole("ADMIN"),
+  requireCsrf,
+  asyncHandler(async (req: Request, res: Response) => {
+    const thread = await markSupportThreadReadByAdmin(req.params.threadId);
+    if (!thread) {
+      sendError(res, 404, "NOT_FOUND", "Support conversation not found.");
+      return;
+    }
+    sendData(res, 200, { thread });
+  }),
+);
+
+adminRouter.patch(
+  "/support/threads/:threadId/status",
+  requireAuth,
+  requireRole("ADMIN"),
+  requireCsrf,
+  asyncHandler(async (req: Request, res: Response) => {
+    const parsed = updateSupportThreadStatusSchema.safeParse(req.body);
+    if (!parsed.success) {
+      sendValidationError(res, parsed.error);
+      return;
+    }
+    const thread = await updateAdminSupportThreadStatus(
+      req.user!.id,
+      req.params.threadId,
+      parsed.data.status,
+    );
+    if (!thread) {
+      sendError(res, 404, "NOT_FOUND", "Support conversation not found.");
+      return;
+    }
+    sendData(res, 200, { thread });
   }),
 );

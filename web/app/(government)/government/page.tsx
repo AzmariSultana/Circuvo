@@ -1,324 +1,835 @@
 "use client";
 
+import * as React from "react";
 import Link from "next/link";
-
-import { useEffect, useState } from "react";
-import { 
-  getGovernmentOverview, 
-  getGovernmentTrends, 
-  getGovernmentInsights,
-  getGovernmentCategories,
-  type GovernmentOverview, 
-  type WasteTrend,
-  type WasteCategoryCount
-} from "@/lib/api/government";
-import { Card } from "@/components/Card";
-import { PageHeader } from "@/components/PageHeader";
-import { 
-  Users, Truck, CheckCircle, Percent, Scale, TrendingUp, 
-  Star, Award, Clock, XCircle, Activity, Info, BarChart3, Timer,
-  CalendarDays, PieChart as PieChartIcon
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import {
+  Archive,
+  ArrowUpRight,
+  Award,
+  Building2,
+  CheckCircle2,
+  Clock,
+  FileText,
+  Leaf,
+  Map,
+  PieChart as PieChartIcon,
+  RefreshCw,
+  Scale,
+  Settings,
+  ShieldOff,
+  Sparkles,
+  TrendingUp,
+  Truck,
+  Users,
+  type LucideIcon,
 } from "lucide-react";
-import { 
-  XAxis, 
-  YAxis, 
-  CartesianGrid, 
-  Tooltip as RechartsTooltip, 
-  ResponsiveContainer,
+import { useLocale, useTranslations } from "next-intl";
+import {
   Area,
   AreaChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip as RechartsTooltip,
+  XAxis,
+  YAxis,
 } from "recharts";
+import { AuthApiError } from "@/lib/api/auth";
+import {
+  getGovernmentCategories,
+  getGovernmentInsights,
+  getGovernmentOverview,
+  getGovernmentSharingStatus,
+  getGovernmentTrends,
+  type AnalyticsRange,
+  type DataSharingPermissions,
+  type GovernmentOverview,
+  type MunicipalCategoryRow,
+  type MunicipalInsightItem,
+  type MunicipalTrendPoint,
+  type TrendDays,
+} from "@/lib/api/government";
+import { resolveApiError } from "@/lib/apiError";
+import { isWasteCategory } from "@/lib/wasteCategories";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/Button";
+import { ErrorBanner } from "@/components/ErrorBanner";
+import { StatusPill } from "@/components/StatusPill";
 
-function StatCard({ title, value, icon: Icon, trend, color = "blue", description, href, linkLabel }: { title: string; value: string | number; icon: any; trend?: string; color?: "blue" | "green" | "emerald" | "red" | "orange" | "slate", description?: string, href?: string, linkLabel?: string }) {
-  const colorMap = {
-    blue: { bg: "bg-[#EFF6FF]", text: "text-[#2563EB]", border: "border-[#2563EB]", icon: "text-[#2563EB]" },
-    green: { bg: "bg-[#F0FDF4]", text: "text-[#166534]", border: "border-[#166534]", icon: "text-[#166534]" },
-    emerald: { bg: "bg-[#ECFDF5]", text: "text-[#059669]", border: "border-[#059669]", icon: "text-[#059669]" },
-    red: { bg: "bg-[#FEF2F2]", text: "text-[#DC2626]", border: "border-[#DC2626]", icon: "text-[#DC2626]" },
-    orange: { bg: "bg-[#FFF7ED]", text: "text-[#EA580C]", border: "border-[#EA580C]", icon: "text-[#EA580C]" },
-    slate: { bg: "bg-[#F8FAFC]", text: "text-[#475569]", border: "border-[#475569]", icon: "text-[#475569]" },
-  };
+const RANGES: AnalyticsRange[] = ["7d", "30d", "month", "all"];
+const TREND_WINDOWS: TrendDays[] = [7, 30, 90];
 
-  const colors = colorMap[color] || colorMap.blue;
-
-  const Content = (
-    <Card className={`p-4 bg-white shadow-sm flex flex-col h-full rounded-md border-t-4 ${colors.border} hover:shadow-md transition-shadow relative`}>
-      <div className="flex justify-between items-start mb-2">
-        <p className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider">{title}</p>
-        <div className={`p-1.5 rounded-md ${colors.bg}`}>
-          <Icon size={14} className={colors.icon} />
+function KpiCard({
+  title,
+  value,
+  subValue,
+  icon: Icon,
+  iconClassName,
+  href,
+  linkLabel,
+}: {
+  title: string;
+  value: string;
+  subValue?: string;
+  icon: LucideIcon;
+  iconClassName: string;
+  href?: string;
+  linkLabel?: string;
+}) {
+  return (
+    <div className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm flex flex-col justify-between gap-3">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-caption font-semibold uppercase tracking-wider text-neutral-600">{title}</p>
+          <p className="text-data-xl font-bold font-data tabular-nums text-neutral-900 mt-2">{value}</p>
+        </div>
+        <div className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl", iconClassName)}>
+          <Icon className="h-5 w-5" aria-hidden="true" />
         </div>
       </div>
-      <div className="flex items-end gap-1.5 mb-1.5">
-        <h3 className="text-xl font-bold text-[#0F172A] leading-none">{value}</h3>
-        {trend && (
-          <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-sm ${colors.bg} ${colors.text}`}>
-            {trend}
-          </span>
-        )}
-      </div>
-      {(description || linkLabel) && (
-        <div className="mt-auto border-t border-[#F1F5F9] pt-2 flex justify-between items-end">
-          {description && <p className="text-[10px] text-[#94A3B8] leading-tight">{description}</p>}
-          {linkLabel && <span className="text-[10px] font-bold text-[#2563EB] hover:underline whitespace-nowrap ml-2">{linkLabel}</span>}
+
+      {(subValue || href) && (
+        <div className="border-t border-neutral-100 pt-3 flex flex-wrap items-center justify-between gap-2 text-caption text-neutral-600">
+          {subValue && <span>{subValue}</span>}
+          {href && linkLabel && (
+            <Link
+              href={href}
+              className="inline-flex items-center gap-1 font-semibold text-primary-700 hover:underline ml-auto"
+            >
+              <span>{linkLabel}</span>
+              <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          )}
         </div>
       )}
-    </Card>
+    </div>
+  );
+}
+
+function DashboardSkeleton() {
+  return (
+    <div className="space-y-6 animate-pulse" role="status" aria-busy="true">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        {Array.from({ length: 4 }).map((_, idx) => (
+          <div key={idx} className="h-[144px] rounded-2xl border border-neutral-200 bg-white p-5" />
+        ))}
+      </div>
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+        <div className="xl:col-span-2 h-[340px] rounded-2xl border border-neutral-200 bg-white p-5" />
+        <div className="h-[340px] rounded-2xl border border-neutral-200 bg-white p-5" />
+      </div>
+    </div>
+  );
+}
+
+function GovernmentDashboardContent() {
+  const locale = useLocale();
+  const intlLocale = locale === "bn" ? "bn-BD" : "en-US";
+  const router = useRouter();
+  const pathname = usePathname() ?? "/government";
+  const searchParams = useSearchParams();
+
+  const t = useTranslations("governmentDashboard");
+  const tWaste = useTranslations("wasteCategories");
+  const tCommon = useTranslations("common");
+  const tErrors = useTranslations("apiErrors");
+  const tFields = useTranslations("apiErrorFields");
+
+  const rawRange = searchParams.get("range");
+  const range: AnalyticsRange = RANGES.includes(rawRange as AnalyticsRange)
+    ? (rawRange as AnalyticsRange)
+    : "30d";
+
+  const rawTrendDays = Number(searchParams.get("trendDays"));
+  const trendDays: TrendDays = rawTrendDays === 7 || rawTrendDays === 90 ? rawTrendDays : 30;
+
+  const [trendMetric, setTrendMetric] = React.useState<"pickups" | "weight">("pickups");
+  const [cityCorporation, setCityCorporation] = React.useState<"DNCC" | "DSCC" | null>(null);
+  const [permissions, setPermissions] = React.useState<DataSharingPermissions | null>(null);
+  const [overview, setOverview] = React.useState<GovernmentOverview | null>(null);
+  const [trends, setTrends] = React.useState<MunicipalTrendPoint[]>([]);
+  const [categories, setCategories] = React.useState<MunicipalCategoryRow[]>([]);
+  const [insights, setInsights] = React.useState<MunicipalInsightItem[]>([]);
+  const [isLoading, setIsLoading] = React.useState(true);
+  const [isRefreshing, setIsRefreshing] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+
+  const requestCounterRef = React.useRef(0);
+
+  const updateUrlParams = React.useCallback(
+    (patch: Record<string, string | null>) => {
+      const next = new URLSearchParams(searchParams.toString());
+      for (const [key, val] of Object.entries(patch)) {
+        if (!val) {
+          next.delete(key);
+        } else {
+          next.set(key, val);
+        }
+      }
+      const query = next.toString();
+      router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+    },
+    [pathname, router, searchParams],
   );
 
-  if (href) {
-    return <Link href={href} className="block h-full transition-transform hover:-translate-y-0.5">{Content}</Link>;
-  }
+  const loadData = React.useCallback(
+    async (opts?: { silent?: boolean }) => {
+      const requestId = ++requestCounterRef.current;
+      if (!opts?.silent) {
+        setIsLoading(true);
+      } else {
+        setIsRefreshing(true);
+      }
+      setError(null);
 
-  return Content;
-}
+      try {
+        const sharingStatus = await getGovernmentSharingStatus();
+        if (requestId !== requestCounterRef.current) return;
 
-function CompactInsightCard({ title, value, unit, icon: Icon, desc, borderColor = "border-[#475569]" }: { title: string, value: string, unit: string, icon: any, desc: string, borderColor?: string }) {
+        const perms = sharingStatus.permissions;
+        setCityCorporation(sharingStatus.cityCorporation);
+        setPermissions(perms);
+
+        const [overviewRes, insightsRes, trendsRes, categoriesRes] = await Promise.all([
+          perms.showOverviewSummary
+            ? getGovernmentOverview(range).catch((err: unknown) => {
+                if (err instanceof AuthApiError && err.code === "OVERVIEW_SHARING_DISABLED") {
+                  return null;
+                }
+                throw err;
+              })
+            : Promise.resolve(null),
+          perms.showOverviewSummary
+            ? getGovernmentInsights(range)
+                .then((r) => r.insightItems)
+                .catch(() => [] as MunicipalInsightItem[])
+            : Promise.resolve([] as MunicipalInsightItem[]),
+          perms.showHotspotsAndTrends
+            ? getGovernmentTrends(trendDays)
+                .then((r) => r.trends)
+                .catch(() => [] as MunicipalTrendPoint[])
+            : Promise.resolve([] as MunicipalTrendPoint[]),
+          perms.showWasteAnalysisReport
+            ? getGovernmentCategories(range)
+                .then((r) => r.categories)
+                .catch(() => [] as MunicipalCategoryRow[])
+            : Promise.resolve([] as MunicipalCategoryRow[]),
+        ]);
+
+        if (requestId !== requestCounterRef.current) return;
+        setOverview(overviewRes);
+        setInsights(insightsRes);
+        setTrends(trendsRes);
+        setCategories(categoriesRes);
+      } catch (err: unknown) {
+        if (requestId !== requestCounterRef.current) return;
+        setError(resolveApiError(err, tErrors, tFields, t("loadError")));
+      } finally {
+        if (requestId === requestCounterRef.current) {
+          setIsLoading(false);
+          setIsRefreshing(false);
+        }
+      }
+    },
+    [range, trendDays, t, tErrors, tFields],
+  );
+
+  React.useEffect(() => {
+    void loadData({ silent: Boolean(permissions) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [range, trendDays]);
+
+  const nf = React.useMemo(() => new Intl.NumberFormat(intlLocale), [intlLocale]);
+  const nf1 = React.useMemo(
+    () => new Intl.NumberFormat(intlLocale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+    [intlLocale],
+  );
+  const nf2 = React.useMemo(
+    () => new Intl.NumberFormat(intlLocale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+    [intlLocale],
+  );
+
+  const formatCategoryName = (cat: string) => (isWasteCategory(cat) ? tWaste(`${cat}.label`) : cat);
+
+  const formatTrendAxisDate = (val: string) => {
+    const parsed = /^\d{4}-\d{2}-\d{2}$/.test(val) ? new Date(`${val}T00:00:00+06:00`) : new Date(val);
+    if (Number.isNaN(parsed.getTime())) return val;
+    return new Intl.DateTimeFormat(intlLocale, {
+      month: "short",
+      day: "numeric",
+      timeZone: "Asia/Dhaka",
+    }).format(parsed);
+  };
+
+  const formatTrendTooltipDate = (val: unknown) => {
+    const raw = String(val ?? "");
+    const parsed = /^\d{4}-\d{2}-\d{2}$/.test(raw) ? new Date(`${raw}T00:00:00+06:00`) : new Date(raw);
+    if (Number.isNaN(parsed.getTime())) return raw;
+    return new Intl.DateTimeFormat(intlLocale, {
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+      timeZone: "Asia/Dhaka",
+    }).format(parsed);
+  };
+
+  const formatInsightText = (item: MunicipalInsightItem): string => {
+    switch (item.code) {
+      case "PICKUPS_INCREASED":
+        return t("insights.codes.PICKUPS_INCREASED", { percent: nf1.format(item.percent ?? 0) });
+      case "PICKUPS_DECREASED":
+        return t("insights.codes.PICKUPS_DECREASED", { percent: nf1.format(item.percent ?? 0) });
+      case "WEIGHT_INCREASED":
+        return t("insights.codes.WEIGHT_INCREASED", { percent: nf1.format(item.percent ?? 0) });
+      case "WEIGHT_DECREASED":
+        return t("insights.codes.WEIGHT_DECREASED", { percent: nf1.format(item.percent ?? 0) });
+      case "TOP_CATEGORY":
+        return t("insights.codes.TOP_CATEGORY", {
+          category: item.category ? formatCategoryName(item.category) : "",
+          percent: nf1.format(item.percent ?? 0),
+        });
+      case "TOP_HOTSPOT":
+        return t("insights.codes.TOP_HOTSPOT", {
+          area: item.area ?? "",
+          count: nf.format(item.count ?? 0),
+          weight: nf1.format(item.weightKg ?? 0),
+        });
+      case "HANDOVER_BACKLOG":
+        return t("insights.codes.HANDOVER_BACKLOG", {
+          count: nf.format(item.count ?? 0),
+          weight: nf1.format(item.weightKg ?? 0),
+        });
+      case "DATA_ONGOING":
+      default:
+        return t("insights.codes.DATA_ONGOING");
+    }
+  };
+
+  const canPlotWeight = Boolean(permissions?.showWasteAnalysisReport);
+  const activeTrendMetric = canPlotWeight && trendMetric === "weight" ? "weight" : "pickups";
+
+  const chartData = React.useMemo(
+    () =>
+      trends.map((pt) => ({
+        ...pt,
+        metricValue: activeTrendMetric === "pickups" ? pt.completedCount : Number(pt.weightKg ?? 0),
+      })),
+    [trends, activeTrendMetric],
+  );
+
+  const topCategories = React.useMemo(() => categories.slice(0, 4), [categories]);
+
+  const quickLinks = React.useMemo(() => {
+    if (!permissions) return [];
+    const links: { href: string; label: string; description: string; icon: LucideIcon }[] = [];
+    if (permissions.showWasteAnalysisReport) {
+      links.push({
+        href: "/government/categories",
+        label: t("quickLinks.categories.label"),
+        description: t("quickLinks.categories.description"),
+        icon: PieChartIcon,
+      });
+    }
+    if (permissions.showHotspotsAndTrends) {
+      links.push({
+        href: "/government/hotspots",
+        label: t("quickLinks.hotspots.label"),
+        description: t("quickLinks.hotspots.description"),
+        icon: Map,
+      });
+    }
+    if (permissions.showCollectorDetails) {
+      links.push({
+        href: "/government/collectors",
+        label: t("quickLinks.collectors.label"),
+        description: t("quickLinks.collectors.description"),
+        icon: Truck,
+      });
+    }
+    if (permissions.showHandovers) {
+      links.push({
+        href: "/government/handovers",
+        label: t("quickLinks.handovers.label"),
+        description: t("quickLinks.handovers.description"),
+        icon: Archive,
+      });
+    }
+    if (permissions.showReportsExport) {
+      links.push({
+        href: "/government/reports",
+        label: t("quickLinks.reports.label"),
+        description: t("quickLinks.reports.description"),
+        icon: FileText,
+      });
+    }
+    return links;
+  }, [permissions, t]);
+
   return (
-    <Card className={`p-3 bg-white shadow-sm flex flex-col h-[85px] rounded-md border-l-4 ${borderColor} hover:shadow-md transition-shadow relative overflow-hidden`}>
-      <div className="flex justify-between items-start mb-1">
-        <p className="text-[10px] font-bold text-[#64748B] uppercase tracking-wider truncate mr-2">{title}</p>
-        <Icon size={12} className="text-[#475569] shrink-0" />
-      </div>
-      <div className="flex items-baseline gap-1 mt-auto">
-        <p className="text-lg font-bold text-[#0F172A] leading-none">{value}</p>
-        {unit && <p className="text-[10px] font-bold text-[#64748B] leading-none">{unit}</p>}
-      </div>
-      <p className="text-[9px] text-[#94A3B8] leading-tight truncate mt-1">{desc}</p>
-    </Card>
-  )
-}
-
-
-
-export default function GovernmentDashboard() {
-  const [overview, setOverview] = useState<GovernmentOverview | null>(null);
-  const [trends, setTrends] = useState<WasteTrend[]>([]);
-  const [insights, setInsights] = useState<string[]>([]);
-  const [categories, setCategories] = useState<WasteCategoryCount[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    Promise.all([
-      getGovernmentOverview(), 
-      getGovernmentTrends(),
-      getGovernmentInsights(),
-      getGovernmentCategories()
-    ])
-      .then(([overviewData, trendsData, insightsData, categoriesData]) => {
-        setOverview(overviewData);
-        setTrends(trendsData.trends);
-        const validInsights = insightsData.insights.filter(i => i && !i.includes("Data collection is ongoing"));
-        setInsights(validInsights);
-        setCategories(categoriesData.categories);
-      })
-      .catch(() => {})
-      .finally(() => setIsLoading(false));
-  }, []);
-
-  if (isLoading) {
-    return (
-      <div className="min-h-[50vh] flex flex-col items-center justify-center space-y-2 bg-[#F1F5F9]">
-        <div className="w-6 h-6 border-2 border-[#CBD5E1] border-t-[#0F172A] rounded-full animate-spin" />
-        <p className="text-[#64748B] text-[11px] font-bold uppercase tracking-widest">Loading Platform...</p>
-      </div>
-    );
-  }
-
-  if (!overview) return null;
-
-  const averageCollectionWeight = overview.completedPickups > 0 
-    ? (overview.totalWasteCollected / overview.completedPickups) 
-    : 0;
-
-  const totalCatWeight = categories.reduce((sum, c) => sum + c.totalWeight, 0);
-  
-  const topCategory = categories.length > 0 
-    ? [...categories].sort((a, b) => b.totalWeight - a.totalWeight)[0] 
-    : null;
-
-  return (
-    <div className="flex flex-col gap-4 animate-slide-up bg-[#F8FAFC] -m-4 md:-m-6 p-4 md:p-5 min-h-[calc(100vh-4rem)] font-sans">
-      
-      {/* Header */}
-      <div className="flex justify-between items-end bg-white p-4 rounded-md border border-[#E2E8F0] shadow-sm">
-        <div>
-          <h1 className="text-lg font-bold text-[#0F172A]">Municipal Analytics Command Center</h1>
-          <p className="text-[11px] font-medium text-[#64748B] mt-1">Enterprise operations and performance tracking</p>
-        </div>
-        <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#475569] bg-[#F1F5F9] px-3 py-1.5 rounded-md border border-[#E2E8F0]">
-          <CalendarDays size={14} />
-          Last 30 Days
-        </div>
-      </div>
-
-      {/* Top: Compact KPI Grid */}
-      <section>
-        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-4 2xl:grid-cols-8 gap-4">
-          <StatCard 
-            title="Registered Households" 
-            value={overview.totalHouseholds.toLocaleString()} 
-            icon={Users} 
-            trend={`${overview.activeHouseholds} Participating`}
-            color="blue"
-            description="Total registered household accounts"
-          />
-          {overview.showCollectorDetails && (
-            <StatCard
-              title="Collectors"
-              value={(overview.totalCollectors ?? 0).toLocaleString()}
-              icon={Truck}
-              color="slate"
-              description="Active personnel"
-              href="/government/collectors"
-              linkLabel="View Details →"
-            />
-          )}
-          <StatCard
-            title="Waste (kg)" 
-            value={overview.completedPickups > 0 ? overview.totalWasteCollected.toLocaleString() : "No data available"}
-            icon={Scale} 
-            color="emerald"
-            description="Verified recovery"
-          />
-          <StatCard 
-            title="Completed" 
-            value={overview.completedPickups.toLocaleString()} 
-            icon={CheckCircle} 
-            color="emerald"
-            description="Successful pickups"
-          />
-          <StatCard 
-            title="Completion %" 
-            value={overview.totalPickups > 0 ? `${overview.pickupCompletionRate.toFixed(1)}%` : "No data available"}
-            icon={Percent} 
-            color="emerald"
-            description="Completed vs Requested"
-          />
-          <StatCard 
-            title="Pending Requests" 
-            value={overview.totalPendingPickups.toLocaleString()} 
-            icon={Clock} 
-            color="orange"
-            description="Awaiting assignment"
-          />
-          <StatCard 
-            title="Cancelled Requests" 
-            value={overview.totalCancelledPickups.toLocaleString()} 
-            icon={XCircle} 
-            color="red"
-            description="Aborted operations"
-          />
-          <StatCard 
-            title="Pickup Requests" 
-            value={overview.recentPickupRequests.toLocaleString()} 
-            icon={Activity} 
-            color="blue"
-            description="Requests in last 30 days"
-          />
-        </div>
-      </section>
-
-      {/* Middle: Collection Trends */}
-      <section className="grid grid-cols-1 gap-4">
-        {/* Collection Trends */}
-        <Card className="p-0 lg:p-0 bg-white shadow-sm border border-[#E2E8F0] rounded-md flex flex-col h-[260px]">
-          <div className="p-3 border-b border-[#E2E8F0] flex justify-between items-center bg-[#F1F5F9]">
-            <h3 className="text-[12px] font-bold text-[#1E293B] uppercase tracking-wide">Daily Collection Volume</h3>
-            <div className="flex items-center gap-1.5 bg-white px-2 py-1 rounded border border-[#E2E8F0] shadow-sm">
-              <span className="w-2 h-2 rounded-full bg-[#166534]" />
-              <span className="text-[10px] font-bold text-[#475569] uppercase tracking-wider">Completed Pickups</span>
+    <div className="space-y-6">
+      {/* Header & Controls Bar */}
+      <div className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm flex flex-col gap-4">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-h2 font-bold text-neutral-900">{t("title")}</h1>
+              {cityCorporation && (
+                <StatusPill tone="info">
+                  <Building2 className="h-4 w-4 mr-1" aria-hidden="true" />
+                  {t(`cityBadges.${cityCorporation}` as Parameters<typeof t>[0])}
+                </StatusPill>
+              )}
             </div>
+            <p className="text-body-sm text-neutral-600 mt-1">{t("subtitle")}</p>
           </div>
-          <div className="flex-1 w-full p-4 pt-5">
-            {trends.length > 0 ? (
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={trends} margin={{ top: 0, right: 0, left: -25, bottom: 0 }}>
-                  <defs>
-                    <linearGradient id="colorCount" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#166534" stopOpacity={0.2}/>
-                      <stop offset="95%" stopColor="#166534" stopOpacity={0}/>
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
-                  <XAxis 
-                    dataKey="date" 
-                    tickFormatter={(val) => new Date(val).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-                    tick={{ fontSize: 10, fill: '#64748B', fontWeight: 500 }}
-                    axisLine={false}
-                    tickLine={false}
-                    dy={8}
+
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex flex-wrap rounded-xl border border-neutral-200 bg-neutral-50 p-1" role="group" aria-label={t("ranges.label")}>
+              {RANGES.map((item) => (
+                <button
+                  key={item}
+                  type="button"
+                  aria-pressed={range === item}
+                  onClick={() => updateUrlParams({ range: item })}
+                  className={cn(
+                    "min-h-[40px] rounded-lg px-3 text-caption font-semibold transition-colors focus:outline-none focus-visible:shadow-focus",
+                    range === item
+                      ? "bg-primary-700 text-white shadow-sm"
+                      : "text-neutral-700 hover:bg-white",
+                  )}
+                >
+                  {t(`ranges.${item}` as Parameters<typeof t>[0])}
+                </button>
+              ))}
+            </div>
+
+            <Button
+              variant="secondary"
+              onClick={() => void loadData({ silent: true })}
+              disabled={isRefreshing || isLoading}
+              className="min-h-[48px] bg-white gap-2"
+            >
+              <RefreshCw className={cn("h-4 w-4", (isRefreshing || isLoading) && "animate-spin")} aria-hidden="true" />
+              <span>{t("refresh")}</span>
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      {error && (
+        <ErrorBanner>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span>{error}</span>
+            <Button variant="secondary" className="min-h-[48px] bg-white" onClick={() => void loadData()}>
+              {tCommon("retry")}
+            </Button>
+          </div>
+        </ErrorBanner>
+      )}
+
+      {isLoading && !permissions ? (
+        <DashboardSkeleton />
+      ) : permissions ? (
+        <div className="space-y-6">
+          {/* Overview Paused Banner vs Overview KPIs */}
+          {!permissions.showOverviewSummary || !overview ? (
+            <div className="rounded-2xl border border-neutral-200 bg-white p-8 shadow-sm text-center flex flex-col items-center gap-3">
+              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-neutral-100 text-neutral-600">
+                <ShieldOff className="h-6 w-6" aria-hidden="true" />
+              </div>
+              <h2 className="text-h4 font-bold text-neutral-900">{t("pausedOverview.title")}</h2>
+              <p className="text-body-sm text-neutral-600 max-w-lg">{t("pausedOverview.description")}</p>
+              <Button href="/government/settings" variant="secondary" className="min-h-[48px] mt-2 gap-2">
+                <Settings className="h-4 w-4" aria-hidden="true" />
+                <span>{t("pausedOverview.settingsLink")}</span>
+              </Button>
+            </div>
+          ) : (
+            <>
+              <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                <KpiCard
+                  title={t("kpis.households.title")}
+                  value={nf.format(overview.participatingHouseholds)}
+                  subValue={t("kpis.households.sub", {
+                    registered: nf.format(overview.registeredCityHouseholds),
+                    avg: nf1.format(overview.avgPickupsPerHousehold),
+                  })}
+                  icon={Users}
+                  iconClassName="bg-info-50 text-info-700"
+                />
+
+                <KpiCard
+                  title={t("kpis.pickups.title")}
+                  value={nf.format(overview.completedPickups)}
+                  subValue={t("kpis.pickups.sub", {
+                    rate: nf1.format(overview.completionRatePercent),
+                    requested: nf.format(overview.totalPickupsRequested),
+                    inFlight: nf.format(overview.inFlightPickups),
+                  })}
+                  icon={CheckCircle2}
+                  iconClassName="bg-success-50 text-success-700"
+                />
+
+                <KpiCard
+                  title={t("kpis.speed.title")}
+                  value={
+                    overview.avgCompletionHours !== null
+                      ? t("units.hrsValue", { value: nf1.format(overview.avgCompletionHours) })
+                      : t("noData")
+                  }
+                  subValue={t("kpis.speed.sub", {
+                    pending: nf.format(overview.pendingPickups),
+                    cancelled: nf.format(overview.cancelledPickups),
+                  })}
+                  icon={Clock}
+                  iconClassName="bg-warning-50 text-warning-700"
+                />
+
+                {overview.totalWasteRecoveredKg !== undefined && (
+                  <KpiCard
+                    title={t("kpis.waste.title")}
+                    value={t("units.kgValue", { value: nf1.format(overview.totalWasteRecoveredKg) })}
+                    subValue={t("kpis.waste.sub", {
+                      avgKg: nf1.format(overview.avgWeightPerPickupKg ?? 0),
+                    })}
+                    icon={Scale}
+                    iconClassName="bg-primary-50 text-primary-700"
+                    href="/government/categories"
+                    linkLabel={t("kpis.waste.link")}
                   />
-                  <YAxis 
-                    tick={{ fontSize: 10, fill: '#64748B', fontWeight: 500 }}
-                    axisLine={false}
-                    tickLine={false}
-                    dx={-8}
+                )}
+
+                {overview.co2AvoidedKg !== undefined && (
+                  <KpiCard
+                    title={t("kpis.impact.title")}
+                    value={t("units.kgValue", { value: nf1.format(overview.co2AvoidedKg) })}
+                    subValue={t("kpis.impact.sub", {
+                      landfillKg: nf1.format(overview.landfillDivertedKg ?? 0),
+                    })}
+                    icon={Leaf}
+                    iconClassName="bg-success-50 text-success-700"
+                    href="/government/categories"
+                    linkLabel={t("kpis.impact.link")}
                   />
-                  <RechartsTooltip 
-                    contentStyle={{ borderRadius: '6px', border: '1px solid #E2E8F0', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)', fontSize: '11px', padding: '8px' }}
-                    labelFormatter={(val: any) => new Date(val).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}
-                    labelStyle={{ fontWeight: 'bold', color: '#0F172A', marginBottom: '4px' }}
+                )}
+
+                {permissions.showCollectorDetails && overview.approvedCollectors !== undefined && (
+                  <KpiCard
+                    title={t("kpis.collectors.title")}
+                    value={nf.format(overview.approvedCollectors)}
+                    subValue={
+                      overview.avgCollectorRating != null
+                        ? t("kpis.collectors.subWithRating", {
+                            rating: nf2.format(overview.avgCollectorRating),
+                            stockKg: nf1.format(overview.collectorStockOnHandKg ?? 0),
+                          })
+                        : t("kpis.collectors.subNoRating", {
+                            stockKg: nf1.format(overview.collectorStockOnHandKg ?? 0),
+                          })
+                    }
+                    icon={Truck}
+                    iconClassName="bg-neutral-100 text-neutral-800"
+                    href="/government/collectors"
+                    linkLabel={t("kpis.collectors.link")}
                   />
-                  <Area type="monotone" dataKey="count" stroke="#166534" strokeWidth={2} fillOpacity={1} fill="url(#colorCount)" />
-                </AreaChart>
-              </ResponsiveContainer>
-            ) : (
-              <div className="h-full flex items-center justify-center text-[#64748B] text-[11px] font-medium">
-                No trend data available.
+                )}
+
+                {permissions.showHandovers && overview.pendingHandoversCount !== undefined && (
+                  <KpiCard
+                    title={t("kpis.handovers.title")}
+                    value={t("kpis.handovers.headline", {
+                      count: nf.format(overview.pendingHandoversCount),
+                      kg: nf1.format(overview.pendingHandoversKg ?? 0),
+                    })}
+                    subValue={t("kpis.handovers.sub", {
+                      acceptedKg: nf1.format(overview.acceptedHandoversKg ?? 0),
+                      acceptedCount: nf.format(overview.acceptedHandoversCount ?? 0),
+                    })}
+                    icon={Archive}
+                    iconClassName="bg-warning-50 text-warning-700"
+                    href="/government/handovers"
+                    linkLabel={t("kpis.handovers.link")}
+                  />
+                )}
+
+                {permissions.showCollectorDetails && overview.avgCollectorRating != null && (
+                  <KpiCard
+                    title={t("kpis.rating.title")}
+                    value={t("kpis.rating.headline", { value: nf2.format(overview.avgCollectorRating) })}
+                    subValue={t("kpis.rating.sub", {
+                      count: nf.format(overview.collectorRatingCount ?? 0),
+                    })}
+                    icon={Award}
+                    iconClassName="bg-info-50 text-info-700"
+                  />
+                )}
+              </section>
+            </>
+          )}
+
+          {/* Trends & Insights */}
+          {(permissions.showHotspotsAndTrends || (permissions.showOverviewSummary && insights.length > 0)) && (
+            <section className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+              {permissions.showHotspotsAndTrends && (
+                <div
+                  className={cn(
+                    "rounded-2xl border border-neutral-200 bg-white overflow-hidden shadow-sm flex flex-col",
+                    permissions.showOverviewSummary && insights.length > 0 ? "xl:col-span-2" : "xl:col-span-3",
+                  )}
+                >
+                  <div className="border-b border-neutral-200 bg-neutral-50 p-4 flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-2">
+                      <TrendingUp className="h-5 w-5 text-primary-700" aria-hidden="true" />
+                      <h2 className="text-h4 font-semibold text-neutral-900">{t("chart.title")}</h2>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <div className="inline-flex rounded-xl border border-neutral-200 bg-white p-1">
+                        {TREND_WINDOWS.map((win) => (
+                          <button
+                            key={win}
+                            type="button"
+                            onClick={() => updateUrlParams({ trendDays: String(win) })}
+                            className={cn(
+                              "min-h-[36px] rounded-lg px-3 text-caption font-semibold transition-colors",
+                              trendDays === win
+                                ? "bg-primary-700 text-white"
+                                : "text-neutral-700 hover:bg-neutral-50",
+                            )}
+                          >
+                            {t("chart.windowLabel", { days: nf.format(win) })}
+                          </button>
+                        ))}
+                      </div>
+
+                      {canPlotWeight && (
+                        <div className="inline-flex rounded-xl border border-neutral-200 bg-white p-1">
+                          <button
+                            type="button"
+                            onClick={() => setTrendMetric("pickups")}
+                            className={cn(
+                              "min-h-[36px] rounded-lg px-3 text-caption font-semibold transition-colors",
+                              activeTrendMetric === "pickups"
+                                ? "bg-neutral-900 text-white"
+                                : "text-neutral-700 hover:bg-neutral-50",
+                            )}
+                          >
+                            {t("chart.legendPickups")}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setTrendMetric("weight")}
+                            className={cn(
+                              "min-h-[36px] rounded-lg px-3 text-caption font-semibold transition-colors",
+                              activeTrendMetric === "weight"
+                                ? "bg-neutral-900 text-white"
+                                : "text-neutral-700 hover:bg-neutral-50",
+                            )}
+                          >
+                            {t("chart.legendWeight")}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="p-5 h-[280px]">
+                    {chartData.length > 0 ? (
+                      <ResponsiveContainer width="100%" height="100%">
+                        <AreaChart data={chartData} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
+                          <defs>
+                            <linearGradient id="govTrendFill" x1="0" y1="0" x2="0" y2="1">
+                              <stop
+                                offset="5%"
+                                stopColor={activeTrendMetric === "pickups" ? "#1E4E7D" : "#00734D"}
+                                stopOpacity={0.22}
+                              />
+                              <stop
+                                offset="95%"
+                                stopColor={activeTrendMetric === "pickups" ? "#1E4E7D" : "#00734D"}
+                                stopOpacity={0}
+                              />
+                            </linearGradient>
+                          </defs>
+                          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
+                          <XAxis
+                            dataKey="date"
+                            tickFormatter={formatTrendAxisDate}
+                            tick={{ fontSize: 12, fill: "#475569", fontWeight: 500 }}
+                            axisLine={false}
+                            tickLine={false}
+                            dy={8}
+                          />
+                          <YAxis
+                            tickFormatter={(val: number) =>
+                              activeTrendMetric === "weight" ? nf1.format(val) : nf.format(val)
+                            }
+                            tick={{ fontSize: 12, fill: "#475569", fontWeight: 500 }}
+                            axisLine={false}
+                            tickLine={false}
+                            dx={-4}
+                          />
+                          <RechartsTooltip
+                            contentStyle={{
+                              borderRadius: "12px",
+                              border: "1px solid #E2E8F0",
+                              boxShadow: "0 4px 12px rgba(22,21,18,0.08)",
+                              fontSize: "13px",
+                            }}
+                            formatter={(value: unknown) => [
+                              activeTrendMetric === "pickups"
+                                ? nf.format(Number(value ?? 0))
+                                : t("units.kgValue", { value: nf1.format(Number(value ?? 0)) }),
+                              activeTrendMetric === "pickups"
+                                ? t("chart.legendPickups")
+                                : t("chart.legendWeight"),
+                            ]}
+                            labelFormatter={formatTrendTooltipDate}
+                          />
+                          <Area
+                            type="monotone"
+                            dataKey="metricValue"
+                            stroke={activeTrendMetric === "pickups" ? "#1E4E7D" : "#00734D"}
+                            strokeWidth={2}
+                            fillOpacity={1}
+                            fill="url(#govTrendFill)"
+                          />
+                        </AreaChart>
+                      </ResponsiveContainer>
+                    ) : (
+                      <div className="h-full flex items-center justify-center text-body-sm text-neutral-600">
+                        {t("chart.noData")}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {permissions.showOverviewSummary && insights.length > 0 && (
+                <div
+                  className={cn(
+                    "rounded-2xl border border-neutral-200 bg-white overflow-hidden shadow-sm flex flex-col",
+                    !permissions.showHotspotsAndTrends && "xl:col-span-3",
+                  )}
+                >
+                  <div className="border-b border-neutral-200 bg-neutral-50 p-4 flex items-center gap-2">
+                    <Sparkles className="h-5 w-5 text-primary-700" aria-hidden="true" />
+                    <h2 className="text-h4 font-semibold text-neutral-900">{t("insights.title")}</h2>
+                  </div>
+                  <div className="p-4 flex-1">
+                    <ul className="space-y-3">
+                      {insights.map((item, idx) => (
+                        <li
+                          key={`${item.code}-${idx}`}
+                          className="rounded-xl border border-neutral-200 bg-neutral-50 p-3 text-body-sm font-medium text-neutral-800 leading-relaxed"
+                        >
+                          {formatInsightText(item)}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              )}
+            </section>
+          )}
+
+          {/* Top Material Streams Preview + Enabled Portal Sections */}
+          <section className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+            {permissions.showWasteAnalysisReport && topCategories.length > 0 && (
+              <div className="rounded-2xl border border-neutral-200 bg-white overflow-hidden shadow-sm">
+                <div className="border-b border-neutral-200 bg-neutral-50 p-4 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <PieChartIcon className="h-5 w-5 text-primary-700" aria-hidden="true" />
+                    <h2 className="text-h4 font-semibold text-neutral-900">{t("topCategories.title")}</h2>
+                  </div>
+                  <Link
+                    href="/government/categories"
+                    className="inline-flex items-center gap-1 text-caption font-semibold text-primary-700 hover:underline"
+                  >
+                    <span>{t("topCategories.viewAll")}</span>
+                    <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                  </Link>
+                </div>
+                <div className="p-5 space-y-4">
+                  {topCategories.map((cat) => (
+                    <div key={cat.category} className="space-y-1">
+                      <div className="flex items-center justify-between text-body-sm">
+                        <span className="font-semibold text-neutral-900">
+                          {formatCategoryName(cat.category)}
+                        </span>
+                        <span className="font-data tabular-nums text-neutral-700">
+                          {t("units.kgValue", { value: nf1.format(cat.totalWeightKg) })} ({nf1.format(cat.sharePercent)}%)
+                        </span>
+                      </div>
+                      <div className="h-3 w-full rounded-full bg-neutral-100 overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-primary-700"
+                          style={{ width: `${Math.max(3, cat.sharePercent)}%` }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </div>
             )}
-          </div>
-        </Card>
-      </section>
 
-      {/* Bottom: Automated Insights */}
-      <section>
-        <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
-          <CompactInsightCard 
-            title="Pickups / Home"
-            value={overview.completedPickups > 0 && overview.totalHouseholds > 0 ? overview.averagePickupsPerHousehold.toFixed(1) : "No data available"}
-            unit={overview.completedPickups > 0 && overview.totalHouseholds > 0 ? "avg" : ""}
-            icon={CheckCircle}
-            desc="Completed pickups per home"
-          />
-          {overview.showCollectorDetails && (
-            <CompactInsightCard
-              title="Collector Rating"
-              value={(overview.averageCollectorRating ?? 0) > 0 ? overview.averageCollectorRating!.toFixed(1) : "No data available"}
-              unit={(overview.averageCollectorRating ?? 0) > 0 ? "/ 5.0" : ""}
-              icon={Award}
-              desc="Average post-pickup feedback"
-            />
-          )}
-          <CompactInsightCard
-            title="Avg. Weight"
-            value={overview.completedPickups > 0 ? averageCollectionWeight.toFixed(1) : "No data available"}
-            unit={overview.completedPickups > 0 ? "kg" : ""}
-            icon={Scale}
-            desc="Mean weight per completion"
-          />
-          <CompactInsightCard 
-            title="Completion Time"
-            value={overview.completedPickups > 0 ? overview.averageCompletionHours.toFixed(1) : "No data available"}
-            unit={overview.completedPickups > 0 ? "hrs" : ""}
-            icon={Timer}
-            desc="Request to collection time"
-          />
-          
-          {topCategory && totalCatWeight > 0 && (
-            <CompactInsightCard 
-              title="Top Material"
-              value={topCategory.category}
-              unit=""
-              icon={PieChartIcon}
-              desc={`${topCategory.totalWeight.toFixed(1)} kg (${((topCategory.totalWeight / totalCatWeight) * 100).toFixed(1)}%)`}
-              borderColor="border-[#166534]"
-            />
-          )}
+            {quickLinks.length > 0 && (
+              <div
+                className={cn(
+                  "rounded-2xl border border-neutral-200 bg-white overflow-hidden shadow-sm",
+                  (!permissions.showWasteAnalysisReport || topCategories.length === 0) && "xl:col-span-2",
+                )}
+              >
+                <div className="border-b border-neutral-200 bg-neutral-50 p-4 flex items-center justify-between gap-2">
+                  <h2 className="text-h4 font-semibold text-neutral-900">{t("quickLinks.title")}</h2>
+                  <Link
+                    href="/government/settings"
+                    className="inline-flex items-center gap-1 text-caption font-semibold text-neutral-700 hover:underline"
+                  >
+                    <span>{t("quickLinks.permissionsLink")}</span>
+                    <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                  </Link>
+                </div>
+                <div className="p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {quickLinks.map((item) => {
+                    const ItemIcon = item.icon;
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        className="rounded-xl border border-neutral-200 bg-neutral-50 p-4 hover:bg-white hover:border-primary-500 transition-colors flex items-start gap-3"
+                      >
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white border border-neutral-200 text-primary-700">
+                          <ItemIcon className="h-5 w-5" aria-hidden="true" />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-body-sm font-semibold text-neutral-900">{item.label}</p>
+                          <p className="text-caption text-neutral-600 mt-1">{item.description}</p>
+                        </div>
+                      </Link>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </section>
         </div>
-      </section>
-      
+      ) : null}
     </div>
+  );
+}
+
+export default function GovernmentDashboardPage() {
+  const t = useTranslations("governmentDashboard");
+  return (
+    <React.Suspense
+      fallback={
+        <div className="rounded-2xl border border-neutral-200 bg-white p-8 text-body-sm text-neutral-600">
+          {t("loading")}
+        </div>
+      }
+    >
+      <GovernmentDashboardContent />
+    </React.Suspense>
   );
 }

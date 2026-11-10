@@ -12,13 +12,16 @@ export type PlatinumGift = "TREE_SAPLING" | "ECO_TOTE_BAG" | "REUSABLE_WATER_BOT
 
 export interface AuthUser {
   id: string;
-  email: string;
+  email: string | null;
   phone: string | null;
   fullName: string;
   role: Role;
   accountType: AccountType | null;
   isEmailVerified: boolean;
+  requiresEmailVerification?: boolean;
+  hasPin?: boolean;
   hasPassword: boolean;
+  preferredLocale?: "bn" | "en";
   avatarUrl: string | null;
   cityCorporation?: "DNCC" | "DSCC" | null;
   mustChangePassword?: boolean;
@@ -38,17 +41,20 @@ export interface AuthUser {
 export interface ApiError {
   code: string;
   message: string;
+  params?: Record<string, string | number>;
 }
 
 export class AuthApiError extends Error {
   code: string;
   status: number;
+  params?: Record<string, string | number>;
 
   constructor(status: number, error: ApiError) {
     super(error.message);
     this.name = "AuthApiError";
     this.code = error.code;
     this.status = status;
+    this.params = error.params;
   }
 }
 
@@ -130,13 +136,15 @@ export function readCsrfToken(portal: Portal = currentPortal()): string {
 }
 
 export interface SignupInput {
-  email: string;
+  email?: string;
   phone?: string;
-  password: string;
+  pin?: string;
+  password?: string;
   fullName: string;
   role?: SelectableRole;
   accountType?: AccountType;
   referralCode?: string;
+  preferredLocale?: "bn" | "en";
 }
 
 /** Turnstile token header, when bot protection is on. */
@@ -152,7 +160,8 @@ export function signup(input: SignupInput, botToken?: string | null): Promise<{ 
 
 export interface LoginInput {
   identifier: string;
-  password: string;
+  pin?: string;
+  password?: string;
 }
 
 export function login(input: LoginInput): Promise<{ user: AuthUser }> {
@@ -253,7 +262,8 @@ export function forgotPassword(input: ForgotPasswordInput, botToken?: string | n
 export interface ResetPasswordInput {
   email: string;
   code: string;
-  newPassword: string;
+  newPassword?: string;
+  newPin?: string;
 }
 
 export function resetPassword(input: ResetPasswordInput): Promise<{ success: boolean }> {
@@ -263,10 +273,13 @@ export function resetPassword(input: ResetPasswordInput): Promise<{ success: boo
   });
 }
 
-export function getGoogleOAuthUrl(roleChoice?: string): string {
+export function getGoogleOAuthUrl(roleChoice?: string, locale?: string): string {
   const url = new URL(`${API_BASE_URL}/auth/google`);
   if (roleChoice) {
     url.searchParams.set("roleChoice", roleChoice);
+  }
+  if (locale === "bn" || locale === "en") {
+    url.searchParams.set("locale", locale);
   }
   return url.toString();
 }

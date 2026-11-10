@@ -1,7 +1,7 @@
 import { authFetch, readCsrfToken } from "./auth";
 import type { OfferStatus } from "@/lib/offerStatus";
 import type { VehicleType } from "@/lib/vehicleType";
-import type { WasteCategory } from "@/components/WasteCategorySelector";
+import type { WasteCategory } from "@/lib/wasteCategories";
 import type { PaginatedResult } from "@/hooks/useCursorPagination";
 
 function buildPaginationQuery(params?: { cursor?: string; limit?: number }): string {
@@ -28,11 +28,11 @@ export interface CollectorLocation {
 export interface TrackedCollector {
   id: string;
   fullName: string;
-  email: string;
+  email: string | null;
   phone: string | null;
   vehicleType: VehicleType | null;
   vehicleNumber?: string | null;
-  /** A Cloudinary public_id, not a full URL — resolve via `resolveAvatarUrl` before rendering. */
+  /** A Cloudinary public_id, not a full URL; resolve via `resolveAvatarUrl` before rendering. */
   avatarUrl: string | null;
   averageRating?: number | null;
   totalRatings?: number;
@@ -42,7 +42,8 @@ export interface TrackedCollector {
 export interface PickupTracking {
   pickupRequestId: string;
   status: PickupStatus;
-  pickupLocation: { lat: number; lng: number };
+  handoverVerified?: boolean;
+  pickupLocation: { lat: number; lng: number } | null;
   collectorLocation: CollectorLocation | null;
   collector: TrackedCollector | null;
 }
@@ -68,11 +69,15 @@ export interface PickupRequestSummary {
   items: PickupRequestItem[];
   pickupDate: string;
   status: PickupStatus;
-  placeId: string;
-  pickupFormattedAddress: string;
+  placeId: string | null;
+  pickupFormattedAddress: string | null;
   latitude: number | null;
   longitude: number | null;
   serviceArea: string | null;
+  handoverCode?: string | null;
+  handoverVerified?: boolean;
+  handoverVerifiedAt?: string | null;
+  scalePhotoUrls?: Record<string, string> | null;
   preferredCollectorIds: string[];
   isExclusiveToPreferred: boolean;
   photoUrls: string[];
@@ -84,12 +89,17 @@ export interface PickupRequestSummary {
   } | null;
   wasteDescription: string | null;
   bidAmountsPerKg: Record<string, number> | null;
+  /** Straight-line distance in km between collector's base area and pickup location, when available. */
+  distanceKm?: number | null;
   /** Whether the requesting collector already has an offer on this pickup. Only meaningful on collector-facing endpoints like /pickups/open. */
   hasSubmittedOffer: boolean;
   hasRating: boolean;
-  /** The household's own entered weight estimate for the whole pickup — not broken down per item. */
+  /** The household's own entered weight estimate for the whole pickup, not broken down per item. */
   estimatedMinKg: number | null;
   estimatedMaxKg: number | null;
+  weightRejectionCount?: number;
+  lastWeightRejectionReason?: string | null;
+  lastWeightRejectedAt?: string | null;
   hasPayment?: boolean;
   /** Collector reported paying cash; waiting for the household to confirm. */
   cashAwaitingConfirmation?: boolean;
@@ -101,11 +111,16 @@ export interface PickupRequestSummary {
     avatarUrl: string | null;
   } | null;
   collector?: {
+    id?: string | null;
     fullName: string;
     avatarUrl: string | null;
     phone: string | null;
     email: string | null;
     vehicleType: VehicleType | null;
+    vehicleNumber?: string | null;
+    averageRating?: number | null;
+    totalRatings?: number;
+    canRequestAgain?: boolean;
   } | null;
   /** Set when the collector stopped this pickup instead of completing it; cleared once they resume. */
   stoppedAt?: string | null;
@@ -176,7 +191,25 @@ interface WeightRecordSnapshot {
   estimatedMinKg: number;
   estimatedMaxKg: number;
   exactWeightKg: number | null;
+  scalePhotoUrls?: Record<string, string> | null;
   loggedAt: string | null;
+  rejectionCount?: number;
+  lastRejectionReason?: string | null;
+  lastRejectedAt?: string | null;
+}
+
+export function verifyHandoverCode(
+  pickupRequestId: string,
+  code: string,
+): Promise<{ verified: boolean; handoverVerifiedAt: string }> {
+  return authFetch<{ verified: boolean; handoverVerifiedAt: string }>(
+    `/pickups/${encodeURIComponent(pickupRequestId)}/verify-handover`,
+    {
+      method: "POST",
+      body: JSON.stringify({ code }),
+      headers: { "x-csrf-token": readCsrfToken() },
+    },
+  );
 }
 
 export interface PickupRequestDetail extends PickupRequestSummary {
@@ -256,7 +289,7 @@ export type PickupStopReason =
   | "ROUTE_SCHEDULING_ISSUE"
   | "OTHER";
 
-/** Collector pauses a pickup they can't complete right now — it stays assigned to them, the household is notified with the reason, and the reason is logged for admin review. */
+/** Collector pauses a pickup they can't complete right now; it stays assigned to them, the household is notified with the reason, and the reason is logged for admin review. */
 export function stopPickupRequest(
   pickupRequestId: string,
   data: { reason: PickupStopReason; customReason?: string },
@@ -268,23 +301,62 @@ export function stopPickupRequest(
   });
 }
 
+export interface CollectorRepeatPreview {
+  id: string;
+  fullName: string;
+  avatarUrl: string | null;
+  vehicleType: VehicleType | null;
+  vehicleNumber: string | null;
+  averageRating: number | null;
+  totalRatings: number;
+  completedPickups: number;
+  available: boolean;
+}
+
+export function getPreferredCollector(collectorId: string): Promise<{ collector: CollectorRepeatPreview }> {
+  return authFetch<{ collector: CollectorRepeatPreview }>(
+    `/pickups/preferred-collector/${encodeURIComponent(collectorId)}`,
+    { method: "GET" },
+  );
+}
+
+export interface ConfirmWeightsResponse {
+  pickup: {
+    id: string;
+    status: PickupStatus;
+    completedAt: string;
+    hasPayment: boolean;
+  };
+  paymentMethod: "COD" | null;
+  amount: number;
+}
+
+export function confirmPickupWeights(
+  pickupRequestId: string,
+  cashReceived: boolean,
+): Promise<ConfirmWeightsResponse> {
+  return authFetch<ConfirmWeightsResponse>(
+    `/pickups/${encodeURIComponent(pickupRequestId)}/confirm-weights`,
+    {
+      method: "POST",
+      body: JSON.stringify({ cashReceived }),
+      headers: { "x-csrf-token": readCsrfToken() },
+    },
+  );
+}
+
+export function openPickupToAll(pickupRequestId: string): Promise<{ pickup: PickupRequestSummary }> {
+  return authFetch<{ pickup: PickupRequestSummary }>(
+    `/pickups/${encodeURIComponent(pickupRequestId)}/open-to-all`,
+    {
+      method: "POST",
+      headers: { "x-csrf-token": readCsrfToken() },
+    },
+  );
+}
+
 export function listOpenPickups(): Promise<{ pickups: PickupRequestSummary[] }> {
   return authFetch<{ pickups: PickupRequestSummary[] }>("/pickups/open", { method: "GET" });
-}
-
-// --- Smart Pickup Reminder ---
-
-export interface PickupReminderSummary {
-  hasPattern: boolean;
-  averageIntervalDays: number | null;
-  lastPickupDate: string | null;
-  daysSinceLastPickup: number | null;
-  isDue: boolean;
-  message: string | null;
-}
-
-export function getPickupReminderSummary(): Promise<PickupReminderSummary> {
-  return authFetch<PickupReminderSummary>("/pickups/reminders/summary", { method: "GET" });
 }
 
 export function listAssignedPickups(params?: {
@@ -306,7 +378,7 @@ export interface PickupOffer {
   pickupRequestId: string;
   bidAmount: number;
   bidAmountsPerKg?: Record<string, number> | null;
-  /** Low–high ৳ the household can expect, computed by the server from the rates. */
+  /** Low-high BDT the household can expect, computed by the server from the rates. */
   estimatedTotal?: { min: number; max: number };
   message: string | null;
   status: OfferStatus;
@@ -316,7 +388,7 @@ export interface PickupOffer {
     id: string;
     fullName: string;
     vehicleType: VehicleType | null;
-    /** A Cloudinary public_id, not a full URL — resolve via `resolveAvatarUrl` before rendering. */
+    /** A Cloudinary public_id, not a full URL; resolve via `resolveAvatarUrl` before rendering. */
     avatarUrl: string | null;
     averageRating?: number | null;
     totalRatings?: number;

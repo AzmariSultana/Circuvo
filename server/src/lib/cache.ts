@@ -37,3 +37,9 @@ export async function cached<T>(key: string, ttlSeconds: number, compute: () => 
   inflight.set(key, p);
   return p;
 }
+
+export async function invalidateCache(key: string): Promise<void> {
+  local.delete(key);
+  inflight.delete(key);
+  if (redis) await redis.del(`cache:${key}`).catch(() => undefined);
+}

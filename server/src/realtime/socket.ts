@@ -7,7 +7,7 @@ import { cookieNames, portalForRole, type Portal } from "../lib/cookies";
 import { env } from "../lib/env";
 import { logger } from "../lib/logger";
 import { redis, isRedisConfigured } from "../lib/redis";
-import { OPEN_JOBS_ROOM } from "./events";
+import { ADMIN_SUPPORT_ROOM, OPEN_JOBS_ROOM } from "./events";
 
 interface SocketData {
   user: {
@@ -150,6 +150,10 @@ export function createSocketServer(httpServer: HttpServer): Server {
     // when a pickup is claimed by someone else.
     if (socket.data.user.role === "COLLECTOR") {
       void socket.join(OPEN_JOBS_ROOM);
+    }
+
+    if (socket.data.user.role === "ADMIN") {
+      void socket.join(ADMIN_SUPPORT_ROOM);
     }
 
     socket.on("disconnect", (reason) => {

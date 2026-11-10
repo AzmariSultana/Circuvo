@@ -6,26 +6,22 @@ import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { Input } from "@/components/Input";
-import { AuthApiError } from "@/lib/api/auth";
 import { changeMyPassword } from "@/lib/api/users";
+import { resolveApiError } from "@/lib/apiError";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 
-function resolveChangePasswordErrorMessage(code: string, t: ReturnType<typeof useTranslations>): string | undefined {
-  if (code === "CURRENT_PASSWORD_REQUIRED") return t("errors.CURRENT_PASSWORD_REQUIRED");
-  if (code === "INVALID_PASSWORD") return t("errors.INVALID_PASSWORD");
-  if (code === "VALIDATION_ERROR") return t("errors.VALIDATION_ERROR");
-  return undefined;
-}
-
 export interface ChangePasswordSectionProps {
   hasPassword: boolean;
-  variant?: "default" | "user";
+  variant?: "default" | "user" | "collector";
 }
 
 export function ChangePasswordSection({ hasPassword, variant = "default" }: ChangePasswordSectionProps) {
-  const isUser = variant === "user";
+  const isModern = variant === "user" || variant === "collector";
+  const isCollector = variant === "collector";
   const t = useTranslations("changePasswordSection");
+  const tErrors = useTranslations("apiErrors");
+  const tFields = useTranslations("apiErrorFields");
   const [currentPassword, setCurrentPassword] = React.useState("");
   const [newPassword, setNewPassword] = React.useState("");
   const [confirmPassword, setConfirmPassword] = React.useState("");
@@ -54,11 +50,7 @@ export function ChangePasswordSection({ hasPassword, variant = "default" }: Chan
       setConfirmPassword("");
       setSuccess(true);
     } catch (err) {
-      if (err instanceof AuthApiError) {
-        setError(resolveChangePasswordErrorMessage(err.code, t) ?? err.message);
-      } else {
-        setError(t("genericError"));
-      }
+      setError(resolveApiError(err, tErrors, tFields, t("genericError")));
     } finally {
       setIsSaving(false);
     }
@@ -66,7 +58,7 @@ export function ChangePasswordSection({ hasPassword, variant = "default" }: Chan
 
   const formContent = (
     <>
-      {!isUser && (
+      {!isModern && (
         <p className="text-body text-neutral-600 mb-6">
           {hasPassword
             ? t("updatePasswordDescription")
@@ -74,12 +66,12 @@ export function ChangePasswordSection({ hasPassword, variant = "default" }: Chan
         </p>
       )}
 
-      <form onSubmit={(event) => void handleSubmit(event)} className="flex flex-col gap-5 max-w-md">
+      <form onSubmit={(event) => void handleSubmit(event)} className={cn("flex flex-col gap-5", !isModern && "max-w-md")}>
         {error && <ErrorBanner>{error}</ErrorBanner>}
         {success && !error && (
           <p className={cn(
             "text-success-700 bg-success-50 border",
-            isUser ? "text-[12px] font-bold p-3 rounded-md border-success-700/20" : "text-body-sm p-3 rounded-xl border-success-100"
+            isModern ? "text-[16px] font-semibold p-3 rounded-xl border-success-500/30" : "text-body-sm p-3 rounded-xl border-success-500/30"
           )}>
             {t("successMessage")}
           </p>
@@ -93,6 +85,7 @@ export function ChangePasswordSection({ hasPassword, variant = "default" }: Chan
             value={currentPassword}
             onChange={(event) => setCurrentPassword(event.target.value)}
             disabled={isSaving}
+            comfortable={isModern}
             required
           />
         )}
@@ -105,6 +98,7 @@ export function ChangePasswordSection({ hasPassword, variant = "default" }: Chan
           onChange={(event) => setNewPassword(event.target.value)}
           minLength={8}
           disabled={isSaving}
+          comfortable={isModern}
           required
         />
         <Input
@@ -115,31 +109,55 @@ export function ChangePasswordSection({ hasPassword, variant = "default" }: Chan
           onChange={(event) => setConfirmPassword(event.target.value)}
           minLength={8}
           disabled={isSaving}
+          comfortable={isModern}
           required
         />
 
         <div className="pt-2">
-          <Button type="submit" disabled={isSaving} className="w-full sm:w-auto px-8">
-            {isSaving ? t("saving") : hasPassword ? t("updatePasswordButton") : t("setPasswordButton")}
-          </Button>
+          {isModern ? (
+            <button
+              type="submit"
+              disabled={isSaving}
+              className={cn(
+                "flex min-h-[56px] w-full items-center justify-center rounded-xl px-6 text-[17px] font-semibold text-white disabled:bg-neutral-200 disabled:text-neutral-600 transition-colors",
+                isCollector ? "bg-role-collector-700 hover:bg-role-collector-900" : "bg-primary-700 hover:bg-primary-800",
+              )}
+            >
+              {isSaving ? t("saving") : hasPassword ? t("updatePasswordButton") : t("setPasswordButton")}
+            </button>
+          ) : (
+            <Button type="submit" disabled={isSaving} className="w-full sm:w-auto px-8">
+              {isSaving ? t("saving") : hasPassword ? t("updatePasswordButton") : t("setPasswordButton")}
+            </Button>
+          )}
         </div>
       </form>
     </>
   );
 
-  if (isUser) {
+  if (isModern) {
     return (
-      <Card className="p-0 bg-white rounded-md shadow-sm border border-[#E2E8F0] transition-all overflow-hidden">
-        <div className="px-4 py-3 border-b border-[#E2E8F0] bg-[#F1F5F9] flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-md bg-primary-50 text-primary-600 border border-primary-100 shrink-0">
-            <Lock className="h-4 w-4" />
+      <section
+        aria-labelledby="section-password"
+        className="rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6 shadow-sm"
+      >
+        <div className="flex items-center gap-3 mb-4">
+          <div
+            className={cn(
+              "flex h-10 w-10 items-center justify-center rounded-xl border shrink-0",
+              isCollector
+                ? "border-role-collector-500/20 bg-role-collector-50 text-role-collector-700"
+                : "border-primary-100 bg-primary-50 text-primary-700",
+            )}
+          >
+            <Lock className="h-5 w-5" />
           </div>
-          <h3 className="text-[12px] font-bold text-[#1E293B] uppercase tracking-wide">
+          <h2 id="section-password" className="font-heading text-h4 font-bold text-neutral-900">
             {hasPassword ? t("updatePasswordTitle") : t("setPasswordTitle")}
-          </h3>
+          </h2>
         </div>
-        <div className="p-4 md:p-5">{formContent}</div>
-      </Card>
+        {formContent}
+      </section>
     );
   }
 

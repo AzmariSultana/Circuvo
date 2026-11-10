@@ -3,7 +3,8 @@ import { Router, type Request, type Response } from "express";
 import { prisma } from "../lib/prisma";
 import { asyncHandler } from "../lib/asyncHandler";
 import { requireAuth, requireRole } from "../lib/rbac";
-import { sendData, sendPaginated, sendError } from "../lib/apiResponse";
+import { sendData, sendPaginated } from "../lib/apiResponse";
+import { sendValidationError } from "../lib/validationError";
 import { paginationQuerySchema, paginationArgs, paginateResults } from "../lib/pagination";
 import { createFeedbackSchema } from "./feedback.schemas";
 
@@ -16,7 +17,7 @@ feedbackRouter.post(
   asyncHandler(async (req: Request, res: Response) => {
     const parseResult = createFeedbackSchema.safeParse(req.body);
     if (!parseResult.success) {
-      return sendError(res, 400, "VALIDATION_ERROR", "Invalid input data");
+      return sendValidationError(res, parseResult.error);
     }
 
     const data = parseResult.data;

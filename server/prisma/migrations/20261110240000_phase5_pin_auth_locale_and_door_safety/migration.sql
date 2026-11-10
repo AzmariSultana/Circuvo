@@ -1,0 +1,20 @@
+-- AlterEnum
+ALTER TYPE "NotificationType" ADD VALUE IF NOT EXISTS 'SECURITY_ALERT';
+
+-- AlterTable
+ALTER TABLE "User"
+  ALTER COLUMN "email" DROP NOT NULL,
+  ADD COLUMN IF NOT EXISTS "preferredLocale" TEXT NOT NULL DEFAULT 'bn',
+  ADD COLUMN IF NOT EXISTS "pinHash" TEXT,
+  ADD COLUMN IF NOT EXISTS "failedPinAttempts" INTEGER NOT NULL DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS "pinLockedUntil" TIMESTAMP(3);
+
+-- AlterTable
+ALTER TABLE "PickupRequest"
+  ADD COLUMN IF NOT EXISTS "handoverCode" TEXT,
+  ADD COLUMN IF NOT EXISTS "handoverVerifiedAt" TIMESTAMP(3),
+  ADD COLUMN IF NOT EXISTS "handoverFailedAttempts" INTEGER NOT NULL DEFAULT 0;
+
+-- AlterTable
+ALTER TABLE "WeightRecord"
+  ADD COLUMN IF NOT EXISTS "scalePhotoUrls" JSONB;

@@ -13,14 +13,25 @@ function hashRefreshToken(rawToken: string): string {
   return sha256Hex(rawToken);
 }
 
-type TokenUser = Pick<User, "id" | "role" | "cityCorporation" | "isEmailVerified" | "mustChangePassword">;
+export function requiresEmailVerification(
+  user: Pick<User, "role" | "email" | "isEmailVerified" | "pinHash">,
+): boolean {
+  if (!user.email || user.isEmailVerified) return false;
+  if (user.role === "USER" && Boolean(user.pinHash)) return false;
+  return true;
+}
+
+export type TokenUser = Pick<
+  User,
+  "id" | "role" | "cityCorporation" | "email" | "isEmailVerified" | "pinHash" | "mustChangePassword"
+>;
 
 export function signAccessTokenFor(user: TokenUser): string {
   return signAccessToken({
     sub: user.id,
     role: user.role,
     cityCorporation: user.cityCorporation || undefined,
-    ev: user.isEmailVerified,
+    ev: !requiresEmailVerification(user),
     pwc: user.mustChangePassword,
   });
 }

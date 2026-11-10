@@ -25,6 +25,7 @@ const csp = [
   `connect-src 'self' ${apiOrigin} ${wsOrigin} https://tiles.openfreemap.org ${osrmOrigin} ${isDev ? "ws://localhost:* http://localhost:*" : ""}`,
   "frame-src https://challenges.cloudflare.com",
   "worker-src 'self' blob:",
+  "manifest-src 'self'",
   "object-src 'none'",
   "base-uri 'self'",
   `form-action 'self' ${apiOrigin}`,
@@ -47,11 +48,28 @@ const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      {
+        source: "/sw.js",
+        headers: [
+          { key: "Cache-Control", value: "no-store, no-cache, must-revalidate" },
+          { key: "Service-Worker-Allowed", value: "/" },
+        ],
+      },
+      {
+        source: "/manifest.json",
+        headers: [
+          { key: "Content-Type", value: "application/manifest+json; charset=utf-8" },
+          { key: "Cache-Control", value: "public, max-age=3600" },
+        ],
+      },
+    ];
   },
   async redirects() {
-    // Household pages were merged into 4 tabs + one sell flow; old links keep working.
+    // Consolidated household and admin routes keep old bookmarks working.
     const moved = [
+      ["/manifest.webmanifest", "/manifest.json"],
       ["/waste-analysis", "/dashboard/sell"],
       ["/vision-ai", "/dashboard/sell"],
       ["/dashboard/analyze", "/dashboard/sell"],
@@ -59,8 +77,18 @@ const nextConfig = {
       ["/dashboard/active-pickups", "/dashboard/pickups"],
       ["/dashboard/payments", "/dashboard/money"],
       ["/dashboard/rewards", "/dashboard/money"],
-      ["/referrals", "/profile"],
+      ["/referrals", "/dashboard/referrals"],
       ["/dashboard/collectors", "/dashboard"],
+      ["/dashboard/complaints", "/dashboard/pickups"],
+      ["/collector/collection-history", "/collector/payment-history?tab=collections"],
+      ["/admin/collectors", "/admin/people"],
+      ["/admin/payments", "/admin/money"],
+      ["/admin/complaints", "/admin/inbox"],
+      ["/admin/waste-analysis", "/admin/inbox?queue=wasteReviews"],
+      ["/admin/market-prices", "/admin/settings?tab=prices"],
+      ["/admin/government-accounts", "/admin/settings?tab=government"],
+      ["/admin/feedback", "/admin/settings?tab=feedback"],
+      ["/government/sustainability", "/government/categories"],
     ];
     return moved.map(([source, destination]) => ({ source, destination, permanent: true }));
   },

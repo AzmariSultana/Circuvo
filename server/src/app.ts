@@ -9,6 +9,7 @@ import { helmetMiddleware, generalRateLimiter, noStoreMiddleware, uploadRateLimi
 import { requestLogger } from "./middleware/requestLogger";
 import { logger } from "./lib/logger";
 import { sendError } from "./lib/apiResponse";
+import { formatZodError } from "./lib/validationError";
 import { authRouter } from "./routes/auth";
 import { usersRouter } from "./routes/users";
 import { wasteAnalysisRouter } from "./routes/wasteAnalysis";
@@ -29,6 +30,7 @@ import { mobileUploadsRouter } from "./routes/mobileUploads";
 import { governmentRouter } from "./routes/government";
 import { feedbackRouter } from "./routes/feedback";
 import { handoversRouter } from "./routes/handovers";
+import { supportRouter } from "./routes/support";
 
 export function createApp() {
   const app = express();
@@ -92,6 +94,7 @@ export function createApp() {
   app.use("/api/v1/government", governmentRouter);
   app.use("/api/v1/feedback", feedbackRouter);
   app.use("/api/v1/handovers", handoversRouter);
+  app.use("/api/v1/support", supportRouter);
 
   // 404 fallback — kept last so it never shadows a real route.
   app.use((_req, res) => {
@@ -112,7 +115,8 @@ export function createApp() {
         return;
       }
       if (err instanceof ZodError) {
-        sendError(res, 400, "VALIDATION_ERROR", err.issues[0]?.message ?? "Invalid input");
+        const formatted = formatZodError(err);
+        sendError(res, 400, formatted.code, formatted.message, formatted.params);
         return;
       }
       if (err instanceof Prisma.PrismaClientKnownRequestError) {
