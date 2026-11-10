@@ -685,7 +685,11 @@ pickupsRouter.get(
       email: string;
       phone: string | null;
       vehicleType: string | null;
+      vehicleNumber: string | null;
       avatarUrl: string | null;
+      averageRating: number | null;
+      totalRatings: number;
+      completedPickups: number;
     } | null = null;
     if (access.pickup.assignedCollectorId) {
       const [collectorProfile, collectorUser] = await Promise.all([
@@ -712,13 +716,21 @@ pickupsRouter.get(
         };
       }
       if (isCollectorApproved && collectorUser) {
+        // Trust signals for the household: rating and how many pickups they've done (indexed count).
+        const completedPickups = await prisma.pickupRequest.count({
+          where: { assignedCollectorId: collectorUser.id, status: PickupStatus.COMPLETED },
+        });
         collector = {
           id: collectorUser.id,
           fullName: collectorUser.fullName,
           email: collectorUser.email,
           phone: collectorUser.phone,
           vehicleType: collectorProfile?.vehicleType ?? null,
+          vehicleNumber: collectorProfile?.vehicleNumber || null,
           avatarUrl: collectorUser.avatarUrl,
+          averageRating: collectorProfile?.averageRating ?? null,
+          totalRatings: collectorProfile?.totalRatings ?? 0,
+          completedPickups,
         };
       }
     }

@@ -3,16 +3,17 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Check, CircleCheck, Cpu, Newspaper, Package, Wine, Wrench, Milk, ChevronLeft, Camera } from "lucide-react";
 import { Icon } from "@/components/Icon";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { LocationPicker, type PickedLocation } from "@/components/LocationPicker";
+import { WhenPicker, whenToDate, type When } from "@/components/household/WhenPicker";
 import { WastePhotoUpload } from "@/components/WastePhotoUpload";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { getMyProfile, updateMyProfile } from "@/lib/api/users";
 import { createPickupRequest, getMarketPrices, type MarketPrice } from "@/lib/api/pickups";
-import type { WasteCategory } from "@/lib/api/wasteAnalysis";
+import { scanWastePhotos, type WasteCategory } from "@/lib/api/wasteAnalysis";
 import { AuthApiError } from "@/lib/api/auth";
 import { cn } from "@/lib/utils";
 import { isValidBangladeshiPhoneNumber } from "@/lib/phoneNumber";
@@ -34,18 +35,6 @@ const unitFor = (c: WasteCategory) => (c === "ELECTRONIC" ? "pieces" : "bags");
 // Same kg ranges the server uses (server/src/lib/weightEstimate.ts) — for the price preview only.
 const kgRange = (c: WasteCategory, qty: number) => (c === "ELECTRONIC" ? [qty * 2, qty * 10] : [qty * 3, qty * 8]);
 
-type Day = 0 | 1 | 2;
-type Slot = "MORNING" | "NOON" | "AFTERNOON";
-const SLOT_HOUR: Record<Slot, number> = { MORNING: 9, NOON: 13, AFTERNOON: 16 };
-const DHAKA_OFFSET_MS = 6 * 60 * 60 * 1000;
-
-/** The instant for `hour`:00 Dhaka time, `day` days from today (Dhaka calendar). */
-function dhakaSlot(day: Day, hour: number): Date {
-  const nowDhaka = new Date(Date.now() + DHAKA_OFFSET_MS);
-  return new Date(Date.UTC(nowDhaka.getUTCFullYear(), nowDhaka.getUTCMonth(), nowDhaka.getUTCDate() + day, hour) - DHAKA_OFFSET_MS);
-}
-const slotOpen = (day: Day, slot: Slot) => dhakaSlot(day, SLOT_HOUR[slot]).getTime() > Date.now() + 30 * 60 * 1000;
-
 export default function SellPage() {
   const t = useTranslations("sell");
   const tCats = useTranslations("wasteCategories");
@@ -56,8 +45,11 @@ export default function SellPage() {
   const [amounts, setAmounts] = React.useState<Partial<Record<WasteCategory, Amount>>>({});
   const [photos, setPhotos] = React.useState<string[]>([]);
   const [showPhotos, setShowPhotos] = React.useState(false);
-  const [day, setDay] = React.useState<Day | null>(null);
-  const [slot, setSlot] = React.useState<Slot | null>(null);
+  const [aiState, setAiState] = React.useState<{ status: "idle" | "looking" | "picked" | "none"; item?: WasteCategory }>({ status: "idle" });
+  const scannedKeyRef = React.useRef("");
+  const locale = useLocale();
+  const [when, setWhen] = React.useState<When>({ day: null, slot: null });
+  const { day, slot } = when;
   const [savedPlace, setSavedPlace] = React.useState<PickedLocation | null>(null);
   const [changingPlace, setChangingPlace] = React.useState(false);
   const [place, setPlace] = React.useState<PickedLocation | null>(null);
@@ -84,6 +76,28 @@ export default function SellPage() {
       .then(({ prices: list }) => setPrices(list))
       .catch(() => undefined);
   }, [user?.phone]);
+
+  // A photo helps, quietly: the scan ticks the matching tile (never unticks a
+  // choice). Runs once per photo set, so the AI is paid for only when used.
+  React.useEffect(() => {
+    const key = photos.join("|");
+    if (!key || key === scannedKeyRef.current) return;
+    scannedKeyRef.current = key;
+    let cancelled = false;
+    setAiState({ status: "looking" });
+    scanWastePhotos([], photos, undefined, locale)
+      .then(({ report }) => {
+        if (cancelled) return;
+        const item = ITEMS.find((i) => i.category === report.suggestedCategory)?.category;
+        if (!item) return setAiState({ status: "none" });
+        setAmounts((prev) => (prev[item] ? prev : { ...prev, [item]: "MEDIUM" }));
+        setAiState({ status: "picked", item });
+      })
+      .catch(() => !cancelled && setAiState({ status: "none" }));
+    return () => {
+      cancelled = true;
+    };
+  }, [photos, locale]);
 
   const selected = ITEMS.filter((i) => amounts[i.category]);
   const priceOf = (c: WasteCategory) => prices.find((p) => p.category === c);
@@ -138,7 +152,7 @@ export default function SellPage() {
       }
       await createPickupRequest({
         items: selected.map(({ category }) => ({ category, quantity: AMOUNT_QTY[amounts[category]!], quantityUnit: unitFor(category) })),
-        pickupDate: dhakaSlot(day, SLOT_HOUR[slot]).toISOString(),
+        pickupDate: whenToDate(day, slot).toISOString(),
         formattedAddress: place.formattedAddress.trim(),
         latitude: place.latitude,
         longitude: place.longitude,
@@ -242,18 +256,23 @@ export default function SellPage() {
             </fieldset>
           ))}
 
-          {selected.length > 0 && (
-            <div className="rounded-xl border border-neutral-200 bg-white p-4">
-              {showPhotos ? (
-                <WastePhotoUpload value={photos} onChange={setPhotos} />
-              ) : (
-                <button type="button" onClick={() => setShowPhotos(true)} className="flex min-h-[48px] w-full items-center justify-center gap-2 text-[17px] font-semibold text-primary-800">
-                  <Icon icon={Camera} size="md" aria-hidden />
-                  {t("addPhotos")}
-                </button>
-              )}
-            </div>
-          )}
+          <div className="rounded-xl border border-neutral-200 bg-white p-4">
+            {showPhotos ? (
+              <WastePhotoUpload value={photos} onChange={setPhotos} />
+            ) : (
+              <button type="button" onClick={() => setShowPhotos(true)} className="flex min-h-[48px] w-full items-center justify-center gap-2 text-[17px] font-semibold text-primary-800">
+                <Icon icon={Camera} size="md" aria-hidden />
+                {t("addPhotos")}
+              </button>
+            )}
+            {aiState.status !== "idle" && (
+              <p role="status" className="mt-3 text-[16px] text-neutral-700">
+                {aiState.status === "looking" && t("ai.looking")}
+                {aiState.status === "picked" && aiState.item && t("ai.picked", { item: t(`items.${aiState.item}`) })}
+                {aiState.status === "none" && t("ai.none")}
+              </p>
+            )}
+          </div>
         </>
       )}
 
@@ -261,49 +280,7 @@ export default function SellPage() {
         <>
           <section className="flex flex-col gap-3">
             <h2 className="text-[19px] font-semibold text-neutral-900">{t("whichDay")}</h2>
-            <div className="grid grid-cols-3 gap-2">
-              {([0, 1, 2] as Day[]).map((d) => {
-                const anyOpen = (["MORNING", "NOON", "AFTERNOON"] as Slot[]).some((s) => slotOpen(d, s));
-                return (
-                  <button
-                    key={d}
-                    type="button"
-                    disabled={!anyOpen}
-                    aria-pressed={day === d}
-                    onClick={() => {
-                      setDay(d);
-                      if (slot && !slotOpen(d, slot)) setSlot(null);
-                    }}
-                    className={cn(
-                      "min-h-[56px] rounded-lg border-2 text-[17px] font-semibold disabled:opacity-40",
-                      day === d ? "border-primary-600 bg-primary-600 text-white" : "border-neutral-200 bg-white text-neutral-900",
-                    )}
-                  >
-                    {t(`day.${d}`)}
-                  </button>
-                );
-              })}
-            </div>
-            {day !== null && (
-              <div className="grid grid-cols-3 gap-2">
-                {(["MORNING", "NOON", "AFTERNOON"] as Slot[]).map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    disabled={!slotOpen(day, s)}
-                    aria-pressed={slot === s}
-                    onClick={() => setSlot(s)}
-                    className={cn(
-                      "flex min-h-[64px] flex-col items-center justify-center rounded-lg border-2 text-[16px] font-semibold disabled:opacity-40",
-                      slot === s ? "border-primary-600 bg-primary-600 text-white" : "border-neutral-200 bg-white text-neutral-900",
-                    )}
-                  >
-                    {t(`slot.${s}`)}
-                    <span className={cn("text-[13px] font-normal", slot === s ? "text-white/90" : "text-neutral-600")}>{t(`slotHint.${s}`)}</span>
-                  </button>
-                ))}
-              </div>
-            )}
+            <WhenPicker value={when} onChange={setWhen} />
           </section>
 
           <section className="flex flex-col gap-3">

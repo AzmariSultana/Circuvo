@@ -127,6 +127,8 @@ export type AcceptWeightsInput = z.infer<typeof acceptWeightsSchema>;
 
 export const rejectWeightsSchema = z.object({
   pickupRequestId: pickupIdSchema,
+  /** What the household says is wrong — passed to the collector, and to admin if it repeats. */
+  reason: z.string().trim().max(300).optional(),
 });
 export type RejectWeightsInput = z.infer<typeof rejectWeightsSchema>;
 

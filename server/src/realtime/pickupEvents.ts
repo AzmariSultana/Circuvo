@@ -430,7 +430,7 @@ async function handleAcceptWeights(socket: Socket, payload: unknown): Promise<vo
 async function handleRejectWeights(socket: Socket, payload: unknown): Promise<void> {
   const parsed = rejectWeightsSchema.safeParse(payload);
   if (!parsed.success) return;
-  const { pickupRequestId } = parsed.data;
+  const { pickupRequestId, reason } = parsed.data;
 
   const access = await authorizePickupAccess(socket.data.user.id, pickupRequestId);
   if (!access.ok || (access.role !== "requester" && access.role !== "both")) {
@@ -466,10 +466,37 @@ async function handleRejectWeights(socket: Socket, payload: unknown): Promise<vo
       userId: updatedPickup.assignedCollectorId,
       type: "PICKUP_STATUS_UPDATE",
       title: "Weights Rejected",
-      message: `The household has rejected the submitted weights. Please re-verify and submit again.`,
+      message: reason
+        ? `The household says the weights are wrong: "${reason}". Please weigh again in front of them.`
+        : "The household has rejected the submitted weights. Please weigh again in front of them.",
       relatedPickupRequestId: pickupRequestId,
       emailPreference: "emailNotificationsEnabled",
     });
+
+    // A disagreement must not loop forever: from the second rejection on, open
+    // a complaint so admin can step in (once per pickup).
+    const submissions = await prisma.pickupTrackingEvent.count({ where: { pickupRequestId, status: PickupStatus.VERIFYING_WEIGHTS } });
+    if (submissions >= 2) {
+      const already = await prisma.complaint.findFirst({ where: { pickupRequestId, complainantId: updatedPickup.requesterId, status: { in: ["OPEN", "IN_REVIEW"] } }, select: { id: true } });
+      if (!already) {
+        await prisma.complaint.create({
+          data: {
+            complainantId: updatedPickup.requesterId,
+            againstUserId: updatedPickup.assignedCollectorId,
+            pickupRequestId,
+            description: `Weight dispute: the household rejected the weights ${submissions} times.${reason ? ` Latest reason: ${reason}` : ""}`,
+            status: "OPEN",
+          },
+        });
+        void createNotification({
+          userId: updatedPickup.requesterId,
+          type: "GENERIC",
+          title: "We'll help with the weights",
+          message: "We've told Circuvo support about the weight disagreement. They will contact you and the collector.",
+          relatedPickupRequestId: pickupRequestId,
+        });
+      }
+    }
   }
 }
 

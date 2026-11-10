@@ -546,7 +546,7 @@ adminRouter.patch(
         userId: complaint.complainant.id,
         type: "COMPLAINT_UPDATE",
         title: "Complaint Status Updated",
-        message: `Your complaint (ID: ${complaint.id.slice(-6)}) status has been updated to ${status}.${resolutionNotes ? ` Admin Notes: ${resolutionNotes}` : ""}`,
+        message: `Your complaint (ID: ${complaint.id.slice(-6).toUpperCase()}) status has been updated to ${status}.${resolutionNotes ? ` Admin Notes: ${resolutionNotes}` : ""}`,
       });
 
       if (complaint.againstUserId && complaint.againstUserId !== complaint.complainant.id) {
@@ -554,7 +554,7 @@ adminRouter.patch(
           userId: complaint.againstUserId,
           type: "COMPLAINT_UPDATE",
           title: "Complaint Against You Updated",
-          message: `A complaint filed against you (ID: ${complaint.id.slice(-6)}) has been updated to ${status}.${resolutionNotes ? ` Admin Notes: ${resolutionNotes}` : ""}`,
+          message: `A complaint filed against you (ID: ${complaint.id.slice(-6).toUpperCase()}) has been updated to ${status}.${resolutionNotes ? ` Admin Notes: ${resolutionNotes}` : ""}`,
         });
       }
     }

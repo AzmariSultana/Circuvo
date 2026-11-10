@@ -31,8 +31,12 @@ export interface TrackedCollector {
   email: string;
   phone: string | null;
   vehicleType: VehicleType | null;
+  vehicleNumber?: string | null;
   /** A Cloudinary public_id, not a full URL — resolve via `resolveAvatarUrl` before rendering. */
   avatarUrl: string | null;
+  averageRating?: number | null;
+  totalRatings?: number;
+  completedPickups?: number;
 }
 
 export interface PickupTracking {

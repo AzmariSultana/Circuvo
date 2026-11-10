@@ -1,5 +1,6 @@
 "use client";
 
+import { orderNumber } from "@/lib/orderNumber";
 import * as React from "react";
 import { PageContainer } from "@/components/PageContainer";
 import { PageHeader } from "@/components/PageHeader";
@@ -33,7 +34,7 @@ function CollectionHistoryModal({ request, onClose, onPaid }: { request: PickupR
           <div className="flex items-center justify-between p-4 border-b border-[#E2E8F0] bg-[#F1F5F9] shrink-0">
             <div>
               <h2 className="text-[15px] font-bold text-[#0F172A] tracking-tight">{t("modal.title")}</h2>
-              <p className="text-[11px] font-medium text-[#64748B] mt-0.5">{t("modal.pickupId", { id: request.id.slice(0, 8) })}</p>
+              <p className="text-[11px] font-medium text-[#64748B] mt-0.5">{t("modal.pickupId", { id: orderNumber(request.id) })}</p>
             </div>
             <button
               onClick={onClose}
@@ -242,7 +243,7 @@ export default function CollectionHistoryPage() {
                         {t('card.idLabel')}
                       </span>
                       <span className="text-[11px] font-bold text-[#475569] bg-[#F1F5F9] px-2 py-0.5 rounded">
-                        #{req.id.slice(-6).toUpperCase()}
+                        {orderNumber(req.id)}
                       </span>
                     </div>
                   </div>

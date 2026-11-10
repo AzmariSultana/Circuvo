@@ -1,12 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ClipboardList, Activity } from "lucide-react";
-import { PageContainer } from "@/components/PageContainer";
-import { Card } from "@/components/Card";
-import { Button } from "@/components/Button";
-import { Icon } from "@/components/Icon";
-import { LivePickupTrackerCard } from "@/components/LivePickupTrackerCard";
+import { SaleCard } from "@/components/household/SaleCard";
 import { CollectorRatingModal } from "@/components/CollectorRatingModal";
 import { ReceiptModal } from "@/components/ReceiptModal";
 import { listPickups, type PickupRequestSummary } from "@/lib/api/pickups";
@@ -83,36 +78,16 @@ export function ActiveSalesSection() {
     <div className="flex flex-col gap-4">
 
       {isLoading ? (
-        <Card className="flex h-48 items-center justify-center rounded-md bg-white shadow-sm border border-[#E2E8F0]">
-          <p className="text-[12px] font-bold text-neutral-400 animate-pulse">{t("loadingLiveData")}</p>
-        </Card>
+        <p className="rounded-2xl bg-white p-6 text-center text-[17px] text-neutral-600">{t("loadingLiveData")}</p>
       ) : activePickups.length > 0 ? (
         <div className="flex flex-col gap-4">
-            {activePickups.map(pickup => (
-            <LivePickupTrackerCard
-              key={pickup.id}
-              pickup={pickup}
-              onRate={(id) => setRatingModalPickupId(id)}
-              onReceipt={(id) => setReceiptModalPickupId(id)}
-              onRefresh={fetchData}
-            />
+          {activePickups.map((pickup) => (
+            <SaleCard key={pickup.id} pickup={pickup} onChanged={() => void fetchData()} />
           ))}
         </div>
       ) : (
-        <Card className="flex flex-col items-center justify-center p-10 text-center bg-white border border-dashed border-[#CBD5E1] rounded-md shadow-none min-h-[300px]">
-          <div className="inline-flex h-16 w-16 items-center justify-center rounded-md bg-primary-50 text-primary-600 border border-primary-100 mb-4">
-            <Icon icon={ClipboardList} size="lg" aria-hidden />
-          </div>
-          <div>
-            <h3 className="text-[14px] font-bold text-[#0F172A] mb-2">{t("emptyTitle")}</h3>
-            <p className="text-[12px] text-[#64748B] max-w-sm mx-auto">
-              {t("emptyDescription")}
-            </p>
-          </div>
-          <Button href="/dashboard/sell" className="mt-6 px-6 bg-primary-600 hover:bg-primary-700 text-white">
-            {t("requestPickup")}
-          </Button>
-        </Card>
+        // The page header already has the "Sell" button — no second one here.
+        <p className="rounded-2xl bg-white p-6 text-[17px] leading-relaxed text-neutral-700">{t("emptyDescription")}</p>
       )}
 
       {receiptModalPickupId && (

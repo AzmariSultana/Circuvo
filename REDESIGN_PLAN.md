@@ -175,8 +175,8 @@ Success screen: "অনুরোধ পাঠানো হয়েছে। ক
 **Screens**
 - [x] H6. হোম (Home) with "waiting on you" cards
 - [x] H7. Sell flow: 3 steps (§2.3) replacing `/dashboard/analyze`, `/dashboard/pickups/new`, `/vision-ai`
-- [~] H8. আমার বিক্রি list + pickup detail (tracking, offers, weights+payment confirm, receipt, rating, report problem)
-- [~] H9. টাকা (money + points)
+- [x] H8. আমার বিক্রি list + pickup detail (tracking, offers, weights+payment confirm, receipt, rating, report problem)
+- [x] H9. টাকা (money + points)
 - [~] H10. আমি (profile, address, language, invite, help, logout, delete)
 - [ ] H11. Sign-in / sign-up rebuilt per D1, Bangla first, as few fields as possible (name + phone + PIN/OTP)
 
@@ -187,7 +187,7 @@ Success screen: "অনুরোধ পাঠানো হয়েছে। ক
 - [x] H15. Amount presets অল্প/মাঝারি/অনেক → estimate mapping
 
 **Clean-up**
-- [~] H16. Delete the removed pages and their components, translations and API calls (no dead code left)
+- [x] H16. Delete the removed pages and their components, translations and API calls (no dead code left)
 - [x] H17. Redirect old URLs (`/vision-ai`, `/dashboard/analyze`, `/dashboard/active-pickups`, …) to their new homes
 
 ---
@@ -341,6 +341,8 @@ One real order was taken through every step as household (rauf.bm2002) and colle
 ---
 
 ## 7. Change log
+
+- 2026-11-10: **Implementation phase 2 — inside a sale.** Sell flow: the photo step now asks the AI which item it sees and ticks that tile (never unticks; the household can change it). New sale card for each running sale: order number, items in Bangla, when and where, a short tick list of steps (done / now / next only), offers sorted with "সবচেয়ে ভালো দাম", verified collector card with Call button, rating, vehicle and completed pickups, agreed rates + expected total kept visible at the door, map only while the collector is on the way, weights check with "ওজন ঠিক নেই" asking for a reason (second rejection opens a complaint for admin automatically), reschedule/cancel/report on the card itself. Finished sales are plain rows (items, date, শেষ/বাতিল, amount, রসিদ, রেটিং). **One receipt** for household and collector (pop-up and printable/shareable page): items kg × rate, total, পরিশোধিত/বাকি stamp with method and transaction, points, rating. টাকা tab: plain rows (date, order no., who paid, নগদ/অনলাইন, পেয়েছেন/নিশ্চিত করুন) with the cash question as a big yes/no; gateway return shows success/failed/cancelled. One short order number (`#MSF1SR`) everywhere (X1). Deleted the old PickupCard, LivePickupTrackerCard, PickupOffersPanel, OfferListItem and TrackPickupPanel.
 
 - 2026-11-10: **Implementation phase 1.** Maps are now free: MapLibre + OpenFreeMap tiles (no key, no billing), addresses from phone GPS + map pin + typed text (no Places/Geocoding), route distances from straight-line × detour or an optional self-hosted OSRM (no Distance Matrix/Directions). Google Maps key removed from web and server. Bangla is the default language. Household portal cut to 4 tabs (হোম · আমার বিক্রি · টাকা · আমি) with no "More" menu; new Home (one sell button, "আপনার করণীয়", in-progress sale, earned + points); new 3-step sell flow (picture tiles with today's price, অল্প/মাঝারি/অনেক, day + time-of-day chips, saved address/phone asked once, honest price range); photos optional. Removed duplicate pages (Smart Pickup/Analyze, old request form, Vision AI, collector directory) with redirects; Active/Past merged into আমার বিক্রি; Payments + Rewards merged into টাকা (all rewards kept); Referral + help + logout moved into আমি, delete account last. Decisions recorded: D1 phone without SMS verification, D2 manual choice, D3 keep all rewards.
 

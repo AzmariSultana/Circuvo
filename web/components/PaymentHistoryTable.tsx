@@ -1,5 +1,6 @@
 "use client";
 
+import { orderNumber } from "@/lib/orderNumber";
 import * as React from "react";
 import { format } from "date-fns";
 import {
@@ -352,7 +353,7 @@ export function PaymentHistoryTable({ payments, type, variant = "default", onCha
                   <div className="flex justify-between items-center">
                     <span>{t("card.requestId")}</span>
                     <span className="font-bold text-[#0F172A]">
-                      #{payment.pickupId?.slice(-6).toUpperCase()}
+                      {orderNumber(payment.pickupId)}
                     </span>
                   </div>
                   {isOnline && payment.transactionId && (
