@@ -2,7 +2,8 @@ import { Router, type Request, type Response } from "express";
 import { z } from "zod";
 import { PickupStatus, Prisma, Role, VerificationStatus } from "@prisma/client";
 import { asyncHandler } from "../lib/asyncHandler";
-import { requireAuth, requireRole } from "../lib/rbac";
+import { requireAuth, requireGovernmentCity, requireRole } from "../lib/rbac";
+import { env } from "../lib/env";
 import { sendData, sendError } from "../lib/apiResponse";
 import { getDataSharingSettings, pickPermissionFlags } from "../lib/dataSharingSettings";
 import {
@@ -18,7 +19,7 @@ import { prisma } from "../lib/prisma";
 
 export const governmentRouter = Router();
 
-governmentRouter.use(requireAuth, requireRole("GOVERNMENT"));
+governmentRouter.use(requireAuth, requireRole("GOVERNMENT"), requireGovernmentCity);
 
 const DELETED_EMAIL_SUFFIX = "@deleted.circuvo.invalid";
 
@@ -521,6 +522,8 @@ governmentRouter.get(
 );
 
 async function ensureDefaultGovernmentPrograms() {
+  // Demo data only: officials must never see made-up programmes as real figures.
+  if (env.NODE_ENV === "production") return;
   const count = await prisma.governmentProgram.count();
   if (count > 0) return;
 

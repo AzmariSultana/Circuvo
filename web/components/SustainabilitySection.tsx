@@ -18,91 +18,71 @@ import {
 } from "lucide-react";
 import { ScrollAnimation } from "@/components/animations/ScrollAnimation";
 import { PageContainer } from "@/components/PageContainer";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 
 export function SustainabilitySection() {
   const t = useTranslations("about");
-  const locale = useLocale();
-  const isBn = locale === "bn";
 
   const sdgCards = [
     {
-      code: "SDG 8",
+      code: t("sdgs.sdg8.badge"),
       color: "#A21942",
       bgTint: "from-[#FDF2F5] to-[#FFFFFF]",
       borderTint: "border-[#F3D0DB]",
       icon: TrendingUp,
       title: t("sdgs.sdg8.title"),
       description: t("sdgs.sdg8.description"),
-      metric: isBn
-        ? "ভেরিফায়েড ফেরিওয়ালা ও সংগ্রাহকদের ন্যায্য বাজার দর ও ডিজিটাল পেমেন্ট"
-        : "Formalized livelihoods, digital payouts & fair trade rates for local collectors",
+      metric: t("sdgs.sdg8.metric"),
     },
     {
-      code: "SDG 11",
+      code: t("sdgs.sdg11.badge"),
       color: "#D97706",
       bgTint: "from-[#FFFBEB] to-[#FFFFFF]",
       borderTint: "border-[#FDE68A]",
       icon: Building2,
       title: t("sdgs.sdg11.title"),
       description: t("sdgs.sdg11.description"),
-      metric: isBn
-        ? "ডিএনসিসি ও ডিএসসিসি ওয়ার্ডভিত্তিক বর্জ্য ডাইভারশন ও হটস্পট ট্র্যাকিং"
-        : "Ward-level municipal waste diversion & Solid Waste Rules 2021 compliance",
+      metric: t("sdgs.sdg11.metric"),
     },
     {
-      code: "SDG 12",
+      code: t("sdgs.sdg12.badge"),
       color: "#B45309",
       bgTint: "from-[#FEFCE8] to-[#FFFFFF]",
       borderTint: "border-[#FDE047]",
       icon: Recycle,
       title: t("sdgs.sdg12.title"),
       description: t("sdgs.sdg12.description"),
-      metric: isBn
-        ? "উৎসে বর্জ্য পৃথকীকরণ (কাগজ, প্লাস্টিক, ধাতু, ই-বর্জ্য, কাচ) ও ডিলার সাপ্লাই চেইন"
-        : "Source-segregated household scrap routed directly into commercial recycling mills",
+      metric: t("sdgs.sdg12.metric"),
     },
     {
-      code: "SDG 13",
+      code: t("sdgs.sdg13.badge"),
       color: "#15803D",
       bgTint: "from-[#EFF9F4] to-[#FFFFFF]",
       borderTint: "border-[#CBEAD9]",
       icon: Leaf,
-      title: isBn ? "জলবায়ু কার্যক্রম (Climate Action)" : "Climate Action",
-      description: isBn
-        ? "ল্যান্ডফিলে মিথেন গ্যাস নিঃসরণ রোধ এবং পুনর্ব্যবহারের মাধ্যমে কার্বন ফুটপ্রিন্ট হ্রাস।"
-        : "Preventing landfill methane emissions and quantifying avoided CO₂ across every verified pickup.",
-      metric: isBn
-        ? "প্রতি কেজি রিসাইক্লিংয়ে ১.৬৫ কেজি CO₂ নিঃসরণ হ্রাস"
-        : "1.65 kg avoided CO₂ tracked per kg of recycled material",
+      title: t("sdgs.sdg13.title"),
+      description: t("sdgs.sdg13.description"),
+      metric: t("sdgs.sdg13.metric"),
     },
     {
-      code: "SDG 14",
+      code: t("sdgs.sdg14.badge"),
       color: "#0284C7",
       bgTint: "from-[#F0F9FF] to-[#FFFFFF]",
       borderTint: "border-[#BAE6FD]",
       icon: Droplets,
-      title: isBn ? "জলজ জীবন রক্ষা (Life Below Water)" : "Life Below Water",
-      description: isBn
-        ? "বুড়িগঙ্গা, তুরাগ ও বঙ্গোপসাগরে প্লাস্টিক বোতল ও পলিথিন দূষণ রোধে ঘরের দরজা থেকেই প্লাস্টিক সংগ্রহ।"
-        : "Intercepting PET and HDPE plastics at household source before they enter Dhaka's canals, rivers, and the Bay of Bengal.",
-      metric: isBn
-        ? "প্লাস্টিক ও পলিথিন নদী-নালায় যাওয়ার আগেই রিসাইক্লিং"
-        : "Zero-leakage plastic recovery from urban households",
+      title: t("sdgs.sdg14.title"),
+      description: t("sdgs.sdg14.description"),
+      metric: t("sdgs.sdg14.metric"),
     },
     {
-      code: "SDG 17",
+      code: t("sdgs.sdg17.badge"),
       color: "#1E40AF",
       bgTint: "from-[#EFF6FF] to-[#FFFFFF]",
       borderTint: "border-[#BFDBFE]",
       icon: Handshake,
-      title: isBn ? "লক্ষ্য অর্জনে অংশীদারিত্ব (Partnerships)" : "Partnerships for the Goals",
-      description: isBn
-        ? "পরিবার, ভাঙ্গারি সংগ্রাহক, রিসাইক্লিং কারখানা এবং সিটি কর্পোরেশনের সমন্বিত চার-স্তরের ইকোসিস্টেম।"
-        : "Uniting households, informal scrap collectors, commercial recyclers, and city corporations on one verifiable ledger.",
-      metric: isBn
-        ? "৫টি সংযুক্ত পোর্টাল: সিটিজেন, কালেক্টর, ডিলার, গভর্নমেন্ট ও অ্যাডমিন"
-        : "Multi-stakeholder circularity across 5 connected portals",
+      title: t("sdgs.sdg17.title"),
+      description: t("sdgs.sdg17.description"),
+      metric: t("sdgs.sdg17.metric"),
     },
   ];
 
@@ -115,7 +95,7 @@ export function SustainabilitySection() {
             <div className="text-center max-w-2xl mx-auto mb-8">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-[#B6E2CC] bg-white/90 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-[#147D64] mb-3">
                 <Recycle className="h-3.5 w-3.5" />
-                <span>{isBn ? "বৃত্তাকার অর্থনীতি" : "Closed-Loop Traceability"}</span>
+                <span>{t("circularEconomy.badge")}</span>
               </span>
               <h3 className="font-heading text-2xl md:text-3xl font-bold text-[#152822]">
                 {t("circularEconomy.title")}
@@ -184,7 +164,7 @@ export function SustainabilitySection() {
           <div className="text-center max-w-3xl mx-auto mb-10">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-[#B6E2CC] bg-[#EFF9F4] px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-[#147D64] mb-3">
               <Globe className="h-3.5 w-3.5" />
-              <span>{isBn ? "জাতিসংঘের টেকসই উন্নয়ন লক্ষ্যমাত্রা (UN SDGs)" : "UN Sustainable Development Goals"}</span>
+              <span>{t("sdgs.badge")}</span>
             </span>
             <h3 className="font-heading text-2xl md:text-3xl font-bold text-[#152822] mb-2">
               {t("sdgs.title")}

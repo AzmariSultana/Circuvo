@@ -1,5 +1,7 @@
 "use client";
 
+import { useL } from "@/lib/useL";
+
 import * as React from "react";
 import { CheckCircle2, Clock, Phone, XCircle } from "lucide-react";
 import { ErrorBanner } from "@/components/ErrorBanner";
@@ -13,6 +15,7 @@ import {
 import { cn } from "@/lib/utils";
 
 export default function DealerTransactionsPage() {
+  const L = useL();
   const [transactions, setTransactions] = React.useState<DealerTransactionItem[]>([]);
   const [statusFilter, setStatusFilter] = React.useState<string>("ALL");
   const [isLoading, setIsLoading] = React.useState(true);
@@ -26,11 +29,11 @@ export default function DealerTransactionsPage() {
       const res = await getDealerTransactions(status);
       setTransactions(res.transactions ?? []);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to load transactions.");
+      setError(err instanceof Error ? err.message : L("লেনদেন আনা যায়নি।", "Failed to load transactions."));
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [L]);
 
   React.useEffect(() => {
     void loadTx(statusFilter);
@@ -42,7 +45,7 @@ export default function DealerTransactionsPage() {
       await acceptDealerTransaction(id);
       await loadTx(statusFilter);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Could not accept transaction.");
+      setError(err instanceof Error ? err.message : L("লেনদেন গ্রহণ করা যায়নি।", "Could not accept transaction."));
     } finally {
       setBusyId(null);
     }
@@ -51,10 +54,10 @@ export default function DealerTransactionsPage() {
   const handleReject = async (id: string) => {
     setBusyId(id);
     try {
-      await rejectDealerTransaction(id, "Declined during weight verification");
+      await rejectDealerTransaction(id, L("ওজন যাচাইয়ের সময় ফিরিয়ে দেওয়া হয়েছে", "Declined during weight verification"));
       await loadTx(statusFilter);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Could not reject transaction.");
+      setError(err instanceof Error ? err.message : L("লেনদেন ফিরিয়ে দেওয়া যায়নি।", "Could not reject transaction."));
     } finally {
       setBusyId(null);
     }
@@ -68,7 +71,7 @@ export default function DealerTransactionsPage() {
             Purchase Requests &amp; Ledger
           </h1>
           <p className="mt-1 text-body-sm text-neutral-600">
-            Verify incoming collector scrap deliveries and review historical commercial purchases.
+            {L("কালেক্টরদের পাঠানো মাল যাচাই করুন এবং আগের কেনাকাটা দেখুন।", "Verify incoming collector scrap deliveries and review historical commercial purchases.")}
           </p>
         </div>
 
@@ -102,7 +105,7 @@ export default function DealerTransactionsPage() {
           </div>
         ) : transactions.length === 0 ? (
           <div className="p-10 text-center text-body-sm text-neutral-500">
-            No transactions found for the selected filter.
+            {L("এই ফিল্টারে কোনো লেনদেন নেই।", "No transactions found for the selected filter.")}
           </div>
         ) : (
           <div className="divide-y divide-neutral-200">
@@ -114,7 +117,7 @@ export default function DealerTransactionsPage() {
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-heading text-body font-bold text-neutral-900">
-                      {tx.collector?.fullName || "Collector"}
+                      {tx.collector?.fullName || L("কালেক্টর", "Collector")}
                     </span>
                     <span
                       className={cn(
@@ -184,7 +187,7 @@ export default function DealerTransactionsPage() {
                         onClick={() => void handleReject(tx.id)}
                         className="rounded-xl border border-neutral-300 bg-white px-3 py-2 text-body-sm font-semibold text-neutral-700 hover:bg-neutral-50 disabled:opacity-50"
                       >
-                        Decline
+                        {L("ফিরিয়ে দিন", "Decline")}
                       </button>
                     </div>
                   )}

@@ -30,13 +30,36 @@ export function estimateTrip(points: LatLng[]): { km: number; minutes: number } 
   return { km, minutes: (km / CITY_SPEED_KMH) * 60 };
 }
 
-export function formatKm(km: number): string {
-  return `${km.toFixed(1)} km`;
+export interface GeoFormatOptions {
+  /** App locale ("bn" | "en"): picks Bangla digits and unit words. */
+  locale?: string;
+  intlLocale?: string;
+  unitKm?: string;
+  unitMin?: string;
+  unitHr?: string;
 }
 
-export function formatMinutes(minutes: number): string {
+export function formatKm(km: number, opts?: GeoFormatOptions): string {
+  const bn = opts?.locale === "bn";
+  const intlLocale = opts?.intlLocale ?? (bn ? "bn-BD" : "en-US");
+  const unitKm = opts?.unitKm ?? (bn ? "কিমি" : "km");
+  const formatted = new Intl.NumberFormat(intlLocale, {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  }).format(km);
+  return `${formatted} ${unitKm}`;
+}
+
+export function formatMinutes(minutes: number, opts?: GeoFormatOptions): string {
+  const bn = opts?.locale === "bn";
+  const intlLocale = opts?.intlLocale ?? (bn ? "bn-BD" : "en-US");
+  const unitMin = opts?.unitMin ?? (bn ? "মিনিট" : "min");
+  const unitHr = opts?.unitHr ?? (bn ? "ঘণ্টা" : "hr");
+  const nf = new Intl.NumberFormat(intlLocale);
   const m = Math.max(1, Math.round(minutes));
-  return m < 60 ? `${m} min` : `${Math.floor(m / 60)} hr ${m % 60} min`;
+  return m < 60
+    ? `${nf.format(m)} ${unitMin}`
+    : `${nf.format(Math.floor(m / 60))} ${unitHr} ${nf.format(m % 60)} ${unitMin}`;
 }
 
 /** Asks the browser for the device position (free GPS, no API). */

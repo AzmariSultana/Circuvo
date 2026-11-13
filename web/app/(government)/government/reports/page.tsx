@@ -1,5 +1,7 @@
 "use client";
 
+import { useL } from "@/lib/useL";
+
 import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -74,6 +76,7 @@ function ReportsSkeleton() {
 }
 
 function GovernmentReportsContent() {
+  const L = useL();
   const locale = useLocale();
   const intlLocale = locale === "bn" ? "bn-BD" : "en-US";
   const router = useRouter();
@@ -294,7 +297,7 @@ function GovernmentReportsContent() {
           <div>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-700/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-primary-800 mb-2">
               <FileText className="h-3.5 w-3.5 text-primary-700" aria-hidden="true" />
-              Official Municipal & Environmental Audit Exports
+              {L("অফিসিয়াল অডিট রিপোর্ট", "Official Municipal & Environmental Audit Exports")}
             </span>
             <h1 className="text-h2 font-extrabold text-neutral-900">{t("title")}</h1>
             <p className="text-body-sm text-neutral-600 mt-1">{t("subtitle")}</p>

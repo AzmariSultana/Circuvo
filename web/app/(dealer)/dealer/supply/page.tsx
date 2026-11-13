@@ -1,5 +1,7 @@
 "use client";
 
+import { useL } from "@/lib/useL";
+
 import * as React from "react";
 import { MapPin, PackageSearch, Phone, Star, Truck } from "lucide-react";
 import { ErrorBanner } from "@/components/ErrorBanner";
@@ -8,6 +10,7 @@ import { getCollectorSupply, type CollectorSupplyItem } from "@/lib/api/dealers"
 import { cn } from "@/lib/utils";
 
 export default function DealerSupplyPage() {
+  const L = useL();
   const [supply, setSupply] = React.useState<CollectorSupplyItem[]>([]);
   const [materialFilter, setMaterialFilter] = React.useState<string>("ALL");
   const [isLoading, setIsLoading] = React.useState(true);
@@ -18,10 +21,10 @@ export default function DealerSupplyPage() {
     getCollectorSupply()
       .then((res) => setSupply(res.supply ?? []))
       .catch((err: unknown) =>
-        setError(err instanceof Error ? err.message : "Failed to load collector supply."),
+        setError(err instanceof Error ? err.message : L("কালেক্টরদের মালের তালিকা আনা যায়নি।", "Failed to load collector supply.")),
       )
       .finally(() => setIsLoading(false));
-  }, []);
+  }, [L]);
 
   const filtered = React.useMemo(() => {
     if (materialFilter === "ALL") return supply;
@@ -33,10 +36,10 @@ export default function DealerSupplyPage() {
       <section className="relative overflow-hidden flex flex-col gap-4 rounded-3xl border border-[#D4ECE0] bg-gradient-to-br from-[#FFFFFF] via-[#F2FAF6] to-[#E2F4EB] p-5 sm:p-6 lg:p-8 shadow-[0_12px_36px_-8px_rgba(20,125,100,0.08)] sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="font-heading text-h1 font-bold text-neutral-900">
-            Available Collector Supply
+            {L("কালেক্টরদের কাছে থাকা মাল", "Available Collector Supply")}
           </h1>
           <p className="mt-1 text-body-sm text-neutral-600">
-            Live recyclable stock held by verified collectors across Dhaka ready for commercial purchase.
+            {L("ঢাকা জুড়ে যাচাইকৃত কালেক্টরদের কাছে কেনার জন্য প্রস্তুত মাল।", "Live recyclable stock held by verified collectors across Dhaka ready for commercial purchase.")}
           </p>
         </div>
 
@@ -70,9 +73,9 @@ export default function DealerSupplyPage() {
       ) : filtered.length === 0 ? (
         <div className="rounded-2xl border border-neutral-200 bg-white p-10 text-center">
           <PackageSearch className="mx-auto h-10 w-10 text-primary-600 mb-3" />
-          <h2 className="font-heading text-h3 font-bold text-neutral-900">No Matching Stock Available</h2>
+          <h2 className="font-heading text-h3 font-bold text-neutral-900">{L("মিলছে এমন কোনো মাল নেই", "No Matching Stock Available")}</h2>
           <p className="text-body-sm text-neutral-600 mt-1">
-            When collectors complete household pickups, their sorted inventory appears here automatically.
+            {L("কালেক্টররা বাসা থেকে পিকআপ শেষ করলে তাদের বাছাই করা মাল এখানে নিজে থেকেই দেখাবে।", "When collectors complete household pickups, their sorted inventory appears here automatically.")}
           </p>
         </div>
       ) : (
@@ -97,7 +100,7 @@ export default function DealerSupplyPage() {
                             : "bg-neutral-100 text-neutral-600",
                         )}
                       >
-                        {item.isAvailable ? "Online" : "Offline"}
+                        {item.isAvailable ? L("অনলাইন", "Online") : L("অফলাইন", "Offline")}
                       </span>
                     </div>
                     <div className="flex flex-wrap items-center gap-3 mt-1 text-caption text-neutral-500">
@@ -118,7 +121,7 @@ export default function DealerSupplyPage() {
                     </div>
                   </div>
                   <div className="text-right">
-                    <span className="text-caption text-neutral-500 block">Total Stock</span>
+                    <span className="text-caption text-neutral-500 block">{L("মোট মাল", "Total Stock")}</span>
                     <span className="font-data text-data-lg font-extrabold text-primary-700">
                       {item.totalWeightKg} kg
                     </span>
@@ -127,7 +130,7 @@ export default function DealerSupplyPage() {
 
                 <div className="mt-4 pt-3 border-t border-neutral-100">
                   <span className="text-caption font-semibold text-neutral-500 block mb-2">
-                    Materials on Hand:
+                    {L("হাতে থাকা মাল:", "Materials on Hand:")}
                   </span>
                   <div className="grid grid-cols-2 gap-2">
                     {item.materials.map((m) => (
@@ -152,7 +155,7 @@ export default function DealerSupplyPage() {
 
               {item.phone && (
                 <div className="mt-4 pt-3 border-t border-neutral-100 flex items-center justify-between">
-                  <span className="text-caption text-neutral-500">Direct Collector Contact</span>
+                  <span className="text-caption text-neutral-500">{L("কালেক্টরের সাথে সরাসরি যোগাযোগ", "Direct Collector Contact")}</span>
                   <a
                     href={`tel:${item.phone}`}
                     className="inline-flex items-center gap-2 rounded-lg bg-neutral-100 px-3 py-2 font-data text-caption font-bold text-neutral-800 hover:bg-primary-50 hover:text-primary-700"

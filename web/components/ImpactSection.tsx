@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState, useRef } from "react";
 import { motion, useInView, animate, useMotionValue, useTransform } from "framer-motion";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { PageContainer } from "@/components/PageContainer";
 import { Recycle, Truck, Users, Leaf } from "lucide-react";
 
@@ -21,8 +21,11 @@ const DEFAULT_STATS: LandingStats = {
 };
 
 function AnimatedCounter({ value, duration = 2 }: { value: number; duration?: number }) {
+  const locale = useLocale();
+  const intlLocale = locale === "bn" ? "bn-BD" : "en-BD";
+  const nf = React.useMemo(() => new Intl.NumberFormat(intlLocale), [intlLocale]);
   const count = useMotionValue(0);
-  const rounded = useTransform(count, (latest) => Math.floor(latest).toLocaleString());
+  const rounded = useTransform(count, (latest) => nf.format(Math.floor(latest)));
   const ref = useRef<HTMLSpanElement>(null);
   const inView = useInView(ref, { once: true, margin: "0px 0px -50px 0px" });
 

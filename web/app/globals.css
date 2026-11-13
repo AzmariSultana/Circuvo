@@ -52,3 +52,9 @@ input[type=number] {
     margin: 0 !important;
   }
 }
+
+/* The mono data font has no Bangla glyphs: Bangla text fell back per glyph but kept
+   monospace-wide spaces ("আজকের  দর  ৳১০"). In Bangla, use the Bangla font first. */
+html[lang="bn"] .font-data {
+  font-family: var(--font-bengali), var(--font-data), ui-monospace, monospace;
+}

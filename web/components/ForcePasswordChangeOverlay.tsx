@@ -19,6 +19,7 @@ import { useTranslations } from "next-intl";
  * stops rendering on its own.
  */
 export function ForcePasswordChangeOverlay() {
+  const t = useTranslations("forcePasswordChange");
   const tErrors = useTranslations("apiErrors");
   const tFields = useTranslations("apiErrorFields");
   const { refetchUser } = useAuth();
@@ -33,11 +34,11 @@ export function ForcePasswordChangeOverlay() {
     setError(null);
 
     if (newPassword !== confirmPassword) {
-      setError("Passwords don't match.");
+      setError(t("errors.passwordsMismatch"));
       return;
     }
     if (newPassword.length < 8) {
-      setError("Password must be at least 8 characters.");
+      setError(t("errors.minLength"));
       return;
     }
 
@@ -46,7 +47,7 @@ export function ForcePasswordChangeOverlay() {
       await changeMyPassword({ currentPassword, newPassword });
       await refetchUser();
     } catch (err) {
-      setError(resolveApiError(err, tErrors, tFields, "Couldn't change your password. Try again."));
+      setError(resolveApiError(err, tErrors, tFields, t("errors.failed")));
       setIsSubmitting(false);
     }
   }
@@ -58,18 +59,15 @@ export function ForcePasswordChangeOverlay() {
           <div className="p-2 rounded-xl bg-primary-50 text-primary-700">
             <ShieldAlert className="w-5 h-5" />
           </div>
-          <h2 className="text-h4 text-neutral-900">Set a New Password</h2>
+          <h2 className="text-h4 text-neutral-900">{t("title")}</h2>
         </div>
-        <p className="text-body-sm text-neutral-600 mb-6">
-          For security, you must set your own password before you can use this account. This is a one-time
-          step; make sure to remember it, since there&apos;s no self-service reset for this account afterward.
-        </p>
+        <p className="text-body-sm text-neutral-600 mb-6">{t("description")}</p>
 
         {error && <ErrorBanner className="mb-4">{error}</ErrorBanner>}
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <Input
-            label="Current (temporary) password"
+            label={t("fields.currentPassword")}
             type="password"
             value={currentPassword}
             onChange={(e) => setCurrentPassword(e.target.value)}
@@ -77,7 +75,7 @@ export function ForcePasswordChangeOverlay() {
             autoFocus
           />
           <Input
-            label="New password"
+            label={t("fields.newPassword")}
             type="password"
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
@@ -85,7 +83,7 @@ export function ForcePasswordChangeOverlay() {
             required
           />
           <Input
-            label="Confirm new password"
+            label={t("fields.confirmPassword")}
             type="password"
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
@@ -93,7 +91,7 @@ export function ForcePasswordChangeOverlay() {
             required
           />
           <Button type="submit" disabled={isSubmitting} className="mt-2">
-            {isSubmitting ? "Setting password..." : "Set password and continue"}
+            {isSubmitting ? t("submitting") : t("submit")}
           </Button>
         </form>
       </div>

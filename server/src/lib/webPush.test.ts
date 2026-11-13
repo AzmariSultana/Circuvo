@@ -14,6 +14,9 @@ describe("webPush helpers", () => {
     assert.equal(isAllowedPushEndpoint("http://localhost:8080/push", "development"), true);
     assert.equal(isAllowedPushEndpoint("http://localhost:8080/push", "production"), false);
     assert.equal(isAllowedPushEndpoint("not-a-url", "development"), false);
+    assert.equal(isAllowedPushEndpoint("https://web.push.apple.com/abc", "production"), true);
+    assert.equal(isAllowedPushEndpoint("https://internal.example/push", "production"), false);
+    assert.equal(isAllowedPushEndpoint("https://fcm.googleapis.com.evil.example/x", "production"), false);
   });
 
   it("identifies 404 and 410 responses as expired push subscriptions", () => {

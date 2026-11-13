@@ -8,6 +8,7 @@ import { getSupportHotline, getSupportHotlineHref } from "@/lib/support";
 
 export default function OfflinePage() {
   const t = useTranslations("offline");
+  const tCommon = useTranslations("common");
   const hotline = getSupportHotline();
   const hotlineHref = getSupportHotlineHref(hotline);
 
@@ -21,12 +22,12 @@ export default function OfflinePage() {
         <div className="mb-3 flex items-center justify-center gap-2">
           <Image
             src="/images/circuvo.png"
-            alt="Circuvo"
+            alt={tCommon("logoAlt")}
             width={120}
             height={28}
             className="h-6 w-auto rounded-sm"
           />
-          <span className="font-bold text-[18px] text-neutral-900">Circuvo</span>
+          <span className="font-bold text-[18px] text-neutral-900">{tCommon("circuvo")}</span>
         </div>
 
         <h1 className="text-[22px] font-bold text-neutral-900">{t("title")}</h1>

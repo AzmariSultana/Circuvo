@@ -190,7 +190,6 @@ offersRouter.post(
       type: "OFFER_RECEIVED",
       template: { kind: "NEW_OFFER_RECEIVED", orderCode: pickupOrderCode },
       relatedPickupRequestId: pickup.id,
-      emailPreference: "emailNotificationsEnabled",
     });
 
     sendData(res, 201, { offer: toOfferSummary(offer) });
@@ -325,7 +324,6 @@ offersRouter.post(
       type: "PICKUP_STATUS_UPDATE",
       template: { kind: "OFFER_ACCEPTED", orderCode: acceptOrderCode },
       relatedPickupRequestId: offer.pickupRequestId,
-      emailPreference: "emailNotificationsEnabled",
     });
 
     // Notify the other bidders that they didn't get this one

@@ -11,7 +11,7 @@ export default function NotFound() {
   return (
     <>
       <NavBar brand={<span className="font-heading text-h4 text-neutral-900 flex items-center">
-              <Image src="/images/circuvo.png" alt="Circuvo Logo" width={200} height={40} className="h-6 w-auto rounded-sm mr-2" />
+              <Image src="/images/circuvo.png" alt={tCommon("logoAlt")} width={200} height={40} className="h-6 w-auto rounded-sm mr-2" />
               {tCommon("circuvo")}
             </span>} />
       <PageContainer as="main" className="flex min-h-[60vh] items-center justify-center py-16">

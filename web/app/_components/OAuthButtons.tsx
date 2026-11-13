@@ -31,10 +31,13 @@ export function OAuthButtons({ roleChoice, locale }: { roleChoice?: string; loca
         href={getGoogleOAuthUrl(roleChoice, locale)}
         variant="secondary"
         fullWidth
-        className="gap-2"
+        translate="no"
+        className="notranslate gap-2"
       >
         <GoogleIcon />
-        Google
+        <span translate="no" className="notranslate">
+          Google
+        </span>
       </Button>
     </div>
   );

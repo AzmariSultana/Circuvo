@@ -10,11 +10,9 @@ import { formatOrderNumber } from "../lib/orderCode";
 import { paginationQuerySchema, paginationArgs, paginateResults } from "../lib/pagination";
 import { VerificationStatus, WasteCategory, ComplaintStatus, CityCorporation, VehicleType, PickupStatus, Prisma } from "@prisma/client";
 import { createNotification } from "../lib/notifications";
-import { sendEmail, buildAccountStatusEmail } from "../lib/mailer";
 import {
   normalizeLocale,
   renderAccountStatusEmailCopy,
-  renderNotificationText,
 } from "../lib/serverI18n";
 import { logger } from "../lib/logger";
 import { toPublicCollectorProfile } from "./users";
@@ -412,24 +410,15 @@ adminRouter.post(
 
     void invalidateAdminOverviewCache();
 
-    if (updated.email) {
-      const locale = normalizeLocale(updated.preferredLocale);
+    {
       const copy = renderAccountStatusEmailCopy(
         updated.fullName,
         action === "BAN" ? "BAN" : "UNBAN",
         "COLLECTOR",
-        locale,
+        normalizeLocale(updated.preferredLocale),
         reason,
       );
-      const { subject, html, text } = buildAccountStatusEmail(
-        updated.fullName,
-        copy.title,
-        copy.message,
-        locale,
-      );
-      void sendEmail({ to: updated.email, subject, html, text }).catch((err) => {
-        logger.error({ err, userId: id }, "Failed to send collector ban status email");
-      });
+      void createNotification({ userId: id, type: "SECURITY_ALERT", title: copy.title, message: copy.message });
     }
 
     sendData(res, 200, {
@@ -515,19 +504,6 @@ adminRouter.patch(
       template: verificationTemplate,
     });
 
-    if (updated.user.email) {
-      const locale = normalizeLocale(updated.user.preferredLocale);
-      const localized = renderNotificationText(verificationTemplate, locale);
-      const { subject, html, text } = buildAccountStatusEmail(
-        updated.user.fullName,
-        localized.title,
-        localized.message,
-        locale,
-      );
-      void sendEmail({ to: updated.user.email, subject, html, text }).catch((err) => {
-        logger.error({ err, userId: id }, "Failed to send collector verification status email");
-      });
-    }
 
     sendData(res, 200, { collector: publicCollector });
   }),

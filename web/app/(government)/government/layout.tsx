@@ -1,5 +1,7 @@
 "use client";
 
+import { useL } from "@/lib/useL";
+
 import * as React from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -22,6 +24,7 @@ import { NavAuthActions } from "@/components/NavAuthActions";
 import { ForcePasswordChangeOverlay } from "@/components/ForcePasswordChangeOverlay";
 
 export default function GovernmentLayout({ children }: { children: React.ReactNode }) {
+  const L = useL();
   const { user, isLoading, isLoggingOut } = useAuth();
   const router = useRouter();
   const pathname = usePathname() ?? "";
@@ -76,7 +79,7 @@ export default function GovernmentLayout({ children }: { children: React.ReactNo
             active: pathname.startsWith("/government/handovers") ? true : undefined,
           },
           {
-            label: "Collection Programs",
+            label: L("সংগ্রহ কার্যক্রম", "Collection Programs"),
             href: "/government/programs",
             icon: ClipboardCheck,
             active: pathname.startsWith("/government/programs") ? true : undefined,
@@ -90,7 +93,7 @@ export default function GovernmentLayout({ children }: { children: React.ReactNo
         ],
       },
     ],
-    [pathname, t],
+    [pathname, t, L],
   );
 
   if (isLoading) return null;
@@ -134,7 +137,7 @@ export default function GovernmentLayout({ children }: { children: React.ReactNo
               <Link href="/government" className="flex items-center gap-2 font-brand text-xl font-bold text-[#152822] shrink-0">
                 <Image
                   src="/images/circuvo.png"
-                  alt="Circuvo Logo"
+                  alt={L("Circuvo লোগো", "Circuvo Logo")}
                   width={200}
                   height={40}
                   className="h-6 w-auto rounded-sm shrink-0"

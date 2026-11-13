@@ -132,17 +132,31 @@ export interface PickupRequestSummary {
   } | null;
 }
 
+export interface WeightRangeFormatOptions {
+  /** App locale ("bn" | "en"): picks Bangla digits and unit words. */
+  locale?: string;
+  intlLocale?: string;
+  unitKg?: string;
+  translateUnit?: (unit: string) => string;
+}
+
 export function formatEstimatedWeightRange(
-  minKg: number | null, 
-  maxKg: number | null, 
-  items?: { quantity?: number | null; quantityUnit?: string | null; exactWeightKg?: number | null }[]
+  minKg: number | null,
+  maxKg: number | null,
+  items?: { quantity?: number | null; quantityUnit?: string | null; exactWeightKg?: number | null }[],
+  opts?: WeightRangeFormatOptions,
 ): string | null {
+  const bn = opts?.locale === "bn";
+  const nf = new Intl.NumberFormat(opts?.intlLocale ?? (bn ? "bn-BD" : "en-US"), { maximumFractionDigits: 2 });
+  const unitKg = opts?.unitKg ?? (bn ? "কেজি" : "kg");
+  const BN_UNITS: Record<string, string> = { kg: "কেজি", bags: "বস্তা", boxes: "বাক্স", pieces: "টি" };
+  const translateUnit = opts?.translateUnit ?? ((u: string) => (bn ? BN_UNITS[u] ?? u : u));
   const parts: string[] = [];
   let hasNonKg = false;
   const unitCounts: Record<string, number> = {};
   let totalCalculatedKg = 0;
   let hasCalculatedKg = false;
-  
+
   if (items && items.length > 0) {
     for (const item of items) {
       if (typeof item.exactWeightKg === "number") {
@@ -161,25 +175,31 @@ export function formatEstimatedWeightRange(
   }
 
   if (hasCalculatedKg) {
-    parts.push(`${totalCalculatedKg} kg`);
+    parts.push(`${nf.format(totalCalculatedKg)} ${unitKg}`);
   } else if (!hasNonKg && minKg != null && maxKg != null && (minKg > 0 || maxKg > 0)) {
-    parts.push(minKg === maxKg ? `${minKg} kg` : `${minKg}-${maxKg} kg`);
+    parts.push(
+      minKg === maxKg
+        ? `${nf.format(minKg)} ${unitKg}`
+        : `${nf.format(minKg)}-${nf.format(maxKg)} ${unitKg}`,
+    );
   }
 
   if (hasNonKg) {
     for (const [unit, qty] of Object.entries(unitCounts)) {
-      parts.push(`${qty} ${unit}`);
+      parts.push(`${nf.format(qty)} ${translateUnit(unit)}`);
     }
   }
 
   if (parts.length > 0) {
     return parts.join(", ");
   }
-  
+
   if (!items && minKg != null && maxKg != null && (minKg > 0 || maxKg > 0)) {
-     return minKg === maxKg ? `${minKg} kg` : `${minKg}-${maxKg} kg`;
+    return minKg === maxKg
+      ? `${nf.format(minKg)} ${unitKg}`
+      : `${nf.format(minKg)}-${nf.format(maxKg)} ${unitKg}`;
   }
-  
+
   return null;
 }
 

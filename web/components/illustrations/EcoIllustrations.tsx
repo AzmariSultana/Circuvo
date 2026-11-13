@@ -1,5 +1,6 @@
 import * as React from "react";
 import Image from "next/image";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 
 /**
@@ -103,6 +104,7 @@ export function ImpactHillsArtwork({ className }: { className?: string }) {
  * with zero hard rectangular edges.
  */
 export function RecyclingHeroArtwork({ className }: { className?: string }) {
+  const tCommon = useTranslations("common");
   return (
     <div
       className={cn(
@@ -112,7 +114,7 @@ export function RecyclingHeroArtwork({ className }: { className?: string }) {
     >
       <Image
         src="/images/recycling-hero-banner.png"
-        alt="Sorted recyclables illustration with green recycling bin, cardboard, books, metal can, and plastic bottles"
+        alt={tCommon("illustrations.recyclingHeroAlt")}
         width={960}
         height={540}
         className="w-full h-full object-contain object-bottom scale-[1.03] [mask-image:radial-gradient(ellipse_92%_90%_at_55%_52%,black_72%,transparent_100%)]"
@@ -128,6 +130,7 @@ export function RecyclingHeroArtwork({ className }: { className?: string }) {
  * Feathered edges blend seamlessly into the soft mint hero gradient.
  */
 export function CollectorLogisticsArtwork({ className }: { className?: string }) {
+  const tCommon = useTranslations("common");
   return (
     <div
       className={cn(
@@ -137,7 +140,7 @@ export function CollectorLogisticsArtwork({ className }: { className?: string })
     >
       <Image
         src="/images/collector-logistics-banner.png"
-        alt="Collector tricycle van carrying sorted recyclables along a GPS route in Dhaka"
+        alt={tCommon("illustrations.collectorLogisticsAlt")}
         width={960}
         height={540}
         className="w-full h-full object-contain object-bottom scale-[1.03] [mask-image:radial-gradient(ellipse_92%_90%_at_55%_52%,black_72%,transparent_100%)]"

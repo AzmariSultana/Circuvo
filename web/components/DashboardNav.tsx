@@ -110,15 +110,18 @@ export function DashboardNav({
   showLogoutInDrawer = true,
   simpleMobile = false,
   tabletSidebarMode = "rail",
-  logoutLabel = "Log out",
-  moreLabel = "More",
-  profileLabel = "View Profile",
+  logoutLabel: logoutLabelProp,
+  moreLabel: moreLabelProp,
+  profileLabel: profileLabelProp,
   profileHref,
 }: DashboardNavProps) {
   const pathname = usePathname();
   const router = useRouter();
   const { user, logout } = useAuth();
   const tCommon = useTranslations("common");
+  const logoutLabel = logoutLabelProp ?? tCommon("logout");
+  const moreLabel = moreLabelProp ?? tCommon("more");
+  const profileLabel = profileLabelProp ?? tCommon("viewProfile");
   const allItems = React.useMemo(() => sections.flatMap((s) => s.items), [sections]);
   const activeStates = React.useMemo(() => resolveActiveStates(allItems, pathname), [allItems, pathname]);
   const [openForPathname, setOpenForPathname] = React.useState<string | null>(null);
@@ -214,7 +217,7 @@ export function DashboardNav({
             <Link href="/" className="flex items-center gap-2 font-brand text-2xl font-bold tracking-wide text-white leading-none">
               <Image
                 src="/images/circuvo.png"
-                alt="Circuvo Logo"
+                alt={tCommon("logoAlt")}
                 width={120}
                 height={32}
                 className="h-6 w-auto rounded-sm"
@@ -325,7 +328,7 @@ export function DashboardNav({
         >
           <div className="flex h-[72px] w-full shrink-0 items-center justify-center border-b border-white/10">
             <Link href="/" className="font-brand text-2xl font-bold text-white" aria-label={tCommon("navHome")}>
-              C
+              {tCommon("brandInitial")}
             </Link>
           </div>
           <ul className="flex flex-col items-center gap-1 pt-6">

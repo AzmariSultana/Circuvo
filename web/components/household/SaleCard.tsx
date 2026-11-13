@@ -732,7 +732,7 @@ function WithCollector({
           <div className="flex flex-wrap items-center justify-between gap-2 px-1">
             <span className="inline-flex items-center gap-2 text-body-sm font-bold text-neutral-900">
               <Navigation className="h-4 w-4 text-[#2563EB]" aria-hidden="true" />
-              <span>{locale === "bn" ? "সংগ্রহকারীর লাইভ অবস্থান" : "Live Collector Tracking"}</span>
+              <span>{t("liveTrackingTitle")}</span>
             </span>
             {routeInfo && (
               <span className="inline-flex items-center gap-1.5 rounded-full border border-[#B8D6F5] bg-[#EBF3FE] px-3 py-1 font-data text-caption font-bold text-[#1D5B9E]">

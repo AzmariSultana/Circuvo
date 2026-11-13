@@ -107,7 +107,6 @@ async function completePayment(paymentId: string, data: Prisma.PaymentUpdateMany
     type: "GENERIC",
     template: { kind: "PAYMENT_RECEIVED", orderCode, amount: payment.amount },
     relatedPickupRequestId: payment.pickupId ?? undefined,
-    emailPreference: "emailNotificationsEnabled",
   });
   return true;
 }
@@ -187,7 +186,6 @@ router.post(
       type: "GENERIC",
       template: { kind: "CASH_PAYMENT_CLAIM", orderCode: codOrderCode, amount: payment.amount },
       relatedPickupRequestId: payment.pickupId ?? undefined,
-      emailPreference: "emailNotificationsEnabled",
     });
 
     sendData(res, 200, { payment: updated, awaitingConfirmation: true });
@@ -251,7 +249,6 @@ router.post(
       type: "GENERIC",
       template: { kind: "CASH_PAYMENT_REJECTED", orderCode: cashRejectCode },
       relatedPickupRequestId: payment.pickupId ?? undefined,
-      emailPreference: "emailNotificationsEnabled",
     });
     sendData(res, 200, { success: true });
   }),

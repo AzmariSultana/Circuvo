@@ -111,6 +111,9 @@ const envSchema = z.object({
   need(Boolean(e.SSLCOMMERZ_STORE_ID && e.SSLCOMMERZ_STORE_PASS), "SSLCOMMERZ_STORE_ID", "SSLCommerz credentials are required in production");
   need(e.API_URL.startsWith("https://"), "API_URL", "must be https in production");
   need(e.APP_URL.startsWith("https://"), "APP_URL", "must be https in production");
+  // Without a shared store each instance counts login/PIN failures separately,
+  // multiplying the guesses an attacker gets. Free tiers (Upstash, Render Key Value) are enough.
+  need(Boolean(e.REDIS_URL), "REDIS_URL", "is required in production so rate limits are shared across instances");
 });
 
 export type Env = z.infer<typeof envSchema>;

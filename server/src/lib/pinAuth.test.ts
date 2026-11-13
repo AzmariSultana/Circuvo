@@ -71,6 +71,21 @@ describe("pinAuth helpers", () => {
     });
   });
 
+  it("escalates PIN lockouts and keeps counting until a successful sign-in", () => {
+    const now = 1_700_000_000_000;
+    const minutes: number[] = [];
+    let attempts = 0;
+    for (let i = 0; i < MAX_PIN_ATTEMPTS * 9; i++) {
+      const next = computeNextPinFailureState(attempts, now);
+      attempts = next.failedPinAttempts;
+      if (next.justLocked) minutes.push(next.lockMinutes);
+      else assert.equal(next.remainingAttempts, MAX_PIN_ATTEMPTS - (attempts % MAX_PIN_ATTEMPTS));
+    }
+    // 15 min doubling, capped at 24 h.
+    assert.deepEqual(minutes, [15, 30, 60, 120, 240, 480, 960, 1440, 1440]);
+    assert.equal(attempts, MAX_PIN_ATTEMPTS * 9);
+  });
+
   it("normalizes rate-limiter account keys across formats", () => {
     assert.equal(normalizeAccountRateLimitKey("+8801712345678"), "01712345678");
     assert.equal(normalizeAccountRateLimitKey("০১৭১২৩৪৫৬৭৮"), "01712345678");

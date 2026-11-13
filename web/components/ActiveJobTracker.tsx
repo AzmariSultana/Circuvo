@@ -923,11 +923,11 @@ function ActiveJobCard({
                     <span className="font-data font-semibold text-neutral-800">{orderNumber(job.id)}</span>
                     <span>·</span>
                     <span>{job.items.map((i) => categoryLabel(i.category)).join(" · ")}</span>
-                    {formatEstimatedWeightRange(job.estimatedMinKg, job.estimatedMaxKg, job.items) && (
+                    {formatEstimatedWeightRange(job.estimatedMinKg, job.estimatedMaxKg, job.items, { locale }) && (
                       <>
                         <span>·</span>
                         <span>
-                          {formatEstimatedWeightRange(job.estimatedMinKg, job.estimatedMaxKg, job.items)}
+                          {formatEstimatedWeightRange(job.estimatedMinKg, job.estimatedMaxKg, job.items, { locale })}
                         </span>
                       </>
                     )}
@@ -1100,7 +1100,7 @@ function ActiveJobCard({
             <div>
               <p className="text-caption font-medium text-neutral-500">{t("amount")}</p>
               <p className="mt-1 font-data font-semibold text-neutral-900">
-                {formatEstimatedWeightRange(job.estimatedMinKg, job.estimatedMaxKg, job.items) || "-"}
+                {formatEstimatedWeightRange(job.estimatedMinKg, job.estimatedMaxKg, job.items, { locale }) || "-"}
               </p>
             </div>
             <div>

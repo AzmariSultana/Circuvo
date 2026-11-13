@@ -220,7 +220,6 @@ export async function completePickupWithWeights(
         cashConfirmed: paidOffline,
       },
       relatedPickupRequestId: pickupRequestId,
-      emailPreference: "emailNotificationsEnabled",
     });
   }
 

@@ -479,7 +479,7 @@ function SellPageContent() {
                             {t(`items.${category}`)}
                           </span>
                           {p && (
-                            <span className="font-data text-caption font-bold text-[#15803D] tabular-nums">
+                            <span className="text-caption font-bold leading-snug text-[#15803D] tabular-nums">
                               {t("pricePerKg", { min: p.pricePerKgMin, max: p.pricePerKgMax })}
                             </span>
                           )}
@@ -743,7 +743,7 @@ function SellPageContent() {
       </div>
 
       {/* Mobile & Tablet Thumb-Friendly Floating Action Bar */}
-      <div className="fixed inset-x-0 bottom-[88px] z-30 px-4 lg:hidden">
+      <div className="fixed inset-x-0 bottom-[88px] z-30 px-4 md:bottom-0 md:left-[212px] md:border-t md:border-neutral-200 md:bg-white/95 md:py-3 md:backdrop-blur lg:hidden">
         <div className="mx-auto max-w-xl">
           {step < 3 ? (
             <button

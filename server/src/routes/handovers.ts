@@ -2,7 +2,7 @@ import { Router, type Request, type Response } from "express";
 import { z } from "zod";
 import { prisma } from "../lib/prisma";
 import { asyncHandler } from "../lib/asyncHandler";
-import { requireAuth } from "../lib/rbac";
+import { requireAuth, requireGovernmentCity } from "../lib/rbac";
 import { requireRole } from "../lib/rbac";
 import { requireCsrf } from "../lib/csrf";
 import { sendData, sendError } from "../lib/apiResponse";
@@ -87,6 +87,10 @@ handoversRouter.get(
 
     if (role !== "COLLECTOR" && role !== "GOVERNMENT") {
       sendError(res, 403, "FORBIDDEN", "Not authorized to view handovers.");
+      return;
+    }
+    if (role === "GOVERNMENT" && !req.user?.cityCorporation) {
+      sendError(res, 403, "NO_CITY_ASSIGNED", "This government account has no city corporation assigned.");
       return;
     }
 
@@ -250,6 +254,7 @@ handoversRouter.post(
   "/:id/accept",
   requireAuth,
   requireRole("GOVERNMENT"),
+  requireGovernmentCity,
   requireCsrf,
   asyncHandler(async (req: Request, res: Response) => {
     const { id } = req.params;
@@ -335,6 +340,7 @@ handoversRouter.post(
   "/:id/reject",
   requireAuth,
   requireRole("GOVERNMENT"),
+  requireGovernmentCity,
   requireCsrf,
   asyncHandler(async (req: Request, res: Response) => {
     const { id } = req.params;

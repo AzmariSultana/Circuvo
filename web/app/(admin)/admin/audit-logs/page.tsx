@@ -1,5 +1,7 @@
 "use client";
 
+import { useL } from "@/lib/useL";
+
 import * as React from "react";
 import { ShieldAlert, Clock } from "lucide-react";
 import { ErrorBanner } from "@/components/ErrorBanner";
@@ -7,6 +9,7 @@ import { RecyclingHeroArtwork } from "@/components/illustrations/EcoIllustration
 import { getAdminGlobalAuditLogs, type AdminAuditLogEntry } from "@/lib/api/admin";
 
 export default function AdminAuditLogsPage() {
+  const L = useL();
   const [logs, setLogs] = React.useState<AdminAuditLogEntry[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
@@ -16,10 +19,10 @@ export default function AdminAuditLogsPage() {
     getAdminGlobalAuditLogs(60)
       .then((res) => setLogs(res.logs ?? []))
       .catch((err: unknown) =>
-        setError(err instanceof Error ? err.message : "Failed to load audit logs."),
+        setError(err instanceof Error ? err.message : L("অডিট লগ আনা যায়নি।", "Failed to load audit logs.")),
       )
       .finally(() => setIsLoading(false));
-  }, []);
+  }, [L]);
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 flex flex-col gap-6">
@@ -30,10 +33,10 @@ export default function AdminAuditLogsPage() {
           </div>
           <div>
             <h1 className="font-heading text-h1 font-bold text-neutral-900">
-              Platform Audit Logs
+              {L("প্ল্যাটফর্ম অডিট লগ", "Platform Audit Logs")}
             </h1>
             <p className="text-body-sm text-neutral-600">
-              Immutable trail of administrative actions across pickups, collectors, dealers, and complaints.
+              {L("পিকআপ, কালেক্টর, ডিলার ও অভিযোগে অ্যাডমিনের সব কাজের অপরিবর্তনীয় রেকর্ড।", "Immutable trail of administrative actions across pickups, collectors, dealers, and complaints.")}
             </p>
           </div>
         </div>
@@ -53,7 +56,7 @@ export default function AdminAuditLogsPage() {
           </div>
         ) : logs.length === 0 ? (
           <div className="p-10 text-center text-body-sm text-neutral-500">
-            No administrative audit events recorded yet.
+            {L("এখনো কোনো অ্যাডমিন কার্যক্রম রেকর্ড হয়নি।", "No administrative audit events recorded yet.")}
           </div>
         ) : (
           <div className="divide-y divide-neutral-200">
@@ -77,7 +80,7 @@ export default function AdminAuditLogsPage() {
                 </div>
 
                 <div className="text-left sm:text-right text-caption text-neutral-500">
-                  <p className="font-semibold text-neutral-800">{entry.admin?.fullName || "Admin"}</p>
+                  <p className="font-semibold text-neutral-800">{entry.admin?.fullName || L("অ্যাডমিন", "Admin")}</p>
                   <p className="inline-flex items-center gap-1 font-data">
                     <Clock className="h-3 w-3" />
                     {new Date(entry.createdAt).toLocaleString()}

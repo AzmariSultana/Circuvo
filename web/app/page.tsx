@@ -129,7 +129,7 @@ export default async function Home() {
                 <div className="relative w-[220px] h-[220px] md:w-[320px] md:h-[320px] lg:w-[360px] lg:h-[360px] flex items-center justify-center group z-10">
                   <Image
                     src="/images/circuvo-bin.png"
-                    alt="Circuvo Mascot"
+                    alt={t("hero.mascotAlt")}
                     fill
                     className="object-contain transition-transform duration-700 group-hover:scale-[1.02]"
                     priority
@@ -142,8 +142,8 @@ export default async function Home() {
                       <CheckCircle2 size={15} />
                     </div>
                     <div className="flex flex-col">
-                      <span className="text-[12px] font-semibold text-neutral-500 leading-none">Pickup Confirmed</span>
-                      <span className="text-[14px] font-bold text-neutral-900 leading-none mt-1 whitespace-nowrap">Collector arriving in 25 mins</span>
+                      <span className="text-[12px] font-semibold text-neutral-500 leading-none">{t("hero.floatingConfirmed.label")}</span>
+                      <span className="text-[14px] font-bold text-neutral-900 leading-none mt-1 whitespace-nowrap">{t("hero.floatingConfirmed.value")}</span>
                     </div>
                   </div>
 
@@ -153,8 +153,8 @@ export default async function Home() {
                       <span className="font-bold text-[14px]">৳</span>
                     </div>
                     <div className="flex flex-col">
-                      <span className="text-[12px] font-semibold text-neutral-500 leading-none">You Earned</span>
-                      <span className="text-[15px] font-extrabold font-data text-primary-700 leading-none mt-1 whitespace-nowrap">৳320 · 14.5 kg</span>
+                      <span className="text-[12px] font-semibold text-neutral-500 leading-none">{t("hero.floatingEarned.label")}</span>
+                      <span className="text-[15px] font-extrabold font-data text-primary-700 leading-none mt-1 whitespace-nowrap">{t("hero.floatingEarned.value")}</span>
                     </div>
                   </div>
 
@@ -185,15 +185,15 @@ export default async function Home() {
                      <div className="w-12 h-12 relative mb-1 flex items-center justify-center">
                         <Image 
                           src="/images/plastic-bottle.png"
-                          alt="Plastic Bottle"
+                          alt={t("hero.floatingBottle.alt")}
                           fill
                           className="object-contain"
                           sizes="48px"
                         />
                      </div>
                      <div className="flex flex-col w-full px-1 text-center">
-                       <span className="text-[13px] font-bold text-neutral-900 leading-tight">PET Plastic</span>
-                       <span className="text-[12px] font-bold font-data text-primary-600 leading-tight mt-1">৳18–35 / kg</span>
+                       <span className="text-[13px] font-bold text-neutral-900 leading-tight">{t("hero.floatingBottle.label")}</span>
+                       <span className="text-[12px] font-bold font-data text-primary-600 leading-tight mt-1">{t("hero.floatingBottle.rate")}</span>
                      </div>
                   </div>
 
@@ -211,45 +211,42 @@ export default async function Home() {
           <PageContainer className="px-6 md:px-12 lg:px-16 max-w-7xl mx-auto">
             <div className="text-center max-w-2xl mx-auto mb-10">
               <span className="inline-block px-3 py-1 rounded-full bg-primary-50 text-primary-700 text-xs font-bold uppercase tracking-wider mb-3">
-                Transparent Market Rates
+                {t("marketRates.badge")}
               </span>
               <h2 className="font-heading text-2xl md:text-3xl font-bold text-neutral-900 mb-3">
-                Indicative Scrap Categories &amp; Prices
+                {t("marketRates.title")}
               </h2>
               <p className="text-neutral-600 text-[15px]">
-                Sell your sorted household recyclables at transparent, market-linked rates across Dhaka.
+                {t("marketRates.subtitle")}
               </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {[
-                { name: "Paper & Newspapers", category: "PAPER", examples: "Newspapers, books, magazines, office paper", rate: "৳12 – 22 / kg" },
-                { name: "Corrugated Cardboard", category: "CARDBOARD", examples: "Shipping cartons, packaging boxes, kraft board", rate: "৳10 – 18 / kg" },
-                { name: "Plastics (PET / HDPE)", category: "PLASTIC", examples: "Water bottles, containers, packaging, jugs", rate: "৳18 – 35 / kg" },
-                { name: "Metals (Iron / Aluminum)", category: "METAL", examples: "Pipes, cans, utensils, wires, scrap metal", rate: "৳35 – 120 / kg" },
-                { name: "Electronics (E-Waste)", category: "ELECTRONIC", examples: "Old phones, cables, small appliances, PCBs", rate: "৳50 – 300 / kg" },
-                { name: "Glass Bottles & Jars", category: "GLASS", examples: "Beverage bottles, jars, intact glassware", rate: "৳5 – 12 / kg" },
-              ].map((cat) => (
+              {(["PAPER", "CARDBOARD", "PLASTIC", "METAL", "ELECTRONIC", "GLASS"] as const).map((category) => (
                 <div
-                  key={cat.name}
+                  key={category}
                   className="rounded-3xl border border-[#DFECE5] bg-gradient-to-br from-[#FFFFFF] via-[#F9FCFA] to-[#EAF7F1] p-4 sm:p-5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 sm:gap-4 shadow-[0_4px_18px_-4px_rgba(13,87,71,0.05)] hover:-translate-y-[1px] hover:border-primary-300 transition-all"
                 >
                   <div className="flex items-center gap-3 min-w-0 flex-1">
-                    <MaterialCategorySticker category={cat.category} className="h-12 w-14 sm:h-14 sm:w-16 shrink-0" />
+                    <MaterialCategorySticker category={category} className="h-12 w-14 sm:h-14 sm:w-16 shrink-0" />
                     <div className="min-w-0">
-                      <h3 className="font-heading text-[16px] font-bold text-neutral-900 leading-snug">{cat.name}</h3>
-                      <p className="text-[13px] text-neutral-600 mt-1 line-clamp-2">{cat.examples}</p>
+                      <h3 className="font-heading text-[16px] font-bold text-neutral-900 leading-snug">
+                        {t(`marketRates.items.${category}.name`)}
+                      </h3>
+                      <p className="text-[13px] text-neutral-600 mt-1 line-clamp-2">
+                        {t(`marketRates.items.${category}.examples`)}
+                      </p>
                     </div>
                   </div>
                   <span className="shrink-0 rounded-full bg-white/90 px-3 py-1 font-data text-[13px] font-extrabold text-[#15803D] border border-[#C6E7D7] shadow-sm">
-                    {cat.rate}
+                    {t(`marketRates.items.${category}.rate`)}
                   </span>
                 </div>
               ))}
             </div>
 
             <p className="text-center text-[13px] text-neutral-500 mt-6">
-              * Prices shown are indicative market rates and may vary by location, material purity, and collector offer.
+              {t("marketRates.footnote")}
             </p>
           </PageContainer>
         </section>
@@ -259,76 +256,28 @@ export default async function Home() {
           <PageContainer className="px-6 md:px-12 lg:px-16 max-w-7xl mx-auto">
             <div className="text-center max-w-2xl mx-auto mb-10">
               <span className="inline-block px-3 py-1 rounded-full bg-primary-50 text-primary-700 text-xs font-bold uppercase tracking-wider mb-3">
-                Connected Circular Economy
+                {t("ecosystem.badge")}
               </span>
               <h2 className="font-heading text-2xl md:text-3xl font-bold text-neutral-900 mb-3">
-                Built for Every Stakeholder in the Value Chain
+                {t("ecosystem.title")}
               </h2>
               <p className="text-neutral-600 text-[15px]">
-                Connecting households, local collectors, commercial recyclers, and municipal authorities in one verified network.
+                {t("ecosystem.subtitle")}
               </p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-              {[
-                {
-                  title: "For Households",
-                  badge: "Seller Portal",
-                  icon: HomeIcon,
-                  points: [
-                    "Schedule doorstep scrap pickups",
-                    "Transparent per-kg pricing & weighing",
-                    "Instant Cash or bKash/Nagad payout",
-                    "Earn Green Points & digital receipts",
-                  ],
-                  ctaLabel: "Sell Your Scrap",
-                  ctaHref: "/signup?role=USER",
-                },
-                {
-                  title: "For Scrap Collectors",
-                  badge: "Collector Portal",
-                  icon: Truck,
-                  points: [
-                    "Receive nearby verified pickup jobs",
-                    "Optimize daily collection routes",
-                    "Sell stock to verified scrap dealers",
-                    "Submit municipal material handovers",
-                  ],
-                  ctaLabel: "Join as Collector",
-                  ctaHref: "/signup?role=COLLECTOR",
-                },
-                {
-                  title: "For Recycling Businesses",
-                  badge: "Dealer / Recycler Portal",
-                  icon: Building2,
-                  points: [
-                    "Publish live per-kg buying rates",
-                    "Source sorted scrap from collectors",
-                    "Verify weights & issue digital receipts",
-                    "Track material inventory & supply",
-                  ],
-                  ctaLabel: "Register as Dealer",
-                  ctaHref: "/signup?role=DEALER",
-                },
-                {
-                  title: "For Municipal Authorities",
-                  badge: "Government Portal",
-                  icon: Landmark,
-                  points: [
-                    "Monitor ward-level waste diversion",
-                    "Track authorized collection programs",
-                    "Verify municipal handover chains",
-                    "Export Solid Waste Rules 2021 reports",
-                  ],
-                  ctaLabel: "Municipal Login",
-                  ctaHref: "/login",
-                },
-              ].map((card, idx) => {
+              {([
+                { key: "household", icon: HomeIcon, ctaHref: "/signup?role=USER" },
+                { key: "collector", icon: Truck, ctaHref: "/signup?role=COLLECTOR" },
+                { key: "dealer", icon: Building2, ctaHref: "/signup?role=DEALER" },
+                { key: "government", icon: Landmark, ctaHref: "/login" },
+              ] as const).map((card, idx) => {
                 const IconComp = card.icon;
                 const isPrimaryHighlight = idx === 0;
                 return (
                   <div
-                    key={card.title}
+                    key={card.key}
                     className={
                       isPrimaryHighlight
                         ? "rounded-3xl border border-[#BFE4D2] bg-gradient-to-br from-[#E4F4EC] via-[#EEF9F3] to-white p-6 flex flex-col justify-between shadow-[0_8px_24px_-6px_rgba(20,125,100,0.1)]"
@@ -341,15 +290,17 @@ export default async function Home() {
                           <IconComp size={22} />
                         </div>
                         <span className="rounded-full bg-white/90 border border-[#D4ECE0] px-3 py-1 text-[11px] font-bold text-primary-800">
-                          {card.badge}
+                          {t(`ecosystem.cards.${card.key}.badge`)}
                         </span>
                       </div>
-                      <h3 className="font-heading text-[18px] font-bold text-neutral-900 mb-3">{card.title}</h3>
+                      <h3 className="font-heading text-[18px] font-bold text-neutral-900 mb-3">
+                        {t(`ecosystem.cards.${card.key}.title`)}
+                      </h3>
                       <ul className="space-y-2 mb-6">
-                        {card.points.map((pt) => (
-                          <li key={pt} className="flex items-start gap-2 text-[13px] text-neutral-600">
+                        {(["p1", "p2", "p3", "p4"] as const).map((ptKey) => (
+                          <li key={ptKey} className="flex items-start gap-2 text-[13px] text-neutral-600">
                             <CheckCircle2 size={15} className="text-primary-600 shrink-0 mt-1" />
-                            <span>{pt}</span>
+                            <span>{t(`ecosystem.cards.${card.key}.points.${ptKey}`)}</span>
                           </li>
                         ))}
                       </ul>
@@ -359,7 +310,7 @@ export default async function Home() {
                       variant="secondary"
                       className="w-full justify-center rounded-xl border border-primary-600/30 bg-white text-primary-700 hover:bg-primary-50 text-[14px] font-semibold"
                     >
-                      {card.ctaLabel}
+                      {t(`ecosystem.cards.${card.key}.cta`)}
                     </Button>
                   </div>
                 );

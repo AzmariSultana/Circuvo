@@ -89,6 +89,20 @@ export const accountRateLimiter = limiter("acct", 60 * 60 * 1000, 10, {
   },
 });
 
+/**
+ * Daily cap on failed attempts per account. A 4-digit PIN has 10,000 values:
+ * 10/hour alone allows ~240/day (cracked in ~3 weeks); 30/day pushes that to ~5 months.
+ */
+export const accountDailyRateLimiter = limiter("acctday", 24 * 60 * 60 * 1000, 30, {
+  skipSuccessfulRequests: true,
+  keyGenerator: (req) => {
+    const normalized = normalizeAccountRateLimitKey(
+      req.body?.identifier ?? req.body?.phone ?? req.body?.email ?? req.user?.id,
+    );
+    return normalized ? `id:${normalized}` : `ip:${fallbackIpKey(req)}`;
+  },
+});
+
 /** Image upload / AI analysis: memory heavy (sharp) and billed per call (Gemini, Cloudinary). */
 export const uploadRateLimiter = limiter("upload", 15 * 60 * 1000, 20);
 

@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 
 export const MAX_PIN_ATTEMPTS = 5;
 export const PIN_LOCKOUT_MS = 15 * 60 * 1000;
+export const PIN_MAX_LOCKOUT_MS = 24 * 60 * 60 * 1000;
 
 const BANGLA_DIGIT_OFFSET = "০".charCodeAt(0);
 const ASCII_ZERO = "0".charCodeAt(0);
@@ -81,22 +82,39 @@ export function isPinLocked(
   };
 }
 
+/**
+ * Failures keep counting until a successful sign-in. Every MAX_PIN_ATTEMPTS-th
+ * failure locks the PIN, doubling each time (15 min, 30 min, 1 h … 24 h), so a
+ * 4-digit PIN can't be walked through by waiting out short locks.
+ */
 export function computeNextPinFailureState(
   currentFailedAttempts: number,
   nowMs: number = Date.now(),
-): { failedPinAttempts: number; pinLockedUntil: Date | null; justLocked: boolean } {
+): {
+  failedPinAttempts: number;
+  pinLockedUntil: Date | null;
+  justLocked: boolean;
+  lockMinutes: number;
+  remainingAttempts: number;
+} {
   const nextAttempts = Math.max(0, currentFailedAttempts) + 1;
-  if (nextAttempts >= MAX_PIN_ATTEMPTS) {
+  if (nextAttempts % MAX_PIN_ATTEMPTS === 0) {
+    const round = nextAttempts / MAX_PIN_ATTEMPTS;
+    const lockMs = Math.min(PIN_LOCKOUT_MS * 2 ** (round - 1), PIN_MAX_LOCKOUT_MS);
     return {
-      failedPinAttempts: MAX_PIN_ATTEMPTS,
-      pinLockedUntil: new Date(nowMs + PIN_LOCKOUT_MS),
+      failedPinAttempts: nextAttempts,
+      pinLockedUntil: new Date(nowMs + lockMs),
       justLocked: true,
+      lockMinutes: lockMs / 60_000,
+      remainingAttempts: 0,
     };
   }
   return {
     failedPinAttempts: nextAttempts,
     pinLockedUntil: null,
     justLocked: false,
+    lockMinutes: 0,
+    remainingAttempts: MAX_PIN_ATTEMPTS - (nextAttempts % MAX_PIN_ATTEMPTS),
   };
 }
 

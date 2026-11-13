@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { AlertTriangle } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import type { Map as MapLibreMap, Marker as MapLibreMarker, GeoJSONSource } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { publicEnv } from "@/lib/env";
@@ -54,10 +54,11 @@ function lineFeature(coords: [number, number][]) {
   return { type: "Feature" as const, properties: {}, geometry: { type: "LineString" as const, coordinates: coords } };
 }
 
-function pin(label: string, color: string) {
+function pin(label: string, color: string, defaultLabel = "Map pin") {
   const el = document.createElement("div");
   el.setAttribute("role", "img");
-  el.setAttribute("aria-label", label || "Map pin");
+  // Icon codes (PIN/HOME/VAN) aren't words; screen readers get the translated label instead.
+  el.setAttribute("aria-label", !label || /^[A-Z]{3,4}$/.test(label) ? defaultLabel : label);
   el.style.cssText = `min-width:34px;height:34px;padding:0 9px;border-radius:9999px;background:${color};color:#fff;border:2.5px solid #fff;box-shadow:0 4px 12px rgba(15,23,42,.28);display:flex;align-items:center;justify-content:center;font:700 13px/1 system-ui,sans-serif;letter-spacing:0.01em`;
   if (!label || label === "PIN" || label === "HOME") {
     el.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>`;
@@ -89,6 +90,7 @@ async function routeGeometry(points: LatLng[]): Promise<[number, number][]> {
 
 export function Map({ center, marker, zoom = 14, className, routeOrigin, routeDestination, onRouteCalculated, waypoints, onLegsCalculated, circleRadiusMeters, onMapClick }: MapProps) {
   const t = useTranslations("map");
+  const locale = useLocale();
   const containerRef = React.useRef<HTMLDivElement | null>(null);
   const mapRef = React.useRef<MapLibreMap | null>(null);
   const libRef = React.useRef<typeof import("maplibre-gl") | null>(null);
@@ -162,9 +164,9 @@ export function Map({ center, marker, zoom = 14, className, routeOrigin, routeDe
     markersRef.current = [];
     const add = (p: LatLng, el: HTMLElement) => markersRef.current.push(new lib.Marker({ element: el }).setLngLat([p.lng, p.lat]).addTo(map));
 
-    if (marker) add(marker, pin(marker.label ?? "PIN", BRAND_GREEN));
-    if (routeOrigin && stops.length > 0) add(routeOrigin, pin("VAN", "#2563EB"));
-    stops.forEach((s, i) => add(s, pin(s.label && s.label.length <= 3 ? s.label : String(i + 1), "#0D9488")));
+    if (marker) add(marker, pin(marker.label ?? "PIN", BRAND_GREEN, t("pinAria")));
+    if (routeOrigin && stops.length > 0) add(routeOrigin, pin("VAN", "#2563EB", t("pinAria")));
+    stops.forEach((s, i) => add(s, pin(s.label && s.label.length <= 3 ? s.label : String(i + 1), "#0D9488", t("pinAria"))));
 
     const setData = (id: string, data: GeoJSON.Feature | GeoJSON.FeatureCollection, layer: () => void) => {
       const src = map.getSource(id) as GeoJSONSource | undefined;
@@ -192,12 +194,12 @@ export function Map({ center, marker, zoom = 14, className, routeOrigin, routeDe
         map.fitBounds(bounds, { padding: 60, maxZoom: 16, duration: 0 });
 
         const total = estimateTrip(points);
-        callbacksRef.current.onRouteCalculated?.({ distance: formatKm(total.km), duration: formatMinutes(total.minutes) });
+        callbacksRef.current.onRouteCalculated?.({ distance: formatKm(total.km, { locale }), duration: formatMinutes(total.minutes, { locale }) });
         if (stops.length > 1) {
           callbacksRef.current.onLegsCalculated?.(
             points.slice(1).map((p, i) => {
               const leg = estimateTrip([points[i], p]);
-              return { distance: formatKm(leg.km), duration: formatMinutes(leg.minutes) };
+              return { distance: formatKm(leg.km, { locale }), duration: formatMinutes(leg.minutes, { locale }) };
             }),
           );
         }

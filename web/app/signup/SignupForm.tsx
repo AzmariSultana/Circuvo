@@ -65,8 +65,8 @@ export function SignupForm({ defaultRoleChoice, defaultReferralCode }: SignupFor
     { value: "COLLECTOR", label: t("roles.COLLECTOR.label"), description: t("roles.COLLECTOR.description"), icon: Truck },
     {
       value: "DEALER",
-      label: locale === "bn" ? "স্ক্র্যাপ ডিলার / রিসাইক্লার" : "Scrap Dealer / Recycler",
-      description: locale === "bn" ? "সংগ্রহকারীদের কাছ থেকে পাইকারি স্ক্র্যাপ ক্রয় ও প্রক্রিয়াজাত করুন" : "Buy sorted scrap in bulk from verified collectors",
+      label: t("roles.DEALER.label"),
+      description: t("roles.DEALER.description"),
       icon: Building2,
     },
   ];

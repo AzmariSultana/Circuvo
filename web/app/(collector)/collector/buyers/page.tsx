@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import {
   Building2,
   CheckCircle2,
@@ -38,6 +38,7 @@ interface StockItem {
 
 export default function CollectorScrapBuyersPage() {
   const locale = useLocale();
+  const L = (bn: string, en: string) => (locale === "bn" ? bn : en);
   const [dealers, setDealers] = React.useState<DealerDirectoryItem[]>([]);
   const [stock, setStock] = React.useState<StockItem[]>([]);
   const [transactions, setTransactions] = React.useState<DealerTransactionItem[]>([]);
@@ -64,7 +65,7 @@ export default function CollectorScrapBuyersPage() {
       setStock(stockRes.stock ?? []);
       setTransactions(txRes.transactions ?? []);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to load scrap buyers directory.");
+      setError(err instanceof Error ? err.message : L("ক্রেতাদের তালিকা আনা যায়নি।", "Failed to load scrap buyers directory."));
     } finally {
       setIsLoading(false);
     }
@@ -101,7 +102,7 @@ export default function CollectorScrapBuyersPage() {
       }));
 
     if (items.length === 0) {
-      setError("Select at least one material with weight > 0 kg from your stock.");
+      setError(L("আপনার মাল থেকে অন্তত একটি জিনিসের ওজন দিন।", "Select at least one material with weight > 0 kg from your stock."));
       return;
     }
 
@@ -115,13 +116,13 @@ export default function CollectorScrapBuyersPage() {
         items,
       });
       setSuccessMsg(
-        `Sale request submitted to ${selectedDealer.businessName}! Once the dealer verifies the weight, your stock will be updated.`,
+        L(`${selectedDealer.businessName}-এর কাছে বিক্রির অনুরোধ পাঠানো হয়েছে। ডিলার ওজন যাচাই করলে আপনার মালের হিসাব আপডেট হবে।`, `Sale request submitted to ${selectedDealer.businessName}! Once the dealer verifies the weight, your stock will be updated.`),
       );
       setSelectedDealer(null);
       setNotes("");
       await loadData();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Could not submit sale transaction.");
+      setError(err instanceof Error ? err.message : L("বিক্রির অনুরোধ পাঠানো যায়নি।", "Could not submit sale transaction."));
     } finally {
       setIsSubmitting(false);
     }
@@ -137,7 +138,7 @@ export default function CollectorScrapBuyersPage() {
       <section className="relative overflow-hidden flex flex-col gap-4 rounded-3xl border border-[#D4ECE0] bg-gradient-to-br from-[#FFFFFF] via-[#F2FAF6] to-[#E2F4EB] p-5 sm:p-6 lg:p-8 shadow-[0_12px_36px_-8px_rgba(20,125,100,0.08)] lg:flex-row lg:items-center lg:justify-between">
         <div>
           <div className="inline-flex items-center gap-2 rounded-full bg-white/90 px-3 py-1 text-xs font-bold text-primary-700 border border-[#C6E7D7] shadow-sm mb-3">
-            <span>Pathway A · Commercial Recycling</span>
+            <span>{L("ডিলারের কাছে বিক্রি", "Pathway A · Commercial Recycling")}</span>
           </div>
           <h1 className="font-heading text-h1 font-bold text-neutral-900">
             {locale === "bn" ? "স্ক্র্যাপ ক্রেতা ও রিসাইক্লার ডিরেক্টরি" : "Scrap Buyers & Recyclers Directory"}
@@ -151,7 +152,7 @@ export default function CollectorScrapBuyersPage() {
 
         <div className="flex flex-wrap items-center gap-3">
           <div className="rounded-2xl border border-white/90 bg-white/95 backdrop-blur-sm px-4 py-3 shadow-sm">
-            <span className="text-caption font-medium text-neutral-500 block">Available Stock on Hand</span>
+            <span className="text-caption font-medium text-neutral-500 block">{locale === "bn" ? "হাতে থাকা মাল" : "Available Stock on Hand"}</span>
             <span className="font-data text-data-lg font-extrabold text-primary-800">{totalStockKg} kg</span>
           </div>
           <Link
@@ -159,7 +160,7 @@ export default function CollectorScrapBuyersPage() {
             className="inline-flex min-h-[48px] items-center gap-2 rounded-xl border border-[#C5E3D4] bg-white/90 px-4 text-body-sm font-semibold text-neutral-800 hover:bg-white"
           >
             <Package className="h-4 w-4 text-primary-700" />
-            <span>View Stock / Municipal Handover</span>
+            <span>{L("মাল দেখুন / সিটি কর্পোরেশনে জমা", "View Stock / Municipal Handover")}</span>
           </Link>
         </div>
       </section>
@@ -178,10 +179,10 @@ export default function CollectorScrapBuyersPage() {
           <div className="flex items-start justify-between gap-4 border-b border-neutral-200 pb-4 mb-4">
             <div>
               <span className="text-xs font-bold uppercase tracking-wider text-primary-700">
-                Record Commercial Sale (Pathway A)
+                {L("ডিলারের কাছে বিক্রি লিখুন", "Record Commercial Sale (Pathway A)")}
               </span>
               <h2 className="font-heading text-h3 font-bold text-neutral-900 mt-1">
-                Sell Stock to {selectedDealer.businessName}
+                {L(`${selectedDealer.businessName}-এর কাছে মাল বিক্রি`, `Sell Stock to ${selectedDealer.businessName}`)}
               </h2>
               <p className="text-body-sm text-neutral-600">{selectedDealer.formattedAddress}</p>
             </div>
@@ -190,13 +191,13 @@ export default function CollectorScrapBuyersPage() {
               onClick={() => setSelectedDealer(null)}
               className="rounded-lg border border-neutral-200 px-3 py-1 text-body-sm font-semibold text-neutral-600 hover:bg-neutral-100"
             >
-              Cancel
+              {L("বাতিল", "Cancel")}
             </button>
           </div>
 
           {stock.length === 0 ? (
             <div className="rounded-xl bg-neutral-50 p-4 text-body-sm text-neutral-600">
-              You currently have 0 kg of collected stock on hand. Complete household pickups first to accumulate stock.
+              {L("এখন আপনার হাতে কোনো মাল নেই। আগে বাসা থেকে পিকআপ শেষ করুন।", "You currently have 0 kg of collected stock on hand. Complete household pickups first to accumulate stock.")}
             </div>
           ) : (
             <form onSubmit={(e) => void handleSubmitSale(e)} className="space-y-4">
@@ -225,7 +226,7 @@ export default function CollectorScrapBuyersPage() {
                         )}
                       </p>
                       <label className="block text-caption font-semibold text-neutral-700 mb-1">
-                        Weight to Sell (kg)
+                        {L("বিক্রির ওজন (কেজি)", "Weight to Sell (kg)")}
                       </label>
                       <input
                         type="number"
@@ -242,7 +243,7 @@ export default function CollectorScrapBuyersPage() {
                         className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 font-data text-body-sm text-neutral-900"
                       />
                       <p className="mt-2 text-right font-data text-caption font-bold text-primary-700">
-                        Subtotal: ৳{Math.round(val * rate)}
+                        {L("মোট", "Subtotal")}: ৳{Math.round(val * rate)}
                       </p>
                     </div>
                   );
@@ -252,20 +253,20 @@ export default function CollectorScrapBuyersPage() {
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                   <label className="block text-body-sm font-semibold text-neutral-800 mb-1">
-                    Preferred Settlement Method
+                    {L("টাকা নেওয়ার উপায়", "Preferred Settlement Method")}
                   </label>
                   <select
                     value={paymentMethod}
                     onChange={(e) => setPaymentMethod(e.target.value as "CASH" | "MOBILE_BANKING")}
                     className="w-full rounded-xl border border-neutral-300 bg-white px-3 py-3 text-body-sm text-neutral-900"
                   >
-                    <option value="CASH">Cash on Handover</option>
-                    <option value="MOBILE_BANKING">bKash / Nagad Transfer</option>
+                    <option value="CASH">{locale === "bn" ? "হাতে হাতে নগদ" : "Cash on Handover"}</option>
+                    <option value="MOBILE_BANKING">{locale === "bn" ? "বিকাশ / নগদ ট্রান্সফার" : "bKash / Nagad Transfer"}</option>
                   </select>
                 </div>
                 <div>
                   <label className="block text-body-sm font-semibold text-neutral-800 mb-1">
-                    Notes (Optional)
+                    {L("নোট (ইচ্ছা হলে)", "Notes (Optional)")}
                   </label>
                   <input
                     type="text"
@@ -283,7 +284,7 @@ export default function CollectorScrapBuyersPage() {
                   disabled={isSubmitting}
                   className="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-primary-600 px-6 text-body-sm font-semibold text-white hover:bg-primary-700 disabled:opacity-50"
                 >
-                  <span>{isSubmitting ? "Submitting..." : "Submit Sale to Dealer"}</span>
+                  <span>{isSubmitting ? (locale === "bn" ? "পাঠানো হচ্ছে…" : "Submitting...") : locale === "bn" ? "ডিলারের কাছে বিক্রি জমা দিন" : "Submit Sale to Dealer"}</span>
                   <ArrowRight className="h-4 w-4" />
                 </button>
               </div>
@@ -295,7 +296,7 @@ export default function CollectorScrapBuyersPage() {
       {/* Dealers Directory Grid */}
       <section aria-labelledby="dealers-grid-heading">
         <h2 id="dealers-grid-heading" className="font-heading text-h3 font-bold text-neutral-900 mb-4">
-          Verified Scrap Dealers &amp; Recyclers ({dealers.length})
+          {L("যাচাইকৃত ভাঙারি ডিলার ও রিসাইক্লার", "Verified Scrap Dealers & Recyclers")} ({dealers.length})
         </h2>
 
         {isLoading ? (
@@ -324,7 +325,7 @@ export default function CollectorScrapBuyersPage() {
                         <div className="flex flex-wrap items-center gap-2 mt-1">
                           <span className="inline-flex items-center gap-1 rounded-full bg-primary-50 px-2 py-1 text-[11px] font-bold text-primary-700">
                             <ShieldCheck className="h-3 w-3" />
-                            {dealer.verificationStatus === "APPROVED" ? "Verified Buyer" : "Registered Buyer"}
+                            {dealer.verificationStatus === "APPROVED" ? L("যাচাইকৃত ক্রেতা", "Verified Buyer") : L("নিবন্ধিত ক্রেতা", "Registered Buyer")}
                           </span>
                           <span className="text-caption text-neutral-500">{dealer.businessType}</span>
                         </div>
@@ -348,7 +349,7 @@ export default function CollectorScrapBuyersPage() {
                   {/* Buying Rates Chips with Stickers */}
                   <div className="mt-4 pt-3 border-t border-neutral-100">
                     <span className="text-caption font-semibold text-neutral-500 block mb-2">
-                      Indicative Buying Rates (BDT / kg):
+                      {L("আনুমানিক কেনার দর (টাকা / কেজি):", "Indicative Buying Rates (BDT / kg):")}
                     </span>
                     <div className="grid grid-cols-2 gap-2">
                       {Object.entries(dealer.buyingRates).map(([cat, rate]) => (
@@ -373,7 +374,7 @@ export default function CollectorScrapBuyersPage() {
                     onClick={() => handleOpenSaleModal(dealer)}
                     className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-primary-600 px-4 text-body-sm font-semibold text-white hover:bg-primary-700 transition-colors"
                   >
-                    <span>Sell Collected Stock</span>
+                    <span>{locale === "bn" ? "সংগ্রহ করা মাল বিক্রি করুন" : "Sell Collected Stock"}</span>
                     <ArrowRight className="h-4 w-4" />
                   </button>
                 </div>
@@ -387,16 +388,16 @@ export default function CollectorScrapBuyersPage() {
       <section className="rounded-2xl border border-neutral-200 bg-white shadow-sm overflow-hidden">
         <div className="border-b border-neutral-200 px-5 py-4">
           <h2 className="font-heading text-h3 font-bold text-neutral-900">
-            Recent Commercial Sales (Pathway A)
+            {L("সাম্প্রতিক ডিলার বিক্রি", "Recent Commercial Sales (Pathway A)")}
           </h2>
           <p className="text-caption text-neutral-500">
-            Direct sales of collected stock to scrap dealers and recyclers
+            {L("সংগ্রহ করা মাল সরাসরি ডিলার ও রিসাইক্লারের কাছে বিক্রি", "Direct sales of collected stock to scrap dealers and recyclers")}
           </p>
         </div>
 
         {transactions.length === 0 ? (
           <div className="p-6 text-center text-body-sm text-neutral-500">
-            No commercial sales recorded yet. Select a buyer above to sell your collected stock.
+            {L("এখনো কোনো ডিলার বিক্রি নেই। মাল বিক্রি করতে ওপর থেকে একজন ক্রেতা বাছুন।", "No commercial sales recorded yet. Select a buyer above to sell your collected stock.")}
           </div>
         ) : (
           <div className="divide-y divide-neutral-200">
@@ -405,7 +406,7 @@ export default function CollectorScrapBuyersPage() {
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="font-heading text-body font-bold text-neutral-900">
-                      {tx.dealer?.dealerProfile?.businessName || tx.dealer?.fullName || "Scrap Buyer"}
+                      {tx.dealer?.dealerProfile?.businessName || tx.dealer?.fullName || L("ভাঙারি ক্রেতা", "Scrap Buyer")}
                     </span>
                     <span
                       className={cn(

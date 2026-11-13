@@ -528,11 +528,11 @@ export function RoutePlannerView() {
                             <span className="inline-flex items-center rounded-md border border-neutral-200 bg-neutral-50 px-2 py-1 font-semibold text-neutral-800">
                               {primary.items.map((i) => categoryLabel(i.category)).join(" · ")}
                             </span>
-                            {formatEstimatedWeightRange(primary.estimatedMinKg, primary.estimatedMaxKg, primary.items) && (
+                            {formatEstimatedWeightRange(primary.estimatedMinKg, primary.estimatedMaxKg, primary.items, { locale }) && (
                               <span className="inline-flex items-center gap-1 text-neutral-600">
                                 <Package className="h-4 w-4 shrink-0" aria-hidden="true" />
                                 <span>
-                                  {formatEstimatedWeightRange(primary.estimatedMinKg, primary.estimatedMaxKg, primary.items)}
+                                  {formatEstimatedWeightRange(primary.estimatedMinKg, primary.estimatedMaxKg, primary.items, { locale })}
                                 </span>
                               </span>
                             )}
@@ -552,9 +552,9 @@ export function RoutePlannerView() {
                                 <span className="inline-flex items-center rounded-md border border-neutral-200 bg-neutral-50 px-2 py-1 font-semibold text-neutral-800">
                                   {pickup.items.map((i) => categoryLabel(i.category)).join(" · ")}
                                 </span>
-                                {formatEstimatedWeightRange(pickup.estimatedMinKg, pickup.estimatedMaxKg, pickup.items) && (
+                                {formatEstimatedWeightRange(pickup.estimatedMinKg, pickup.estimatedMaxKg, pickup.items, { locale }) && (
                                   <span className="text-neutral-600">
-                                    {formatEstimatedWeightRange(pickup.estimatedMinKg, pickup.estimatedMaxKg, pickup.items)}
+                                    {formatEstimatedWeightRange(pickup.estimatedMinKg, pickup.estimatedMaxKg, pickup.items, { locale })}
                                   </span>
                                 )}
                                 {!hasSingleDate && (
@@ -667,8 +667,8 @@ export function RoutePlannerView() {
                           </p>
                           <p className="text-caption text-neutral-600 truncate">
                             {pickup.items.map((i) => categoryLabel(i.category)).join(" · ")}
-                            {formatEstimatedWeightRange(pickup.estimatedMinKg, pickup.estimatedMaxKg, pickup.items)
-                              ? ` · ${formatEstimatedWeightRange(pickup.estimatedMinKg, pickup.estimatedMaxKg, pickup.items)}`
+                            {formatEstimatedWeightRange(pickup.estimatedMinKg, pickup.estimatedMaxKg, pickup.items, { locale })
+                              ? ` · ${formatEstimatedWeightRange(pickup.estimatedMinKg, pickup.estimatedMaxKg, pickup.items, { locale })}`
                               : ""}
                           </p>
                         </div>

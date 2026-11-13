@@ -1,5 +1,7 @@
 "use client";
 
+import { useL } from "@/lib/useL";
+
 import * as React from "react";
 import Link from "next/link";
 import {
@@ -39,6 +41,7 @@ function CollectorsSkeleton() {
 }
 
 export default function GovernmentCollectorsPage() {
+  const L = useL();
   const locale = useLocale();
   const intlLocale = locale === "bn" ? "bn-BD" : "en-US";
   const t = useTranslations("governmentCollectors");
@@ -134,7 +137,7 @@ export default function GovernmentCollectorsPage() {
           <div>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-700/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-primary-800 mb-1.5">
               <Truck className="h-3.5 w-3.5 text-primary-700" aria-hidden="true" />
-              Verified Municipal Field Workforce
+              {L("যাচাইকৃত মাঠকর্মী", "Verified Municipal Field Workforce")}
             </span>
             <h1 className="text-h2 font-extrabold text-neutral-900 flex items-center gap-2">
               <span>{t("title")}</span>

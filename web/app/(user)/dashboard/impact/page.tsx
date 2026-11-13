@@ -1,5 +1,6 @@
 "use client";
 
+import { itemKg } from "@/lib/estimate";
 import * as React from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
@@ -39,6 +40,7 @@ import { resolveApiError } from "@/lib/apiError";
 export default function RecyclingImpactPage() {
   const locale = useLocale();
   const intlLocale = locale === "bn" ? "bn-BD" : "en-BD";
+  const t = useTranslations("impactPage");
   const tSell = useTranslations("sell");
   const tCats = useTranslations("wasteCategories");
   const tErrors = useTranslations("apiErrors");
@@ -61,7 +63,7 @@ export default function RecyclingImpactPage() {
               pickupsRes.reason,
               tErrors,
               tFields,
-              "Unable to load recycling impact data.",
+              t("loadError"),
             ),
           );
         }
@@ -72,7 +74,7 @@ export default function RecyclingImpactPage() {
       .catch((err: unknown) => {
         if (!active) return;
         setLoadError(
-          resolveApiError(err, tErrors, tFields, "Unable to load recycling impact data."),
+          resolveApiError(err, tErrors, tFields, t("loadError")),
         );
       });
     return () => {
@@ -88,7 +90,7 @@ export default function RecyclingImpactPage() {
   let totalKg = 0;
   for (const p of completedPickups) {
     for (const item of p.items) {
-      const w = item.exactWeightKg ?? item.quantity ?? 0;
+      const w = itemKg(item);
       totalKg += w;
       categoryTotals[item.category] = (categoryTotals[item.category] ?? 0) + w;
     }
@@ -128,7 +130,7 @@ export default function RecyclingImpactPage() {
       for (const p of completedPickups) {
         const dt = new Date(p.pickupDate);
         if (dt >= start && dt < end) {
-          kg += p.items.reduce((acc, it) => acc + (it.exactWeightKg ?? it.quantity ?? 0), 0);
+          kg += p.items.reduce((acc, it) => acc + itemKg(it), 0);
         }
       }
       const rounded = Math.round(kg * 10) / 10;
@@ -156,19 +158,13 @@ export default function RecyclingImpactPage() {
           <div className="lg:col-span-7">
             <span className="inline-flex items-center gap-2 rounded-full bg-white/90 px-3 py-1 text-caption font-semibold text-primary-700 border border-[#C6E7D7] shadow-sm mb-3">
               <Leaf className="h-4 w-4 text-[#15803D]" aria-hidden="true" />
-              <span>
-                {locale === "bn"
-                  ? "পরিবেশগত প্রভাব ও সার্কুলার ইকোনমি"
-                  : "Verified Environmental Impact"}
-              </span>
+              <span>{t("badge")}</span>
             </span>
             <h1 className="font-heading text-h1 font-extrabold text-neutral-900 tracking-tight">
-              {locale === "bn" ? "আপনার রিসাইক্লিং প্রভাব" : "Your Recycling Impact"}
+              {t("title")}
             </h1>
             <p className="mt-2 max-w-xl text-body-sm sm:text-body text-neutral-600 leading-relaxed">
-              {locale === "bn"
-                ? "আপনার প্রতিটি সম্পন্ন স্ক্র্যাপ পিকআপ কীভাবে ল্যান্ডফিল বর্জ্য ও কার্বন নিঃসরণ কমাচ্ছে তার যাচাইকৃত হিসাব।"
-                : "Every kilogram of sorted household scrap you sell through Circuvo is weighed at your doorstep and diverted from Dhaka's landfills into formal recycling streams."}
+              {t("subtitle")}
             </p>
 
             <div className="mt-5 flex flex-wrap items-center gap-3">
@@ -177,7 +173,7 @@ export default function RecyclingImpactPage() {
                 className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-primary-700 px-5 text-body-sm font-semibold text-white shadow-sm transition-colors hover:bg-primary-800"
               >
                 <Recycle className="h-5 w-5" aria-hidden="true" />
-                <span>{locale === "bn" ? "স্ক্র্যাপ বিক্রি করুন" : "Schedule Another Pickup"}</span>
+                <span>{t("schedulePickup")}</span>
               </Link>
               <Link
                 href="/dashboard/money#rewards"
@@ -186,10 +182,8 @@ export default function RecyclingImpactPage() {
                 <Sparkles className="h-4 w-4 text-primary-700" aria-hidden="true" />
                 <span>
                   {rewards
-                    ? `${nf.format(rewards.greenPointsBalance)} Green Points`
-                    : locale === "bn"
-                      ? "গ্রিন পয়েন্টস"
-                      : "View Green Points"}
+                    ? t("greenPointsValue", { points: nf.format(rewards.greenPointsBalance) })
+                    : t("greenPointsFallback")}
                 </span>
               </Link>
             </div>
@@ -207,9 +201,7 @@ export default function RecyclingImpactPage() {
                         {isLoading ? "—" : `${nf.format(roundedTotalKg)} kg`}
                       </p>
                       <p className="text-[13px] text-neutral-600 mt-1">
-                        {locale === "bn"
-                          ? "মোট রিসাইকেলকৃত উপাদান"
-                          : "Total materials recycled"}
+                        {t("metrics.totalRecycled")}
                       </p>
                     </div>
                   </div>
@@ -221,7 +213,7 @@ export default function RecyclingImpactPage() {
                         {isLoading ? "—" : `~${nf.format(landfillAvoidedKg)} kg`}
                       </p>
                       <p className="text-[13px] text-neutral-600 mt-1">
-                        {locale === "bn" ? "ল্যান্ডফিল বর্জ্য সাশ্রয়" : "Landfill waste avoided"}
+                        {t("metrics.landfillAvoided")}
                       </p>
                     </div>
                   </div>
@@ -233,9 +225,7 @@ export default function RecyclingImpactPage() {
                         {isLoading ? "—" : nf.format(equivalentTrees)}
                       </p>
                       <p className="text-[13px] text-neutral-600 mt-1">
-                        {locale === "bn"
-                          ? "বর্জ্য হ্রাসে সমতুল্য গাছ (প্রাক্কলিত)"
-                          : "Equivalent trees in waste reduction (est.)"}
+                        {t("metrics.treesEquivalent")}
                       </p>
                     </div>
                   </div>
@@ -256,13 +246,13 @@ export default function RecyclingImpactPage() {
             </span>
             <div>
               <span className="block text-[13px] font-medium text-neutral-600">
-                {locale === "bn" ? "কার্বন নিঃসরণ হ্রাস" : "CO₂ Emissions Avoided"}
+                {t("kpi.co2Title")}
               </span>
               <p className="mt-1 font-data text-[22px] font-extrabold text-neutral-900 leading-none">
                 ~{nf.format(co2SavedKg)} kg
               </p>
               <p className="mt-1 text-[12px] text-[#15803D] font-semibold">
-                Verified lifecycle estimate
+                {t("kpi.co2Sub")}
               </p>
             </div>
           </div>
@@ -273,13 +263,13 @@ export default function RecyclingImpactPage() {
             </span>
             <div>
               <span className="block text-[13px] font-medium text-neutral-600">
-                {locale === "bn" ? "পানি সাশ্রয়" : "Process Water Saved"}
+                {t("kpi.waterTitle")}
               </span>
               <p className="mt-1 font-data text-[22px] font-extrabold text-neutral-900 leading-none">
                 ~{nf.format(waterSavedLiters)} L
               </p>
               <p className="mt-1 text-[12px] text-[#1D5B9E] font-semibold">
-                Paper &amp; plastic recovery
+                {t("kpi.waterSub")}
               </p>
             </div>
           </div>
@@ -290,13 +280,13 @@ export default function RecyclingImpactPage() {
             </span>
             <div>
               <span className="block text-[13px] font-medium text-neutral-600">
-                {locale === "bn" ? "সম্পন্ন পিকআপ" : "Completed Collections"}
+                {t("kpi.pickupsTitle")}
               </span>
               <p className="mt-1 font-data text-[22px] font-extrabold text-neutral-900 leading-none">
                 {nf.format(completedPickups.length)}
               </p>
               <p className="mt-1 text-[12px] text-[#15803D] font-semibold">
-                Doorstep verified batches
+                {t("kpi.pickupsSub")}
               </p>
             </div>
           </div>
@@ -307,13 +297,13 @@ export default function RecyclingImpactPage() {
             </span>
             <div>
               <span className="block text-[13px] font-medium text-neutral-600">
-                {locale === "bn" ? "মেম্বারশিপ স্তর" : "Sustainability Tier"}
+                {t("kpi.tierTitle")}
               </span>
               <p className="mt-1 font-heading text-[20px] font-extrabold text-neutral-900 leading-none">
                 {rewards?.membershipLevel ?? "BRONZE"}
               </p>
               <p className="mt-1 text-[12px] text-[#6D28D9] font-semibold">
-                {nf.format(rewards?.totalGreenPoints ?? 0)} lifetime pts
+                {t("kpi.tierSub", { points: nf.format(rewards?.totalGreenPoints ?? 0) })}
               </p>
             </div>
           </div>
@@ -329,14 +319,10 @@ export default function RecyclingImpactPage() {
             <BarChart3 className="h-5 w-5 text-primary-600" aria-hidden="true" />
             <div>
               <h2 className="font-heading text-h3 font-bold text-neutral-900">
-                {locale === "bn"
-                  ? "মাসিক রিসাইক্লিং ও কার্বন সাশ্রয়"
-                  : "Monthly Recycling & CO₂ Diverted (Last 6 Months)"}
+                {t("trend.title")}
               </h2>
               <p className="text-caption text-neutral-500">
-                {locale === "bn"
-                  ? "সম্পন্ন পিকআপ থেকে সংগৃহীত ওজন (কেজি)"
-                  : "Verified recyclable weight (kg) and estimated CO₂ avoided"}
+                {t("trend.subtitle")}
               </p>
             </div>
           </div>
@@ -389,32 +375,26 @@ export default function RecyclingImpactPage() {
         {/* Right 5 Cols: Material Breakdown with Stickers */}
         <section className="rounded-3xl border border-[#D4ECE0] bg-gradient-to-b from-white via-white to-[#EEF8F3] p-5 sm:p-6 shadow-sm lg:col-span-5">
           <h2 className="font-heading text-h3 font-bold text-neutral-900 mb-1">
-            {locale === "bn" ? "উপাদান অনুযায়ী বিভাজন" : "Recycled Material Streams"}
+            {t("materials.title")}
           </h2>
           <p className="text-caption text-neutral-500 mb-4">
-            {locale === "bn"
-              ? "আপনার বিক্রি করা স্ক্র্যাপের ক্যাটাগরি ভিত্তিক ওজন"
-              : "Breakdown of verified materials you kept out of landfills"}
+            {t("materials.subtitle")}
           </p>
 
           {sortedCategories.length === 0 ? (
             <div className="rounded-2xl border border-[#CBEAD9] bg-gradient-to-br from-[#EAF7F1] to-[#F5FBF8] p-5 text-center">
               <BotanicalSproutSticker className="mx-auto" />
               <p className="mt-2 font-heading text-body font-bold text-neutral-900">
-                {locale === "bn"
-                  ? "আপনার প্রথম রিসাইক্লিং পিকআপ শুরু করুন"
-                  : "Start Your First Recycling Pickup"}
+                {t("materials.emptyTitle")}
               </p>
               <p className="mt-1 text-body-sm text-neutral-600">
-                {locale === "bn"
-                  ? "পিকআপ সম্পন্ন হলে এখানে ক্যাটাগরি অনুযায়ী আপনার পরিবেশগত অবদান দেখা যাবে।"
-                  : "Once your first doorstep pickup is weighed and completed, your category-by-category impact will appear here."}
+                {t("materials.emptyDescription")}
               </p>
               <Link
                 href="/dashboard/sell"
                 className="mt-4 inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-primary-700 px-5 text-body-sm font-semibold text-white hover:bg-primary-800"
               >
-                <span>{locale === "bn" ? "স্ক্র্যাপ বিক্রি করুন" : "Sell Scrap Now"}</span>
+                <span>{t("materials.sellNow")}</span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             </div>
@@ -463,18 +443,14 @@ export default function RecyclingImpactPage() {
           <div>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-[#B6E2CC] bg-white/90 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#147D64] mb-1.5">
               <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{locale === "bn" ? "জাতিসংঘের টেকসই উন্নয়ন লক্ষ্যমাত্রা" : "UN Sustainable Development Goals"}</span>
+              <span>{t("sdgs.badge")}</span>
             </span>
             <h2 className="font-heading text-h3 font-bold text-[#152822]">
-              {locale === "bn"
-                ? "আপনার রিসাইক্লিং যেভাবে বৈশ্বিক লক্ষ্যে অবদান রাখছে"
-                : "Your Household Contribution to Global UN SDGs"}
+              {t("sdgs.title")}
             </h2>
           </div>
           <span className="text-caption font-semibold text-[#526B62]">
-            {locale === "bn"
-              ? `${nf.format(completedPickups.length)}টি সম্পন্ন পিকআপ থেকে হিসাবকৃত`
-              : `Calculated from ${nf.format(completedPickups.length)} verified pickups`}
+            {t("sdgs.calculatedFrom", { count: nf.format(completedPickups.length) })}
           </span>
         </div>
 
@@ -483,30 +459,30 @@ export default function RecyclingImpactPage() {
             {
               code: "SDG 11",
               color: "#D97706",
-              title: locale === "bn" ? "টেকসই নগর ও সমাজ" : "Sustainable Cities",
+              title: t("sdgs.sdg11Title"),
               metric: `${nf.format(landfillAvoidedKg)} kg`,
-              desc: locale === "bn" ? "পৌর ল্যান্ডফিল থেকে ডাইভার্টকৃত বর্জ্য" : "Municipal landfill waste diverted",
+              desc: t("sdgs.sdg11Desc"),
             },
             {
               code: "SDG 12",
               color: "#B45309",
-              title: locale === "bn" ? "দায়িত্বশীল ভোগ ও উৎপাদন" : "Responsible Consumption",
+              title: t("sdgs.sdg12Title"),
               metric: `${nf.format(roundedTotalKg)} kg`,
-              desc: locale === "bn" ? "উৎসে বাছাইকৃত পুনর্ব্যবহারযোগ্য উপাদান" : "Source-sorted recyclables recovered",
+              desc: t("sdgs.sdg12Desc"),
             },
             {
               code: "SDG 13",
               color: "#15803D",
-              title: locale === "bn" ? "জলবায়ু কার্যক্রম" : "Climate Action",
+              title: t("sdgs.sdg13Title"),
               metric: `${nf.format(co2SavedKg)} kg CO₂`,
-              desc: locale === "bn" ? "মিথেন ও কার্বন নিঃসরণ হ্রাস" : "Greenhouse gas emissions prevented",
+              desc: t("sdgs.sdg13Desc"),
             },
             {
               code: "SDG 14",
               color: "#0284C7",
-              title: locale === "bn" ? "জলজ জীবন রক্ষা" : "Life Below Water",
+              title: t("sdgs.sdg14Title"),
               metric: `${nf.format(Math.round((categoryTotals["PLASTIC"] ?? 0) * 10) / 10)} kg`,
-              desc: locale === "bn" ? "নদী ও খাল থেকে রক্ষাকৃত প্লাস্টিক" : "Plastic intercepted before waterways",
+              desc: t("sdgs.sdg14Desc"),
             },
           ].map((sdg) => (
             <div

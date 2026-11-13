@@ -1,5 +1,7 @@
 "use client";
 
+import { useL } from "@/lib/useL";
+
 import * as React from "react";
 import { Building2, CheckCircle2, ClipboardCheck, MapPin, Plus, ShieldCheck } from "lucide-react";
 import { ErrorBanner } from "@/components/ErrorBanner";
@@ -13,6 +15,7 @@ import {
 import { cn } from "@/lib/utils";
 
 export default function GovernmentProgramsPage() {
+  const L = useL();
   const [programs, setPrograms] = React.useState<GovernmentProgramItem[]>([]);
   const [facilities, setFacilities] = React.useState<AuthorizedFacilityItem[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
@@ -20,7 +23,7 @@ export default function GovernmentProgramsPage() {
   const [showCreateForm, setShowCreateForm] = React.useState(false);
 
   const [title, setTitle] = React.useState("");
-  const [agency, setAgency] = React.useState("Dhaka North City Corporation (DNCC)");
+  const [agency, setAgency] = React.useState(L("ঢাকা উত্তর সিটি কর্পোরেশন (DNCC)", "Dhaka North City Corporation (DNCC)"));
   const [targetArea, setTargetArea] = React.useState("");
   const [targetWeightKg, setTargetWeightKg] = React.useState(500);
   const [description, setDescription] = React.useState("");
@@ -37,11 +40,11 @@ export default function GovernmentProgramsPage() {
       setPrograms(progRes.programs ?? []);
       setFacilities(facRes.facilities ?? []);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to load municipal programs.");
+      setError(err instanceof Error ? err.message : L("সংগ্রহ কার্যক্রম আনা যায়নি।", "Failed to load municipal programs."));
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [L]);
 
   React.useEffect(() => {
     void loadAll();
@@ -65,7 +68,7 @@ export default function GovernmentProgramsPage() {
       setShowCreateForm(false);
       await loadAll();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Could not create collection program.");
+      setError(err instanceof Error ? err.message : L("সংগ্রহ কার্যক্রম তৈরি করা যায়নি।", "Could not create collection program."));
     } finally {
       setIsSubmitting(false);
     }
@@ -76,13 +79,13 @@ export default function GovernmentProgramsPage() {
       <section className="relative overflow-hidden flex flex-col gap-4 rounded-3xl border border-[#D4ECE0] bg-gradient-to-br from-[#FFFFFF] via-[#F2FAF6] to-[#E2F4EB] p-5 sm:p-6 lg:p-8 shadow-[0_12px_36px_-8px_rgba(20,125,100,0.08)] sm:flex-row sm:items-center sm:justify-between">
         <div>
           <span className="inline-block rounded-full bg-white/90 px-3 py-1 text-xs font-bold text-primary-700 border border-[#C6E7D7] shadow-sm mb-3">
-            Solid Waste Management Rules 2021 · Municipal Oversight
+            {L("কঠিন বর্জ্য ব্যবস্থাপনা বিধিমালা ২০২১ · তদারকি", "Solid Waste Management Rules 2021 · Municipal Oversight")}
           </span>
           <h1 className="font-heading text-h1 font-bold text-neutral-900">
             Authorized Collection Programs &amp; Facilities
           </h1>
           <p className="mt-1 text-body-sm text-neutral-600 max-w-2xl">
-            Monitor ward-level source-segregation campaigns and authorized downstream recycling facilities.
+            {L("ওয়ার্ডভিত্তিক উৎসে বাছাই কার্যক্রম ও অনুমোদিত রিসাইক্লিং প্রতিষ্ঠান তদারকি করুন।", "Monitor ward-level source-segregation campaigns and authorized downstream recycling facilities.")}
           </p>
         </div>
 
@@ -92,7 +95,7 @@ export default function GovernmentProgramsPage() {
           className="inline-flex min-h-[48px] shrink-0 items-center gap-2 rounded-xl bg-primary-700 px-5 text-body-sm font-semibold text-white shadow-sm hover:bg-primary-800"
         >
           <Plus className="h-4 w-4" />
-          <span>{showCreateForm ? "Cancel" : "Launch New Program"}</span>
+          <span>{showCreateForm ? L("বাতিল", "Cancel") : L("নতুন কার্যক্রম শুরু করুন", "Launch New Program")}</span>
         </button>
       </section>
 
@@ -101,26 +104,26 @@ export default function GovernmentProgramsPage() {
       {showCreateForm && (
         <section className="rounded-2xl border-2 border-primary-600 bg-white p-5 sm:p-6 shadow-sm">
           <h2 className="font-heading text-h3 font-bold text-neutral-900 mb-4">
-            Create Authorized Municipal Collection Program
+            {L("নতুন সংগ্রহ কার্যক্রম তৈরি করুন", "Create Authorized Municipal Collection Program")}
           </h2>
           <form onSubmit={(e) => void handleCreate(e)} className="space-y-4">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label className="block text-body-sm font-semibold text-neutral-800 mb-1">
-                  Program Title
+                  {L("কার্যক্রমের নাম", "Program Title")}
                 </label>
                 <input
                   type="text"
                   required
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="e.g., Plastic Recovery Drive — Uttara Sector 7"
+                  placeholder={L("যেমন: প্লাস্টিক সংগ্রহ অভিযান — উত্তরা সেক্টর ৭", "e.g., Plastic Recovery Drive — Uttara Sector 7")}
                   className="w-full rounded-xl border border-neutral-300 bg-white px-4 py-3 text-body-sm text-neutral-900"
                 />
               </div>
               <div>
                 <label className="block text-body-sm font-semibold text-neutral-800 mb-1">
-                  Sponsoring Agency
+                  {L("পৃষ্ঠপোষক সংস্থা", "Sponsoring Agency")}
                 </label>
                 <input
                   type="text"
@@ -132,20 +135,20 @@ export default function GovernmentProgramsPage() {
               </div>
               <div>
                 <label className="block text-body-sm font-semibold text-neutral-800 mb-1">
-                  Target Ward / Area
+                  {L("লক্ষ্য ওয়ার্ড / এলাকা", "Target Ward / Area")}
                 </label>
                 <input
                   type="text"
                   required
                   value={targetArea}
                   onChange={(e) => setTargetArea(e.target.value)}
-                  placeholder="e.g., Mirpur / Ward 11"
+                  placeholder={L("যেমন: মিরপুর / ওয়ার্ড ১১", "e.g., Mirpur / Ward 11")}
                   className="w-full rounded-xl border border-neutral-300 bg-white px-4 py-3 text-body-sm text-neutral-900"
                 />
               </div>
               <div>
                 <label className="block text-body-sm font-semibold text-neutral-800 mb-1">
-                  Target Recovery Weight (kg)
+                  {L("লক্ষ্য সংগ্রহ (কেজি)", "Target Recovery Weight (kg)")}
                 </label>
                 <input
                   type="number"
@@ -165,7 +168,7 @@ export default function GovernmentProgramsPage() {
                 type="text"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="Brief description of target materials and collection protocol"
+                placeholder={L("কোন মাল ও কীভাবে সংগ্রহ হবে তার সংক্ষিপ্ত বিবরণ", "Brief description of target materials and collection protocol")}
                 className="w-full rounded-xl border border-neutral-300 bg-white px-4 py-3 text-body-sm text-neutral-900"
               />
             </div>
@@ -175,7 +178,7 @@ export default function GovernmentProgramsPage() {
                 disabled={isSubmitting}
                 className="rounded-xl bg-primary-600 px-6 py-3 text-body-sm font-semibold text-white hover:bg-primary-700 disabled:opacity-50"
               >
-                {isSubmitting ? "Creating..." : "Publish Collection Program"}
+                {isSubmitting ? "Creating..." : L("সংগ্রহ কার্যক্রম প্রকাশ করুন", "Publish Collection Program")}
               </button>
             </div>
           </form>
@@ -261,7 +264,7 @@ export default function GovernmentProgramsPage() {
               Authorized Downstream Recycling Facilities &amp; Dealers ({facilities.length})
             </h2>
             <p className="text-caption text-neutral-500">
-              Registered Pathway A commercial processors and scrap hubs operating in Dhaka
+              {L("ঢাকায় নিবন্ধিত বাণিজ্যিক রিসাইক্লার ও ভাঙারি কেন্দ্র", "Registered Pathway A commercial processors and scrap hubs operating in Dhaka")}
             </p>
           </div>
         </div>
@@ -290,7 +293,7 @@ export default function GovernmentProgramsPage() {
                 </span>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-neutral-200/70 text-caption text-neutral-600">
-                <span>Type: <strong>{fac.type}</strong></span>
+                <span>{L("ধরন:", "Type:")} <strong>{fac.type}</strong></span>
                 {fac.tradeLicenseNumber && (
                   <span className="font-data">License: {fac.tradeLicenseNumber}</span>
                 )}

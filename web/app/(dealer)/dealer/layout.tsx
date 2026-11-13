@@ -1,5 +1,7 @@
 "use client";
 
+import { useL } from "@/lib/useL";
+
 import * as React from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -21,6 +23,7 @@ import { PageContainer } from "@/components/PageContainer";
 import { useRequireRole } from "@/lib/auth/AuthContext";
 
 export default function DealerPortalLayout({ children }: { children: React.ReactNode }) {
+  const L = useL();
   const { user, isLoading } = useRequireRole(["DEALER"]);
   const pathname = usePathname() ?? "";
   const locale = useLocale();
@@ -68,7 +71,7 @@ export default function DealerPortalLayout({ children }: { children: React.React
   if (isLoading) {
     return (
       <PageContainer className="flex min-h-[60vh] items-center justify-center py-16">
-        <p className="text-body-sm text-neutral-600">Loading Recycler Portal...</p>
+        <p className="text-body-sm text-neutral-600">{L("রিসাইক্লার পোর্টাল খুলছে…", "Loading Recycler Portal...")}</p>
       </PageContainer>
     );
   }
@@ -97,7 +100,7 @@ export default function DealerPortalLayout({ children }: { children: React.React
           hideBrandFrom="md"
           brand={
             <Link href="/dealer" className="flex items-center gap-2 font-brand text-xl font-bold text-[#152822] shrink-0">
-              <Image src="/images/circuvo.png" alt="Circuvo Logo" width={200} height={40} className="h-6 w-auto rounded-sm shrink-0" />
+              <Image src="/images/circuvo.png" alt={L("Circuvo লোগো", "Circuvo Logo")} width={200} height={40} className="h-6 w-auto rounded-sm shrink-0" />
               <span className="whitespace-nowrap">Circuvo</span>
             </Link>
           }

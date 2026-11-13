@@ -1,6 +1,7 @@
 import { Router, type Request, type Response } from "express";
 import { z } from "zod";
 import { HandoverStatus, PaymentMethod, WasteCategory } from "@prisma/client";
+import { env } from "../lib/env";
 import { prisma } from "../lib/prisma";
 import { asyncHandler } from "../lib/asyncHandler";
 import { requireAuth, requireRole } from "../lib/rbac";
@@ -54,6 +55,8 @@ const createDealerTransactionSchema = z.object({
 });
 
 async function ensureDefaultDemoDealers() {
+  // Demo data only: never seed fake "approved" businesses into a real database.
+  if (env.NODE_ENV === "production") return;
   const count = await prisma.user.count({ where: { role: "DEALER" } });
   if (count > 0) return;
 
@@ -129,23 +132,25 @@ async function ensureDefaultDemoDealers() {
 dealersRouter.get(
   "/",
   requireAuth,
+  requireRole("COLLECTOR", "ADMIN"),
   asyncHandler(async (req: Request, res: Response) => {
     await ensureDefaultDemoDealers();
 
-    const categoryFilter =
-      typeof req.query.category === "string" && req.query.category !== "ALL"
-        ? (req.query.category as WasteCategory)
-        : undefined;
+    const categoryFilter = Object.values(WasteCategory).includes(req.query.category as WasteCategory)
+      ? (req.query.category as WasteCategory)
+      : undefined;
 
     const dealers = await prisma.user.findMany({
       where: {
         role: "DEALER",
         isBanned: false,
-        dealerProfile: categoryFilter
-          ? {
-              acceptedCategories: { has: categoryFilter },
-            }
-          : { isNot: null },
+        // Only admin-approved businesses are shown to (and can be picked by) collectors.
+        dealerProfile: {
+          is: {
+            verificationStatus: "APPROVED",
+            ...(categoryFilter ? { acceptedCategories: { has: categoryFilter } } : {}),
+          },
+        },
       },
       select: {
         id: true,
@@ -422,10 +427,9 @@ dealersRouter.get(
   requireRole("COLLECTOR", "DEALER", "ADMIN", "GOVERNMENT"),
   asyncHandler(async (req: Request, res: Response) => {
     const { id: userId, role } = req.user!;
-    const statusFilter =
-      typeof req.query.status === "string" && req.query.status !== "ALL"
-        ? (req.query.status as HandoverStatus)
-        : undefined;
+    const statusFilter = Object.values(HandoverStatus).includes(req.query.status as HandoverStatus)
+      ? (req.query.status as HandoverStatus)
+      : undefined;
 
     const where = {
       ...(role === "COLLECTOR" ? { collectorId: userId } : {}),
@@ -478,7 +482,7 @@ dealersRouter.post(
     const { dealerId, paymentMethod, notes, items } = parsed.data;
 
     const dealer = await prisma.user.findFirst({
-      where: { id: dealerId, role: "DEALER", isBanned: false },
+      where: { id: dealerId, role: "DEALER", isBanned: false, dealerProfile: { is: { verificationStatus: "APPROVED" } } },
       include: { dealerProfile: true },
     });
 

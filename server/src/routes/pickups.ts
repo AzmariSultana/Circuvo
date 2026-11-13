@@ -770,7 +770,6 @@ pickupsRouter.post(
         customReason,
       },
       relatedPickupRequestId: id,
-      emailPreference: "emailNotificationsEnabled",
     });
 
     try {

@@ -3,13 +3,21 @@ import { z } from "zod";
 
 export const MAX_PUSH_SUBSCRIPTIONS_PER_USER = 10;
 
+const PUSH_SERVICE_HOSTS = [
+  "fcm.googleapis.com", // Chrome, Edge (Chromium), Android
+  "push.services.mozilla.com", // Firefox
+  "push.apple.com", // Safari (web.push.apple.com)
+  "notify.windows.com", // legacy Edge / Windows
+];
+
 export function isAllowedPushEndpoint(
   endpoint: string,
   nodeEnv: string = process.env.NODE_ENV ?? "development",
 ): boolean {
   try {
     const parsed = new URL(endpoint);
-    if (parsed.protocol === "https:") return true;
+    // Only real browser push services: the server POSTs to this URL, so any other host is an SSRF vector.
+    if (parsed.protocol === "https:") return PUSH_SERVICE_HOSTS.some((h) => parsed.hostname === h || parsed.hostname.endsWith(`.${h}`));
     return nodeEnv !== "production" && (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1");
   } catch {
     return false;

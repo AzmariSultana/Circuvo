@@ -492,7 +492,7 @@ async function handleSubmitWeights(socket: Socket, payload: unknown, ack?: Socke
     return;
   }
 
-  const { pickup: updatedPickup, tracking: trackingEvent, rejectionCount } = moved;
+  const { pickup: updatedPickup, tracking: trackingEvent } = moved;
 
   emitEvent(getIO().to(pickupRoomName(pickupRequestId)), PICKUP_STATUS_EVENT, {
     pickupRequestId,
@@ -511,7 +511,6 @@ async function handleSubmitWeights(socket: Socket, payload: unknown, ack?: Socke
     template: { kind: "WEIGHTS_SUBMITTED", orderCode: submitOrderCode },
     relatedPickupRequestId: pickupRequestId,
     // Re-weigh attempts happen face-to-face at the door; skip extra emails after the first attempt.
-    emailPreference: rejectionCount === 0 ? "emailNotificationsEnabled" : undefined,
   });
 }
 
@@ -701,7 +700,6 @@ async function handleRejectWeights(socket: Socket, payload: unknown, ack?: Socke
       },
       relatedPickupRequestId: pickupRequestId,
       // Email only on the first rejection; subsequent rejections show live and in-app without email bursts.
-      emailPreference: weightRecord.rejectionCount === 1 ? "emailNotificationsEnabled" : undefined,
     });
   }
 

@@ -4,7 +4,7 @@ import { getAdminAuditLogs, recordAdminAudit } from "./adminAudit";
 import { invalidateAdminOverviewCache } from "./adminOverview";
 import { parseAdminSearchQuery } from "./adminSearch";
 import { logger } from "./logger";
-import { buildAccountStatusEmail, sendEmail } from "./mailer";
+import { createNotification } from "./notifications";
 import { normalizeLocale, renderAccountStatusEmailCopy } from "./serverI18n";
 import { paginateResults, paginationArgs, paginationQuerySchema } from "./pagination";
 import { prisma } from "./prisma";
@@ -490,24 +490,15 @@ export async function banOrUnbanHousehold(
 
   void invalidateAdminOverviewCache();
 
-  if (updated.email) {
-    const locale = normalizeLocale(updated.preferredLocale);
+  {
     const copy = renderAccountStatusEmailCopy(
       updated.fullName,
       nextBanned ? "BAN" : "UNBAN",
       "USER",
-      locale,
+      normalizeLocale(updated.preferredLocale),
       input.reason,
     );
-    const { subject, html, text } = buildAccountStatusEmail(
-      updated.fullName,
-      copy.title,
-      copy.message,
-      locale,
-    );
-    void sendEmail({ to: updated.email, subject, html, text }).catch((err) => {
-      logger.error({ err, userId: householdId }, "Failed to send household ban status email");
-    });
+    void createNotification({ userId: householdId, type: "SECURITY_ALERT", title: copy.title, message: copy.message });
   }
 
   return {

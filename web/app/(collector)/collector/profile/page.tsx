@@ -10,7 +10,6 @@ import {
   Bell,
   CheckCircle2,
   FileCheck2,
-  Mail,
   MapPin,
   Shield,
   Smartphone,
@@ -147,11 +146,6 @@ function extrasFromProfile(profile: Awaited<ReturnType<typeof getMyProfile>>["us
   };
 }
 
-const notificationPreferenceKeys = {
-  email: "emailNotificationsEnabled",
-  rewardsEmail: "rewardsEmailNotificationsEnabled",
-} as const;
-
 function CollectorProfileSkeleton({ label }: { label: string }) {
   return (
     <CollectorMain>
@@ -285,7 +279,6 @@ function CollectorProfileInner() {
   const [phoneSave, setPhoneSave] = React.useState<FieldSaveState>(idleSaveState);
   const [pendingPhoneChange, setPendingPhoneChange] = React.useState<{ nextPhone: string } | null>(null);
   const [phoneConfirmPassword, setPhoneConfirmPassword] = React.useState("");
-  const [notificationError, setNotificationError] = React.useState<string | null>(null);
   const [avatarUploadState, setAvatarUploadState] = React.useState<{
     isUploading: boolean;
     error: string | null;
@@ -325,19 +318,6 @@ function CollectorProfileInner() {
   const docPreviewUrl = resolveDocUrl(extras?.collectorProfile?.verificationDocumentUrl);
   const verifStatus = extras?.collectorProfile?.verificationStatus;
 
-  async function handleToggleNotification(kind: keyof typeof notificationPreferenceKeys, checked: boolean) {
-    if (!extras) return;
-    const previous = extras;
-    const key = notificationPreferenceKeys[kind];
-    setNotificationError(null);
-    setExtras({ ...extras, [key]: checked });
-    try {
-      await updateMyProfile({ [key]: checked } as UpdateProfileInput);
-    } catch (err) {
-      setExtras(previous);
-      setNotificationError(resolveApiError(err, tErrors, tFields, t("errors.notificationSaveFailed")));
-    }
-  }
 
   async function handleSaveFullName(newValue: string) {
     setFullNameSave({ isSaving: true, error: null });
@@ -1094,69 +1074,11 @@ function CollectorProfileInner() {
           aria-labelledby="collector-settings-tab-preferences"
           className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start"
         >
-          {/* Email Notifications Card */}
-          <section
-            aria-labelledby="section-collector-email-notifs"
-            className="lg:col-span-6 overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm"
-          >
-            <div className="flex items-center gap-3 border-b border-neutral-200 bg-neutral-50/70 px-5 py-4 sm:px-6">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-role-collector-500/20 bg-role-collector-50 text-role-collector-700">
-                <Mail className="h-5 w-5" aria-hidden="true" />
-              </div>
-              <h2 id="section-collector-email-notifs" className="font-heading text-h4 font-bold text-neutral-900">
-                {t("emailUpdatesTitle")}
-              </h2>
-            </div>
-
-            <div className="flex flex-col divide-y divide-neutral-200">
-              <label className="flex min-h-[64px] cursor-pointer items-center justify-between gap-4 px-5 py-4 transition-colors hover:bg-neutral-50 sm:px-6">
-                <span className="text-body-sm sm:text-body font-medium text-neutral-900">
-                  {t("emailJobOffers")}
-                </span>
-                <input
-                  type="checkbox"
-                  className="h-5 w-5 shrink-0 rounded accent-role-collector-700"
-                  checked={extras?.emailNotificationsEnabled ?? false}
-                  disabled={!extras}
-                  onChange={(event) => void handleToggleNotification("email", event.target.checked)}
-                />
-              </label>
-
-              <label className="flex min-h-[64px] cursor-pointer items-center justify-between gap-4 px-5 py-4 transition-colors hover:bg-neutral-50 sm:px-6">
-                <span className="text-body-sm sm:text-body font-medium text-neutral-900">
-                  {t("emailRatings")}
-                </span>
-                <input
-                  type="checkbox"
-                  className="h-5 w-5 shrink-0 rounded accent-role-collector-700"
-                  checked={extras?.rewardsEmailNotificationsEnabled ?? false}
-                  disabled={!extras}
-                  onChange={(event) => void handleToggleNotification("rewardsEmail", event.target.checked)}
-                />
-              </label>
-            </div>
-
-            {!extras && !extrasError && (
-              <div
-                role="status"
-                aria-label={t("loadingPreferences")}
-                className="border-t border-neutral-200 px-5 py-4 animate-pulse sm:px-6"
-              >
-                <div className="h-4 w-[192px] rounded bg-neutral-200" />
-              </div>
-            )}
-
-            {notificationError && (
-              <div className="p-5 pt-2 sm:px-6">
-                <ErrorBanner>{notificationError}</ErrorBanner>
-              </div>
-            )}
-          </section>
 
           {/* Device Push Alerts Card */}
           <section
             aria-labelledby="section-collector-device-notifs"
-            className="lg:col-span-6 overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm"
+            className="lg:col-span-12 overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm"
           >
             <div className="flex items-center gap-3 border-b border-neutral-200 bg-neutral-50/70 px-5 py-4 sm:px-6">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-role-collector-500/20 bg-role-collector-50 text-role-collector-700">
