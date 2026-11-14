@@ -1137,8 +1137,7 @@
       },
       "floatingBottle": {
         "alt": "Plastic bottle",
-        "label": "PET plastic",
-        "rate": "৳18–35 / kg"
+        "label": "PET plastic"
       }
     },
     "finalCta": {
@@ -1303,8 +1302,7 @@
       "detectedValue": "Plastic bottles, newspapers",
       "category": "Categories",
       "categoryValue": "Plastic · Paper",
-      "estimatedValue": "Today's rate",
-      "estimatedValueRange": "৳18–35 / kg"
+      "estimatedValue": "Plastic, today"
     },
     "vision": {
       "title": "From a photo to the right category",
@@ -1329,7 +1327,7 @@
       "verifiedRating": "Verified Collector • 4.9 Rating",
       "arriving": "Arriving in 15 mins",
       "live": "LIVE",
-      "collectorInitial": "M"
+      "collectorInitial": "A"
     }
   },
   "impactSection": {

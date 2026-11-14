@@ -1137,8 +1137,7 @@
       },
       "floatingBottle": {
         "alt": "প্লাস্টিক বোতল",
-        "label": "পেট প্লাস্টিক",
-        "rate": "৳১৮–৩৫ / কেজি"
+        "label": "পেট প্লাস্টিক"
       }
     },
     "finalCta": {
@@ -1303,8 +1302,7 @@
       "detectedValue": "প্লাস্টিকের বোতল, খবরের কাগজ",
       "category": "ধরন",
       "categoryValue": "প্লাস্টিক · কাগজ",
-      "estimatedValue": "আজকের দাম",
-      "estimatedValueRange": "৳১৮–৩৫ / কেজি"
+      "estimatedValue": "প্লাস্টিক, আজকের দাম"
     },
     "vision": {
       "title": "ছবি থেকে সঠিক ধরন",
@@ -1329,7 +1327,7 @@
       "verifiedRating": "যাচাইকৃত কালেক্টর • ৪.৯ রেটিং",
       "arriving": "১৫ মিনিটের মধ্যে পৌঁছাচ্ছে",
       "live": "লাইভ",
-      "collectorInitial": "M"
+      "collectorInitial": "আ"
     }
   },
   "impactSection": {

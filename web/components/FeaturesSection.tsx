@@ -6,7 +6,7 @@ import { ScrollAnimation } from "@/components/animations/ScrollAnimation";
 import { PageContainer } from "@/components/PageContainer";
 import { useTranslations } from "next-intl";
 
-export function FeaturesSection() {
+export function FeaturesSection({ plasticRate }: { plasticRate: string | null }) {
   const t = useTranslations("features");
   return (
     <section id="features" className="py-16 md:py-20 lg:py-24 flex flex-col justify-center bg-neutral-50 relative overflow-hidden border-t border-neutral-200">
@@ -59,14 +59,16 @@ export function FeaturesSection() {
                     </div>
                   </div>
 
-                  {/* Estimated Value */}
+                  {/* Today's plastic rate (live, same source as the price grid) */}
+                  {plasticRate && (
                   <div className="bg-primary-800 rounded-lg p-3 text-white flex items-center justify-between shadow-md">
                     <div className="flex items-center gap-2">
                       <TrendingUp size={16} className="text-primary-200" />
                       <span className="font-medium text-sm">{t("mockup.estimatedValue")}</span>
                     </div>
-                    <span className="font-bold text-base tracking-tight">{t("mockup.estimatedValueRange")}</span>
+                    <span className="font-bold text-base tracking-tight">{plasticRate}</span>
                   </div>
+                  )}
                 </div>
               </div>
             </div>
