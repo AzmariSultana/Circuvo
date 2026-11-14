@@ -97,15 +97,20 @@ export function NavBar({
 
     if (sectionIds.length === 0) return;
 
+    // Track every visible tracked section so the highlight clears when the
+    // reader scrolls into an untracked part of the page (hero, pricing, ...).
+    const visible = new Set<string>();
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            setActiveSection(entry.target.id);
-          }
+          if (entry.isIntersecting) visible.add(entry.target.id);
+          else visible.delete(entry.target.id);
         });
+        setActiveSection(sectionIds.find((id) => visible.has(id)) ?? "");
       },
-      { threshold: 0.5 }
+      // A band across the middle of the viewport: works for sections taller than the screen,
+      // where a 0.5 visibility threshold could never be reached.
+      { rootMargin: "-45% 0px -45% 0px" }
     );
 
     sectionIds.forEach((id) => {

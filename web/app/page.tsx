@@ -54,6 +54,11 @@ export default async function Home() {
   } catch {
     // Section hides itself when prices are unavailable.
   }
+  // The hero and Vision AI mockups show the real plastic rate, so they never disagree with the price grid.
+  const plastic = marketPrices.find((p) => p.category === "PLASTIC");
+  const plasticRate = plastic
+    ? t("marketRates.rate", { min: plastic.pricePerKgMin, max: plastic.pricePerKgMax })
+    : null;
 
   return (
     <>
@@ -89,7 +94,7 @@ export default async function Home() {
                 <Button size="lg" href="/signup?role=USER" className="bg-primary-600 hover:bg-primary-700 text-white rounded-[12px] px-8 h-[52px] text-[15px] font-semibold transition-colors border-none shadow-sm">
                   {t("hero.ctaPrimary")}
                 </Button>
-                <Button size="lg" variant="secondary" href="/signup?role=COLLECTOR" className="rounded-[12px] px-8 h-[52px] border border-primary-600/30 text-primary-700 text-[15px] font-semibold transition-colors bg-white hover:bg-primary-50 shadow-none">
+                <Button size="lg" variant="secondary" href="/#how-it-works" className="rounded-[12px] px-8 h-[52px] border border-primary-600/30 text-primary-700 text-[15px] font-semibold transition-colors bg-white hover:bg-primary-50 shadow-none">
                   {t("hero.ctaSecondary")}
                 </Button>
               </div>
@@ -201,7 +206,9 @@ export default async function Home() {
                      </div>
                      <div className="flex flex-col w-full px-1 text-center">
                        <span className="text-[13px] font-bold text-neutral-900 leading-tight">{t("hero.floatingBottle.label")}</span>
-                       <span className="text-[12px] font-bold font-data text-primary-600 leading-tight mt-1">{t("hero.floatingBottle.rate")}</span>
+                       {plasticRate && (
+                         <span className="text-[12px] font-bold font-data text-primary-600 leading-tight mt-1 whitespace-nowrap">{plasticRate}</span>
+                       )}
                      </div>
                   </div>
 
@@ -214,7 +221,8 @@ export default async function Home() {
       {/* HOW IT WORKS */}
         <HowItWorks />
 
-        {/* INDICATIVE SCRAP CATEGORIES & MARKET RATES */}
+        {/* INDICATIVE SCRAP CATEGORIES & MARKET RATES (hidden when prices can't load) */}
+        {marketPrices.length > 0 && (
         <section id="pricing" className="py-16 md:py-20 bg-white border-b border-neutral-200">
           <PageContainer className="px-6 md:px-12 lg:px-16 max-w-7xl mx-auto">
             <div className="text-center max-w-2xl mx-auto mb-10">
@@ -233,22 +241,21 @@ export default async function Home() {
               {marketPrices.map(({ category, pricePerKgMin, pricePerKgMax }) => (
                 <div
                   key={category}
-                  className="rounded-3xl border border-[#DFECE5] bg-gradient-to-br from-[#FFFFFF] via-[#F9FCFA] to-[#EAF7F1] p-4 sm:p-5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 sm:gap-4 shadow-[0_4px_18px_-4px_rgba(13,87,71,0.05)] hover:-translate-y-[1px] hover:border-primary-300 transition-all"
+                  className="rounded-3xl border border-[#DFECE5] bg-gradient-to-br from-[#FFFFFF] via-[#F9FCFA] to-[#EAF7F1] p-4 sm:p-5 flex items-start gap-3 sm:gap-4 shadow-[0_4px_18px_-4px_rgba(13,87,71,0.05)] hover:-translate-y-[1px] hover:border-primary-300 transition-all"
                 >
-                  <div className="flex items-center gap-3 min-w-0 flex-1">
-                    <MaterialCategorySticker category={category as Parameters<typeof MaterialCategorySticker>[0]["category"]} className="h-12 w-14 sm:h-14 sm:w-16 shrink-0" />
-                    <div className="min-w-0">
-                      <h3 className="font-heading text-[16px] font-bold text-neutral-900 leading-snug">
-                        {t(`marketRates.items.${category}.name`)}
-                      </h3>
-                      <p className="text-[13px] text-neutral-600 mt-1 line-clamp-2">
-                        {t(`marketRates.items.${category}.examples`)}
-                      </p>
-                    </div>
+                  <MaterialCategorySticker category={category as Parameters<typeof MaterialCategorySticker>[0]["category"]} className="h-12 w-14 sm:h-14 sm:w-16 shrink-0" />
+                  {/* Rate sits under the name so the examples get the card's full width instead of being cut off. */}
+                  <div className="min-w-0 flex-1">
+                    <h3 className="font-heading text-[16px] font-bold text-neutral-900 leading-snug">
+                      {t(`marketRates.items.${category}.name`)}
+                    </h3>
+                    <p className="text-[13px] text-neutral-600 mt-1">
+                      {t(`marketRates.items.${category}.examples`)}
+                    </p>
+                    <span className="mt-3 inline-block rounded-full bg-white/90 px-3 py-1 font-data text-[13px] font-extrabold text-[#15803D] border border-[#C6E7D7] shadow-sm">
+                      {t("marketRates.rate", { min: pricePerKgMin, max: pricePerKgMax })}
+                    </span>
                   </div>
-                  <span className="shrink-0 rounded-full bg-white/90 px-3 py-1 font-data text-[13px] font-extrabold text-[#15803D] border border-[#C6E7D7] shadow-sm">
-                    {t("marketRates.rate", { min: pricePerKgMin, max: pricePerKgMax })}
-                  </span>
                 </div>
               ))}
             </div>
@@ -258,6 +265,7 @@ export default async function Home() {
             </p>
           </PageContainer>
         </section>
+        )}
 
         {/* FOUR STAKEHOLDER ECOSYSTEM CARDS */}
         <section className="py-16 md:py-20 bg-neutral-50 border-b border-neutral-200">
@@ -327,12 +335,10 @@ export default async function Home() {
           </PageContainer>
         </section>
 
-        <FeaturesSection />
+        <FeaturesSection plasticRate={plasticRate} />
 
         {/* IMPACT STATISTICS */}
-        <div id="impact">
-          <ImpactSection initialStats={initialStats} />
-        </div>
+        <ImpactSection initialStats={initialStats} />
         
         {/* SUSTAINABILITY & CIRCULAR IMPACT */}
         <SustainabilitySection />

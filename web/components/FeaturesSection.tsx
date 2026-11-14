@@ -6,7 +6,7 @@ import { ScrollAnimation } from "@/components/animations/ScrollAnimation";
 import { PageContainer } from "@/components/PageContainer";
 import { useTranslations } from "next-intl";
 
-export function FeaturesSection() {
+export function FeaturesSection({ plasticRate }: { plasticRate: string | null }) {
   const t = useTranslations("features");
   return (
     <section id="features" className="py-16 md:py-20 lg:py-24 flex flex-col justify-center bg-neutral-50 relative overflow-hidden border-t border-neutral-200">
@@ -57,29 +57,18 @@ export function FeaturesSection() {
                       <span className="text-neutral-600 text-[14px]">{t("mockup.category")}</span>
                       <span className="font-medium text-neutral-700 bg-white px-2 py-1 rounded shadow-sm border border-neutral-200 text-[14px]">{t("mockup.categoryValue")}</span>
                     </div>
-                    <div className="flex justify-between items-center">
-                      <span className="text-neutral-600 text-[14px]">{t("mockup.condition")}</span>
-                      <span className="font-medium text-neutral-700 text-[14px]">{t("mockup.conditionValue")}</span>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <span className="text-neutral-600 text-[14px]">{t("mockup.confidence")}</span>
-                      <div className="flex items-center gap-2">
-                        <div className="w-16 h-2 bg-white rounded-full overflow-hidden shadow-inner">
-                          <div className="h-full bg-primary-700 w-[93%] rounded-full"></div>
-                        </div>
-                        <span className="font-bold text-primary-700 text-[14px]">{t("mockup.confidenceValue")}</span>
-                      </div>
-                    </div>
                   </div>
 
-                  {/* Estimated Value */}
+                  {/* Today's plastic rate (live, same source as the price grid) */}
+                  {plasticRate && (
                   <div className="bg-primary-800 rounded-lg p-3 text-white flex items-center justify-between shadow-md">
                     <div className="flex items-center gap-2">
                       <TrendingUp size={16} className="text-primary-200" />
                       <span className="font-medium text-sm">{t("mockup.estimatedValue")}</span>
                     </div>
-                    <span className="font-bold text-base tracking-tight">{t("mockup.estimatedValueRange")}</span>
+                    <span className="font-bold text-base tracking-tight">{plasticRate}</span>
                   </div>
+                  )}
                 </div>
               </div>
             </div>
