@@ -13,7 +13,15 @@ export type AdminAuditEntityType =
   | "WASTE_REVIEW"
   | "HANDOVER"
   | "SUPPORT_THREAD"
-  | "SETTINGS";
+  | "SETTINGS"
+  | "DEALER_TRANSACTION"
+  | "PROGRAM"
+  | "FACILITY"
+  | "PARTNER"
+  | "REPORT"
+  | "CATEGORY"
+  | "PRICE"
+  | "INBOUND_REQUEST";
 
 export type AdminAuditAction =
   | "PICKUP_CANCEL"
@@ -38,7 +46,25 @@ export type AdminAuditAction =
   | "HANDOVER_REJECT"
   | "SUPPORT_THREAD_RESOLVE"
   | "SUPPORT_THREAD_REOPEN"
-  | "DATA_SHARING_UPDATE";
+  | "DATA_SHARING_UPDATE"
+  // Institutional / business actions (government officials, dealers)
+  | "HANDOVER_STATUS_CHANGE"
+  | "PROGRAM_CREATE"
+  | "PROGRAM_UPDATE"
+  | "FACILITY_CREATE"
+  | "FACILITY_UPDATE"
+  | "PARTNER_CREATE"
+  | "PARTNER_UPDATE"
+  | "REPORT_EXPORT"
+  | "DEALER_OFFER_CREATE"
+  | "DEALER_TRANSACTION_ACCEPT"
+  | "DEALER_TRANSACTION_REJECT"
+  | "DEALER_PROFILE_UPDATE"
+  | "DEALER_INVENTORY_ADJUST"
+  | "CATEGORY_SETTINGS_UPDATE"
+  | "PRICE_UPDATE"
+  | "PLATFORM_FEES_UPDATE"
+  | "INBOUND_REQUEST_UPDATE";
 
 export interface RecordAdminAuditInput {
   adminId: string;
@@ -47,6 +73,8 @@ export interface RecordAdminAuditInput {
   entityId: string;
   reason?: string | null;
   metadata?: Prisma.InputJsonValue;
+  /** Role of the acting user; defaults to ADMIN for the admin portal. */
+  actorRole?: string;
 }
 
 const MAX_AUDIT_REASON_LENGTH = 500;
@@ -67,6 +95,7 @@ export function recordAdminAudit(db: AdminAuditDbClient, input: RecordAdminAudit
       entityId: input.entityId,
       reason: normalizeAuditReason(input.reason),
       metadata: input.metadata,
+      actorRole: input.actorRole ?? "ADMIN",
     },
     include: {
       admin: {
@@ -106,4 +135,13 @@ export function getAdminAuditLogs(
       },
     },
   });
+}
+
+/** Audit an institutional or business action by any signed-in user (never throws into the request). */
+export function recordActorAudit(
+  actor: { id: string; role: string },
+  input: Omit<RecordAdminAuditInput, "adminId" | "actorRole">,
+  db: AdminAuditDbClient = prisma,
+) {
+  return recordAdminAudit(db, { ...input, adminId: actor.id, actorRole: actor.role }).catch(() => undefined);
 }

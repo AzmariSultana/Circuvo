@@ -15,6 +15,8 @@ export interface SignupInput {
   role: SelectableRole;
   accountType?: AccountType;
   referralCode?: string;
+  /** Explicit consent to the Terms and Privacy Policy (required by the server). */
+  acceptTerms: true;
 }
 
 export const login = (input: LoginInput) =>

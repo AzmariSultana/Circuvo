@@ -32,6 +32,7 @@ export interface DealerTransactionMaterial {
   weightKg: number;
   pricePerKg: number;
   subtotalBdt: number;
+  grade?: "A" | "B" | "C";
 }
 
 export interface DealerTransactionItem {
@@ -43,6 +44,12 @@ export interface DealerTransactionItem {
   totalAmountBdt: number;
   paymentMethod: string;
   materials: DealerTransactionMaterial[];
+  /** COLLECTOR = collector offered stock; DEALER = dealer's purchase offer. */
+  initiatedBy?: "COLLECTOR" | "DEALER";
+  collectorAgreedAt?: string | null;
+  receivedMaterials?: DealerTransactionMaterial[] | null;
+  receivedWeightKg?: number | null;
+  paidAt?: string | null;
   notes: string | null;
   rejectionReason: string | null;
   completedAt: string | null;
@@ -158,12 +165,6 @@ export function createDealerSaleTransaction(input: {
   });
 }
 
-export function acceptDealerTransaction(id: string): Promise<{ transaction: DealerTransactionItem }> {
-  return authFetch<{ transaction: DealerTransactionItem }>(`/dealers/transactions/${id}/accept`, {
-    method: "POST",
-    headers: { "x-csrf-token": readCsrfToken() },
-  });
-}
 
 export function rejectDealerTransaction(
   id: string,

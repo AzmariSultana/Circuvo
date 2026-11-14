@@ -3,7 +3,6 @@ import { prisma } from "../lib/prisma";
 import { sendData, sendError } from "../lib/apiResponse";
 import { logger } from "../lib/logger";
 import { cached } from "../lib/cache";
-import { CO2_SAVED_KG_PER_KG_SCRAP } from "../lib/municipalAnalytics";
 import { publicRateLimiter } from "../middleware/security";
 
 const landingRouter = Router();
@@ -60,14 +59,10 @@ async function computeStats() {
 
     const totalWasteRecycled = Math.round(standardPickupItems._sum.exactWeightKg || 0);
 
-    // 4. CO2 Reduced
-    const co2Reduced = Math.round(totalWasteRecycled * CO2_SAVED_KG_PER_KG_SCRAP);
-
     return {
       totalWasteRecycled,
       completedPickups: totalCompletedPickups,
       verifiedCollectors: verifiedCollectorsCount,
-      co2Reduced,
     };
 }
 

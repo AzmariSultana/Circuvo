@@ -55,6 +55,7 @@ import {
   verifyEmailSchema,
   forgotPasswordSchema,
   resetPasswordSchema,
+  TERMS_VERSION,
 } from "./auth.schemas";
 import { sendEmail, buildPasswordResetCodeEmail } from "../lib/mailer";
 import {
@@ -163,6 +164,8 @@ authRouter.post(
     try {
       user = await prisma.user.create({
         data: {
+          termsAcceptedAt: new Date(),
+          termsVersion: TERMS_VERSION,
           email: email ?? null,
           phone: normalizedPhone,
           pinHash,
@@ -728,6 +731,8 @@ async function findOrCreateOAuthUser(
 
   const user = await prisma.user.create({
     data: {
+      termsAcceptedAt: new Date(),
+      termsVersion: TERMS_VERSION,
       email: profile.email,
       fullName: profile.fullName,
       passwordHash: null,

@@ -9,7 +9,9 @@
     "dev": "concurrently -n web,server -c green,blue \"npm run dev -w web\" \"npm run dev -w server\"",
     "build": "npm run build -w web && npm run build -w server",
     "lint": "npm run lint -w web && npm run lint -w server",
-    "typecheck": "npm run typecheck -w web && npm run typecheck -w server"
+    "typecheck": "npm run typecheck -w web && npm run typecheck -w server",
+    "test": "npm run test -w web && npm run test -w server",
+    "loadtest": "node scripts/loadtest.mjs"
   },
   "devDependencies": {
     "@types/supertest": "^7.2.1",

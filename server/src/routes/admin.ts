@@ -23,7 +23,7 @@ import { hashPassword } from "../lib/passwords";
 import { getDataSharingSettings, updateDataSharingSettings } from "../lib/dataSharingSettings";
 import { adminOverviewQuerySchema, getAdminOverview, invalidateAdminOverviewCache } from "../lib/adminOverview";
 import { invalidateCache } from "../lib/cache";
-import { recordAdminAudit } from "../lib/adminAudit";
+import { recordActorAudit, recordAdminAudit } from "../lib/adminAudit";
 import { buildPhoneSearchVariants, parseAdminSearchQuery } from "../lib/adminSearch";
 import {
   adminPickupActionSchema,
@@ -203,10 +203,24 @@ adminRouter.get(
   requireRole("ADMIN"),
   asyncHandler(async (_req: Request, res: Response) => {
     const prices = await prisma.scrapMarketPrice.findMany();
-    // Return a map of category -> price range for easy usage in frontend
+    const editorIds = [...new Set(prices.map((p) => p.updatedById).filter((id): id is string => Boolean(id)))];
+    const editors = editorIds.length
+      ? await prisma.user.findMany({ where: { id: { in: editorIds } }, select: { id: true, fullName: true } })
+      : [];
+    const editorName = new Map(editors.map((e) => [e.id, e.fullName]));
+    // category -> range, plus when it took effect and who set it (indicative, never a fixed price)
     const priceMap = prices.reduce(
-      (acc, p) => ({ ...acc, [p.category]: { min: p.pricePerKgMin, max: p.pricePerKgMax } }),
-      {} as Record<string, { min: number; max: number }>,
+      (acc, p) => ({
+        ...acc,
+        [p.category]: {
+          min: p.pricePerKgMin,
+          max: p.pricePerKgMax,
+          effectiveFrom: p.effectiveFrom.toISOString(),
+          updatedAt: p.updatedAt.toISOString(),
+          updatedBy: p.updatedById ? (editorName.get(p.updatedById) ?? null) : null,
+        },
+      }),
+      {} as Record<string, { min: number; max: number; effectiveFrom: string; updatedAt: string; updatedBy: string | null }>,
     );
     sendData(res, 200, { prices: priceMap });
   }),
@@ -233,11 +247,17 @@ adminRouter.patch(
     const { pricePerKgMin, pricePerKgMax } = parsed.data;
     const updated = await prisma.scrapMarketPrice.upsert({
       where: { category: category as WasteCategory },
-      update: { pricePerKgMin, pricePerKgMax },
-      create: { category: category as WasteCategory, pricePerKgMin, pricePerKgMax },
+      update: { pricePerKgMin, pricePerKgMax, effectiveFrom: new Date(), updatedById: req.user!.id },
+      create: { category: category as WasteCategory, pricePerKgMin, pricePerKgMax, updatedById: req.user!.id },
     });
 
     void invalidateCache("landing:market-prices");
+    void recordActorAudit(req.user!, {
+      action: "PRICE_UPDATE",
+      entityType: "PRICE",
+      entityId: category,
+      metadata: { pricePerKgMin, pricePerKgMax },
+    });
 
     sendData(res, 200, { price: updated });
   }),

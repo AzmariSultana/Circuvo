@@ -101,7 +101,7 @@ export default function DealerProfilePage() {
             </div>
             <div>
               <h1 className="font-heading text-h2 font-bold text-neutral-900">
-                Business Profile &amp; Buying Rates
+                {L("ব্যবসার প্রোফাইল ও কেনার দর", "Business profile & buying rates")}
               </h1>
               <p className="text-body-sm text-neutral-600">
                 {L("প্রতিষ্ঠানের তথ্য ও কালেক্টরদের দেখানো কেজি প্রতি কেনার দর ঠিক করুন।", "Configure your enterprise details and live per-kg buying rates visible to collectors.")}

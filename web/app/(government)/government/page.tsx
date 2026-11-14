@@ -508,11 +508,7 @@ function GovernmentDashboardContent() {
                       ? t("units.kgValue", { value: nf1.format(overview.totalWasteRecoveredKg) })
                       : nf.format(overview.completedPickups)
                   }
-                  subValue={
-                    overview.co2AvoidedKg !== undefined
-                      ? L(`~${nf1.format(overview.co2AvoidedKg)} কেজি CO₂ কম নিঃসরণ`, `~${nf1.format(overview.co2AvoidedKg)} ${L("কেজি", "kg")} CO₂ avoided`)
-                      : t("kpis.waste.sub", { avgKg: nf1.format(overview.avgWeightPerPickupKg ?? 0) })
-                  }
+                  subValue={t("kpis.waste.sub", { avgKg: nf1.format(overview.avgWeightPerPickupKg ?? 0) })}
                   icon={Scale}
                   gradientClassName="border-[#CDEADF] bg-gradient-to-br from-[#EAF8F2] via-[#FFFFFF] to-[#F2FAF6]"
                   iconClassName="bg-[#147D64] text-white"
@@ -572,10 +568,10 @@ function GovernmentDashboardContent() {
                     </div>
                     <div>
                       <p className="text-[11px] font-bold uppercase tracking-wider text-primary-800">
-                        {L("পথ ক · যাচাইকৃত রিসাইক্লিং", "Pathway A · Verified Recycling")}
+                        {L("পথ ক · রিসাইক্লারের কাছে বিক্রি", "Pathway A · Sold to recyclers")}
                       </p>
                       <p className="text-body-sm font-semibold text-neutral-800">
-                        {L("সনদপ্রাপ্ত রিসাইক্লারের কাছে হস্তান্তর", "Transferred to Certified Recyclers")}
+                        {L("নিবন্ধিত রিসাইক্লারের কাছে বিক্রি (প্রক্রিয়াকরণ নিশ্চিত নয়)", "Sold to registered recyclers (processing not confirmed)")}
                       </p>
                     </div>
                   </div>
@@ -1122,8 +1118,8 @@ function GovernmentDashboardContent() {
                           { month: "short", day: "numeric", year: "numeric" },
                         );
                         const stageBadge =
-                          tr.processingStage === "VERIFIED_RECYCLING"
-                            ? { label: L("যাচাইকৃত রিসাইক্লিং", "Verified Recycling"), cls: "bg-[#E6F6EE] text-[#147D64]" }
+                          tr.processingStage === "SOLD_TO_RECYCLER"
+                            ? { label: L("রিসাইক্লারের কাছে বিক্রি", "Sold to recycler"), cls: "bg-[#E6F6EE] text-[#147D64]" }
                             : tr.processingStage === "GOVERNMENT_COLLECTION"
                               ? { label: L("সিটি কর্পোরেশনে হস্তান্তর", "Municipal Handover"), cls: "bg-info-50 text-info-700" }
                               : { label: L("পাইকারি / বেচাকেনা", "Aggregated / Traded"), cls: "bg-amber-50 text-amber-800" };
@@ -1200,7 +1196,7 @@ function GovernmentDashboardContent() {
                   <span>{L("জাতিসংঘ এসডিজি প্রভাবের হিসাব", "UN SDG Municipal Impact Ledger")}</span>
                 </span>
                 <h2 className="font-heading text-h3 font-bold text-[#152822]">
-                  Sustainable Development Goals &amp; Solid Waste Rules 2021 Alignment
+                  {L("টেকসই উন্নয়ন লক্ষ্য ও কঠিন বর্জ্য বিধিমালা ২০২১", "Sustainable Development Goals & Solid Waste Rules 2021")}
                 </h2>
               </div>
               <Link
@@ -1237,13 +1233,6 @@ function GovernmentDashboardContent() {
                   title: L("দায়িত্বশীল ভোগ ও পুনর্ব্যবহার", "Responsible Consumption & Circularity"),
                   metric: `${nf1.format(totalVerifiedTransfersKg)} ${L("কেজি", "kg")}`,
                   desc: L("বাছাই করা ভাঙারি রিসাইক্লার ও সংগ্রহকেন্দ্রে পাঠানো", "Pre-sorted scrap routed to recyclers & municipal centers"),
-                },
-                {
-                  code: "SDG 13",
-                  color: "#15803D",
-                  title: L("জলবায়ু কার্যক্রম ও মিথেন হ্রাস", "Climate Action & Avoided Methane"),
-                  metric: `${nf1.format(overview?.co2AvoidedKg ?? (overview?.totalWasteRecoveredKg ?? 0) * 1.65)} ${L("কেজি", "kg")} CO₂`,
-                  desc: L("রিসাইক্লিংয়ে কমানো গ্রিনহাউস গ্যাসের হিসাব", "Quantified greenhouse gas reduction from recycling"),
                 },
               ].map((sdg) => (
                 <div

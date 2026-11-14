@@ -14,8 +14,7 @@ import {
   LayoutDashboard,
   Map,
   PieChart,
-  Truck,
-} from "lucide-react";
+  Truck, Warehouse, Handshake } from "lucide-react";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { DashboardNav, type DashboardNavSection } from "@/components/DashboardNav";
@@ -83,6 +82,18 @@ export default function GovernmentLayout({ children }: { children: React.ReactNo
             href: "/government/programs",
             icon: ClipboardCheck,
             active: pathname.startsWith("/government/programs") ? true : undefined,
+          },
+          {
+            label: L("অনুমোদিত কেন্দ্র", "Authorized Facilities"),
+            href: "/government/facilities",
+            icon: Warehouse,
+            active: pathname.startsWith("/government/facilities") ? true : undefined,
+          },
+          {
+            label: L("অংশীদার", "Partners"),
+            href: "/government/partners",
+            icon: Handshake,
+            active: pathname.startsWith("/government/partners") ? true : undefined,
           },
           {
             label: t("nav.reports"),

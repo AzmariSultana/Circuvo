@@ -12,7 +12,8 @@
     "start": "NODE_OPTIONS='--max-old-space-size=400' node dist/index.js",
     "lint": "eslint src",
     "typecheck": "tsc --noEmit",
-    "generate": "prisma generate"
+    "generate": "prisma generate",
+    "test": "tsx --test \"src/**/*.test.ts\""
   },
   "dependencies": {
     "@prisma/client": "^5.16.0",

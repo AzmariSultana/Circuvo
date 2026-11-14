@@ -301,7 +301,7 @@ export async function estimateWasteValueWithGemini(
     "4. estimatedValueBasis: A short string explaining what information this price range is based on (e.g. 'Priced as a refurbished item based on visual working condition, rather than raw scrap weight').",
     "5. environmentalImpactStatement: A qualitative statement explaining the environmental benefit (e.g. 'Potential resource recovery', 'Material recovery benefit') if exact weight is unknown. Or summarize the benefit if known.",
     "6. estimatedLandfillDiversionKg: The estimated weight in kg diverted from landfill (number). Use null if quantity/weight cannot be reasonably estimated or wasn't provided.",
-    "7. estimatedCo2BenefitKg: The estimated CO2 equivalent savings in kg (number) based on standard material impact factors. Use null if quantity/weight is unknown.",
+    "7. estimatedCo2BenefitKg: Always null. Circuvo does not publish carbon estimates.",
     "",
     valueEstimationLanguageInstruction(language),
     "",

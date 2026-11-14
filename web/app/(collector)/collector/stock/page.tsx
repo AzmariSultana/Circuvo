@@ -31,7 +31,7 @@ interface StockSummary {
 
 interface HandoverRequest {
   id: string;
-  status: "PENDING" | "ACCEPTED" | "REJECTED";
+  status: import("@/lib/api/launch").HandoverStatus;
   totalWeightKg: number;
   materials: StockItem[];
   rejectionReason?: string;

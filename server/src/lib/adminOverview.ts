@@ -1,8 +1,9 @@
 import { SupportThreadStatus, WasteAnalysisReviewStatus, WasteCategory } from "@prisma/client";
+import { OPEN_HANDOVER_SQL } from "./handoverStatus";
 import { z } from "zod";
 import { cached, invalidateCache } from "./cache";
 import { DAY_MS, dhakaDayKey, startOfMonthInDhaka, startOfTodayInDhaka, startOfTomorrowInDhaka } from "./dhakaTime";
-import { CO2_SAVED_KG_PER_KG_SCRAP, invalidateMunicipalAnalyticsCache } from "./municipalAnalytics";
+import { invalidateMunicipalAnalyticsCache } from "./municipalAnalytics";
 import { prisma } from "./prisma";
 
 export const OVERVIEW_RANGES = ["today", "7d", "30d"] as const;
@@ -92,7 +93,6 @@ export interface AdminOverviewResponse {
   };
   scrap: {
     totalKg: PeriodDelta;
-    co2SavedKg: PeriodDelta;
     byCategory: OverviewCategoryRow[];
   };
   money: {
@@ -637,7 +637,7 @@ async function computeAdminOverview(range: OverviewRange, city: OverviewCity): P
         COALESCE(SUM(h."totalWeightKg"), 0)::float8 AS "pendingKg"
       FROM "HandoverRequest" h
       JOIN "User" u ON u.id = h."collectorId"
-      WHERE h.status = 'PENDING'
+      WHERE h.status IN ${OPEN_HANDOVER_SQL}
         AND (${cityParam}::text IS NULL OR u."cityCorporation"::text = ${cityParam})
     `,
     prisma.$queryRaw<{ kgCurrent: number; kgPrev: number }[]>`
@@ -932,11 +932,6 @@ async function computeAdminOverview(range: OverviewRange, city: OverviewCity): P
     },
     scrap: {
       totalKg: metricDelta(totalKgCurrent, totalKgPrev, 2),
-      co2SavedKg: metricDelta(
-        totalKgCurrent * CO2_SAVED_KG_PER_KG_SCRAP,
-        totalKgPrev * CO2_SAVED_KG_PER_KG_SCRAP,
-        1,
-      ),
       byCategory,
     },
     money: {

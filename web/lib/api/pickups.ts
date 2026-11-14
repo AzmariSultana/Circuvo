@@ -60,6 +60,8 @@ interface PickupRequestItem {
   quantity?: number;
   quantityUnit?: string;
   exactWeightKg: number | null;
+  /** Set by the collector when weighing: A clean/sorted, B normal, C dirty/mixed. */
+  grade?: "A" | "B" | "C" | null;
 }
 
 export interface PickupRequestSummary {

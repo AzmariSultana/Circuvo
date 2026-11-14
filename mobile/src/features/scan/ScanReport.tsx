@@ -71,7 +71,7 @@ export function ScanReport({ report }: { report: WasteAnalysisReport }) {
         </Card>
       )}
 
-      {(report.environmentalImpactStatement || report.estimatedCo2BenefitKg != null) && (
+      {report.environmentalImpactStatement && (
         <Card style={styles.tip}>
           <Leaf size={20} color={colors.success} strokeWidth={iconStroke} aria-hidden />
           <View style={styles.tipText}>
@@ -84,7 +84,6 @@ export function ScanReport({ report }: { report: WasteAnalysisReport }) {
             {report.estimatedLandfillDiversionKg != null && (
               <LedgerRow label={t.scan.landfill} value={t.common.kg(String(report.estimatedLandfillDiversionKg))} />
             )}
-            {report.estimatedCo2BenefitKg != null && <LedgerRow label={t.scan.co2} value={t.common.kg(String(report.estimatedCo2BenefitKg))} />}
           </View>
         </Card>
       )}

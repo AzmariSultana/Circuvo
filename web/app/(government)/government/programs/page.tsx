@@ -1,5 +1,8 @@
 "use client";
 
+import { Field, Modal, PrimaryButton, SecondaryButton, Select, TextInput, errorText, useFormat, useMaterialLabel } from "@/components/staff/StaffUI";
+import { getGovPartners, getGovProgram, updateGovProgram, type GovPartner, type GovProgramDetail } from "@/lib/api/launch";
+import type { WasteCategory } from "@/lib/api/dealers";
 import { useL } from "@/lib/useL";
 
 import * as React from "react";
@@ -28,6 +31,15 @@ export default function GovernmentProgramsPage() {
   const [targetWeightKg, setTargetWeightKg] = React.useState(500);
   const [description, setDescription] = React.useState("");
   const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const [categories, setCategories] = React.useState<WasteCategory[]>([]);
+  const [partnerIds, setPartnerIds] = React.useState<string[]>([]);
+  const [partners, setPartners] = React.useState<GovPartner[]>([]);
+  const [detailId, setDetailId] = React.useState<string | null>(null);
+  const mat = useMaterialLabel();
+  const f = useFormat();
+  React.useEffect(() => {
+    getGovPartners().then((r) => setPartners(r.partners.filter((p) => p.status === "ACTIVE"))).catch(() => undefined);
+  }, []);
 
   const loadAll = React.useCallback(async () => {
     setIsLoading(true);
@@ -61,7 +73,11 @@ export default function GovernmentProgramsPage() {
         targetArea,
         targetWeightKg: Number(targetWeightKg),
         description: description.trim() || undefined,
+        categories,
+        partnerIds,
       });
+      setCategories([]);
+      setPartnerIds([]);
       setTitle("");
       setTargetArea("");
       setDescription("");
@@ -82,7 +98,7 @@ export default function GovernmentProgramsPage() {
             {L("কঠিন বর্জ্য ব্যবস্থাপনা বিধিমালা ২০২১ · তদারকি", "Solid Waste Management Rules 2021 · Municipal Oversight")}
           </span>
           <h1 className="font-heading text-h1 font-bold text-neutral-900">
-            Authorized Collection Programs &amp; Facilities
+            {L("অনুমোদিত সংগ্রহ কার্যক্রম ও কেন্দ্র", "Authorized collection programmes & facilities")}
           </h1>
           <p className="mt-1 text-body-sm text-neutral-600 max-w-2xl">
             {L("ওয়ার্ডভিত্তিক উৎসে বাছাই কার্যক্রম ও অনুমোদিত রিসাইক্লিং প্রতিষ্ঠান তদারকি করুন।", "Monitor ward-level source-segregation campaigns and authorized downstream recycling facilities.")}
@@ -162,7 +178,7 @@ export default function GovernmentProgramsPage() {
             </div>
             <div>
               <label className="block text-body-sm font-semibold text-neutral-800 mb-1">
-                Program Scope &amp; Guidelines
+                {L("কার্যক্রমের পরিধি ও নির্দেশনা", "Programme scope & guidelines")}
               </label>
               <input
                 type="text"
@@ -172,25 +188,57 @@ export default function GovernmentProgramsPage() {
                 className="w-full rounded-xl border border-neutral-300 bg-white px-4 py-3 text-body-sm text-neutral-900"
               />
             </div>
+            <fieldset>
+              <legend className="mb-1 block text-body-sm font-semibold text-neutral-800">{L("যে মাল সংগ্রহ হবে", "Target materials")}</legend>
+              <div className="flex flex-wrap gap-2">
+                {PROGRAM_CATEGORIES.map((c) => {
+                  const on = categories.includes(c);
+                  return (
+                    <button key={c} type="button" aria-pressed={on} onClick={() => setCategories((x) => (on ? x.filter((y) => y !== c) : [...x, c]))}
+                      className={cn("min-h-[40px] rounded-lg border px-3 text-body-sm font-semibold", on ? "border-primary-600 bg-primary-50 text-primary-800" : "border-neutral-300 bg-white text-neutral-700")}>
+                      {mat(c)}
+                    </button>
+                  );
+                })}
+              </div>
+            </fieldset>
+            {partners.length > 0 && (
+              <fieldset>
+                <legend className="mb-1 block text-body-sm font-semibold text-neutral-800">{L("অংশীদার", "Partners")}</legend>
+                <div className="flex flex-wrap gap-2">
+                  {partners.map((p) => {
+                    const on = partnerIds.includes(p.id);
+                    return (
+                      <button key={p.id} type="button" aria-pressed={on} onClick={() => setPartnerIds((x) => (on ? x.filter((y) => y !== p.id) : [...x, p.id]))}
+                        className={cn("min-h-[40px] rounded-lg border px-3 text-body-sm font-semibold", on ? "border-primary-600 bg-primary-50 text-primary-800" : "border-neutral-300 bg-white text-neutral-700")}>
+                        {p.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              </fieldset>
+            )}
             <div className="flex justify-end">
               <button
                 type="submit"
                 disabled={isSubmitting}
                 className="rounded-xl bg-primary-600 px-6 py-3 text-body-sm font-semibold text-white hover:bg-primary-700 disabled:opacity-50"
               >
-                {isSubmitting ? "Creating..." : L("সংগ্রহ কার্যক্রম প্রকাশ করুন", "Publish Collection Program")}
+                {isSubmitting ? L("তৈরি হচ্ছে…", "Creating…") : L("সংগ্রহ কার্যক্রম প্রকাশ করুন", "Publish Collection Program")}
               </button>
             </div>
           </form>
         </section>
       )}
 
+      {detailId && <ProgramDetailModal id={detailId} partners={partners} onClose={() => setDetailId(null)} onSaved={() => void loadAll()} />}
+
       {/* Programs Grid */}
       <section className="rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6 shadow-sm">
         <div className="flex items-center gap-2 mb-4">
           <ClipboardCheck className="h-5 w-5 text-primary-700" />
           <h2 className="font-heading text-h3 font-bold text-neutral-900">
-            Active &amp; Completed Municipal Programs ({programs.length})
+            {L("চলমান ও সম্পন্ন কার্যক্রম", "Active & completed programmes")} ({f.num(programs.length)})
           </h2>
         </div>
 
@@ -225,7 +273,7 @@ export default function GovernmentProgramsPage() {
                             : "bg-info-50 text-info-700",
                         )}
                       >
-                        {prog.status}
+                        {programStatusLabel(prog.status, L)}
                       </span>
                     </div>
                     <p className="text-caption font-semibold text-primary-700 mt-1">{prog.agency}</p>
@@ -237,7 +285,7 @@ export default function GovernmentProgramsPage() {
                   <div>
                     <div className="flex items-center justify-between text-caption font-semibold text-neutral-700 mb-1">
                       <span className="font-data">
-                        {prog.collectedWeightKg} / {prog.targetWeightKg} kg
+                        {f.kg(prog.collectedWeightKg)} / {f.kg(prog.targetWeightKg)}
                       </span>
                       <span className="font-data text-primary-700">{pct}%</span>
                     </div>
@@ -247,6 +295,9 @@ export default function GovernmentProgramsPage() {
                         style={{ width: `${pct}%` }}
                       />
                     </div>
+                    <button type="button" onClick={() => setDetailId(prog.id)} className="mt-3 min-h-[44px] w-full rounded-lg border border-neutral-300 bg-white text-body-sm font-semibold text-neutral-800 hover:bg-neutral-50">
+                      {L("বিবরণ ও হালনাগাদ", "Details & update")}
+                    </button>
                   </div>
                 </div>
               );
@@ -305,3 +356,134 @@ export default function GovernmentProgramsPage() {
     </div>
   );
 }
+
+const PROGRAM_CATEGORIES: WasteCategory[] = ["PAPER", "PLASTIC", "METAL", "GLASS", "ELECTRONIC", "OTHER"];
+
+function programStatusLabel(s: string, L: (bn: string, en: string) => string) {
+  return (
+    { PLANNED: L("পরিকল্পিত", "Planned"), ONGOING: L("চলমান", "Ongoing"), COMPLETED: L("সম্পন্ন", "Completed"), CANCELLED: L("বাতিল", "Cancelled") } as Record<string, string>
+  )[s] ?? s;
+}
+
+/** Programme overview: targets, partners, verified handovers, timeline; editable for the owning city. */
+function ProgramDetailModal({ id, partners, onClose, onSaved }: { id: string; partners: GovPartner[]; onClose: () => void; onSaved: () => void }) {
+  const L = useL();
+  const f = useFormat();
+  const mat = useMaterialLabel();
+  const [d, setD] = React.useState<GovProgramDetail | null>(null);
+  const [status, setStatus] = React.useState("");
+  const [target, setTarget] = React.useState("");
+  const [endDate, setEndDate] = React.useState("");
+  const [pIds, setPIds] = React.useState<string[]>([]);
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    getGovProgram(id)
+      .then((r) => {
+        setD(r);
+        setStatus(r.program.status);
+        setTarget(String(r.program.targetWeightKg));
+        setEndDate(r.program.endDate.slice(0, 10));
+        setPIds(r.program.partners.map((p) => p.id));
+      })
+      .catch((e) => setError(errorText(e, L)));
+  }, [id, L]);
+
+  const save = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await updateGovProgram(id, {
+        status,
+        targetWeightKg: Number(target),
+        endDate: new Date(`${endDate}T23:59:00+06:00`).toISOString(),
+        partnerIds: pIds,
+      });
+      onSaved();
+      onClose();
+    } catch (e) {
+      setError(errorText(e, L));
+      setBusy(false);
+    }
+  };
+
+  const p = d?.program;
+  return (
+    <Modal
+      title={p?.title ?? L("কার্যক্রম", "Programme")}
+      onClose={onClose}
+      footer={
+        <>
+          <SecondaryButton onClick={onClose}>{L("বন্ধ করুন", "Close")}</SecondaryButton>
+          {d?.editable && <PrimaryButton disabled={busy || !(Number(target) > 0) || !endDate} onClick={() => void save()}>{busy ? L("সংরক্ষণ হচ্ছে…", "Saving…") : L("সংরক্ষণ", "Save")}</PrimaryButton>}
+        </>
+      }
+    >
+      {error && <ErrorBanner>{error}</ErrorBanner>}
+      {!p ? (
+        <p className="text-neutral-600">{L("আনা হচ্ছে…", "Loading…")}</p>
+      ) : (
+        <>
+          <dl className="grid grid-cols-2 gap-3 text-[14px]">
+            <div><dt className="text-neutral-600">{L("সংস্থা", "Agency")}</dt><dd className="font-semibold">{p.agency}</dd></div>
+            <div><dt className="text-neutral-600">{L("এলাকা", "Area")}</dt><dd className="font-semibold">{p.targetArea}</dd></div>
+            <div><dt className="text-neutral-600">{L("সময়", "Timeline")}</dt><dd>{f.date(p.startDate)} – {f.date(p.endDate)}</dd></div>
+            <div><dt className="text-neutral-600">{L("মাল", "Materials")}</dt><dd>{p.categories.map(mat).join(", ") || L("সব", "All")}</dd></div>
+            <div><dt className="text-neutral-600">{L("সংগৃহীত (প্রোগ্রাম হিসাব)", "Collected (programme tally)")}</dt><dd className="font-semibold tabular-nums">{f.kg(p.collectedWeightKg)} / {f.kg(p.targetWeightKg)}</dd></div>
+            <div><dt className="text-neutral-600">{L("যাচাইকৃত হস্তান্তর", "Verified handovers")}</dt><dd className="font-semibold tabular-nums">{f.kg(d.verifiedHandoverKg)} · {f.num(p.handovers.length)}</dd></div>
+          </dl>
+          {p.description && <p className="text-[14px] text-neutral-700">{p.description}</p>}
+          <div>
+            <p className="mb-1 font-semibold">{L("অংশীদার", "Partners")}</p>
+            <p className="text-[14px] text-neutral-700">{p.partners.map((x) => x.name).join(", ") || "—"}</p>
+          </div>
+          {d.editable && (
+            <div className="flex flex-col gap-3 rounded-xl border border-neutral-200 p-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <Field label={L("অবস্থা", "Status")}>
+                  <Select value={status} onChange={(e) => setStatus(e.target.value)}>
+                    {["PLANNED", "ONGOING", "COMPLETED", "CANCELLED"].map((s) => <option key={s} value={s}>{programStatusLabel(s, L)}</option>)}
+                  </Select>
+                </Field>
+                <Field label={L("লক্ষ্য (কেজি)", "Target (kg)")}>
+                  <TextInput type="number" min={1} value={target} onChange={(e) => setTarget(e.target.value)} />
+                </Field>
+                <Field label={L("শেষ তারিখ", "End date")}>
+                  <TextInput type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
+                </Field>
+              </div>
+              {partners.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {partners.map((x) => {
+                    const on = pIds.includes(x.id);
+                    return (
+                      <button key={x.id} type="button" aria-pressed={on} onClick={() => setPIds((ids) => (on ? ids.filter((y) => y !== x.id) : [...ids, x.id]))}
+                        className={cn("min-h-[40px] rounded-lg border px-3 text-[14px] font-semibold", on ? "border-primary-600 bg-primary-50 text-primary-800" : "border-neutral-300 bg-white text-neutral-700")}>
+                        {x.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+          {p.handovers.length > 0 && (
+            <div>
+              <p className="mb-1 font-semibold">{L("যাচাইকৃত হস্তান্তর", "Verified handovers")}</p>
+              <ul className="flex flex-col gap-1 text-[14px]">
+                {p.handovers.map((h) => (
+                  <li key={h.id} className="flex justify-between border-b border-neutral-100 pb-1">
+                    <span>{f.date(h.reviewedAt)} · {h.facility?.name ?? "—"}</span>
+                    <span className="tabular-nums">{f.kg(h.receivedWeightKg ?? h.totalWeightKg)}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </>
+      )}
+    </Modal>
+  );
+}
+

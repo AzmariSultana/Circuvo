@@ -8,11 +8,9 @@ import {
   ArrowRight,
   Award,
   BarChart3,
-  Droplets,
   Leaf,
   Recycle,
   Sparkles,
-  Wind,
 } from "lucide-react";
 import {
   Area,
@@ -96,10 +94,7 @@ export default function RecyclingImpactPage() {
     }
   }
   const roundedTotalKg = Math.round(totalKg * 10) / 10;
-  const landfillAvoidedKg = Math.round(roundedTotalKg * 2 * 10) / 10;
-  const co2SavedKg = Math.round(roundedTotalKg * 1.65 * 10) / 10;
-  const waterSavedLiters = Math.round(roundedTotalKg * 18.5);
-  const equivalentTrees = Math.max(0, Math.round(roundedTotalKg / 14.2));
+  // Only recorded weights: no CO₂/water/tree multipliers (unverified claims).
 
   const sortedCategories = Object.entries(categoryTotals)
     .filter(([, w]) => w > 0)
@@ -122,7 +117,7 @@ export default function RecyclingImpactPage() {
       "Nov",
       "Dec",
     ];
-    const points: { label: string; kg: number; co2Kg: number }[] = [];
+    const points: { label: string; kg: number }[] = [];
     for (let i = 5; i >= 0; i--) {
       const start = new Date(now.getFullYear(), now.getMonth() - i, 1);
       const end = new Date(now.getFullYear(), now.getMonth() - i + 1, 1);
@@ -137,7 +132,6 @@ export default function RecyclingImpactPage() {
       points.push({
         label: monthNames[start.getMonth()],
         kg: rounded,
-        co2Kg: Math.round(rounded * 1.65 * 10) / 10,
       });
     }
     return points;
@@ -210,10 +204,10 @@ export default function RecyclingImpactPage() {
                     <SproutBadgeIcon />
                     <div>
                       <p className="font-data text-[22px] font-extrabold text-neutral-900 leading-tight">
-                        {isLoading ? "—" : `~${nf.format(landfillAvoidedKg)} kg`}
+                        {isLoading ? "—" : nf.format(completedPickups.length)}
                       </p>
                       <p className="text-[13px] text-neutral-600 mt-1">
-                        {t("metrics.landfillAvoided")}
+                        {t("kpi.pickupsTitle")}
                       </p>
                     </div>
                   </div>
@@ -222,10 +216,10 @@ export default function RecyclingImpactPage() {
                     <PineTreeBadgeIcon />
                     <div>
                       <p className="font-data text-[22px] font-extrabold text-neutral-900 leading-tight">
-                        {isLoading ? "—" : nf.format(equivalentTrees)}
+                        {isLoading ? "—" : nf.format(sortedCategories.length)}
                       </p>
                       <p className="text-[13px] text-neutral-600 mt-1">
-                        {t("metrics.treesEquivalent")}
+                        {t("metrics.materialTypes")}
                       </p>
                     </div>
                   </div>
@@ -238,59 +232,7 @@ export default function RecyclingImpactPage() {
           </div>
         </div>
 
-        {/* 4 Distinct Pastel-Gradient Environmental KPI Capsules */}
         <div className="relative z-10 mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="flex items-start gap-4 rounded-2xl border border-[#C8E8D8] bg-gradient-to-br from-[#E6F6EE] to-[#F5FBF8] p-4 shadow-sm">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white text-[#147D64] shadow-sm">
-              <Wind className="h-6 w-6" aria-hidden="true" />
-            </span>
-            <div>
-              <span className="block text-[13px] font-medium text-neutral-600">
-                {t("kpi.co2Title")}
-              </span>
-              <p className="mt-1 font-data text-[22px] font-extrabold text-neutral-900 leading-none">
-                ~{nf.format(co2SavedKg)} kg
-              </p>
-              <p className="mt-1 text-[12px] text-[#15803D] font-semibold">
-                {t("kpi.co2Sub")}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-4 rounded-2xl border border-[#C7E0FA] bg-gradient-to-br from-[#E9F3FE] to-[#F6FAFF] p-4 shadow-sm">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white text-[#2563EB] shadow-sm">
-              <Droplets className="h-6 w-6" aria-hidden="true" />
-            </span>
-            <div>
-              <span className="block text-[13px] font-medium text-neutral-600">
-                {t("kpi.waterTitle")}
-              </span>
-              <p className="mt-1 font-data text-[22px] font-extrabold text-neutral-900 leading-none">
-                ~{nf.format(waterSavedLiters)} L
-              </p>
-              <p className="mt-1 text-[12px] text-[#1D5B9E] font-semibold">
-                {t("kpi.waterSub")}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-4 rounded-2xl border border-[#CFE8C7] bg-gradient-to-br from-[#ECF7E8] to-[#F7FCF5] p-4 shadow-sm">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white text-[#15803D] shadow-sm">
-              <Recycle className="h-6 w-6" aria-hidden="true" />
-            </span>
-            <div>
-              <span className="block text-[13px] font-medium text-neutral-600">
-                {t("kpi.pickupsTitle")}
-              </span>
-              <p className="mt-1 font-data text-[22px] font-extrabold text-neutral-900 leading-none">
-                {nf.format(completedPickups.length)}
-              </p>
-              <p className="mt-1 text-[12px] text-[#15803D] font-semibold">
-                {t("kpi.pickupsSub")}
-              </p>
-            </div>
-          </div>
-
           <div className="flex items-start gap-4 rounded-2xl border border-[#D8CFF8] bg-gradient-to-br from-[#F0ECFD] to-[#F8F6FE] p-4 shadow-sm">
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white text-[#6D28D9] shadow-sm">
               <Award className="h-6 w-6" aria-hidden="true" />
@@ -361,7 +303,7 @@ export default function RecyclingImpactPage() {
                 <Area
                   type="monotone"
                   dataKey="kg"
-                  name="Recycled (kg)"
+                  name={t("trend.seriesName")}
                   stroke="#147D64"
                   strokeWidth={2.5}
                   fillOpacity={1}
@@ -460,7 +402,7 @@ export default function RecyclingImpactPage() {
               code: "SDG 11",
               color: "#D97706",
               title: t("sdgs.sdg11Title"),
-              metric: `${nf.format(landfillAvoidedKg)} kg`,
+              metric: `${nf.format(completedPickups.length)} ${t("kpi.pickupsTitle")}`,
               desc: t("sdgs.sdg11Desc"),
             },
             {
@@ -469,13 +411,6 @@ export default function RecyclingImpactPage() {
               title: t("sdgs.sdg12Title"),
               metric: `${nf.format(roundedTotalKg)} kg`,
               desc: t("sdgs.sdg12Desc"),
-            },
-            {
-              code: "SDG 13",
-              color: "#15803D",
-              title: t("sdgs.sdg13Title"),
-              metric: `${nf.format(co2SavedKg)} kg CO₂`,
-              desc: t("sdgs.sdg13Desc"),
             },
             {
               code: "SDG 14",

@@ -11,8 +11,7 @@ import {
   ClipboardCheck,
   Home,
   PackageSearch,
-  Settings,
-} from "lucide-react";
+  Settings, Warehouse, Users, BarChart3 } from "lucide-react";
 import { useLocale } from "next-intl";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { DashboardNav, type DashboardNavSection } from "@/components/DashboardNav";
@@ -50,6 +49,24 @@ export default function DealerPortalLayout({ children }: { children: React.React
             href: "/dealer/transactions",
             icon: ClipboardCheck,
             active: pathname.startsWith("/dealer/transactions"),
+          },
+          {
+            label: locale === "bn" ? "মজুদ" : "Inventory",
+            href: "/dealer/inventory",
+            icon: Warehouse,
+            active: pathname.startsWith("/dealer/inventory"),
+          },
+          {
+            label: locale === "bn" ? "সরবরাহকারী" : "Suppliers",
+            href: "/dealer/suppliers",
+            icon: Users,
+            active: pathname.startsWith("/dealer/suppliers"),
+          },
+          {
+            label: locale === "bn" ? "রিপোর্ট" : "Reports",
+            href: "/dealer/reports",
+            icon: BarChart3,
+            active: pathname.startsWith("/dealer/reports"),
           },
         ],
       },

@@ -314,7 +314,6 @@ function AdminAnalyticsContent() {
       [t("csv.sections.summary"), t("csv.metrics.completionRatePercent"), data.summary.completionRatePercent],
       [t("csv.sections.summary"), t("csv.metrics.totalWasteRecoveredKg"), data.summary.totalWasteRecoveredKg],
       [t("csv.sections.summary"), t("csv.metrics.avgWeightPerPickupKg"), data.summary.avgWeightPerPickupKg],
-      [t("csv.sections.summary"), t("csv.metrics.co2AvoidedKg"), data.summary.co2AvoidedKg],
       [t("csv.sections.summary"), t("csv.metrics.landfillDivertedKg"), data.summary.landfillDivertedKg],
       [t("csv.sections.summary"), t("csv.metrics.approvedCollectors"), data.summary.approvedCollectors],
       [
@@ -658,7 +657,7 @@ function AdminAnalyticsContent() {
                     {t("kpis.impact.title")}
                   </p>
                   <p className="text-data-xl font-bold font-data tabular-nums text-success-700 mt-2">
-                    {t("units.kg", { value: formatNum(data.summary.co2AvoidedKg, 1) })}
+                    {t("units.kg", { value: formatNum(data.summary.totalWasteRecoveredKg, 1) })}
                   </p>
                 </div>
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-success-50 text-success-700">
@@ -666,7 +665,7 @@ function AdminAnalyticsContent() {
                 </div>
               </div>
               <div className="border-t border-neutral-100 pt-3 flex flex-wrap items-center justify-between gap-2 text-caption text-neutral-600">
-                <span>{t("kpis.impact.co2Sub")}</span>
+                <span>{t("kpis.impact.weighedSub")}</span>
                 <span className="font-data tabular-nums font-semibold text-neutral-800">
                   {t("kpis.impact.landfillDiverted", {
                     kg: formatNum(data.summary.landfillDivertedKg, 1),

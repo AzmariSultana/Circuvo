@@ -94,6 +94,9 @@ model User {
   supportMessages                  SupportMessage[]                @relation("UserSupportMessages")
   pushSubscriptions                PushSubscription[]
   cityCorporation                  CityCorporation?
+  termsAcceptedAt                  DateTime?
+  termsVersion                     String?
+  dealerInventory                  DealerInventory[]               @relation("DealerInventoryUser")
 
   @@index([role, createdAt])
   @@index([role, isBanned, createdAt])
@@ -297,15 +300,17 @@ model PickupStopEvent {
 }
 
 model PickupRequestItem {
-  id              String        @id @default(cuid())
+  id              String         @id @default(cuid())
   pickupRequestId String
   category        WasteCategory
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
   exactWeightKg   Float?
   quantity        Float?
   quantityUnit    String?
-  pickupRequest   PickupRequest @relation(fields: [pickupRequestId], references: [id], onDelete: Cascade)
+  /// Set by the collector at weighing (A clean/sorted, B average, C dirty/mixed).
+  grade           MaterialGrade?
+  pickupRequest   PickupRequest  @relation(fields: [pickupRequestId], references: [id], onDelete: Cascade)
 
   @@unique([pickupRequestId, category])
   @@index([pickupRequestId])
@@ -543,6 +548,8 @@ model Payment {
   transactionId      String?
   cashDisputedAt     DateTime?
   cashRejectionCount Int            @default(0)
+  /// Circuvo's commission recorded on this payment (BDT), from PlatformSettings at completion.
+  platformFeeBdt     Float          @default(0)
   createdAt          DateTime       @default(now())
   updatedAt          DateTime       @updatedAt
   customer           User           @relation("PaymentsReceived", fields: [customerId], references: [id])
@@ -695,6 +702,19 @@ enum HandoverStatus {
   PENDING
   ACCEPTED
   REJECTED
+  UNDER_REVIEW
+  AUTHORIZED
+  SCHEDULED
+  IN_TRANSIT
+  RECEIVED
+  DISPUTED
+  CLOSED
+}
+
+enum MaterialGrade {
+  A
+  B
+  C
 }
 
 enum NotificationType {
@@ -756,6 +776,8 @@ model ScrapMarketPrice {
   category      WasteCategory @unique
   pricePerKgMin Float
   pricePerKgMax Float
+  effectiveFrom DateTime      @default(now())
+  updatedById   String?
   updatedAt     DateTime      @updatedAt
 }
 
@@ -809,17 +831,28 @@ model CollectorStock {
 }
 
 model HandoverRequest {
-  id              String         @id @default(cuid())
-  collectorId     String
-  status          HandoverStatus @default(PENDING)
-  totalWeightKg   Float
-  materials       Json // Snapshot of handed over stock
-  rejectionReason String?
-  reviewedAt      DateTime?
-  createdAt       DateTime       @default(now())
-  updatedAt       DateTime       @updatedAt
+  id                   String         @id @default(cuid())
+  collectorId          String
+  status               HandoverStatus @default(PENDING)
+  totalWeightKg        Float
+  materials            Json // Snapshot of handed over stock
+  rejectionReason      String?
+  reviewedAt           DateTime?
+  facilityId           String?
+  programId            String?
+  scheduledFor         DateTime?
+  receivedWeightKg     Float?
+  receivedMaterials    Json?
+  discrepancyNote      String?
+  documentUrls         Json?
+  receivingOfficerName String?
+  createdAt            DateTime       @default(now())
+  updatedAt            DateTime       @updatedAt
 
-  collector User @relation("CollectorHandovers", fields: [collectorId], references: [id], onDelete: Cascade)
+  collector User                @relation("CollectorHandovers", fields: [collectorId], references: [id], onDelete: Cascade)
+  facility  GovernmentFacility? @relation(fields: [facilityId], references: [id], onDelete: SetNull)
+  program   GovernmentProgram?  @relation(fields: [programId], references: [id], onDelete: SetNull)
+  events    HandoverEvent[]
 
   @@index([collectorId, status, createdAt])
   @@index([status, createdAt])
@@ -837,6 +870,8 @@ model AdminAuditLog {
   entityId   String
   reason     String?
   metadata   Json?
+  /// Role of the actor (ADMIN, GOVERNMENT, DEALER, COLLECTOR). adminId holds any acting user.
+  actorRole  String?
   createdAt  DateTime @default(now())
 
   admin User @relation("AdminAuditLogs", fields: [adminId], references: [id])
@@ -921,19 +956,26 @@ model DealerProfile {
 }
 
 model DealerTransaction {
-  id              String         @id @default(cuid())
-  collectorId     String
-  dealerId        String
-  status          HandoverStatus @default(PENDING)
-  totalWeightKg   Float
-  totalAmountBdt  Float
-  paymentMethod   PaymentMethod  @default(CASH)
-  materials       Json
-  notes           String?
-  rejectionReason String?
-  completedAt     DateTime?
-  createdAt       DateTime       @default(now())
-  updatedAt       DateTime       @updatedAt
+  id                String         @id @default(cuid())
+  collectorId       String
+  dealerId          String
+  status            HandoverStatus @default(PENDING)
+  totalWeightKg     Float
+  totalAmountBdt    Float
+  paymentMethod     PaymentMethod  @default(CASH)
+  materials         Json
+  notes             String?
+  rejectionReason   String?
+  completedAt       DateTime?
+  /// "COLLECTOR" = collector offered stock; "DEALER" = dealer made a purchase offer.
+  initiatedBy       String         @default("COLLECTOR")
+  collectorAgreedAt DateTime?
+  receivedMaterials Json?
+  receivedWeightKg  Float?
+  paidAt            DateTime?
+  platformFeeBdt    Float          @default(0)
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
 
   collector User @relation("CollectorDealerTransactions", fields: [collectorId], references: [id], onDelete: Cascade)
   dealer    User @relation("DealerIncomingTransactions", fields: [dealerId], references: [id], onDelete: Cascade)
@@ -944,20 +986,133 @@ model DealerTransaction {
 }
 
 model GovernmentProgram {
-  id                String           @id @default(cuid())
+  id                String                 @id @default(cuid())
   title             String
   description       String?
   agency            String
   cityCorporation   CityCorporation?
   targetArea        String
-  targetWeightKg    Float            @default(500)
-  collectedWeightKg Float            @default(0)
-  status            String           @default("ONGOING")
+  targetWeightKg    Float                  @default(500)
+  collectedWeightKg Float                  @default(0)
+  status            String                 @default("ONGOING")
   startDate         DateTime
   endDate           DateTime
-  createdAt         DateTime         @default(now())
-  updatedAt         DateTime         @updatedAt
+  categories        WasteCategory[]        @default([])
+  createdAt         DateTime               @default(now())
+  updatedAt         DateTime               @updatedAt
+  partners          InstitutionalPartner[] @relation("ProgramPartners")
+  handovers         HandoverRequest[]
 
   @@index([status, startDate])
   @@index([cityCorporation, status])
+}
+
+model HandoverEvent {
+  id         String          @id @default(cuid())
+  handoverId String
+  status     HandoverStatus
+  actorId    String?
+  actorRole  String?
+  note       String?
+  createdAt  DateTime        @default(now())
+  handover   HandoverRequest @relation(fields: [handoverId], references: [id], onDelete: Cascade)
+
+  @@index([handoverId, createdAt])
+}
+
+/// Authorised municipal collection point / transfer station / contractor yard.
+model GovernmentFacility {
+  id                   String            @id @default(cuid())
+  name                 String
+  facilityType         String            @default("COLLECTION_POINT")
+  cityCorporation      CityCorporation
+  ward                 String?
+  address              String
+  latitude             Float?
+  longitude            Float?
+  acceptedCategories   WasteCategory[]   @default([])
+  contactName          String?
+  contactPhone         String?
+  agreementReference   String?
+  agreementDocumentUrl String?
+  isActive             Boolean           @default(true)
+  createdById          String?
+  createdAt            DateTime          @default(now())
+  updatedAt            DateTime          @updatedAt
+  handovers            HandoverRequest[]
+
+  @@index([cityCorporation, isActive])
+}
+
+model InstitutionalPartner {
+  id                   String              @id @default(cuid())
+  name                 String
+  partnerType          String              @default("NGO")
+  cityCorporation      CityCorporation?
+  contactName          String?
+  contactEmail         String?
+  contactPhone         String?
+  agreementReference   String?
+  agreementDocumentUrl String?
+  status               String              @default("ACTIVE")
+  notes                String?
+  createdById          String?
+  createdAt            DateTime            @default(now())
+  updatedAt            DateTime            @updatedAt
+  programs             GovernmentProgram[] @relation("ProgramPartners")
+
+  @@index([cityCorporation, status])
+}
+
+/// Which supported categories are open for selling, and how each is graded.
+model ScrapCategorySetting {
+  category        WasteCategory @id
+  isActive        Boolean       @default(true)
+  isRestricted    Boolean       @default(false)
+  restrictionNote String?
+  /// { A: { bn, en, multiplier }, B: …, C: … }
+  gradeGuide      Json?
+  sortOrder       Int           @default(0)
+  updatedById     String?
+  updatedAt       DateTime      @updatedAt
+}
+
+model PlatformSettings {
+  id                  String   @id @default("default")
+  householdFeePercent Float    @default(0)
+  dealerFeePercent    Float    @default(0)
+  updatedById         String?
+  updatedAt           DateTime @updatedAt
+}
+
+model DealerInventory {
+  id                 String        @id @default(cuid())
+  dealerId           String
+  material           WasteCategory
+  weightKg           Float         @default(0)
+  acquisitionCostBdt Float         @default(0)
+  storageLocation    String?
+  updatedAt          DateTime      @updatedAt
+  dealer             User          @relation("DealerInventoryUser", fields: [dealerId], references: [id], onDelete: Cascade)
+
+  @@unique([dealerId, material])
+}
+
+/// Messages from the public site: contact form, government / business partnership requests.
+model InboundRequest {
+  id               String           @id @default(cuid())
+  kind             String
+  organizationName String?
+  organizationType String?
+  contactName      String
+  email            String?
+  phone            String?
+  cityCorporation  CityCorporation?
+  message          String
+  status           String           @default("NEW")
+  handledById      String?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  @@index([kind, status, createdAt])
 }

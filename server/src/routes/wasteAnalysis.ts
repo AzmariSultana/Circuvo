@@ -311,7 +311,8 @@ wasteAnalysisRouter.post(
         estimatedValueBasis: estimate.estimatedValueBasis,
         environmentalImpactStatement: estimate.environmentalImpactStatement,
         estimatedLandfillDiversionKg: estimate.estimatedLandfillDiversionKg,
-        estimatedCo2BenefitKg: estimate.estimatedCo2BenefitKg,
+        // Unverified carbon figures are never stored or shown.
+        estimatedCo2BenefitKg: null,
       },
     });
 

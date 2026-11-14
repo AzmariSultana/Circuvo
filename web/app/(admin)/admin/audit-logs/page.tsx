@@ -75,15 +75,22 @@ export default function AdminAuditLogsPage() {
                     </span>
                   </div>
                   {entry.reason && (
-                    <p className="text-caption text-neutral-600 mt-1">Reason: {entry.reason}</p>
+                    <p className="text-caption text-neutral-600 mt-1">{L("কারণ", "Reason")}: {entry.reason}</p>
                   )}
                 </div>
 
                 <div className="text-left sm:text-right text-caption text-neutral-500">
-                  <p className="font-semibold text-neutral-800">{entry.admin?.fullName || L("অ্যাডমিন", "Admin")}</p>
+                  <p className="font-semibold text-neutral-800">
+                    {entry.admin?.fullName || L("অ্যাডমিন", "Admin")}
+                    {entry.actorRole && entry.actorRole !== "ADMIN" && (
+                      <span className="ml-2 rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] font-semibold text-neutral-700">
+                        {({ GOVERNMENT: L("সরকারি", "Government"), DEALER: L("ডিলার", "Dealer"), COLLECTOR: L("কালেক্টর", "Collector") } as Record<string, string>)[entry.actorRole] ?? entry.actorRole}
+                      </span>
+                    )}
+                  </p>
                   <p className="inline-flex items-center gap-1 font-data">
                     <Clock className="h-3 w-3" />
-                    {new Date(entry.createdAt).toLocaleString()}
+                    {new Date(entry.createdAt).toLocaleString(L("bn-BD", "en-GB"), { timeZone: "Asia/Dhaka" })}
                   </p>
                 </div>
               </div>

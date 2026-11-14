@@ -1,12 +1,15 @@
 import { Router, type Request, type Response } from "express";
+import { requireCsrf } from "../lib/csrf";
+import { recordActorAudit } from "../lib/adminAudit";
 import { z } from "zod";
-import { PickupStatus, Prisma, Role, VerificationStatus } from "@prisma/client";
+import { CityCorporation, PickupStatus, Prisma, Role, VerificationStatus, WasteCategory } from "@prisma/client";
 import { asyncHandler } from "../lib/asyncHandler";
 import { requireAuth, requireGovernmentCity, requireRole } from "../lib/rbac";
 import { env } from "../lib/env";
 import { sendData, sendError } from "../lib/apiResponse";
 import { getDataSharingSettings, pickPermissionFlags } from "../lib/dataSharingSettings";
 import {
+  buildAnalyticsWindows,
   getMunicipalAnalytics,
   getMunicipalTrends,
   governmentAnalyticsRangeQuerySchema,
@@ -101,7 +104,6 @@ governmentRouter.get(
       ...(settings.showWasteAnalysisReport && {
         totalWasteRecoveredKg: analytics.summary.totalWasteRecoveredKg,
         avgWeightPerPickupKg: analytics.summary.avgWeightPerPickupKg,
-        co2AvoidedKg: analytics.summary.co2AvoidedKg,
         landfillDivertedKg: analytics.summary.landfillDivertedKg,
       }),
       ...(settings.showCollectorDetails && {
@@ -199,7 +201,6 @@ governmentRouter.get(
       categories: analytics.categories,
       impact: {
         totalWasteRecoveredKg: analytics.summary.totalWasteRecoveredKg,
-        co2AvoidedKg: analytics.summary.co2AvoidedKg,
         landfillDivertedKg: analytics.summary.landfillDivertedKg,
         avgWeightPerPickupKg: analytics.summary.avgWeightPerPickupKg,
         completedPickups: analytics.summary.completedPickups,
@@ -234,6 +235,43 @@ governmentRouter.get(
 
     const city = getGovCityScope(req);
     const analytics = await getMunicipalAnalytics(city, parsed.data.range);
+
+    const category = Object.values(WasteCategory).includes(req.query.category as WasteCategory)
+      ? (req.query.category as WasteCategory)
+      : null;
+    if (category && settings.showWasteAnalysisReport) {
+      // Same jurisdiction and period, only pickups that included this material.
+      const { currentStart, currentEnd } = buildAnalyticsWindows(parsed.data.range);
+      const rows = await prisma.$queryRaw<{ area: string; completed: number; kg: number }[]>`
+        SELECT COALESCE(NULLIF(TRIM(p."serviceArea"), ''), 'Unknown') AS area,
+               COUNT(DISTINCT p.id)::int AS completed,
+               COALESCE(SUM(i."exactWeightKg"), 0)::float8 AS kg
+        FROM "PickupRequest" p
+        JOIN "PickupRequestItem" i ON i."pickupRequestId" = p.id
+        LEFT JOIN "User" c ON c.id = p."assignedCollectorId"
+        WHERE p.status = 'COMPLETED'
+          AND i.category = ${category}::"WasteCategory"
+          AND c."cityCorporation"::text = ${city}
+          AND (${currentStart}::timestamptz IS NULL OR p."updatedAt" >= ${currentStart})
+          AND p."updatedAt" < ${currentEnd}
+        GROUP BY 1
+        ORDER BY kg DESC
+        LIMIT 50`;
+      sendData(res, 200, {
+        meta: analytics.meta,
+        category,
+        hotspots: rows.map((r) => ({
+          area: r.area,
+          totalRequests: r.completed,
+          completedRequests: r.completed,
+          cancelledRequests: 0,
+          inFlightRequests: 0,
+          recoveredKg: Math.round(r.kg * 100) / 100,
+          completionRatePercent: 100,
+        })),
+      });
+      return;
+    }
 
     sendData(res, 200, {
       meta: analytics.meta,
@@ -366,8 +404,7 @@ governmentRouter.get(
             recovery: {
               totalWasteRecoveredKg: analytics.summary.totalWasteRecoveredKg,
               avgWeightPerPickupKg: analytics.summary.avgWeightPerPickupKg,
-              co2AvoidedKg: analytics.summary.co2AvoidedKg,
-              landfillDivertedKg: analytics.summary.landfillDivertedKg,
+                    landfillDivertedKg: analytics.summary.landfillDivertedKg,
             },
             categories: analytics.categories,
           }
@@ -454,9 +491,7 @@ governmentRouter.get(
         OR: [
           { id: query.search },
           { fullName: { contains: query.search, mode: "insensitive" } },
-          { email: { contains: query.search, mode: "insensitive" } },
           { collectorProfile: { serviceArea: { contains: query.search, mode: "insensitive" } } },
-          { collectorProfile: { nidNumber: { contains: query.search, mode: "insensitive" } } },
           ...phoneVariants.map((prefix) => ({ phone: { startsWith: prefix } })),
         ],
       });
@@ -496,9 +531,7 @@ governmentRouter.get(
       return {
         id: c.id,
         name: c.fullName,
-        email: c.email,
         phone: c.phone ?? null,
-        nidNumber: c.collectorProfile?.nidNumber || null,
         vehicleType: c.collectorProfile?.vehicleType ?? null,
         vehicleNumber: c.collectorProfile?.vehicleNumber || null,
         licenseNumber: c.collectorProfile?.licenseNumber || null,
@@ -601,10 +634,23 @@ const createProgramSchema = z.object({
   status: z.enum(["PLANNED", "ONGOING", "COMPLETED"]).default("ONGOING"),
   startDate: z.string().optional(),
   endDate: z.string().optional(),
+  categories: z.array(z.nativeEnum(WasteCategory)).max(7).optional(),
+  partnerIds: z.array(z.string().max(64)).max(20).optional(),
 });
+
+/** Partners must be active and belong to this city (or be national). */
+async function cityPartnerIds(ids: string[] | undefined, city: CityCorporation): Promise<string[] | null> {
+  if (!ids?.length) return [];
+  const rows = await prisma.institutionalPartner.findMany({
+    where: { id: { in: ids }, status: "ACTIVE", OR: [{ cityCorporation: city }, { cityCorporation: null }] },
+    select: { id: true },
+  });
+  return rows.length === new Set(ids).size ? rows.map((r) => r.id) : null;
+}
 
 governmentRouter.post(
   "/programs",
+  requireCsrf,
   asyncHandler(async (req: Request, res: Response) => {
     const parsed = createProgramSchema.safeParse(req.body);
     if (!parsed.success) {
@@ -618,8 +664,15 @@ governmentRouter.post(
       ? new Date(parsed.data.endDate)
       : new Date(now.getFullYear(), now.getMonth() + 2, 28);
 
+    const partnerIds = await cityPartnerIds(parsed.data.partnerIds, req.user!.cityCorporation!);
+    if (!partnerIds) {
+      sendError(res, 400, "PARTNER_NOT_FOUND", "Choose active partners from your city.");
+      return;
+    }
     const program = await prisma.governmentProgram.create({
       data: {
+        categories: parsed.data.categories ?? [],
+        partners: { connect: partnerIds.map((id) => ({ id })) },
         title: parsed.data.title,
         description: parsed.data.description ?? null,
         agency: parsed.data.agency,
@@ -632,6 +685,7 @@ governmentRouter.post(
         endDate: end,
       },
     });
+    void recordActorAudit(req.user!, { action: "PROGRAM_CREATE", entityType: "PROGRAM", entityId: program.id, metadata: { title: program.title } });
 
     sendData(res, 201, { program });
   }),
@@ -646,6 +700,7 @@ governmentRouter.get(
       where: {
         role: "DEALER",
         isBanned: false,
+        dealerProfile: { is: { verificationStatus: "APPROVED" } },
         ...(cityCorporation ? { OR: [{ cityCorporation }, { cityCorporation: null }] } : {}),
       },
       select: {
@@ -676,3 +731,249 @@ governmentRouter.get(
     sendData(res, 200, { facilities });
   }),
 );
+
+// --- Programme detail and updates -------------------------------------------------
+
+governmentRouter.get(
+  "/programs/:id",
+  asyncHandler(async (req: Request, res: Response) => {
+    const city = req.user!.cityCorporation!;
+    const program = await prisma.governmentProgram.findFirst({
+      where: { id: req.params.id, OR: [{ cityCorporation: city }, { cityCorporation: null }] },
+      include: {
+        partners: { select: { id: true, name: true, partnerType: true, status: true } },
+        handovers: {
+          where: { status: "ACCEPTED" },
+          select: { id: true, receivedWeightKg: true, totalWeightKg: true, reviewedAt: true, facility: { select: { name: true } } },
+          orderBy: { reviewedAt: "desc" },
+          take: 50,
+        },
+      },
+    });
+    if (!program) {
+      sendError(res, 404, "NOT_FOUND", "Programme not found.");
+      return;
+    }
+    const verifiedKg = program.handovers.reduce((a, h) => a + (h.receivedWeightKg ?? h.totalWeightKg), 0);
+    sendData(res, 200, { program, verifiedHandoverKg: Math.round(verifiedKg * 100) / 100, editable: program.cityCorporation === city });
+  }),
+);
+
+const updateProgramSchema = z.object({
+  title: z.string().trim().min(3).max(160).optional(),
+  description: z.string().trim().max(500).nullable().optional(),
+  targetArea: z.string().trim().min(2).max(120).optional(),
+  targetWeightKg: z.number().positive().max(100000).optional(),
+  status: z.enum(["PLANNED", "ONGOING", "COMPLETED", "CANCELLED"]).optional(),
+  startDate: z.string().datetime().optional(),
+  endDate: z.string().datetime().optional(),
+  categories: z.array(z.nativeEnum(WasteCategory)).max(7).optional(),
+  partnerIds: z.array(z.string().max(64)).max(20).optional(),
+});
+
+governmentRouter.patch(
+  "/programs/:id",
+  requireCsrf,
+  asyncHandler(async (req: Request, res: Response) => {
+    const parsed = updateProgramSchema.safeParse(req.body);
+    if (!parsed.success) {
+      sendValidationError(res, parsed.error);
+      return;
+    }
+    const city = req.user!.cityCorporation!;
+    const existing = await prisma.governmentProgram.findFirst({ where: { id: req.params.id, cityCorporation: city }, select: { id: true } });
+    if (!existing) {
+      sendError(res, 404, "NOT_FOUND", "Programme not found in your city.");
+      return;
+    }
+    const { partnerIds, startDate, endDate, ...rest } = parsed.data;
+    const partners = partnerIds === undefined ? undefined : await cityPartnerIds(partnerIds, city);
+    if (partners === null) {
+      sendError(res, 400, "PARTNER_NOT_FOUND", "Choose active partners from your city.");
+      return;
+    }
+    const program = await prisma.governmentProgram.update({
+      where: { id: existing.id },
+      data: {
+        ...rest,
+        ...(startDate ? { startDate: new Date(startDate) } : {}),
+        ...(endDate ? { endDate: new Date(endDate) } : {}),
+        ...(partners ? { partners: { set: partners.map((id) => ({ id })) } } : {}),
+      },
+    });
+    void recordActorAudit(req.user!, { action: "PROGRAM_UPDATE", entityType: "PROGRAM", entityId: program.id, metadata: { fields: Object.keys(parsed.data) } });
+    sendData(res, 200, { program });
+  }),
+);
+
+// --- Authorised collection facilities (Pathway B receiving points) -----------------
+
+const facilitySchema = z.object({
+  name: z.string().trim().min(2).max(160),
+  facilityType: z.enum(["COLLECTION_POINT", "TRANSFER_STATION", "CONTRACTOR_YARD", "PROCESSOR"]),
+  ward: z.string().trim().max(60).nullable().optional(),
+  address: z.string().trim().min(3).max(300),
+  latitude: z.number().min(-90).max(90).nullable().optional(),
+  longitude: z.number().min(-180).max(180).nullable().optional(),
+  acceptedCategories: z.array(z.nativeEnum(WasteCategory)).max(7).default([]),
+  contactName: z.string().trim().max(120).nullable().optional(),
+  contactPhone: z.string().trim().max(30).nullable().optional(),
+  agreementReference: z.string().trim().max(160).nullable().optional(),
+  agreementDocumentUrl: z.string().trim().url().startsWith("https://").max(500).nullable().optional(),
+  isActive: z.boolean().optional(),
+});
+
+governmentRouter.get(
+  "/authorized-facilities",
+  asyncHandler(async (req: Request, res: Response) => {
+    const facilities = await prisma.governmentFacility.findMany({
+      where: { cityCorporation: req.user!.cityCorporation! },
+      orderBy: [{ isActive: "desc" }, { name: "asc" }],
+      include: { _count: { select: { handovers: true } } },
+    });
+    sendData(res, 200, { facilities });
+  }),
+);
+
+governmentRouter.post(
+  "/authorized-facilities",
+  requireCsrf,
+  asyncHandler(async (req: Request, res: Response) => {
+    const parsed = facilitySchema.safeParse(req.body);
+    if (!parsed.success) {
+      sendValidationError(res, parsed.error);
+      return;
+    }
+    const facility = await prisma.governmentFacility.create({
+      data: { ...parsed.data, cityCorporation: req.user!.cityCorporation!, createdById: req.user!.id },
+    });
+    void recordActorAudit(req.user!, { action: "FACILITY_CREATE", entityType: "FACILITY", entityId: facility.id, metadata: { name: facility.name } });
+    sendData(res, 201, { facility });
+  }),
+);
+
+governmentRouter.patch(
+  "/authorized-facilities/:id",
+  requireCsrf,
+  asyncHandler(async (req: Request, res: Response) => {
+    const parsed = facilitySchema.partial().safeParse(req.body);
+    if (!parsed.success) {
+      sendValidationError(res, parsed.error);
+      return;
+    }
+    const { count } = await prisma.governmentFacility.updateMany({
+      where: { id: req.params.id, cityCorporation: req.user!.cityCorporation! },
+      data: parsed.data,
+    });
+    if (count === 0) {
+      sendError(res, 404, "NOT_FOUND", "Facility not found in your city.");
+      return;
+    }
+    void recordActorAudit(req.user!, { action: "FACILITY_UPDATE", entityType: "FACILITY", entityId: req.params.id, metadata: { fields: Object.keys(parsed.data) } });
+    sendData(res, 200, { facility: await prisma.governmentFacility.findUnique({ where: { id: req.params.id } }) });
+  }),
+);
+
+// --- Institutional partners -----------------------------------------------------
+
+const partnerSchema = z.object({
+  name: z.string().trim().min(2).max(160),
+  partnerType: z.enum(["NGO", "RECYCLER", "CONTRACTOR", "AGENCY", "CORPORATE", "COMMUNITY"]),
+  contactName: z.string().trim().max(120).nullable().optional(),
+  contactEmail: z.string().trim().toLowerCase().email().max(200).nullable().optional(),
+  contactPhone: z.string().trim().max(30).nullable().optional(),
+  agreementReference: z.string().trim().max(160).nullable().optional(),
+  agreementDocumentUrl: z.string().trim().url().startsWith("https://").max(500).nullable().optional(),
+  status: z.enum(["PENDING", "ACTIVE", "ENDED"]).optional(),
+  notes: z.string().trim().max(1000).nullable().optional(),
+});
+
+governmentRouter.get(
+  "/partners",
+  asyncHandler(async (req: Request, res: Response) => {
+    const partners = await prisma.institutionalPartner.findMany({
+      where: { OR: [{ cityCorporation: req.user!.cityCorporation! }, { cityCorporation: null }] },
+      orderBy: [{ status: "asc" }, { name: "asc" }],
+      include: { programs: { select: { id: true, title: true, status: true } } },
+    });
+    sendData(res, 200, { partners });
+  }),
+);
+
+governmentRouter.post(
+  "/partners",
+  requireCsrf,
+  asyncHandler(async (req: Request, res: Response) => {
+    const parsed = partnerSchema.safeParse(req.body);
+    if (!parsed.success) {
+      sendValidationError(res, parsed.error);
+      return;
+    }
+    const partner = await prisma.institutionalPartner.create({
+      data: { ...parsed.data, cityCorporation: req.user!.cityCorporation!, createdById: req.user!.id },
+    });
+    void recordActorAudit(req.user!, { action: "PARTNER_CREATE", entityType: "PARTNER", entityId: partner.id, metadata: { name: partner.name } });
+    sendData(res, 201, { partner });
+  }),
+);
+
+governmentRouter.patch(
+  "/partners/:id",
+  requireCsrf,
+  asyncHandler(async (req: Request, res: Response) => {
+    const parsed = partnerSchema.partial().safeParse(req.body);
+    if (!parsed.success) {
+      sendValidationError(res, parsed.error);
+      return;
+    }
+    const { count } = await prisma.institutionalPartner.updateMany({
+      where: { id: req.params.id, cityCorporation: req.user!.cityCorporation! },
+      data: parsed.data,
+    });
+    if (count === 0) {
+      sendError(res, 404, "NOT_FOUND", "Partner not found in your city.");
+      return;
+    }
+    void recordActorAudit(req.user!, { action: "PARTNER_UPDATE", entityType: "PARTNER", entityId: req.params.id, metadata: { fields: Object.keys(parsed.data) } });
+    sendData(res, 200, { partner: await prisma.institutionalPartner.findUnique({ where: { id: req.params.id } }) });
+  }),
+);
+
+// --- Report exports: logged for accountability, listed as report history ---------
+
+governmentRouter.post(
+  "/reports/exports",
+  requireCsrf,
+  asyncHandler(async (req: Request, res: Response) => {
+    const parsed = z
+      .object({ format: z.enum(["CSV", "PDF"]), range: z.string().trim().max(20), category: z.nativeEnum(WasteCategory).optional() })
+      .safeParse(req.body);
+    if (!parsed.success) {
+      sendValidationError(res, parsed.error);
+      return;
+    }
+    await recordActorAudit(req.user!, {
+      action: "REPORT_EXPORT",
+      entityType: "REPORT",
+      entityId: req.user!.cityCorporation!,
+      metadata: parsed.data,
+    });
+    sendData(res, 201, { ok: true });
+  }),
+);
+
+governmentRouter.get(
+  "/reports/exports",
+  asyncHandler(async (req: Request, res: Response) => {
+    const rows = await prisma.adminAuditLog.findMany({
+      where: { action: "REPORT_EXPORT", entityType: "REPORT", entityId: req.user!.cityCorporation! },
+      orderBy: { createdAt: "desc" },
+      take: 30,
+      select: { id: true, metadata: true, createdAt: true, admin: { select: { fullName: true } } },
+    });
+    sendData(res, 200, {
+      exports: rows.map((r) => ({ id: r.id, ...(r.metadata as object), exportedBy: r.admin.fullName, createdAt: r.createdAt })),
+    });
+  }),
+);
+

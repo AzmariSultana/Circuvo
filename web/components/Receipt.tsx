@@ -114,7 +114,7 @@ export function ReceiptContent({ pickupId, onRateCollector }: { pickupId: string
   const lines = detail.items.map((i) => ({
     id: i.id,
     category: i.category,
-    name: tSell(`items.${i.category}`),
+    name: i.grade ? `${tSell(`items.${i.category}`)} · ${t("grade", { grade: i.grade })}` : tSell(`items.${i.category}`),
     kg: i.exactWeightKg ?? 0,
     rate: rates[i.category] ?? 0,
   }));

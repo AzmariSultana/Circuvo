@@ -1,5 +1,6 @@
 "use client";
 
+import { HandoverDetailModal } from "@/components/government/HandoverDetailModal";
 import { useL } from "@/lib/useL";
 
 import * as React from "react";
@@ -42,8 +43,10 @@ const PAGE_LIMIT = 25;
 function statusTone(status: GovernmentHandoverItem["status"]): "warning" | "success" | "error" {
   switch (status) {
     case "ACCEPTED":
+    case "CLOSED":
       return "success";
     case "REJECTED":
+    case "DISPUTED":
       return "error";
     case "PENDING":
     default:
@@ -99,6 +102,7 @@ function GovernmentHandoversContent() {
   const [error, setError] = React.useState<string | null>(null);
 
   const [acceptTarget, setAcceptTarget] = React.useState<GovernmentHandoverItem | null>(null);
+  const [detailId, setDetailId] = React.useState<string | null>(null);
   const [rejectTarget, setRejectTarget] = React.useState<GovernmentHandoverItem | null>(null);
   const [rejectionReason, setRejectionReason] = React.useState("");
   const [modalError, setModalError] = React.useState<string | null>(null);
@@ -461,6 +465,11 @@ function GovernmentHandoversContent() {
                       </p>
                     )}
 
+                    <div className="flex justify-end border-t border-neutral-100 pt-3">
+                      <Button variant="secondary" className="min-h-[48px]" onClick={() => setDetailId(h.id)}>
+                        {L("বিবরণ ও পরের ধাপ", "Details & next step")}
+                      </Button>
+                    </div>
                     {h.status === "PENDING" && (
                       <div className="flex justify-end gap-2 border-t border-neutral-100 pt-3">
                         <Button
@@ -577,9 +586,10 @@ function GovernmentHandoversContent() {
                                   {t("actions.rejectLabel")}
                                 </Button>
                               </div>
-                            ) : (
-                              <span className="text-caption text-neutral-500">-</span>
-                            )}
+                            ) : null}
+                            <Button variant="ghost" className="ml-2 min-h-[48px]" onClick={() => setDetailId(h.id)}>
+                              {L("বিবরণ", "Details")}
+                            </Button>
                           </td>
                         </tr>
                       ))}
@@ -620,7 +630,9 @@ function GovernmentHandoversContent() {
         }}
         title={t("acceptModal.title")}
       >
-        {acceptTarget && (
+        {detailId && <HandoverDetailModal id={detailId} onClose={() => setDetailId(null)} onChanged={() => void loadData()} />}
+
+      {acceptTarget && (
           <div className="space-y-4">
             <p className="text-body-sm text-neutral-700">{t("acceptModal.confirmText")}</p>
 

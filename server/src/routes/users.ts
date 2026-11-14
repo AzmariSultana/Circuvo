@@ -1,4 +1,5 @@
 import { Router, type Request, type Response } from "express";
+import { OPEN_HANDOVER_STATUSES } from "../lib/handoverStatus";
 import multer, { MulterError } from "multer";
 import { Prisma, type CollectorProfile, type DealerProfile, type User, type CollectorProfileUpdateRequest } from "@prisma/client";
 import { releaseActiveWork } from "../lib/releaseActiveWork";
@@ -780,7 +781,7 @@ usersRouter.get(
         _sum: { weightKg: true },
       }),
       prisma.handoverRequest.aggregate({
-        where: { collectorId, status: "PENDING" },
+        where: { collectorId, status: { in: OPEN_HANDOVER_STATUSES } },
         _sum: { totalWeightKg: true },
       }),
       prisma.dealerTransaction.aggregate({

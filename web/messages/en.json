@@ -114,7 +114,8 @@
     "subtitle": "Select your role below to get started.",
     "footerNote": "Already have an account?",
     "footerAction": "Log in",
-    "loading": "Loading signup..."
+    "loading": "Loading signup...",
+    "consent": "I agree to the <terms>Terms of Service</terms> and <privacy>Privacy Policy</privacy>."
   },
   "forgotPassword": {
     "errors": {
@@ -1148,7 +1149,17 @@
     "footer": {
       "tagline": "Building a cleaner, greener, and smarter Bangladesh.",
       "copyright": "© {year} Circuvo. All rights reserved.",
-      "hotlinePrefix": "Helpline:"
+      "hotlinePrefix": "Helpline:",
+      "links": {
+        "label": "Site links",
+        "collectors": "For collectors",
+        "businesses": "For businesses",
+        "government": "Government partnerships",
+        "contact": "Contact",
+        "privacy": "Privacy Policy",
+        "terms": "Terms of Service",
+        "refund": "Refund policy"
+      }
     },
     "marketRates": {
       "badge": "Transparent market rates",
@@ -1158,35 +1169,30 @@
       "items": {
         "PAPER": {
           "name": "Paper & newspapers",
-          "examples": "Newspapers, books, magazines, office paper",
-          "rate": "৳12 – 22 / kg"
-        },
-        "CARDBOARD": {
-          "name": "Cardboard",
-          "examples": "Shipping cartons, packaging boxes, kraft board",
-          "rate": "৳10 – 18 / kg"
+          "examples": "Newspapers, books, magazines, office paper"
         },
         "PLASTIC": {
           "name": "Plastics (PET / HDPE)",
-          "examples": "Water bottles, containers, packaging, jugs",
-          "rate": "৳18 – 35 / kg"
+          "examples": "Water bottles, containers, packaging, jugs"
         },
         "METAL": {
           "name": "Metals (iron / aluminium)",
-          "examples": "Pipes, cans, utensils, wires, scrap metal",
-          "rate": "৳35 – 120 / kg"
+          "examples": "Pipes, cans, utensils, wires, scrap metal"
         },
         "ELECTRONIC": {
           "name": "Electronics (e-waste)",
-          "examples": "Old phones, cables, small appliances, circuit boards",
-          "rate": "৳50 – 300 / kg"
+          "examples": "Old phones, cables, small appliances, circuit boards"
         },
         "GLASS": {
           "name": "Glass bottles & jars",
-          "examples": "Drink bottles, jars, unbroken glassware",
-          "rate": "৳5 – 12 / kg"
+          "examples": "Drink bottles, jars, unbroken glassware"
+        },
+        "OTHER": {
+          "name": "Other recyclables",
+          "examples": "Mixed recyclable items the collector will sort"
         }
-      }
+      },
+      "rate": "৳{min, number} – {max, number} / kg"
     },
     "ecosystem": {
       "badge": "Connected circular economy",
@@ -1332,10 +1338,9 @@
   },
   "impactSection": {
     "stats": {
-      "wasteRecycled": "KG WASTE RECYCLED",
+      "wasteRecycled": "KG SCRAP COLLECTED",
       "pickups": "SUCCESSFUL PICKUPS",
-      "partners": "VERIFIED PARTNERS",
-      "co2Reduced": "KG CO₂ REDUCED"
+      "partners": "VERIFIED PARTNERS"
     },
     "heading": {
       "title": "Circuvo by the Numbers",
@@ -1784,7 +1789,6 @@
       "scrap": {
         "title": "Scrap Collected",
         "totalKg": "Total weight collected",
-        "co2Saved": "Estimated CO₂ saved",
         "categoryHeading": "Category",
         "weightHeading": "Weight",
         "shareHeading": "Share",
@@ -2217,8 +2221,8 @@
       "title": "Environmental & Community Goals",
       "subtitle": "Technology is only a tool. Our success is measured by the environmental and community impact we create through a more connected waste recovery system.",
       "carbon": {
-        "title": "Reduce Carbon Emissions",
-        "description": "Circuvo calculates the estimated CO₂ impact of recovered materials, helping users understand the environmental value created through responsible waste recovery and recycling."
+        "title": "Honest impact numbers",
+        "description": "Circuvo reports what was actually weighed and where it went. We do not publish carbon estimates we cannot verify."
       },
       "collectors": {
         "title": "Empower Local Collectors",
@@ -2266,8 +2270,8 @@
       "sdg13": {
         "badge": "SDG 13",
         "title": "Climate action",
-        "description": "Preventing landfill methane and counting the CO₂ avoided on every verified pickup.",
-        "metric": "1.65 kg CO₂ avoided per kg recycled"
+        "description": "Keeping recyclables out of mixed waste is a first step; we report weighed tonnage only, not unverified carbon savings.",
+        "metric": "Weighed tonnage, no carbon claims"
       },
       "sdg14": {
         "badge": "SDG 14",
@@ -2742,7 +2746,7 @@
     "impact": {
       "title": "Your Recycling Impact",
       "tooltip": "Estimated from verified completed pickup weights",
-      "materialsRecycled": "Total materials recycled",
+      "materialsRecycled": "Total scrap sold",
       "landfillAvoided": "Landfill waste avoided",
       "treesEquivalent": "Equivalent trees in waste reduction (est.)"
     },
@@ -2882,7 +2886,8 @@
     "back": "Back",
     "verifiedReceipt": "Circuvo Verified Digital Receipt",
     "pts": "pts",
-    "printReceipt": "Print Receipt"
+    "printReceipt": "Print Receipt",
+    "grade": "grade {grade}"
   },
   "pastSales": {
     "loading": "Loading…",
@@ -3133,7 +3138,7 @@
       "totalPickups": "Pickups",
       "completedShort": "{completed} done, {cancelled} cancelled",
       "moneyTotal": "Paid / Earned",
-      "weightTotal": "{kg} kg recycled",
+      "weightTotal": "{kg} kg collected",
       "pointsBalance": "Green Points",
       "lifetimePoints": "{points} lifetime ({tier})",
       "complaintsStat": "Complaints",
@@ -3367,7 +3372,8 @@
     "tabs": {
       "marketPrices": "Market Prices",
       "government": "Government & Data Sharing",
-      "feedback": "Survey & Feedback"
+      "feedback": "Survey & Feedback",
+      "categories": "Materials & grading"
     },
     "government": {
       "title": "Government Accounts",
@@ -3404,7 +3410,7 @@
         },
         "wasteAnalysisReport": {
           "label": "Waste Analysis & Impact",
-          "description": "Category weight breakdown, recovered tonnage, estimated CO2 avoided, and landfill diversion metrics."
+          "description": "Category weight breakdown and recovered tonnage."
         },
         "hotspotsAndTrends": {
           "label": "Hotspots & Daily Trends",
@@ -3511,9 +3517,16 @@
     "reasonLabel": "Reason: {reason}",
     "noHandovers": "No handover requests yet.",
     "status": {
-      "PENDING": "Waiting",
-      "ACCEPTED": "Accepted",
-      "REJECTED": "Rejected"
+      "PENDING": "Requested",
+      "ACCEPTED": "Verified",
+      "REJECTED": "Rejected",
+      "UNDER_REVIEW": "Under review",
+      "AUTHORIZED": "Approved",
+      "SCHEDULED": "Date set",
+      "IN_TRANSIT": "On the way",
+      "RECEIVED": "Received",
+      "DISPUTED": "Disputed",
+      "CLOSED": "Closed"
     },
     "modal": {
       "title": "Confirm center handover",
@@ -3602,7 +3615,7 @@
         "link": "Waste breakdown"
       },
       "impact": {
-        "title": "CO2 Avoided (Est.)",
+        "title": "Weighed scrap",
         "sub": "{landfillKg} kg diverted from landfill",
         "link": "Impact details"
       },
@@ -3653,7 +3666,7 @@
       "permissionsLink": "Data permissions",
       "categories": {
         "label": "Waste & Impact",
-        "description": "Category weights, CO2 avoided, and landfill diversion."
+        "description": "Weights by material and collection share."
       },
       "hotspots": {
         "label": "Collection Hotspots",
@@ -3720,7 +3733,7 @@
     "loadError": "Could not load waste & environmental impact data right now.",
     "loading": "Loading waste breakdown & impact...",
     "title": "Waste & Environmental Impact",
-    "subtitle": "Verified recyclable tonnage, estimated CO2 avoided, landfill diversion, and material breakdown.",
+    "subtitle": "Weighed scrap by material. Weights only: no carbon or recycling outcomes are claimed.",
     "refresh": "Refresh",
     "disabledTitle": "Waste & Impact Analytics Disabled",
     "disabledDescription": "Waste composition and environmental impact sharing are currently disabled by the platform administrator.",
@@ -3734,7 +3747,6 @@
     },
     "kpis": {
       "totalRecovered": "Waste Recovered",
-      "co2Avoided": "CO2 Avoided (Est.)",
       "landfillDiverted": "Landfill Diverted",
       "avgPerPickup": "Avg Weight / Pickup"
     },
@@ -3779,9 +3791,16 @@
     "weightKg": "{weight} kg",
     "reasonPrefix": "Reason: {reason}",
     "statuses": {
-      "PENDING": "Pending",
-      "ACCEPTED": "Accepted",
-      "REJECTED": "Rejected"
+      "PENDING": "Requested",
+      "ACCEPTED": "Verified",
+      "REJECTED": "Rejected",
+      "UNDER_REVIEW": "Under review",
+      "AUTHORIZED": "Authorised",
+      "SCHEDULED": "Scheduled",
+      "IN_TRANSIT": "In transit",
+      "RECEIVED": "Received",
+      "DISPUTED": "Disputed",
+      "CLOSED": "Closed"
     },
     "actions": {
       "acceptAria": "Accept handover",
@@ -3896,7 +3915,7 @@
     },
     "omitted": {
       "overview": "Overview summary",
-      "waste": "Waste & CO2 recovery",
+      "waste": "Waste & recovery",
       "hotspots": "Hotspot areas",
       "collectors": "Collector fleet",
       "handovers": "Handovers"
@@ -3935,7 +3954,6 @@
         "title": "Material Recovery & Impact",
         "totalWasteRecovered": "Total Waste Recovered",
         "avgWeightPerPickup": "Avg Weight per Pickup",
-        "co2Avoided": "Estimated CO2 Avoided",
         "landfillDiverted": "Landfill Diverted"
       },
       "collectors": {
@@ -4011,7 +4029,6 @@
         "allTimeHandoversKg": "All-Time Accepted Handovers (kg)",
         "totalWasteKg": "Total Waste Recovered (kg)",
         "avgWeightPerPickupKg": "Avg Weight per Pickup (kg)",
-        "co2AvoidedKg": "Estimated CO2 Avoided (kg)",
         "landfillDivertedKg": "Landfill Diverted (kg)",
         "approvedCollectors": "Approved Collectors",
         "avgCollectorRating": "Avg Collector Rating",
@@ -4069,7 +4086,7 @@
         },
         "wasteAnalysisReport": {
           "label": "Waste Analysis & Impact",
-          "description": "Material composition weights, recovered tonnage, CO2 avoided, and landfill diversion."
+          "description": "Material composition weights and recovered tonnage."
         },
         "hotspotsAndTrends": {
           "label": "Hotspots & Daily Trends",
@@ -4231,9 +4248,9 @@
         "noHours": "No completed timing"
       },
       "impact": {
-        "title": "CO2 Avoided (Est.)",
-        "co2Sub": "Estimated emissions avoided",
-        "landfillDiverted": "{kg} kg landfill diverted"
+        "title": "Weighed scrap",
+        "landfillDiverted": "{kg} kg landfill diverted",
+        "weighedSub": "Recorded on the scale at pickup"
       },
       "collectors": {
         "title": "Approved Collectors",
@@ -4326,7 +4343,6 @@
         "completionRatePercent": "Completion Rate (%)",
         "totalWasteRecoveredKg": "Total Waste Recovered (kg)",
         "avgWeightPerPickupKg": "Avg Weight per Pickup (kg)",
-        "co2AvoidedKg": "Estimated CO2 Avoided (kg)",
         "landfillDivertedKg": "Landfill Diverted (kg)",
         "approvedCollectors": "Approved Collectors",
         "avgCollectorRating": "Average Collector Rating",
@@ -4369,19 +4385,18 @@
   "impactPage": {
     "badge": "Verified Environmental Impact",
     "title": "Your Recycling Impact",
-    "subtitle": "Every kilogram of sorted household scrap you sell through Circuvo is weighed at your doorstep and diverted from Dhaka's landfills into formal recycling streams.",
+    "subtitle": "Every completed pickup, by weight and material, as recorded on the scale.",
     "schedulePickup": "Schedule Another Pickup",
     "viewPoints": "View Green Points",
     "greenPointsFallback": "Green Points",
     "greenPointsValue": "{points} Green Points",
     "metrics": {
-      "totalRecycled": "Total materials recycled",
+      "totalRecycled": "Total scrap sold",
       "landfillAvoided": "Landfill waste avoided",
-      "treesEquivalent": "Equivalent trees in waste reduction (est.)"
+      "treesEquivalent": "Equivalent trees in waste reduction (est.)",
+      "materialTypes": "Material types sold"
     },
     "kpi": {
-      "co2Title": "CO₂ Emissions Avoided",
-      "co2Sub": "Verified lifecycle estimate",
       "waterTitle": "Process Water Saved",
       "waterSub": "Paper & plastic recovery",
       "pickupsTitle": "Completed Collections",
@@ -4390,11 +4405,12 @@
       "tierSub": "{points} lifetime pts"
     },
     "trend": {
-      "title": "Monthly Recycling & CO₂ Diverted (Last 6 Months)",
-      "subtitle": "Verified recyclable weight (kg) and estimated CO₂ avoided"
+      "title": "Monthly scrap sold (last 6 months)",
+      "subtitle": "Weighed scrap you sold through Circuvo (kg)",
+      "seriesName": "Sold (kg)"
     },
     "materials": {
-      "title": "Recycled Material Streams",
+      "title": "What you sold, by material",
       "subtitle": "Breakdown of verified materials you kept out of landfills",
       "emptyTitle": "Start Your First Recycling Pickup",
       "emptyDescription": "Once your first doorstep pickup is weighed and completed, your category-by-category impact will appear here.",
@@ -4409,7 +4425,7 @@
       "sdg12Title": "Responsible Consumption",
       "sdg12Desc": "Source-sorted recyclables recovered",
       "sdg13Title": "Climate Action",
-      "sdg13Desc": "Greenhouse gas emissions prevented",
+      "sdg13Desc": "Recyclables kept out of mixed waste",
       "sdg14Title": "Life Below Water",
       "sdg14Desc": "Plastic intercepted before waterways"
     },

@@ -38,12 +38,12 @@ export interface MunicipalTransferRow {
   collectorName: string | null;
   collectorArea: string | null;
   receivingFacility: string;
-  processingStage: "VERIFIED_RECYCLING" | "AGGREGATED_TRADED" | "GOVERNMENT_COLLECTION";
+  processingStage: "SOLD_TO_RECYCLER" | "AGGREGATED_TRADED" | "GOVERNMENT_COLLECTION";
   primaryMaterial: string;
   materials: { material: string; weightKg: number }[];
   totalWeightKg: number;
   amountBdt: number | null;
-  status: "PENDING" | "ACCEPTED" | "REJECTED";
+  status: import("./launch").HandoverStatus;
   createdAt: string;
   reviewedAt: string | null;
 }
@@ -77,7 +77,6 @@ export interface GovernmentOverview {
   programCollectedKg?: number;
   totalWasteRecoveredKg?: number;
   avgWeightPerPickupKg?: number;
-  co2AvoidedKg?: number;
   landfillDivertedKg?: number;
   approvedCollectors?: number;
   avgCollectorRating?: number | null;
@@ -126,7 +125,6 @@ export interface GovernmentCategoriesResponse {
   categories: MunicipalCategoryRow[];
   impact: {
     totalWasteRecoveredKg: number;
-    co2AvoidedKg: number;
     landfillDivertedKg: number;
     avgWeightPerPickupKg: number;
     completedPickups: number;
@@ -142,12 +140,13 @@ export function getGovernmentCategories(
   return authFetch<GovernmentCategoriesResponse>(`/government/categories?range=${range}`);
 }
 
-export function getGovernmentHotspots(range: AnalyticsRange = "all"): Promise<{
+export function getGovernmentHotspots(range: AnalyticsRange = "all", category?: string): Promise<{
   meta: GovernmentOverview["meta"];
   hotspots: MunicipalHotspotRow[];
 }> {
+  const cat = category && category !== "ALL" ? `&category=${encodeURIComponent(category)}` : "";
   return authFetch<{ meta: GovernmentOverview["meta"]; hotspots: MunicipalHotspotRow[] }>(
-    `/government/hotspots?range=${range}`,
+    `/government/hotspots?range=${range}${cat}`,
   );
 }
 
@@ -190,7 +189,6 @@ export interface GovernmentReportResponse {
   recovery?: {
     totalWasteRecoveredKg: number;
     avgWeightPerPickupKg: number;
-    co2AvoidedKg: number;
     landfillDivertedKg: number;
   };
   categories?: MunicipalCategoryRow[];
@@ -219,9 +217,7 @@ export function getGovernmentReports(
 export interface GovernmentCollectorData {
   id: string;
   name: string | null;
-  email: string | null;
   phone: string | null;
-  nidNumber: string | null;
   vehicleType: string | null;
   vehicleNumber: string | null;
   licenseNumber: string | null;
@@ -258,7 +254,7 @@ export function getGovernmentCollectors(params?: {
 
 export interface GovernmentHandoverItem {
   id: string;
-  status: "PENDING" | "ACCEPTED" | "REJECTED";
+  status: import("./launch").HandoverStatus;
   totalWeightKg: number;
   materials: { material: string; weightKg: number }[];
   rejectionReason?: string | null;
@@ -342,6 +338,8 @@ export function createGovernmentProgram(input: {
   status?: "PLANNED" | "ONGOING" | "COMPLETED";
   startDate?: string;
   endDate?: string;
+  categories?: string[];
+  partnerIds?: string[];
 }): Promise<{ program: GovernmentProgramItem }> {
   return authFetch<{ program: GovernmentProgramItem }>("/government/programs", {
     method: "POST",

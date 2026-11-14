@@ -1,5 +1,6 @@
 "use client";
 
+import { getCatalog } from "@/lib/api/launch";
 import * as React from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -101,6 +102,7 @@ function SellPageContent() {
   const [place, setPlace] = React.useState<PickedLocation | null>(null);
   const [phone, setPhone] = React.useState("");
   const [needsPhone, setNeedsPhone] = React.useState(false);
+  const [sellable, setSellable] = React.useState<Set<string> | null>(null);
   const [prices, setPrices] = React.useState<MarketPrice[]>([]);
   const [preferredState, setPreferredState] = React.useState<{
     collectorId: string;
@@ -149,6 +151,10 @@ function SellPageContent() {
     getMarketPrices()
       .then(({ prices: list }) => setPrices(list))
       .catch(() => undefined);
+    // Admin can pause or restrict a material; hide it here (the server refuses it too).
+    getCatalog()
+      .then(({ categories }) => setSellable(new Set(categories.filter((c) => c.isActive && !c.isRestricted).map((c) => c.category))))
+      .catch(() => undefined);
   }, [user?.phone]);
 
   React.useEffect(() => {
@@ -160,7 +166,7 @@ function SellPageContent() {
     scanWastePhotos([], photos, undefined, locale)
       .then(({ report }) => {
         if (cancelled) return;
-        const item = ITEMS.find((i) => i.category === report.suggestedCategory)?.category;
+        const item = ITEMS.find((i) => i.category === report.suggestedCategory && (!sellable || sellable.has(i.category)))?.category;
         if (!item) return setAiState({ status: "none" });
         setAmounts((prev) => (prev[item] ? prev : { ...prev, [item]: "MEDIUM" }));
         setAiState({ status: "picked", item });
@@ -171,7 +177,8 @@ function SellPageContent() {
     };
   }, [photos, locale]);
 
-  const selected = ITEMS.filter((i) => amounts[i.category]);
+  const items = sellable ? ITEMS.filter((i) => sellable.has(i.category)) : ITEMS;
+  const selected = items.filter((i) => amounts[i.category]);
   const priceOf = (c: WasteCategory) => prices.find((p) => p.category === c);
   const estimate = selected.reduce(
     (acc, { category }) => {
@@ -453,7 +460,7 @@ function SellPageContent() {
 
               <section className="rounded-3xl border border-[#DFECE5] bg-white p-5 sm:p-6 shadow-sm">
                 <ul className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-3 gap-4 sm:gap-5">
-                  {ITEMS.map(({ category }) => {
+                  {items.map(({ category }) => {
                     const on = !!amounts[category];
                     const p = priceOf(category);
                     return (

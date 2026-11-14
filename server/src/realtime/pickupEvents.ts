@@ -369,7 +369,7 @@ async function handleSubmitWeights(socket: Socket, payload: unknown, ack?: Socke
     );
     return;
   }
-  const { pickupRequestId, weights } = parsed.data;
+  const { pickupRequestId, weights, grades } = parsed.data;
 
   const access = await authorizePickupAccess(socket.data.user.id, pickupRequestId);
   if (!access.ok || (access.role !== "collector" && access.role !== "both")) {
@@ -450,7 +450,7 @@ async function handleSubmitWeights(socket: Socket, payload: unknown, ack?: Socke
     for (const [category, exactWeightKg] of Object.entries(weights)) {
       await tx.pickupRequestItem.updateMany({
         where: { pickupRequestId, category: category as WasteCategory },
-        data: { exactWeightKg },
+        data: { exactWeightKg, ...(grades?.[category as WasteCategory] ? { grade: grades[category as WasteCategory] } : {}) },
       });
     }
     await tx.weightRecord.upsert({

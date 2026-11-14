@@ -9,7 +9,8 @@
     "start": "next start",
     "lint": "eslint app components lib",
     "typecheck": "tsc --noEmit",
-    "prebuild": "node scripts/copy-map-worker.mjs"
+    "prebuild": "node scripts/copy-map-worker.mjs",
+    "test": "tsx --test \"lib/**/*.test.ts\""
   },
   "dependencies": {
     "framer-motion": "^13.1.0",

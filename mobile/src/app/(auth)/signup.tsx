@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { Linking, StyleSheet, View } from "react-native";
 
 import type { SelectableRole } from "@/api/types";
 import { Button, ErrorState, Field, Screen, Segmented, Text } from "@/components/ui";
@@ -8,6 +8,7 @@ import { useAuth } from "@/features/auth/AuthProvider";
 import { signupSchema } from "@/features/auth/schemas";
 import { useT } from "@/i18n/I18nProvider";
 import { errorMessage, fieldErrors } from "@/lib/errors";
+import { env } from "@/lib/env";
 import { space } from "@/theme/tokens";
 
 export default function Signup() {
@@ -45,6 +46,7 @@ export default function Signup() {
         phone: form.phone.trim() || undefined,
         password: form.password,
         referralCode: form.referralCode.trim() || undefined,
+        acceptTerms: true,
       });
     } catch (err) {
       setSubmitError(errorMessage(err));
@@ -123,10 +125,22 @@ export default function Signup() {
           autoCorrect={false}
         />
       )}
+      <Text tone="muted">
+        {t.auth.agreePrefix}{" "}
+        <Text accessibilityRole="link" onPress={() => void Linking.openURL(`${env.appOrigin}/terms`)} style={styles.link}>
+          {t.auth.terms}
+        </Text>{" "}
+        {t.auth.and}{" "}
+        <Text accessibilityRole="link" onPress={() => void Linking.openURL(`${env.appOrigin}/privacy`)} style={styles.link}>
+          {t.auth.privacy}
+        </Text>
+        {t.auth.agreeSuffix}
+      </Text>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   header: { gap: space.sm },
+  link: { textDecorationLine: "underline" },
 });

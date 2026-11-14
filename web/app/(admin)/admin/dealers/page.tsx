@@ -62,7 +62,7 @@ export default function AdminDealersPage() {
           </div>
           <div>
             <h1 className="font-heading text-h1 font-bold text-neutral-900">
-              Scrap Dealers &amp; Recyclers Verification
+              {L("ভাঙারি ডিলার ও রিসাইক্লার যাচাই", "Scrap dealers & recyclers verification")}
             </h1>
             <p className="text-body-sm text-neutral-600">
               {L("ট্রেড লাইসেন্স ও কেনার দর যাচাই করে বাণিজ্যিক ক্রেতা অনুমোদন দিন।", "Review trade licenses, buying rates, and approve Pathway A commercial buyers.")}

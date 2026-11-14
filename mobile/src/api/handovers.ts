@@ -20,7 +20,7 @@ export interface StockOverview {
 
 export interface Handover {
   id: string;
-  status: "PENDING" | "ACCEPTED" | "REJECTED";
+  status: "PENDING" | "UNDER_REVIEW" | "AUTHORIZED" | "SCHEDULED" | "IN_TRANSIT" | "RECEIVED" | "ACCEPTED" | "DISPUTED" | "REJECTED" | "CLOSED";
   totalWeightKg: number;
   materials: StockLine[];
   rejectionReason?: string | null;

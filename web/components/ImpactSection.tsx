@@ -10,14 +10,12 @@ interface LandingStats {
   totalWasteRecycled: number;
   completedPickups: number;
   verifiedCollectors: number;
-  co2Reduced: number;
 }
 
 const DEFAULT_STATS: LandingStats = {
   totalWasteRecycled: 0,
   completedPickups: 0,
   verifiedCollectors: 0,
-  co2Reduced: 0,
 };
 
 function AnimatedCounter({ value, duration = 2 }: { value: number; duration?: number }) {
@@ -61,7 +59,6 @@ export function ImpactSection({ initialStats }: { initialStats?: LandingStats | 
             totalWasteRecycled: typeof json.data?.totalWasteRecycled === 'number' ? json.data.totalWasteRecycled : 0,
             completedPickups: typeof json.data?.completedPickups === 'number' ? json.data.completedPickups : 0,
             verifiedCollectors: typeof json.data?.verifiedCollectors === 'number' ? json.data.verifiedCollectors : 0,
-            co2Reduced: typeof json.data?.co2Reduced === 'number' ? json.data.co2Reduced : 0,
           });
         } catch {
           // Show "-" rather than misleading zeros when the numbers can't load.
@@ -93,12 +90,6 @@ export function ImpactSection({ initialStats }: { initialStats?: LandingStats | 
       icon: <Users size={24} className="text-primary-700" />,
       suffix: "+",
     },
-    {
-      title: t("stats.co2Reduced"),
-      value: stats.co2Reduced,
-      icon: <Leaf size={24} className="text-primary-700" />,
-      suffix: "",
-    },
   ];
 
   return (
@@ -111,7 +102,7 @@ export function ImpactSection({ initialStats }: { initialStats?: LandingStats | 
           </p>
         </div>
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6 lg:gap-8">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 md:gap-6 lg:gap-8">
           {statCards.map((stat, idx) => (
             <motion.div
               key={idx}

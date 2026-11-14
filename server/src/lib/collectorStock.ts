@@ -1,4 +1,5 @@
 import { HandoverStatus, type CityCorporation, type Prisma, type WasteCategory } from "@prisma/client";
+import { OPEN_HANDOVER_STATUSES } from "./handoverStatus";
 import { prisma } from "./prisma";
 
 type Tx = Prisma.TransactionClient;
@@ -59,7 +60,7 @@ export async function getCollectorStockWithCommitments(
   const [physicalRows, pendingHandovers, pendingDealerTx] = await Promise.all([
     getCollectorStock(collectorId),
     prisma.handoverRequest.findMany({
-      where: { collectorId, status: HandoverStatus.PENDING },
+      where: { collectorId, status: { in: OPEN_HANDOVER_STATUSES } },
       select: { totalWeightKg: true, materials: true },
     }),
     prisma.dealerTransaction.findMany({

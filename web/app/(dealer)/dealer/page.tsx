@@ -34,7 +34,6 @@ import {
   MaterialCategorySticker,
 } from "@/components/illustrations/EcoIllustrations";
 import {
-  acceptDealerTransaction,
   getCollectorSupply,
   getDealerDashboard,
   rejectDealerTransaction,
@@ -72,17 +71,6 @@ export default function DealerDashboardPage() {
     void loadAll();
   }, [loadAll]);
 
-  const handleAccept = async (txId: string) => {
-    setActionBusyId(txId);
-    try {
-      await acceptDealerTransaction(txId);
-      await loadAll();
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : L("লেনদেন গ্রহণ করা যায়নি।", "Failed to accept transaction."));
-    } finally {
-      setActionBusyId(null);
-    }
-  };
 
   const handleReject = async (txId: string) => {
     setActionBusyId(txId);
@@ -135,7 +123,7 @@ export default function DealerDashboardPage() {
               <span className="inline-flex items-center gap-1 rounded-full bg-white/90 px-3 py-1 text-xs font-bold text-primary-700 border border-[#C6E7D7] shadow-sm">
                 <ShieldCheck className="h-4 w-4" />
                 {profile?.verificationStatus === "APPROVED"
-                  ? L("যাচাইকৃত রিসাইক্লিং প্রতিষ্ঠান", "Verified Recycling Enterprise")
+                  ? L("যাচাইকৃত রিসাইক্লিং ব্যবসা", "Verified recycling business")
                   : L("যাচাই অপেক্ষমাণ", "Verification Pending Review")}
               </span>
               <span className="text-caption font-semibold text-neutral-600">
@@ -383,14 +371,13 @@ export default function DealerDashboardPage() {
 
                     {tx.status === "PENDING" && (
                       <div className="flex items-center gap-2 shrink-0">
-                        <button
-                          type="button"
-                          disabled={actionBusyId === tx.id}
-                          onClick={() => void handleAccept(tx.id)}
-                          className="rounded-xl bg-primary-600 px-4 py-2 text-body-sm font-semibold text-white hover:bg-primary-700 disabled:opacity-50"
+                        {/* Weighing happens on the transactions page (received kg, grade, payment). */}
+                        <a
+                          href="/dealer/transactions"
+                          className="rounded-xl bg-primary-600 px-4 py-2 text-body-sm font-semibold text-white hover:bg-primary-700"
                         >
-                          Accept &amp; Verify
-                        </button>
+                          {L("ওজন যাচাই করুন", "Verify weight")}
+                        </a>
                         <button
                           type="button"
                           disabled={actionBusyId === tx.id}

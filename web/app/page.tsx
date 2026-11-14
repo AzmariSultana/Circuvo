@@ -40,11 +40,19 @@ export default async function Home() {
         totalWasteRecycled: typeof json.data?.totalWasteRecycled === 'number' ? json.data.totalWasteRecycled : 0,
         completedPickups: typeof json.data?.completedPickups === 'number' ? json.data.completedPickups : 0,
         verifiedCollectors: typeof json.data?.verifiedCollectors === 'number' ? json.data.verifiedCollectors : 0,
-        co2Reduced: typeof json.data?.co2Reduced === 'number' ? json.data.co2Reduced : 0,
       };
     }
   } catch {
     // Ignore fetch errors, will fallback on client or DEFAULT_STATS
+  }
+
+  // Today's indicative prices come from the same table admins edit (and the sell flow uses).
+  let marketPrices: { category: string; pricePerKgMin: number; pricePerKgMax: number }[] = [];
+  try {
+    const res = await fetch(`${publicEnv.NEXT_PUBLIC_API_URL}/landing/market-prices`, { next: { revalidate: 600 } });
+    if (res.ok) marketPrices = ((await res.json()).data?.prices ?? []).filter((p: { category: string }) => p.category !== "ORGANIC");
+  } catch {
+    // Section hides itself when prices are unavailable.
   }
 
   return (
@@ -222,13 +230,13 @@ export default async function Home() {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {(["PAPER", "CARDBOARD", "PLASTIC", "METAL", "ELECTRONIC", "GLASS"] as const).map((category) => (
+              {marketPrices.map(({ category, pricePerKgMin, pricePerKgMax }) => (
                 <div
                   key={category}
                   className="rounded-3xl border border-[#DFECE5] bg-gradient-to-br from-[#FFFFFF] via-[#F9FCFA] to-[#EAF7F1] p-4 sm:p-5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 sm:gap-4 shadow-[0_4px_18px_-4px_rgba(13,87,71,0.05)] hover:-translate-y-[1px] hover:border-primary-300 transition-all"
                 >
                   <div className="flex items-center gap-3 min-w-0 flex-1">
-                    <MaterialCategorySticker category={category} className="h-12 w-14 sm:h-14 sm:w-16 shrink-0" />
+                    <MaterialCategorySticker category={category as Parameters<typeof MaterialCategorySticker>[0]["category"]} className="h-12 w-14 sm:h-14 sm:w-16 shrink-0" />
                     <div className="min-w-0">
                       <h3 className="font-heading text-[16px] font-bold text-neutral-900 leading-snug">
                         {t(`marketRates.items.${category}.name`)}
@@ -239,7 +247,7 @@ export default async function Home() {
                     </div>
                   </div>
                   <span className="shrink-0 rounded-full bg-white/90 px-3 py-1 font-data text-[13px] font-extrabold text-[#15803D] border border-[#C6E7D7] shadow-sm">
-                    {t(`marketRates.items.${category}.rate`)}
+                    {t("marketRates.rate", { min: pricePerKgMin, max: pricePerKgMax })}
                   </span>
                 </div>
               ))}

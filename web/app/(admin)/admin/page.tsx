@@ -694,10 +694,10 @@ export default function AdminOverviewPage() {
                 <div className="rounded-xl border border-[#D4ECE0] bg-[#F4FAF7] p-3.5 flex items-center justify-between">
                   <div>
                     <p className="text-[11px] font-bold uppercase tracking-wider text-primary-800">
-                      {L("পথ ক · যাচাইকৃত রিসাইক্লিং", "Pathway A · Verified Recycling")}
+                      {L("পথ ক · রিসাইক্লারের কাছে বিক্রি", "Pathway A · Sold to recyclers")}
                     </p>
                     <p className="text-caption text-neutral-600">
-                      {L("সনদপ্রাপ্ত রিসাইক্লার / কারখানায় বিক্রি", "Sold to certified Recyclers / Manufacturers")}
+                      {L("নিবন্ধিত রিসাইক্লার / কারখানার কাছে বিক্রি (প্রক্রিয়াকরণ নিশ্চিত নয়)", "Sold to registered recyclers / manufacturers (processing not confirmed)")}
                     </p>
                   </div>
                   <span className="font-data text-h4 font-extrabold text-primary-800">
@@ -1035,15 +1035,6 @@ export default function AdminOverviewPage() {
                   decimals: 1,
                 })}
                 deltaClassName={deltaToneClass(overview.scrap.totalKg.delta)}
-              />
-              <LedgerRow
-                label={t("sections.scrap.co2Saved")}
-                value={`${formatNum(overview.scrap.co2SavedKg.value, 1)} ${L("কেজি", "kg")}`}
-                deltaText={formatDeltaText(overview.scrap.co2SavedKg, t, formatNum, {
-                  suffix: " kg",
-                  decimals: 1,
-                })}
-                deltaClassName={deltaToneClass(overview.scrap.co2SavedKg.delta)}
               />
               <div className="px-5 py-3.5">
                 {overview.scrap.byCategory.length === 0 ? (

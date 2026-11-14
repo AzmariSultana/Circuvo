@@ -1,5 +1,8 @@
 "use client";
 
+import { useL } from "@/lib/useL";
+import { agreeDealerOffer, declineDealerOffer } from "@/lib/api/launch";
+import { errorText, useFormat, useMaterialLabel } from "@/components/staff/StaffUI";
 import * as React from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
@@ -39,6 +42,7 @@ interface StockItem {
 export default function CollectorScrapBuyersPage() {
   const locale = useLocale();
   const L = (bn: string, en: string) => (locale === "bn" ? bn : en);
+  const fmt = useFormat();
   const [dealers, setDealers] = React.useState<DealerDirectoryItem[]>([]);
   const [stock, setStock] = React.useState<StockItem[]>([]);
   const [transactions, setTransactions] = React.useState<DealerTransactionItem[]>([]);
@@ -153,7 +157,7 @@ export default function CollectorScrapBuyersPage() {
         <div className="flex flex-wrap items-center gap-3">
           <div className="rounded-2xl border border-white/90 bg-white/95 backdrop-blur-sm px-4 py-3 shadow-sm">
             <span className="text-caption font-medium text-neutral-500 block">{locale === "bn" ? "হাতে থাকা মাল" : "Available Stock on Hand"}</span>
-            <span className="font-data text-data-lg font-extrabold text-primary-800">{totalStockKg} kg</span>
+            <span className="font-data text-data-lg font-extrabold text-primary-800">{fmt.kg(totalStockKg)}</span>
           </div>
           <Link
             href="/collector/stock"
@@ -218,7 +222,7 @@ export default function CollectorScrapBuyersPage() {
                         </span>
                       </div>
                       <p className="text-caption text-neutral-500 mb-2">
-                        Available: <strong className="font-data">{maxSellable} kg</strong>
+                        {L("আছে", "Available")}: <strong className="font-data">{maxSellable} {L("কেজি", "kg")}</strong>
                         {(item.committedKg ?? 0) > 0 && (
                           <span className="ml-1 text-warning-700">
                             ({item.committedKg} kg committed)
@@ -292,6 +296,11 @@ export default function CollectorScrapBuyersPage() {
           )}
         </section>
       )}
+
+      <DealerOffers
+        offers={transactions.filter((tx) => tx.initiatedBy === "DEALER" && tx.status === "PENDING" && !tx.collectorAgreedAt)}
+        onAnswered={() => void loadData()}
+      />
 
       {/* Dealers Directory Grid */}
       <section aria-labelledby="dealers-grid-heading">
@@ -446,3 +455,56 @@ export default function CollectorScrapBuyersPage() {
     </CollectorMain>
   );
 }
+
+/** Purchase offers dealers made for this collector's stock: agree (then deliver) or decline. */
+function DealerOffers({ offers, onAnswered }: { offers: DealerTransactionItem[]; onAnswered: () => void }) {
+  const L = useL();
+  const f = useFormat();
+  const mat = useMaterialLabel();
+  const [busy, setBusy] = React.useState<string | null>(null);
+  const [error, setError] = React.useState<string | null>(null);
+  if (offers.length === 0) return null;
+
+  const answer = async (id: string, agree: boolean) => {
+    setBusy(id);
+    setError(null);
+    try {
+      await (agree ? agreeDealerOffer(id) : declineDealerOffer(id));
+      onAnswered();
+    } catch (e) {
+      setError(errorText(e, L));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <section className="rounded-2xl border-2 border-warning-500/50 bg-warning-50 p-4 sm:p-5">
+      <h2 className="font-heading text-[18px] font-bold text-neutral-900">{L("ডিলারদের প্রস্তাব", "Offers from dealers")}</h2>
+      <p className="mt-1 text-[14px] text-neutral-700">{L("রাজি হলে মাল ডিলারের কাছে নিয়ে যান; তারা ওজন করে টাকা দেবেন।", "If you agree, take the material to the dealer; they weigh it and pay you.")}</p>
+      {error && <p className="mt-2 text-[14px] text-error-700">{error}</p>}
+      <ul className="mt-3 flex flex-col gap-3">
+        {offers.map((o) => (
+          <li key={o.id} className="flex flex-col gap-3 rounded-xl bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="font-semibold text-neutral-900">{o.dealer?.dealerProfile?.businessName || o.dealer?.fullName || L("ডিলার", "Dealer")}</p>
+              <p className="text-[14px] text-neutral-700">
+                {o.materials.map((m) => `${mat(m.material)} ${f.kg(m.weightKg)} × ৳${f.num(m.pricePerKg)}`).join(" · ")}
+              </p>
+              <p className="mt-1 text-[17px] font-bold tabular-nums text-primary-800">{f.taka(o.totalAmountBdt)}</p>
+            </div>
+            <div className="grid grid-cols-2 gap-2 sm:flex">
+              <button type="button" disabled={busy === o.id} onClick={() => void answer(o.id, true)} className="min-h-[48px] rounded-lg bg-primary-700 px-4 text-[16px] font-semibold text-white disabled:opacity-60">
+                {L("রাজি", "Agree")}
+              </button>
+              <button type="button" disabled={busy === o.id} onClick={() => void answer(o.id, false)} className="min-h-[48px] rounded-lg border-2 border-neutral-300 bg-white px-4 text-[16px] font-semibold text-neutral-800 disabled:opacity-60">
+                {L("না", "Decline")}
+              </button>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+

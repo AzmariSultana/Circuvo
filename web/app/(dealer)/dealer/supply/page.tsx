@@ -6,11 +6,17 @@ import * as React from "react";
 import { MapPin, PackageSearch, Phone, Star, Truck } from "lucide-react";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { MaterialCategorySticker } from "@/components/illustrations/EcoIllustrations";
-import { getCollectorSupply, type CollectorSupplyItem } from "@/lib/api/dealers";
+import { getCollectorSupply, getDealerDashboard, type CollectorSupplyItem, type WasteCategory } from "@/lib/api/dealers";
+import { makeDealerOffer } from "@/lib/api/launch";
+import { Field, Modal, PrimaryButton, SecondaryButton, TextInput, errorText, useFormat, useMaterialLabel } from "@/components/staff/StaffUI";
 import { cn } from "@/lib/utils";
 
 export default function DealerSupplyPage() {
   const L = useL();
+  const f = useFormat();
+  const mat = useMaterialLabel();
+  const [offerFor, setOfferFor] = React.useState<CollectorSupplyItem | null>(null);
+  const [notice, setNotice] = React.useState<string | null>(null);
   const [supply, setSupply] = React.useState<CollectorSupplyItem[]>([]);
   const [materialFilter, setMaterialFilter] = React.useState<string>("ALL");
   const [isLoading, setIsLoading] = React.useState(true);
@@ -56,7 +62,7 @@ export default function DealerSupplyPage() {
                   : "border border-[#C5E3D4] bg-white/90 text-neutral-700 hover:bg-white",
               )}
             >
-              {cat}
+              {cat === "ALL" ? L("সব", "All") : mat(cat)}
             </button>
           ))}
         </div>
@@ -123,7 +129,7 @@ export default function DealerSupplyPage() {
                   <div className="text-right">
                     <span className="text-caption text-neutral-500 block">{L("মোট মাল", "Total Stock")}</span>
                     <span className="font-data text-data-lg font-extrabold text-primary-700">
-                      {item.totalWeightKg} kg
+                      {f.kg(item.totalWeightKg)}
                     </span>
                   </div>
                 </div>
@@ -141,10 +147,10 @@ export default function DealerSupplyPage() {
                         <MaterialCategorySticker category={m.material} className="h-8 w-9" />
                         <div className="min-w-0">
                           <span className="block text-[11px] font-bold text-neutral-700 truncate">
-                            {m.material}
+                            {mat(m.material)}
                           </span>
                           <span className="font-data text-caption font-extrabold text-[#15803D]">
-                            {m.weightKg} kg
+                            {f.kg(m.weightKg)}
                           </span>
                         </div>
                       </div>
@@ -152,6 +158,10 @@ export default function DealerSupplyPage() {
                   </div>
                 </div>
               </div>
+
+              <PrimaryButton className="mt-4 w-full" onClick={() => setOfferFor(item)}>
+                {L("কেনার প্রস্তাব দিন", "Make a purchase offer")}
+              </PrimaryButton>
 
               {item.phone && (
                 <div className="mt-4 pt-3 border-t border-neutral-100 flex items-center justify-between">
@@ -169,6 +179,86 @@ export default function DealerSupplyPage() {
           ))}
         </div>
       )}
+      {notice && <p role="status" className="rounded-xl bg-primary-50 p-4 text-[15px] text-primary-900">{notice}</p>}
+      {offerFor && (
+        <OfferModal
+          item={offerFor}
+          onClose={() => setOfferFor(null)}
+          onSent={() => {
+            setOfferFor(null);
+            setNotice(L("প্রস্তাব পাঠানো হয়েছে। কালেক্টর রাজি হলে লেনদেনে দেখাবে।", "Offer sent. It shows in Purchase requests once the collector agrees."));
+          }}
+        />
+      )}
     </div>
+  );
+}
+
+/** Offer to buy part or all of a collector's listed stock, at your own per-kg rates. */
+function OfferModal({ item, onClose, onSent }: { item: CollectorSupplyItem; onClose: () => void; onSent: () => void }) {
+  const L = useL();
+  const f = useFormat();
+  const mat = useMaterialLabel();
+  const [rows, setRows] = React.useState(() => item.materials.map((m) => ({ material: m.material as WasteCategory, max: m.weightKg, weight: "", rate: "" })));
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    getDealerDashboard()
+      .then((d) => {
+        const rates = d.profile?.buyingRates ?? {};
+        setRows((rs) => rs.map((r) => ({ ...r, rate: r.rate || (rates[r.material] ? String(rates[r.material]) : "") })));
+      })
+      .catch(() => undefined);
+  }, []);
+
+  const items = rows
+    .map((r) => ({ material: r.material, weightKg: Number(r.weight), pricePerKg: Number(r.rate) }))
+    .filter((i) => i.weightKg > 0 && i.pricePerKg > 0);
+  const total = items.reduce((a, i) => a + i.weightKg * i.pricePerKg, 0);
+  const tooMuch = rows.some((r) => Number(r.weight) > r.max);
+
+  const send = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await makeDealerOffer({ collectorId: item.collectorId, items });
+      onSent();
+    } catch (e) {
+      setError(errorText(e, L));
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Modal
+      title={`${L("প্রস্তাব", "Offer")} · ${item.collectorName}`}
+      onClose={onClose}
+      footer={
+        <>
+          <SecondaryButton onClick={onClose}>{L("বাতিল", "Cancel")}</SecondaryButton>
+          <PrimaryButton disabled={busy || items.length === 0 || tooMuch} onClick={() => void send()}>
+            {busy ? L("পাঠানো হচ্ছে…", "Sending…") : `${L("প্রস্তাব পাঠান", "Send offer")} · ${f.taka(total)}`}
+          </PrimaryButton>
+        </>
+      }
+    >
+      {error && <ErrorBanner>{error}</ErrorBanner>}
+      <p className="text-[14px] text-neutral-600">{L("যে জিনিস কিনতে চান শুধু তার ওজন ও দর লিখুন। কালেক্টর রাজি হলে মাল পৌঁছানোর পর ওজন যাচাই করবেন।", "Fill in only what you want to buy. Once the collector agrees, verify the weight on delivery.")}</p>
+      {rows.map((r, i) => (
+        <div key={r.material} className="grid grid-cols-2 gap-3 rounded-xl border border-neutral-200 p-3">
+          <p className="col-span-2 font-semibold">
+            {mat(r.material)} <span className="font-normal text-neutral-600">· {L("আছে", "available")} {f.kg(r.max)}</span>
+          </p>
+          <Field label={L("কেজি", "kg")}>
+            <TextInput type="number" inputMode="decimal" min={0} max={r.max} step="0.1" value={r.weight} onChange={(e) => setRows((rs) => rs.map((x, j) => (j === i ? { ...x, weight: e.target.value } : x)))} />
+          </Field>
+          <Field label={L("দর (৳/কেজি)", "Rate (৳/kg)")}>
+            <TextInput type="number" inputMode="decimal" min={0} step="0.5" value={r.rate} onChange={(e) => setRows((rs) => rs.map((x, j) => (j === i ? { ...x, rate: e.target.value } : x)))} />
+          </Field>
+        </div>
+      ))}
+      {tooMuch && <p className="text-[14px] text-error-700">{L("কালেক্টরের কাছে যতটা আছে তার বেশি দেওয়া যাবে না।", "You can't offer for more than the collector has.")}</p>}
+    </Modal>
   );
 }
