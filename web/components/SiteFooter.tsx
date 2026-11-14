@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { PhoneCall } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { BrandLogo } from "@/components/BrandLogo";
@@ -40,6 +41,23 @@ export function SiteFooter() {
             </a>
           </div>
         </div>
+        <nav aria-label={t("links.label")} className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-1 border-t border-[#DFECE5] pt-3 text-[13px] text-[#526B62]">
+          {(
+            [
+              ["/for-collectors", "collectors"],
+              ["/for-businesses", "businesses"],
+              ["/partnerships", "government"],
+              ["/contact", "contact"],
+              ["/privacy", "privacy"],
+              ["/terms", "terms"],
+              ["/refund", "refund"],
+            ] as const
+          ).map(([href, key]) => (
+            <Link key={href} href={href} className="min-h-[32px] py-1 hover:text-[#147D64] hover:underline">
+              {t(`links.${key}`)}
+            </Link>
+          ))}
+        </nav>
       </PageContainer>
     </footer>
   );

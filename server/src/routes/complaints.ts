@@ -187,7 +187,6 @@ complaintsRouter.post(
         type: "COMPLAINT_UPDATE",
         template: { kind: "COMPLAINT_FILED_AGAINST", complaintCode, pickupCode },
         relatedPickupRequestId: actualPickupRequestId,
-        emailPreference: "emailNotificationsEnabled",
       });
     }
 

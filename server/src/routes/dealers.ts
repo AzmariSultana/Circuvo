@@ -1,6 +1,7 @@
 import { Router, type Request, type Response } from "express";
 import { z } from "zod";
-import { HandoverStatus, PaymentMethod, WasteCategory } from "@prisma/client";
+import { HandoverStatus, MaterialGrade, PaymentMethod, WasteCategory } from "@prisma/client";
+import { env } from "../lib/env";
 import { prisma } from "../lib/prisma";
 import { asyncHandler } from "../lib/asyncHandler";
 import { requireAuth, requireRole } from "../lib/rbac";
@@ -14,6 +15,8 @@ import {
 } from "../lib/collectorStock";
 import { invalidateAdminOverviewCache } from "../lib/adminOverview";
 import { createNotification } from "../lib/notifications";
+import { recordActorAudit } from "../lib/adminAudit";
+import { feeFor, getPlatformFees } from "../lib/catalog";
 
 export const dealersRouter = Router();
 
@@ -47,13 +50,15 @@ const createDealerTransactionSchema = z.object({
         material: z.nativeEnum(WasteCategory),
         weightKg: z.number().positive().max(10000),
         pricePerKg: z.number().min(0).max(5000).optional(),
-        grade: z.enum(["GRADE_A", "GRADE_B", "MIXED"]).optional(),
+        grade: z.nativeEnum(MaterialGrade).optional(),
       }),
     )
     .min(1),
 });
 
 async function ensureDefaultDemoDealers() {
+  // Demo data only: never seed fake "approved" businesses into a real database.
+  if (env.NODE_ENV === "production") return;
   const count = await prisma.user.count({ where: { role: "DEALER" } });
   if (count > 0) return;
 
@@ -129,23 +134,25 @@ async function ensureDefaultDemoDealers() {
 dealersRouter.get(
   "/",
   requireAuth,
+  requireRole("COLLECTOR", "ADMIN"),
   asyncHandler(async (req: Request, res: Response) => {
     await ensureDefaultDemoDealers();
 
-    const categoryFilter =
-      typeof req.query.category === "string" && req.query.category !== "ALL"
-        ? (req.query.category as WasteCategory)
-        : undefined;
+    const categoryFilter = Object.values(WasteCategory).includes(req.query.category as WasteCategory)
+      ? (req.query.category as WasteCategory)
+      : undefined;
 
     const dealers = await prisma.user.findMany({
       where: {
         role: "DEALER",
         isBanned: false,
-        dealerProfile: categoryFilter
-          ? {
-              acceptedCategories: { has: categoryFilter },
-            }
-          : { isNot: null },
+        // Only admin-approved businesses are shown to (and can be picked by) collectors.
+        dealerProfile: {
+          is: {
+            verificationStatus: "APPROVED",
+            ...(categoryFilter ? { acceptedCategories: { has: categoryFilter } } : {}),
+          },
+        },
       },
       select: {
         id: true,
@@ -340,6 +347,12 @@ dealersRouter.patch(
       },
     });
 
+    void recordActorAudit(req.user!, {
+      action: "DEALER_PROFILE_UPDATE",
+      entityType: "DEALER",
+      entityId: req.user!.id,
+      metadata: { fields: Object.keys(parsed.data) },
+    });
     sendData(res, 200, { profile: updated });
   }),
 );
@@ -422,10 +435,9 @@ dealersRouter.get(
   requireRole("COLLECTOR", "DEALER", "ADMIN", "GOVERNMENT"),
   asyncHandler(async (req: Request, res: Response) => {
     const { id: userId, role } = req.user!;
-    const statusFilter =
-      typeof req.query.status === "string" && req.query.status !== "ALL"
-        ? (req.query.status as HandoverStatus)
-        : undefined;
+    const statusFilter = Object.values(HandoverStatus).includes(req.query.status as HandoverStatus)
+      ? (req.query.status as HandoverStatus)
+      : undefined;
 
     const where = {
       ...(role === "COLLECTOR" ? { collectorId: userId } : {}),
@@ -478,7 +490,7 @@ dealersRouter.post(
     const { dealerId, paymentMethod, notes, items } = parsed.data;
 
     const dealer = await prisma.user.findFirst({
-      where: { id: dealerId, role: "DEALER", isBanned: false },
+      where: { id: dealerId, role: "DEALER", isBanned: false, dealerProfile: { is: { verificationStatus: "APPROVED" } } },
       include: { dealerProfile: true },
     });
 
@@ -510,7 +522,7 @@ dealersRouter.post(
       (dealer.dealerProfile.buyingRates as Record<string, number> | null) ?? DEFAULT_BUYING_RATES;
     const processingStage =
       dealer.dealerProfile.businessType === "RECYCLER"
-        ? "VERIFIED_RECYCLING"
+        ? "SOLD_TO_RECYCLER"
         : dealer.dealerProfile.businessType === "AGGREGATOR"
           ? "SORTED_AGGREGATED"
           : "AGGREGATED_TRADED";
@@ -524,7 +536,7 @@ dealersRouter.post(
         weightKg,
         pricePerKg: rate,
         subtotalBdt,
-        grade: item.grade ?? "GRADE_A",
+        ...(item.grade ? { grade: item.grade } : {}),
         processingStage,
       };
     });
@@ -568,7 +580,23 @@ dealersRouter.post(
   }),
 );
 
-// 7. Dealer Accepts Commercial Sale (verifies received weight and deducts from CollectorStock)
+// 7. Dealer verifies delivery: records received weights/grades, payment, moves stock into dealer inventory.
+const acceptDealerTransactionSchema = z.object({
+  receivedMaterials: z
+    .array(
+      z.object({
+        material: z.nativeEnum(WasteCategory),
+        weightKg: z.number().min(0).max(10000),
+        grade: z.nativeEnum(MaterialGrade).optional(),
+      }),
+    )
+    .max(10)
+    .optional(),
+  paid: z.boolean().optional(),
+});
+
+type StoredMaterial = { material: WasteCategory; weightKg: number; pricePerKg: number; subtotalBdt: number; grade?: string };
+
 dealersRouter.post(
   "/transactions/:id/accept",
   requireAuth,
@@ -576,6 +604,11 @@ dealersRouter.post(
   requireCsrf,
   asyncHandler(async (req: Request, res: Response) => {
     const { id } = req.params;
+    const parsed = acceptDealerTransactionSchema.safeParse(req.body ?? {});
+    if (!parsed.success) {
+      sendValidationError(res, parsed.error);
+      return;
+    }
     const txRecord = await prisma.dealerTransaction.findUnique({
       where: { id },
       include: {
@@ -608,27 +641,62 @@ dealersRouter.post(
       sendError(res, 400, "BAD_REQUEST", `Transaction is already ${txRecord.status}.`);
       return;
     }
+    if (txRecord.initiatedBy === "DEALER" && !txRecord.collectorAgreedAt) {
+      sendError(res, 409, "COLLECTOR_NOT_AGREED", "The collector has not agreed to this purchase offer yet.");
+      return;
+    }
+
+    const offered: StoredMaterial[] = Array.isArray(txRecord.materials)
+      ? (txRecord.materials as StoredMaterial[]).filter((m) => m && typeof m.weightKg === "number")
+      : [];
+    // Weights actually received at the depot; price per kg stays as agreed.
+    const received: StoredMaterial[] = parsed.data.receivedMaterials
+      ? parsed.data.receivedMaterials
+          .map((r): StoredMaterial | null => {
+            const o = offered.find((m) => m.material === r.material);
+            if (!o) return null;
+            const weightKg = Math.round(Math.min(r.weightKg, o.weightKg) * 100) / 100;
+            return { ...o, weightKg, subtotalBdt: Math.round(weightKg * o.pricePerKg), grade: r.grade ?? o.grade };
+          })
+          .filter((m): m is StoredMaterial => m !== null && m.weightKg > 0)
+      : offered;
+    if (received.length === 0) {
+      sendError(res, 400, "NOTHING_RECEIVED", "Record at least one received material, or decline the transaction.");
+      return;
+    }
+    const receivedWeightKg = Math.round(received.reduce((a, m) => a + m.weightKg, 0) * 100) / 100;
+    const totalAmountBdt = Math.round(received.reduce((a, m) => a + m.subtotalBdt, 0));
+    const { dealerFeePercent } = await getPlatformFees();
+    const now = new Date();
 
     const updated = await prisma.$transaction(async (tx) => {
       const { count } = await tx.dealerTransaction.updateMany({
         where: { id, status: HandoverStatus.PENDING },
-        data: { status: HandoverStatus.ACCEPTED, completedAt: new Date() },
+        data: {
+          status: HandoverStatus.ACCEPTED,
+          completedAt: now,
+          receivedMaterials: received,
+          receivedWeightKg,
+          totalAmountBdt,
+          platformFeeBdt: feeFor(totalAmountBdt, dealerFeePercent),
+          ...(parsed.data.paid ? { paidAt: now } : {}),
+        },
       });
       if (count === 0) return null;
 
-      const materials = Array.isArray(txRecord.materials)
-        ? (txRecord.materials as { material: WasteCategory; weightKg: number }[])
-        : [];
-      await removeFromStock(
-        tx,
-        txRecord.collectorId,
-        materials.filter((m) => m && typeof m.weightKg === "number"),
-      );
+      await removeFromStock(tx, txRecord.collectorId, received);
+      for (const m of received) {
+        await tx.dealerInventory.upsert({
+          where: { dealerId_material: { dealerId: txRecord.dealerId, material: m.material } },
+          update: { weightKg: { increment: m.weightKg }, acquisitionCostBdt: { increment: m.subtotalBdt } },
+          create: { dealerId: txRecord.dealerId, material: m.material, weightKg: m.weightKg, acquisitionCostBdt: m.subtotalBdt },
+        });
+      }
       await recordVerifiedTransferTowardPrograms(
         tx,
         txRecord.collector.cityCorporation,
         txRecord.collector.collectorProfile?.serviceArea,
-        txRecord.totalWeightKg,
+        receivedWeightKg,
       );
       return tx.dealerTransaction.findUniqueOrThrow({ where: { id } });
     });
@@ -639,12 +707,18 @@ dealersRouter.post(
     }
 
     void invalidateAdminOverviewCache();
+    void recordActorAudit(req.user!, {
+      action: "DEALER_TRANSACTION_ACCEPT",
+      entityType: "DEALER_TRANSACTION",
+      entityId: id,
+      metadata: { receivedWeightKg, totalAmountBdt, paid: Boolean(parsed.data.paid) },
+    });
     const buyerName = txRecord.dealer.dealerProfile?.businessName || txRecord.dealer.fullName;
     void createNotification({
       userId: txRecord.collectorId,
       type: "GENERIC",
-      title: "Scrap Sale Verified & Completed",
-      message: `${buyerName} verified and accepted your ${txRecord.totalWeightKg} kg material transfer for ৳${txRecord.totalAmountBdt.toLocaleString()}.`,
+      title: "Scrap sale completed",
+      message: `${buyerName} verified ${receivedWeightKg} kg and recorded ৳${totalAmountBdt} for your material.`,
       url: "/collector/buyers",
     });
 
@@ -690,6 +764,12 @@ dealersRouter.post(
     });
 
     void invalidateAdminOverviewCache();
+    void recordActorAudit(req.user!, {
+      action: "DEALER_TRANSACTION_REJECT",
+      entityType: "DEALER_TRANSACTION",
+      entityId: id,
+      reason,
+    });
     void createNotification({
       userId: txRecord.collectorId,
       type: "GENERIC",
@@ -701,3 +781,317 @@ dealersRouter.post(
     sendData(res, 200, { transaction: updated });
   }),
 );
+
+// 9. Dealer makes a purchase offer for a collector's listed stock (dealer-initiated, Pathway A).
+const dealerOfferSchema = z.object({
+  collectorId: z.string().min(1).max(64),
+  paymentMethod: z.nativeEnum(PaymentMethod).default(PaymentMethod.CASH),
+  notes: z.string().trim().max(500).optional(),
+  items: z
+    .array(
+      z.object({
+        material: z.nativeEnum(WasteCategory),
+        weightKg: z.number().positive().max(10000),
+        pricePerKg: z.number().positive().max(5000),
+        grade: z.nativeEnum(MaterialGrade).optional(),
+      }),
+    )
+    .min(1)
+    .max(10),
+});
+
+dealersRouter.post(
+  "/offers",
+  requireAuth,
+  requireRole("DEALER"),
+  requireCsrf,
+  asyncHandler(async (req: Request, res: Response) => {
+    const parsed = dealerOfferSchema.safeParse(req.body);
+    if (!parsed.success) {
+      sendValidationError(res, parsed.error);
+      return;
+    }
+    const dealer = await prisma.user.findUnique({
+      where: { id: req.user!.id },
+      select: { fullName: true, dealerProfile: { select: { businessName: true, verificationStatus: true } } },
+    });
+    if (dealer?.dealerProfile?.verificationStatus !== "APPROVED") {
+      sendError(res, 403, "DEALER_NOT_APPROVED", "Your business must be approved before making offers.");
+      return;
+    }
+    const { collectorId, items, paymentMethod, notes } = parsed.data;
+    const collector = await prisma.user.findFirst({
+      where: { id: collectorId, role: "COLLECTOR", isBanned: false },
+      select: { id: true },
+    });
+    if (!collector) {
+      sendError(res, 404, "NOT_FOUND", "Collector not found.");
+      return;
+    }
+    const stock = await getCollectorStockWithCommitments(collectorId);
+    const available = new Map(stock.stock.map((s) => [s.material, s.availableKg]));
+    for (const item of items) {
+      if (item.weightKg > (available.get(item.material) ?? 0) + 0.01) {
+        sendError(res, 400, "INSUFFICIENT_STOCK", "The collector doesn't have that much of this material available.", {
+          material: item.material,
+          availableKg: available.get(item.material) ?? 0,
+        });
+        return;
+      }
+    }
+    const materials = items.map((i) => {
+      const weightKg = Math.round(i.weightKg * 100) / 100;
+      return {
+        material: i.material,
+        weightKg,
+        pricePerKg: i.pricePerKg,
+        subtotalBdt: Math.round(weightKg * i.pricePerKg),
+        ...(i.grade ? { grade: i.grade } : {}),
+        processingStage: "AGGREGATED_TRADED",
+      };
+    });
+    const transaction = await prisma.dealerTransaction.create({
+      data: {
+        collectorId,
+        dealerId: req.user!.id,
+        initiatedBy: "DEALER",
+        status: HandoverStatus.PENDING,
+        totalWeightKg: Math.round(materials.reduce((a, m) => a + m.weightKg, 0) * 100) / 100,
+        totalAmountBdt: Math.round(materials.reduce((a, m) => a + m.subtotalBdt, 0)),
+        paymentMethod,
+        materials,
+        notes: notes ?? null,
+      },
+    });
+    void recordActorAudit(req.user!, {
+      action: "DEALER_OFFER_CREATE",
+      entityType: "DEALER_TRANSACTION",
+      entityId: transaction.id,
+      metadata: { collectorId, totalAmountBdt: transaction.totalAmountBdt },
+    });
+    const buyer = dealer.dealerProfile?.businessName || dealer.fullName;
+    void createNotification({
+      userId: collectorId,
+      type: "GENERIC",
+      title: "New offer for your scrap",
+      message: `${buyer} offered ৳${transaction.totalAmountBdt} for ${transaction.totalWeightKg} kg. Open Scrap buyers to agree or decline.`,
+      url: "/collector/buyers",
+    });
+    sendData(res, 201, { transaction });
+  }),
+);
+
+// 10. Collector answers a dealer's offer.
+async function loadOfferForCollector(req: Request, res: Response) {
+  const tx = await prisma.dealerTransaction.findUnique({ where: { id: req.params.id } });
+  if (!tx || tx.collectorId !== req.user!.id) {
+    sendError(res, 404, "NOT_FOUND", "Offer not found.");
+    return null;
+  }
+  if (tx.initiatedBy !== "DEALER" || tx.status !== HandoverStatus.PENDING || tx.collectorAgreedAt) {
+    sendError(res, 409, "CONFLICT", "This offer can no longer be answered.");
+    return null;
+  }
+  return tx;
+}
+
+dealersRouter.post(
+  "/transactions/:id/agree",
+  requireAuth,
+  requireRole("COLLECTOR"),
+  requireCsrf,
+  asyncHandler(async (req: Request, res: Response) => {
+    const tx = await loadOfferForCollector(req, res);
+    if (!tx) return;
+    const updated = await prisma.dealerTransaction.update({ where: { id: tx.id }, data: { collectorAgreedAt: new Date() } });
+    void createNotification({
+      userId: tx.dealerId,
+      type: "GENERIC",
+      title: "Collector agreed to your offer",
+      message: `The collector agreed to sell ${tx.totalWeightKg} kg for ৳${tx.totalAmountBdt}. Verify the weight when it arrives.`,
+      url: "/dealer/transactions",
+    });
+    sendData(res, 200, { transaction: updated });
+  }),
+);
+
+dealersRouter.post(
+  "/transactions/:id/decline",
+  requireAuth,
+  requireRole("COLLECTOR"),
+  requireCsrf,
+  asyncHandler(async (req: Request, res: Response) => {
+    const tx = await loadOfferForCollector(req, res);
+    if (!tx) return;
+    const reason =
+      typeof req.body?.reason === "string" && req.body.reason.trim() ? req.body.reason.trim().slice(0, 300) : "Declined by collector";
+    const updated = await prisma.dealerTransaction.update({
+      where: { id: tx.id },
+      data: { status: HandoverStatus.REJECTED, rejectionReason: reason },
+    });
+    void createNotification({
+      userId: tx.dealerId,
+      type: "GENERIC",
+      title: "Collector declined your offer",
+      message: `Your offer of ৳${tx.totalAmountBdt} was declined (${reason}).`,
+      url: "/dealer/transactions",
+    });
+    sendData(res, 200, { transaction: updated });
+  }),
+);
+
+// 11. Dealer inventory: built from verified purchases; dealer records outflows and storage location.
+dealersRouter.get(
+  "/inventory",
+  requireAuth,
+  requireRole("DEALER"),
+  asyncHandler(async (req: Request, res: Response) => {
+    const inventory = await prisma.dealerInventory.findMany({
+      where: { dealerId: req.user!.id },
+      orderBy: { material: "asc" },
+    });
+    sendData(res, 200, { inventory });
+  }),
+);
+
+const inventoryAdjustSchema = z.object({
+  weightKg: z.number().min(0).max(1_000_000),
+  storageLocation: z.string().trim().max(160).nullable().optional(),
+  reason: z.string().trim().min(3).max(300),
+});
+
+dealersRouter.patch(
+  "/inventory/:material",
+  requireAuth,
+  requireRole("DEALER"),
+  requireCsrf,
+  asyncHandler(async (req: Request, res: Response) => {
+    const material = req.params.material as WasteCategory;
+    if (!Object.values(WasteCategory).includes(material)) {
+      sendError(res, 400, "VALIDATION_INVALID_VALUE", "Unknown material.", { field: "material" });
+      return;
+    }
+    const parsed = inventoryAdjustSchema.safeParse(req.body);
+    if (!parsed.success) {
+      sendValidationError(res, parsed.error);
+      return;
+    }
+    const before = await prisma.dealerInventory.findUnique({
+      where: { dealerId_material: { dealerId: req.user!.id, material } },
+    });
+    const row = await prisma.dealerInventory.upsert({
+      where: { dealerId_material: { dealerId: req.user!.id, material } },
+      update: {
+        weightKg: parsed.data.weightKg,
+        ...(parsed.data.storageLocation !== undefined ? { storageLocation: parsed.data.storageLocation } : {}),
+      },
+      create: {
+        dealerId: req.user!.id,
+        material,
+        weightKg: parsed.data.weightKg,
+        storageLocation: parsed.data.storageLocation ?? null,
+      },
+    });
+    void recordActorAudit(req.user!, {
+      action: "DEALER_INVENTORY_ADJUST",
+      entityType: "DEALER",
+      entityId: req.user!.id,
+      reason: parsed.data.reason,
+      metadata: { material, fromKg: before?.weightKg ?? 0, toKg: parsed.data.weightKg },
+    });
+    sendData(res, 200, { item: row });
+  }),
+);
+
+// 12. Suppliers: collectors this dealer has bought from.
+dealersRouter.get(
+  "/suppliers",
+  requireAuth,
+  requireRole("DEALER"),
+  asyncHandler(async (req: Request, res: Response) => {
+    const rows = await prisma.dealerTransaction.groupBy({
+      by: ["collectorId"],
+      where: { dealerId: req.user!.id, status: HandoverStatus.ACCEPTED },
+      _count: { _all: true },
+      _sum: { receivedWeightKg: true, totalWeightKg: true, totalAmountBdt: true },
+      _max: { completedAt: true },
+      orderBy: { _max: { completedAt: "desc" } },
+      take: 100,
+    });
+    const collectors = await prisma.user.findMany({
+      where: { id: { in: rows.map((r) => r.collectorId) } },
+      select: {
+        id: true,
+        fullName: true,
+        phone: true,
+        collectorProfile: { select: { serviceArea: true, vehicleType: true, verificationStatus: true } },
+      },
+    });
+    const byId = new Map(collectors.map((c) => [c.id, c]));
+    sendData(res, 200, {
+      suppliers: rows.map((r) => {
+        const c = byId.get(r.collectorId);
+        return {
+          collectorId: r.collectorId,
+          name: c?.fullName ?? null,
+          phone: c?.phone ?? null,
+          serviceArea: c?.collectorProfile?.serviceArea ?? null,
+          vehicleType: c?.collectorProfile?.vehicleType ?? null,
+          verified: c?.collectorProfile?.verificationStatus === "APPROVED",
+          purchases: r._count._all,
+          totalKg: Math.round((r._sum.receivedWeightKg ?? r._sum.totalWeightKg ?? 0) * 100) / 100,
+          totalBdt: Math.round(r._sum.totalAmountBdt ?? 0),
+          lastPurchaseAt: r._max.completedAt?.toISOString() ?? null,
+        };
+      }),
+    });
+  }),
+);
+
+// 13. Purchase reports: monthly volume and spend, material mix, supplier activity (last 6 months).
+dealersRouter.get(
+  "/reports",
+  requireAuth,
+  requireRole("DEALER"),
+  asyncHandler(async (req: Request, res: Response) => {
+    const since = new Date();
+    since.setUTCMonth(since.getUTCMonth() - 5, 1);
+    since.setUTCHours(0, 0, 0, 0);
+    const txs = await prisma.dealerTransaction.findMany({
+      where: { dealerId: req.user!.id, status: HandoverStatus.ACCEPTED, completedAt: { gte: since } },
+      select: { collectorId: true, completedAt: true, totalAmountBdt: true, materials: true, receivedMaterials: true },
+      take: 5000,
+    });
+    const months = Array.from({ length: 6 }, (_, i) => {
+      const d = new Date(since);
+      d.setUTCMonth(since.getUTCMonth() + i);
+      return { month: d.toISOString().slice(0, 7), kg: 0, bdt: 0, purchases: 0, suppliers: new Set<string>() };
+    });
+    const byMaterial = new Map<string, { kg: number; bdt: number }>();
+    for (const t of txs) {
+      const m = months.find((x) => x.month === t.completedAt!.toISOString().slice(0, 7));
+      const mats = ((t.receivedMaterials ?? t.materials) as StoredMaterial[] | null) ?? [];
+      const kg = mats.reduce((a, x) => a + (Number(x.weightKg) || 0), 0);
+      if (m) {
+        m.kg += kg;
+        m.bdt += t.totalAmountBdt;
+        m.purchases += 1;
+        m.suppliers.add(t.collectorId);
+      }
+      for (const x of mats) {
+        const cur = byMaterial.get(x.material) ?? { kg: 0, bdt: 0 };
+        cur.kg += Number(x.weightKg) || 0;
+        cur.bdt += Number(x.subtotalBdt) || 0;
+        byMaterial.set(x.material, cur);
+      }
+    }
+    const round = (n: number) => Math.round(n * 100) / 100;
+    sendData(res, 200, {
+      months: months.map((m) => ({ month: m.month, kg: round(m.kg), bdt: Math.round(m.bdt), purchases: m.purchases, activeSuppliers: m.suppliers.size })),
+      materials: [...byMaterial.entries()]
+        .map(([material, v]) => ({ material, kg: round(v.kg), bdt: Math.round(v.bdt) }))
+        .sort((a, b) => b.kg - a.kg),
+    });
+  }),
+);
+

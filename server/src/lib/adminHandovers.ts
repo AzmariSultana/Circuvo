@@ -1,4 +1,5 @@
 import { HandoverStatus, Prisma, type WasteCategory } from "@prisma/client";
+import { OPEN_HANDOVER_SQL, OPEN_HANDOVER_STATUSES, isOpenHandover } from "./handoverStatus";
 import { z } from "zod";
 import { recordAdminAudit } from "./adminAudit";
 import { invalidateAdminOverviewCache, OVERVIEW_CITIES } from "./adminOverview";
@@ -42,8 +43,8 @@ export async function getCityHandoverSummary(cityParam: string | null): Promise<
     rejectedCount: number;
   }[]>`
     SELECT
-      COUNT(*) FILTER (WHERE h.status = 'PENDING')::int AS "pendingCount",
-      COALESCE(SUM(h."totalWeightKg") FILTER (WHERE h.status = 'PENDING'), 0)::float8 AS "pendingKg",
+      COUNT(*) FILTER (WHERE h.status IN ${OPEN_HANDOVER_SQL})::int AS "pendingCount",
+      COALESCE(SUM(h."totalWeightKg") FILTER (WHERE h.status IN ${OPEN_HANDOVER_SQL}), 0)::float8 AS "pendingKg",
       COUNT(*) FILTER (WHERE h.status = 'ACCEPTED')::int AS "acceptedCount",
       COALESCE(SUM(h."totalWeightKg") FILTER (WHERE h.status = 'ACCEPTED'), 0)::float8 AS "acceptedKg",
       COUNT(*) FILTER (WHERE h.status = 'REJECTED')::int AS "rejectedCount"
@@ -158,7 +159,7 @@ export async function reviewHandoverAsAdmin(input: {
   if (!existing) {
     return { ok: false as const, status: 404, code: "NOT_FOUND", message: "Handover request not found." };
   }
-  if (existing.status !== HandoverStatus.PENDING) {
+  if (!isOpenHandover(existing.status)) {
     return {
       ok: false as const,
       status: 400,
@@ -170,7 +171,7 @@ export async function reviewHandoverAsAdmin(input: {
   if (input.action === "ACCEPT") {
     const updated = await prisma.$transaction(async (tx) => {
       const { count } = await tx.handoverRequest.updateMany({
-        where: { id: existing.id, status: HandoverStatus.PENDING },
+        where: { id: existing.id, status: { in: OPEN_HANDOVER_STATUSES } },
         data: { status: HandoverStatus.ACCEPTED, reviewedAt: new Date() },
       });
       if (count === 0) return null;
@@ -226,7 +227,7 @@ export async function reviewHandoverAsAdmin(input: {
 
   const updated = await prisma.$transaction(async (tx) => {
     const { count } = await tx.handoverRequest.updateMany({
-      where: { id: existing.id, status: HandoverStatus.PENDING },
+      where: { id: existing.id, status: { in: OPEN_HANDOVER_STATUSES } },
       data: {
         status: HandoverStatus.REJECTED,
         rejectionReason: trimmedReason,

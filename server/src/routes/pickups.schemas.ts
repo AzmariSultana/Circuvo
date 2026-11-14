@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { PickupStatus, PickupStopReason, WasteCategory } from "@prisma/client";
+import { MaterialGrade, PickupStatus, PickupStopReason, WasteCategory } from "@prisma/client";
 import { startOfTodayInDhaka } from "../lib/dhakaTime";
 import { env } from "../lib/env";
 import { normalizeHandoverCode } from "../lib/doorSafety";
@@ -119,6 +119,7 @@ export const submitWeightsSchema = z.object({
   // ceiling that still stops a typo (or abuse) inflating payment and points.
   weights: z.partialRecord(z.nativeEnum(WasteCategory), z.number().positive().max(MAX_WEIGHT_PER_CATEGORY_KG)),
   scalePhotos: z.partialRecord(z.nativeEnum(WasteCategory), z.string().trim().max(500)).optional(),
+  grades: z.partialRecord(z.nativeEnum(WasteCategory), z.nativeEnum(MaterialGrade)).optional(),
 });
 export type SubmitWeightsInput = z.infer<typeof submitWeightsSchema>;
 

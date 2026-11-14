@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Building2, CircleDollarSign, MessageSquare } from "lucide-react";
+import { Building2, CircleDollarSign, MessageSquare, Layers } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRequireRole } from "@/lib/auth/AuthContext";
 import { PageContainer } from "@/components/PageContainer";
@@ -10,13 +10,14 @@ import { PageHeader } from "@/components/PageHeader";
 import { RecyclingHeroArtwork } from "@/components/illustrations/EcoIllustrations";
 import { cn } from "@/lib/utils";
 import { MarketPricesTab } from "./_components/MarketPricesTab";
+import { CategoriesTab } from "./_components/CategoriesTab";
 import { GovernmentTab } from "./_components/GovernmentTab";
 import { FeedbackTab } from "./_components/FeedbackTab";
 
-type SettingsTab = "prices" | "government" | "feedback";
+type SettingsTab = "prices" | "categories" | "government" | "feedback";
 
 function parseTab(value: string | null): SettingsTab {
-  if (value === "government" || value === "feedback") return value;
+  if (value === "government" || value === "feedback" || value === "categories") return value;
   return "prices";
 }
 
@@ -36,6 +37,7 @@ function AdminSettingsContent() {
 
   const tabs: { id: SettingsTab; label: string; icon: typeof CircleDollarSign }[] = [
     { id: "prices", label: t("tabs.marketPrices"), icon: CircleDollarSign },
+    { id: "categories", label: t("tabs.categories"), icon: Layers },
     { id: "government", label: t("tabs.government"), icon: Building2 },
     { id: "feedback", label: t("tabs.feedback"), icon: MessageSquare },
   ];
@@ -88,6 +90,7 @@ function AdminSettingsContent() {
 
       <div role="tabpanel">
         {activeTab === "prices" && <MarketPricesTab />}
+        {activeTab === "categories" && <CategoriesTab />}
         {activeTab === "government" && <GovernmentTab />}
         {activeTab === "feedback" && <FeedbackTab />}
       </div>

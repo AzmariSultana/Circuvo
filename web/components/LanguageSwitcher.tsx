@@ -45,9 +45,10 @@ export function LanguageSwitcher({ className, comfortable = false }: { className
   return (
     <button
       type="button"
+      translate="no"
       onClick={toggleLanguage}
       className={cn(
-        "inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#DFECE5] bg-[#F7FCF9] font-semibold text-[#152822] transition-colors hover:border-[#B6E2CC] hover:bg-[#EFF9F4]",
+        "notranslate inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#DFECE5] bg-[#F7FCF9] font-semibold text-[#152822] transition-colors hover:border-[#B6E2CC] hover:bg-[#EFF9F4]",
         comfortable ? "h-11 px-4 text-[15px]" : "h-10 px-3.5 text-[13px]",
         className,
       )}
@@ -55,7 +56,9 @@ export function LanguageSwitcher({ className, comfortable = false }: { className
       aria-label={tCommon("switchLanguage")}
     >
       <Globe size={comfortable ? 17 : 15} className="shrink-0 text-[#147D64]" />
-      <span className="whitespace-nowrap">{currentLocale === "bn" ? "বাংলা" : "EN"}</span>
+      <span translate="no" className="notranslate whitespace-nowrap">
+        {currentLocale === "bn" ? "বাংলা" : "EN"}
+      </span>
     </button>
   );
 }

@@ -114,7 +114,7 @@ export function ReceiptContent({ pickupId, onRateCollector }: { pickupId: string
   const lines = detail.items.map((i) => ({
     id: i.id,
     category: i.category,
-    name: tSell(`items.${i.category}`),
+    name: i.grade ? `${tSell(`items.${i.category}`)} · ${t("grade", { grade: i.grade })}` : tSell(`items.${i.category}`),
     kg: i.exactWeightKg ?? 0,
     rate: rates[i.category] ?? 0,
   }));
@@ -128,7 +128,7 @@ export function ReceiptContent({ pickupId, onRateCollector }: { pickupId: string
         <div>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-0.5 text-[11px] font-bold text-[#147D64] border border-[#CBEAD9] shadow-xs mb-1.5">
             <Leaf className="h-3 w-3 text-[#15803D]" aria-hidden="true" />
-            <span>Circuvo Verified Digital Receipt</span>
+            <span>{t("verifiedReceipt")}</span>
           </span>
           <p className="font-heading text-h3 font-extrabold text-neutral-900 leading-tight">{t("title")}</p>
         </div>
@@ -232,7 +232,7 @@ export function ReceiptContent({ pickupId, onRateCollector }: { pickupId: string
               <span>{t("points", { points: detail.pointsEarned ?? 0 })}</span>
             </span>
             <span className="rounded-full bg-[#147D64] px-2.5 py-0.5 font-data text-caption font-bold text-white">
-              +{nf.format(detail.pointsEarned ?? 0)} pts
+              +{nf.format(detail.pointsEarned ?? 0)} {t("pts")}
             </span>
           </div>
         )}
@@ -265,7 +265,7 @@ export function ReceiptContent({ pickupId, onRateCollector }: { pickupId: string
             className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-neutral-300 bg-white px-4 text-body-sm font-semibold text-neutral-800 hover:bg-neutral-50 transition-colors"
           >
             <Printer className="h-4 w-4 text-neutral-600" aria-hidden="true" />
-            <span>{locale === "bn" ? "রসিদ প্রিন্ট করুন" : "Print Receipt"}</span>
+            <span>{t("printReceipt")}</span>
           </button>
         </div>
       </div>

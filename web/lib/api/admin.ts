@@ -143,7 +143,6 @@ export interface AdminOverview {
   };
   scrap: {
     totalKg: PeriodDelta;
-    co2SavedKg: PeriodDelta;
     byCategory: OverviewCategoryRow[];
   };
   money: {
@@ -252,6 +251,9 @@ export function getOverview(params?: {
 export interface MarketPriceRange {
   min: number;
   max: number;
+  effectiveFrom?: string;
+  updatedAt?: string;
+  updatedBy?: string | null;
 }
 
 export function getMarketPrices(): Promise<{ prices: Record<string, MarketPriceRange> }> {
@@ -457,7 +459,6 @@ export interface MunicipalAnalyticsSummary {
   avgPickupsPerHousehold: number;
   totalWasteRecoveredKg: number;
   avgWeightPerPickupKg: number;
-  co2AvoidedKg: number;
   landfillDivertedKg: number;
   approvedCollectors: number;
   avgCollectorRating: number | null;
@@ -634,6 +635,8 @@ export function rejectAdminHandover(id: string, reason: string): Promise<{ hando
 }
 
 export interface AdminAuditLogEntry {
+  /** Role of whoever acted (ADMIN, GOVERNMENT, DEALER, COLLECTOR). */
+  actorRole?: string | null;
   id: string;
   action: string;
   entityType: string;

@@ -85,7 +85,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
             active: pathname.startsWith("/collector/stock"),
           },
           {
-            label: "Scrap Buyers",
+            label: t("buyers"),
             href: "/collector/buyers",
             icon: Building2,
             active: pathname.startsWith("/collector/buyers"),

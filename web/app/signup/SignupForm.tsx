@@ -47,6 +47,7 @@ export function SignupForm({ defaultRoleChoice, defaultReferralCode }: SignupFor
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
   const [botToken, setBotToken] = React.useState<string | null>(null);
   const [roleChoice, setRoleChoice] = React.useState<SignupRoleChoice>(defaultRoleChoice);
+  const [agreed, setAgreed] = React.useState(false);
   const [householdAuthMode, setHouseholdAuthMode] = React.useState<"pin" | "password">("pin");
   const [pin, setPin] = React.useState("");
   const [confirmPin, setConfirmPin] = React.useState("");
@@ -65,8 +66,8 @@ export function SignupForm({ defaultRoleChoice, defaultReferralCode }: SignupFor
     { value: "COLLECTOR", label: t("roles.COLLECTOR.label"), description: t("roles.COLLECTOR.description"), icon: Truck },
     {
       value: "DEALER",
-      label: locale === "bn" ? "স্ক্র্যাপ ডিলার / রিসাইক্লার" : "Scrap Dealer / Recycler",
-      description: locale === "bn" ? "সংগ্রহকারীদের কাছ থেকে পাইকারি স্ক্র্যাপ ক্রয় ও প্রক্রিয়াজাত করুন" : "Buy sorted scrap in bulk from verified collectors",
+      label: t("roles.DEALER.label"),
+      description: t("roles.DEALER.description"),
       icon: Building2,
     },
   ];
@@ -114,6 +115,7 @@ export function SignupForm({ defaultRoleChoice, defaultReferralCode }: SignupFor
               ...(accountType ? { accountType } : {}),
               ...(referralCode ? { referralCode } : {}),
               preferredLocale,
+              acceptTerms: true,
             },
             botToken,
           )
@@ -155,6 +157,7 @@ export function SignupForm({ defaultRoleChoice, defaultReferralCode }: SignupFor
             ...(accountType ? { accountType } : {}),
             ...(referralCode ? { referralCode } : {}),
             preferredLocale,
+            acceptTerms: true,
           },
           botToken,
         )
@@ -241,7 +244,17 @@ export function SignupForm({ defaultRoleChoice, defaultReferralCode }: SignupFor
         </div>
       </div>
 
-      <div>
+      <label className="flex items-start gap-3 rounded-xl border border-neutral-200 bg-neutral-50 p-3 text-[15px] leading-snug text-neutral-800">
+        <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-primary-700" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} required />
+        <span>
+          {t.rich("consent", {
+            terms: (chunks) => <a href="/terms" target="_blank" rel="noopener" className="font-semibold text-primary-800 underline">{chunks}</a>,
+            privacy: (chunks) => <a href="/privacy" target="_blank" rel="noopener" className="font-semibold text-primary-800 underline">{chunks}</a>,
+          })}
+        </span>
+      </label>
+
+      <div className={agreed ? undefined : "pointer-events-none opacity-50"} aria-disabled={!agreed}>
         <OAuthButtons roleChoice={roleChoice} locale={locale} />
       </div>
 
@@ -442,7 +455,7 @@ export function SignupForm({ defaultRoleChoice, defaultReferralCode }: SignupFor
         size="lg"
         fullWidth
         className="mt-2 min-h-[48px]"
-        disabled={isSubmitting || (isBotCheckEnabled && !botToken)}
+        disabled={!agreed || isSubmitting || (isBotCheckEnabled && !botToken)}
       >
         {isSubmitting ? t("creatingAccount") : t("createAccount")}
       </Button>

@@ -63,6 +63,14 @@ export default async function LoginPage({
     >
       <div className="mb-6">
         <OAuthButtons locale={locale} />
+        {/* Google can create a new account here, so state the agreement next to it. */}
+        <p className="mt-2 text-center text-[13px] text-neutral-600">
+          {locale === "bn" ? "Google দিয়ে চালিয়ে গেলে আপনি " : "By continuing with Google you agree to the "}
+          <a href="/terms" className="underline">{locale === "bn" ? "সেবার শর্তাবলি" : "Terms"}</a>
+          {locale === "bn" ? " ও " : " and "}
+          <a href="/privacy" className="underline">{locale === "bn" ? "গোপনীয়তা নীতি" : "Privacy Policy"}</a>
+          {locale === "bn" ? " মেনে নিচ্ছেন।" : "."}
+        </p>
       </div>
       <OrDivider />
       <LoginForm />

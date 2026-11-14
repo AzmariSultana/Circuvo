@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { getSellableCategories } from "../lib/catalog";
 import { OfferStatus, PickupStatus, Prisma, VerificationStatus, WasteAnalysisReviewStatus } from "@prisma/client";
 import { requireAuth, requireRole } from "../lib/rbac";
 import { requireCsrf } from "../lib/csrf";
@@ -69,6 +70,13 @@ pickupsRouter.post(
     const openCount = await prisma.pickupRequest.count({
       where: { requesterId: req.user!.id, status: { in: [PickupStatus.PENDING, PickupStatus.ASSIGNED, PickupStatus.EN_ROUTE, PickupStatus.ARRIVED, PickupStatus.VERIFYING_WEIGHTS] } },
     });
+    const sellable = await getSellableCategories();
+    const blocked = items.find((i) => !sellable.has(i.category));
+    if (blocked) {
+      sendError(res, 400, "CATEGORY_NOT_ACCEPTED", "This material is not accepted right now.", { category: blocked.category });
+      return;
+    }
+
     if (openCount >= MAX_OPEN_PICKUPS_PER_HOUSEHOLD) {
       sendError(
         res,
@@ -770,7 +778,6 @@ pickupsRouter.post(
         customReason,
       },
       relatedPickupRequestId: id,
-      emailPreference: "emailNotificationsEnabled",
     });
 
     try {

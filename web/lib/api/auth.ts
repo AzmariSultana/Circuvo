@@ -147,6 +147,8 @@ export interface SignupInput {
   businessName?: string;
   businessType?: "SCRAP_DEALER" | "RECYCLER" | "AGGREGATOR";
   referralCode?: string;
+  /** Explicit consent to the Terms and Privacy Policy. */
+  acceptTerms?: true;
   preferredLocale?: "bn" | "en";
 }
 

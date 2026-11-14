@@ -1,5 +1,8 @@
 "use client";
 
+import { getGovReportExports, logGovReportExport } from "@/lib/api/launch";
+import { useL } from "@/lib/useL";
+
 import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -74,6 +77,7 @@ function ReportsSkeleton() {
 }
 
 function GovernmentReportsContent() {
+  const L = useL();
   const locale = useLocale();
   const intlLocale = locale === "bn" ? "bn-BD" : "en-US";
   const router = useRouter();
@@ -86,6 +90,7 @@ function GovernmentReportsContent() {
   const tErrors = useTranslations("apiErrors");
   const tFields = useTranslations("apiErrorFields");
 
+  const [historyKey, setHistoryKey] = React.useState(0);
   const rawRange = searchParams.get("range");
   const range: AnalyticsRange = RANGES.includes(rawRange as AnalyticsRange)
     ? (rawRange as AnalyticsRange)
@@ -229,7 +234,6 @@ function GovernmentReportsContent() {
       rows.push(
         [t("csv.sections.recovery"), t("csv.metrics.totalWasteKg"), report.recovery.totalWasteRecoveredKg],
         [t("csv.sections.recovery"), t("csv.metrics.avgWeightPerPickupKg"), report.recovery.avgWeightPerPickupKg],
-        [t("csv.sections.recovery"), t("csv.metrics.co2AvoidedKg"), report.recovery.co2AvoidedKg],
         [t("csv.sections.recovery"), t("csv.metrics.landfillDivertedKg"), report.recovery.landfillDivertedKg],
       );
     }
@@ -284,6 +288,7 @@ function GovernmentReportsContent() {
     link.click();
     link.remove();
     URL.revokeObjectURL(url);
+    void logGovReportExport({ format: "CSV", range }).then(() => setHistoryKey((k) => k + 1)).catch(() => undefined);
   };
 
   return (
@@ -294,7 +299,7 @@ function GovernmentReportsContent() {
           <div>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-700/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-primary-800 mb-2">
               <FileText className="h-3.5 w-3.5 text-primary-700" aria-hidden="true" />
-              Official Municipal & Environmental Audit Exports
+              {L("অফিসিয়াল অডিট রিপোর্ট", "Official Municipal & Environmental Audit Exports")}
             </span>
             <h1 className="text-h2 font-extrabold text-neutral-900">{t("title")}</h1>
             <p className="text-body-sm text-neutral-600 mt-1">{t("subtitle")}</p>
@@ -320,7 +325,10 @@ function GovernmentReportsContent() {
               <span>{t("actions.exportCsv")}</span>
             </Button>
             <Button
-              onClick={() => window.print()}
+              onClick={() => {
+                void logGovReportExport({ format: "PDF", range }).then(() => setHistoryKey((k) => k + 1)).catch(() => undefined);
+                window.print();
+              }}
               disabled={!report || isDisabled}
               className="min-h-[48px] gap-2"
             >
@@ -585,11 +593,6 @@ function GovernmentReportsContent() {
                     value={t("units.kgValue", { weight: nf1.format(report.recovery.avgWeightPerPickupKg) })}
                   />
                   <ReportMetricRow
-                    label={t("sections.recovery.co2Avoided")}
-                    value={t("units.kgValue", { weight: nf1.format(report.recovery.co2AvoidedKg) })}
-                    highlightColor="green"
-                  />
-                  <ReportMetricRow
                     label={t("sections.recovery.landfillDiverted")}
                     value={t("units.kgValue", { weight: nf1.format(report.recovery.landfillDivertedKg) })}
                   />
@@ -747,6 +750,18 @@ function GovernmentReportsContent() {
           )}
         </div>
       ) : null}
+
+      <section className="rounded-2xl border border-neutral-200 bg-white p-4 text-[14px] text-neutral-700 shadow-sm">
+        <p className="font-semibold text-neutral-900">{L("তথ্যের সীমা", "Data coverage & limitations")}</p>
+        <p className="mt-1">
+          {L(
+            "এই রিপোর্টে শুধু Circuvo-তে রেকর্ড হওয়া পিকআপ ও হস্তান্তর আছে — শহরের মোট বর্জ্য নয়। ওজন দাঁড়িপাল্লায় মাপা; ডিলারের কাছে বিক্রিকে রিসাইকেল হয়েছে বলে ধরা হয় না, আর কোনো কার্বন হিসাব দেওয়া হয় না। যেসব এলাকায় Circuvo নেই সেখানে তথ্য না থাকা মানে শূন্য রিসাইক্লিং নয়।",
+            "Covers pickups and handovers recorded on Circuvo only — not total municipal waste. Weights are scale readings; sales to dealers are not counted as recycled, and no carbon figures are given. Areas without Circuvo data are not areas with zero recycling.",
+          )}
+        </p>
+      </section>
+
+      <ReportHistory refreshKey={historyKey} />
     </div>
   );
 }
@@ -765,3 +780,33 @@ export default function GovernmentReportsPage() {
     </React.Suspense>
   );
 }
+
+/** Who exported which report and when (every export is audit-logged). */
+function ReportHistory({ refreshKey }: { refreshKey: number }) {
+  const L = useL();
+  const [rows, setRows] = React.useState<Awaited<ReturnType<typeof getGovReportExports>>["exports"] | null>(null);
+  React.useEffect(() => {
+    getGovReportExports()
+      .then((r) => setRows(r.exports))
+      .catch(() => setRows([]));
+  }, [refreshKey]);
+  const df = new Intl.DateTimeFormat(L("bn-BD", "en-BD"), { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Dhaka" });
+  return (
+    <section className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm print:hidden">
+      <p className="mb-2 font-semibold text-neutral-900">{L("রিপোর্ট নামানোর ইতিহাস", "Report history")}</p>
+      {!rows || rows.length === 0 ? (
+        <p className="text-[14px] text-neutral-600">{L("এখনো কোনো রিপোর্ট নামানো হয়নি।", "No reports exported yet.")}</p>
+      ) : (
+        <ul className="flex flex-col gap-1 text-[14px]">
+          {rows.map((r) => (
+            <li key={r.id} className="flex flex-wrap justify-between gap-2 border-b border-neutral-100 pb-1">
+              <span>{r.format} · {r.range}</span>
+              <span className="text-neutral-600">{r.exportedBy} · {df.format(new Date(r.createdAt))}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+

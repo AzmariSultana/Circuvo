@@ -231,7 +231,6 @@ export async function processGreenPointsForPickup(pickupRequestId: string) {
       userId: pickup.requesterId,
       type: "GENERIC",
       template: { kind: "MEMBERSHIP_TIER_UPGRADED", membershipLevel: result.newMembership },
-      emailPreference: "rewardsEmailNotificationsEnabled",
     });
   }
 
@@ -240,7 +239,6 @@ export async function processGreenPointsForPickup(pickupRequestId: string) {
       userId: pickup.requesterId,
       type: "GENERIC",
       template: { kind: "REFERRAL_REWARD_WELCOME" },
-      emailPreference: "rewardsEmailNotificationsEnabled",
     });
 
     if (result.referrerId) {
@@ -248,7 +246,6 @@ export async function processGreenPointsForPickup(pickupRequestId: string) {
         userId: result.referrerId,
         type: "GENERIC",
         template: { kind: "REFERRAL_REWARD_REFERRER" },
-        emailPreference: "rewardsEmailNotificationsEnabled",
       });
 
       for (const m of result.newMilestones) {
@@ -256,7 +253,6 @@ export async function processGreenPointsForPickup(pickupRequestId: string) {
           userId: result.referrerId,
           type: "GENERIC",
           template: { kind: "REFERRAL_MILESTONE_REACHED", count: m },
-          emailPreference: "rewardsEmailNotificationsEnabled",
         });
       }
     }

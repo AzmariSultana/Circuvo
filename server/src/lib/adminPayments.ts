@@ -631,7 +631,6 @@ export async function resolveCashDispute(
         note,
       },
       relatedPickupRequestId: existing.pickupId ?? undefined,
-      emailPreference: "emailNotificationsEnabled",
     });
   }
 

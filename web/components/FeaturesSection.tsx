@@ -67,7 +67,7 @@ export function FeaturesSection() {
                         <div className="w-16 h-2 bg-white rounded-full overflow-hidden shadow-inner">
                           <div className="h-full bg-primary-700 w-[93%] rounded-full"></div>
                         </div>
-                        <span className="font-bold text-primary-700 text-[14px]">93%</span>
+                        <span className="font-bold text-primary-700 text-[14px]">{t("mockup.confidenceValue")}</span>
                       </div>
                     </div>
                   </div>
@@ -78,7 +78,7 @@ export function FeaturesSection() {
                       <TrendingUp size={16} className="text-primary-200" />
                       <span className="font-medium text-sm">{t("mockup.estimatedValue")}</span>
                     </div>
-                    <span className="font-bold text-base tracking-tight">৳18,000 - ৳20,000</span>
+                    <span className="font-bold text-base tracking-tight">{t("mockup.estimatedValueRange")}</span>
                   </div>
                 </div>
               </div>
@@ -166,7 +166,7 @@ export function FeaturesSection() {
                 <div className="bg-neutral-50 rounded-lg p-3 border border-neutral-200">
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 bg-primary-100 rounded-full flex items-center justify-center text-primary-700 font-bold text-base border-2 border-white shadow-sm">
-                      M
+                      {t("mockup2.collectorInitial")}
                     </div>
                     <div>
                       <div className="flex items-center gap-2">

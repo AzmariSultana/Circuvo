@@ -41,7 +41,7 @@ export function ChatWidget({
   const locale = useLocale();
   const timeFmt = React.useMemo(
     () =>
-      new Intl.DateTimeFormat(locale === "bn" ? "bn-BD" : "en-US", {
+      new Intl.DateTimeFormat(locale === "bn" ? "bn-BD" : "en-BD", {
         timeStyle: "short",
         timeZone: "Asia/Dhaka",
       }),
@@ -143,12 +143,8 @@ export function ChatWidget({
 
   const quickReplies =
     user.role === "COLLECTOR"
-      ? locale === "bn"
-        ? ["আমি পথে আছি", "৫ মিনিটে পৌঁছাচ্ছি", "গেটের সামনে আছি"]
-        : ["On my way", "Arriving in 5 mins", "At the gate"]
-      : locale === "bn"
-        ? ["স্ক্র্যাপ প্রস্তুত আছে", "পৌঁছে কল দিন", "ধন্যবাদ"]
-        : ["Scrap is ready", "Call when you arrive", "Thank you"];
+      ? [t("quickReplies.collector1"), t("quickReplies.collector2"), t("quickReplies.collector3")]
+      : [t("quickReplies.household1"), t("quickReplies.household2"), t("quickReplies.household3")];
 
   return (
     <Card className={cn("flex flex-col overflow-hidden h-[400px] rounded-2xl border border-[#CBEAD9] shadow-sm", className)}>
@@ -165,7 +161,7 @@ export function ChatWidget({
           {isActive && (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#15803D] border border-[#CBEAD9]">
               <span className="h-2 w-2 rounded-full bg-[#16A34A]" aria-hidden="true" />
-              <span>Live</span>
+              <span>{t("live")}</span>
             </span>
           )}
         </div>

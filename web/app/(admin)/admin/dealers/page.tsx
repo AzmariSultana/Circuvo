@@ -1,5 +1,7 @@
 "use client";
 
+import { useL } from "@/lib/useL";
+
 import * as React from "react";
 import { Building2, CheckCircle2, Clock, MapPin, Phone, ShieldCheck, XCircle } from "lucide-react";
 import { ErrorBanner } from "@/components/ErrorBanner";
@@ -11,6 +13,7 @@ import {
 import { cn } from "@/lib/utils";
 
 export default function AdminDealersPage() {
+  const L = useL();
   const [dealers, setDealers] = React.useState<AdminDealerRow[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
@@ -23,11 +26,11 @@ export default function AdminDealersPage() {
       const res = await getAdminDealers();
       setDealers(res.dealers ?? []);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to load dealers.");
+      setError(err instanceof Error ? err.message : L("ডিলারদের তালিকা আনা যায়নি।", "Failed to load dealers."));
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [L]);
 
   React.useEffect(() => {
     void loadDealers();
@@ -40,11 +43,11 @@ export default function AdminDealersPage() {
       await verifyAdminDealer(
         userId,
         action,
-        action === "REJECT" ? "Incomplete trade license details" : undefined,
+        action === "REJECT" ? L("ট্রেড লাইসেন্সের তথ্য অসম্পূর্ণ", "Incomplete trade license details") : undefined,
       );
       await loadDealers();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Could not update verification status.");
+      setError(err instanceof Error ? err.message : L("যাচাইয়ের অবস্থা বদলানো যায়নি।", "Could not update verification status."));
     } finally {
       setBusyId(null);
     }
@@ -59,10 +62,10 @@ export default function AdminDealersPage() {
           </div>
           <div>
             <h1 className="font-heading text-h1 font-bold text-neutral-900">
-              Scrap Dealers &amp; Recyclers Verification
+              {L("ভাঙারি ডিলার ও রিসাইক্লার যাচাই", "Scrap dealers & recyclers verification")}
             </h1>
             <p className="text-body-sm text-neutral-600">
-              Review trade licenses, buying rates, and approve Pathway A commercial buyers.
+              {L("ট্রেড লাইসেন্স ও কেনার দর যাচাই করে বাণিজ্যিক ক্রেতা অনুমোদন দিন।", "Review trade licenses, buying rates, and approve Pathway A commercial buyers.")}
             </p>
           </div>
         </div>
@@ -79,7 +82,7 @@ export default function AdminDealersPage() {
           </div>
         ) : dealers.length === 0 ? (
           <div className="p-10 text-center text-body-sm text-neutral-500">
-            No registered dealers or recyclers yet.
+            {L("এখনো কোনো ডিলার বা রিসাইক্লার নিবন্ধিত হয়নি।", "No registered dealers or recyclers yet.")}
           </div>
         ) : (
           <div className="divide-y divide-neutral-200">
@@ -119,7 +122,7 @@ export default function AdminDealersPage() {
                     <div className="flex flex-wrap items-center gap-4 text-caption text-neutral-600">
                       <span className="inline-flex items-center gap-1">
                         <MapPin className="h-4 w-4" />
-                        {p?.serviceArea || "Dhaka"} · {p?.formattedAddress || "—"}
+                        {p?.serviceArea || L("ঢাকা", "Dhaka")} · {p?.formattedAddress || "—"}
                       </span>
                       {d.phone && (
                         <span className="inline-flex items-center gap-1 font-data">
@@ -154,7 +157,7 @@ export default function AdminDealersPage() {
                         onClick={() => void handleVerify(d.id, "APPROVE")}
                         className="rounded-xl bg-primary-600 px-4 py-2 text-body-sm font-semibold text-white hover:bg-primary-700 disabled:opacity-50"
                       >
-                        Approve Buyer
+                        {L("ক্রেতা অনুমোদন দিন", "Approve Buyer")}
                       </button>
                     )}
                     {status !== "REJECTED" && (
@@ -164,7 +167,7 @@ export default function AdminDealersPage() {
                         onClick={() => void handleVerify(d.id, "REJECT")}
                         className="rounded-xl border border-neutral-300 bg-white px-3 py-2 text-body-sm font-semibold text-neutral-700 hover:bg-neutral-50 disabled:opacity-50"
                       >
-                        Reject
+                        {L("বাতিল করুন", "Reject")}
                       </button>
                     )}
                   </div>

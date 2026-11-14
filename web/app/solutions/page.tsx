@@ -20,7 +20,7 @@ import {
   FileCheck2,
   ShieldCheck,
 } from "lucide-react";
-import { useLocale, useTranslations } from "next-intl";
+import { getLocale, getTranslations } from "next-intl/server";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -28,10 +28,9 @@ export const metadata: Metadata = {
   description: "Circuvo for households, scrap collectors, commercial recyclers, and municipal authorities.",
 };
 
-export default function SolutionsPage() {
-  const t = useTranslations("solutions");
-  const locale = useLocale();
-  const isBn = locale === "bn";
+export default async function SolutionsPage() {
+  const t = await getTranslations("solutions");
+  const isBn = (await getLocale()) === "bn";
 
   return (
     <>

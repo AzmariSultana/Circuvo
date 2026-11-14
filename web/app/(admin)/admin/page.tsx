@@ -1,5 +1,7 @@
 "use client";
 
+import { useL } from "@/lib/useL";
+
 import * as React from "react";
 import Link from "next/link";
 import {
@@ -219,6 +221,7 @@ function AttentionLink({
 }
 
 export default function AdminOverviewPage() {
+  const L = useL();
   const { user, isLoading: isAuthLoading } = useRequireRole(["ADMIN"], {
     loginRedirectTo: "/admin/login",
     forbiddenRedirectTo: "/admin/login",
@@ -408,7 +411,7 @@ export default function AdminOverviewPage() {
           <div>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-700/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-primary-800 mb-2">
               <ShieldCheck className="h-3.5 w-3.5 text-primary-700" aria-hidden="true" />
-              Circuvo Central Platform Controller
+              {L("Circuvo কেন্দ্রীয় নিয়ন্ত্রণ", "Circuvo Central Platform Controller")}
             </span>
             <PageHeader title={t("pageTitle")} subtitle={t("pageSubtitle")} className="mb-0" />
           </div>
@@ -519,7 +522,7 @@ export default function AdminOverviewPage() {
               </span>
               <div className="min-w-0 flex-1">
                 <span className="block text-[12px] font-semibold text-neutral-500">
-                  Dealers & Recyclers
+                  {L("ডিলার ও রিসাইক্লার", "Dealers & Recyclers")}
                 </span>
                 <p className="mt-1 font-data text-[22px] font-extrabold tabular-nums text-neutral-900 leading-none">
                   {formatNum(overview.people.dealersApproved?.total ?? 0)}
@@ -543,7 +546,7 @@ export default function AdminOverviewPage() {
                   {formatNum(overview.operations.inFlightPickups.total)}
                 </p>
                 <span className="mt-1 block text-[11px] text-neutral-500">
-                  {formatNum(overview.operations.collectorStock.totalKg, 1)} kg in collector stock
+                  {formatNum(overview.operations.collectorStock.totalKg, 1)} ${L("কেজি", "kg")} in collector stock
                 </span>
               </div>
             </div>
@@ -560,7 +563,7 @@ export default function AdminOverviewPage() {
                   {formatNum(overview.pickups.completed.value)}
                 </p>
                 <span className="mt-1 block text-[11px] text-primary-700 font-semibold">
-                  {formatNum(overview.scrap.totalKg.value, 1)} kg recovered
+                  {formatNum(overview.scrap.totalKg.value, 1)} ${L("কেজি", "kg")} recovered
                 </span>
               </div>
             </div>
@@ -585,10 +588,10 @@ export default function AdminOverviewPage() {
                   <TrendingUp className="h-5 w-5 text-primary-700" aria-hidden="true" />
                   <div>
                     <h2 className="text-h4 font-semibold text-neutral-900">
-                      Collection Volume Trend (Last 14 Days)
+                      {L("সংগ্রহের পরিমাণ (শেষ ১৪ দিন)", "Collection Volume Trend (Last 14 Days)")}
                     </h2>
                     <p className="text-caption text-neutral-500">
-                      Daily verified household scrap weight (kg) and completed pickups
+                      {L("প্রতিদিনের যাচাইকৃত ভাঙারির ওজন (কেজি) ও সম্পন্ন পিকআপ", "Daily verified household scrap weight (kg) and completed pickups")}
                     </p>
                   </div>
                 </div>
@@ -596,7 +599,7 @@ export default function AdminOverviewPage() {
                   href="/admin/analytics"
                   className="inline-flex items-center gap-1 text-caption font-semibold text-primary-700 hover:underline"
                 >
-                  <span>Full Analytics</span>
+                  <span>{L("বিস্তারিত বিশ্লেষণ", "Full Analytics")}</span>
                   <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
               </div>
@@ -640,8 +643,8 @@ export default function AdminOverviewPage() {
                           fontSize: "13px",
                         }}
                         formatter={(value: unknown, _name: unknown, item: { payload?: { completedCount?: number } }) => [
-                          `${formatNum(Number(value ?? 0), 1)} kg (${formatNum(item?.payload?.completedCount ?? 0)} pickups)`,
-                          "Recovered Volume",
+                          L(`${formatNum(Number(value ?? 0), 1)} কেজি (${formatNum(item?.payload?.completedCount ?? 0)}টি পিকআপ)`, `${formatNum(Number(value ?? 0), 1)} ${L("কেজি", "kg")} (${formatNum(item?.payload?.completedCount ?? 0)} pickups)`),
+                          L("উদ্ধার হওয়া পরিমাণ", "Recovered Volume"),
                         ]}
                       />
                       <Area
@@ -658,7 +661,7 @@ export default function AdminOverviewPage() {
                   </ResponsiveContainer>
                 ) : (
                   <div className="h-full flex items-center justify-center text-body-sm text-neutral-500">
-                    No trend data available yet.
+                    {L("এখনো কোনো তথ্য নেই।", "No trend data available yet.")}
                   </div>
                 )}
               </div>
@@ -671,10 +674,10 @@ export default function AdminOverviewPage() {
                   <Scale className="h-5 w-5 text-primary-700" aria-hidden="true" />
                   <div>
                     <h2 className="text-h4 font-semibold text-neutral-900">
-                      Downstream Material Traceability
+                      {L("মাল কোথায় গেল তার হিসাব", "Downstream Material Traceability")}
                     </h2>
                     <p className="text-caption text-neutral-500">
-                      Pathway A (Commercial) vs. Pathway B (Municipal)
+                      {L("পথ ক (বাণিজ্যিক) বনাম পথ খ (সিটি কর্পোরেশন)", "Pathway A (Commercial) vs. Pathway B (Municipal)")}
                     </p>
                   </div>
                 </div>
@@ -682,7 +685,7 @@ export default function AdminOverviewPage() {
                   href="/admin/dealers"
                   className="inline-flex items-center gap-1 text-caption font-semibold text-primary-700 hover:underline"
                 >
-                  <span>Manage Buyers</span>
+                  <span>{L("ক্রেতা পরিচালনা", "Manage Buyers")}</span>
                   <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
               </div>
@@ -691,42 +694,42 @@ export default function AdminOverviewPage() {
                 <div className="rounded-xl border border-[#D4ECE0] bg-[#F4FAF7] p-3.5 flex items-center justify-between">
                   <div>
                     <p className="text-[11px] font-bold uppercase tracking-wider text-primary-800">
-                      Pathway A · Verified Recycling
+                      {L("পথ ক · রিসাইক্লারের কাছে বিক্রি", "Pathway A · Sold to recyclers")}
                     </p>
                     <p className="text-caption text-neutral-600">
-                      Sold to certified Recyclers / Manufacturers
+                      {L("নিবন্ধিত রিসাইক্লার / কারখানার কাছে বিক্রি (প্রক্রিয়াকরণ নিশ্চিত নয়)", "Sold to registered recyclers / manufacturers (processing not confirmed)")}
                     </p>
                   </div>
                   <span className="font-data text-h4 font-extrabold text-primary-800">
-                    {formatNum(overview.operations.dealerTransactions?.verifiedRecycledKg ?? 0, 1)} kg
+                    {formatNum(overview.operations.dealerTransactions?.verifiedRecycledKg ?? 0, 1)} ${L("কেজি", "kg")}
                   </span>
                 </div>
 
                 <div className="rounded-xl border border-[#DCE6F5] bg-[#F5F9FF] p-3.5 flex items-center justify-between">
                   <div>
                     <p className="text-[11px] font-bold uppercase tracking-wider text-info-700">
-                      Pathway A · Aggregated & Traded
+                      {L("পথ ক · পাইকারি ও বেচাকেনা", "Pathway A · Aggregated & Traded")}
                     </p>
                     <p className="text-caption text-neutral-600">
-                      Sold to Scrap Dealers / Aggregators (pre-recycling)
+                      {L("ভাঙারি ডিলার / পাইকারের কাছে বিক্রি (রিসাইক্লিংয়ের আগে)", "Sold to Scrap Dealers / Aggregators (pre-recycling)")}
                     </p>
                   </div>
                   <span className="font-data text-h4 font-extrabold text-neutral-900">
-                    {formatNum(overview.operations.dealerTransactions?.aggregatedTradedKg ?? 0, 1)} kg
+                    {formatNum(overview.operations.dealerTransactions?.aggregatedTradedKg ?? 0, 1)} ${L("কেজি", "kg")}
                   </span>
                 </div>
 
                 <div className="rounded-xl border border-[#FCE3C0] bg-[#FFFDF7] p-3.5 flex items-center justify-between">
                   <div>
                     <p className="text-[11px] font-bold uppercase tracking-wider text-warning-700">
-                      Pathway B · Government Handovers
+                      {L("পথ খ · সরকারি হস্তান্তর", "Pathway B · Government Handovers")}
                     </p>
                     <p className="text-caption text-neutral-600">
-                      Verified transfers to municipal collection points
+                      {L("সিটি কর্পোরেশনের সংগ্রহকেন্দ্রে যাচাইকৃত হস্তান্তর", "Verified transfers to municipal collection points")}
                     </p>
                   </div>
                   <span className="font-data text-h4 font-extrabold text-neutral-900">
-                    {formatNum(overview.operations.handovers.acceptedKgInPeriod.value, 1)} kg
+                    {formatNum(overview.operations.handovers.acceptedKgInPeriod.value, 1)} ${L("কেজি", "kg")}
                   </span>
                 </div>
 
@@ -735,7 +738,7 @@ export default function AdminOverviewPage() {
                     <Building2 className="h-4 w-4 text-[#7C3AED]" aria-hidden="true" />
                     <div>
                       <p className="text-[11px] font-bold uppercase tracking-wider text-[#6D28D9]">
-                        Government Collection Drives
+                        {L("সরকারি সংগ্রহ কার্যক্রম", "Government Collection Drives")}
                       </p>
                       <p className="text-caption text-neutral-600">
                         {formatNum(overview.operations.governmentPrograms?.activeCount ?? 0)} active ·{" "}
@@ -745,7 +748,7 @@ export default function AdminOverviewPage() {
                   </div>
                   <span className="font-data text-body-sm font-bold text-[#6D28D9]">
                     {formatNum(overview.operations.governmentPrograms?.totalCollectedKg ?? 0, 1)} /{" "}
-                    {formatNum(overview.operations.governmentPrograms?.totalTargetKg ?? 0, 0)} kg
+                    {formatNum(overview.operations.governmentPrograms?.totalTargetKg ?? 0, 0)} ${L("কেজি", "kg")}
                   </span>
                 </div>
               </div>
@@ -797,7 +800,7 @@ export default function AdminOverviewPage() {
               />
               <AttentionLink
                 href="/admin/dealers"
-                label="Dealers & Recyclers awaiting verification"
+                label={L("যাচাইয়ের অপেক্ষায় ডিলার ও রিসাইক্লার", "Dealers & Recyclers awaiting verification")}
                 count={pendingDealersCount}
                 formattedCount={formatNum(pendingDealersCount)}
                 severity="warning"
@@ -870,12 +873,12 @@ export default function AdminOverviewPage() {
                   subText={t("sections.operations.collectorStockSub", {
                     count: formatNum(overview.operations.collectorStock.collectorsWithStock),
                   })}
-                  value={`${formatNum(overview.operations.collectorStock.totalKg, 1)} kg`}
+                  value={`${formatNum(overview.operations.collectorStock.totalKg, 1)} ${L("কেজি", "kg")}`}
                 />
                 <LedgerRow
-                  label="Pathway A · Commercial Dealer & Recycler Transfers"
-                  subText={`${formatNum(pendingDealerTxCount)} pending (${formatNum(overview.operations.dealerTransactions?.pendingKg ?? 0, 1)} kg) · ${formatCurrency(overview.operations.dealerTransactions?.acceptedValueBdtInPeriod.value ?? 0)} traded in period`}
-                  value={`${formatNum(overview.operations.dealerTransactions?.acceptedKgInPeriod.value ?? 0, 1)} kg`}
+                  label={L("পথ ক · ডিলার ও রিসাইক্লারের কাছে হস্তান্তর", "Pathway A · Commercial Dealer & Recycler Transfers")}
+                  subText={`${formatNum(pendingDealerTxCount)} ${L("অপেক্ষমাণ", "pending")} (${formatNum(overview.operations.dealerTransactions?.pendingKg ?? 0, 1)} ${L("কেজি", "kg")}) · ${formatCurrency(overview.operations.dealerTransactions?.acceptedValueBdtInPeriod.value ?? 0)} ${L("এই সময়ে বেচাকেনা", "traded in period")}`}
+                  value={`${formatNum(overview.operations.dealerTransactions?.acceptedKgInPeriod.value ?? 0, 1)} ${L("কেজি", "kg")}`}
                   valueTone="success"
                   deltaText={
                     overview.operations.dealerTransactions
@@ -913,7 +916,7 @@ export default function AdminOverviewPage() {
                 />
                 <LedgerRow
                   label={t("sections.operations.acceptedHandovers")}
-                  value={`${formatNum(overview.operations.handovers.acceptedKgInPeriod.value, 1)} kg`}
+                  value={`${formatNum(overview.operations.handovers.acceptedKgInPeriod.value, 1)} ${L("কেজি", "kg")}`}
                   valueTone="success"
                   deltaText={formatDeltaText(overview.operations.handovers.acceptedKgInPeriod, t, formatNum, {
                     suffix: " kg",
@@ -956,7 +959,7 @@ export default function AdminOverviewPage() {
                 valueTone={overview.people.collectorsWaitingApproval > 0 ? "warning" : "neutral"}
               />
               <LedgerRow
-                label="Approved Scrap Dealers & Recyclers"
+                label={L("অনুমোদিত ভাঙারি ডিলার ও রিসাইক্লার", "Approved Scrap Dealers & Recyclers")}
                 subText={`${formatNum(overview.people.dealersApproved?.recyclersCount ?? 0)} Recyclers · ${formatNum(overview.people.dealersApproved?.scrapDealersCount ?? 0)} Scrap Dealers`}
                 value={
                   <Link href="/admin/dealers" className="hover:underline text-primary-800">
@@ -965,13 +968,13 @@ export default function AdminOverviewPage() {
                 }
               />
               <LedgerRow
-                label="Dealers Waiting Trade License Verification"
+                label={L("ট্রেড লাইসেন্স যাচাইয়ের অপেক্ষায় ডিলার", "Dealers Waiting Trade License Verification")}
                 value={formatNum(overview.people.dealersWaitingApproval ?? 0)}
                 valueTone={(overview.people.dealersWaitingApproval ?? 0) > 0 ? "warning" : "neutral"}
               />
               <LedgerRow
-                label="Authorized Government Accounts"
-                subText="Municipal & Environmental Agency Portals"
+                label={L("অনুমোদিত সরকারি অ্যাকাউন্ট", "Authorized Government Accounts")}
+                subText={L("সিটি কর্পোরেশন ও পরিবেশ সংস্থার পোর্টাল", "Municipal & Environmental Agency Portals")}
                 value={
                   <Link href="/admin/government" className="hover:underline text-primary-800">
                     {formatNum(overview.people.governmentAccounts?.total ?? 0)}
@@ -1026,21 +1029,12 @@ export default function AdminOverviewPage() {
             <LedgerSection title={t("sections.scrap.title")}>
               <LedgerRow
                 label={t("sections.scrap.totalKg")}
-                value={`${formatNum(overview.scrap.totalKg.value, 1)} kg`}
+                value={`${formatNum(overview.scrap.totalKg.value, 1)} ${L("কেজি", "kg")}`}
                 deltaText={formatDeltaText(overview.scrap.totalKg, t, formatNum, {
                   suffix: " kg",
                   decimals: 1,
                 })}
                 deltaClassName={deltaToneClass(overview.scrap.totalKg.delta)}
-              />
-              <LedgerRow
-                label={t("sections.scrap.co2Saved")}
-                value={`${formatNum(overview.scrap.co2SavedKg.value, 1)} kg`}
-                deltaText={formatDeltaText(overview.scrap.co2SavedKg, t, formatNum, {
-                  suffix: " kg",
-                  decimals: 1,
-                })}
-                deltaClassName={deltaToneClass(overview.scrap.co2SavedKg.delta)}
               />
               <div className="px-5 py-3.5">
                 {overview.scrap.byCategory.length === 0 ? (
@@ -1069,7 +1063,7 @@ export default function AdminOverviewPage() {
                               </div>
                             </td>
                             <td className="py-2.5 px-3 text-right font-data tabular-nums font-bold text-[#147D64]">
-                              {formatNum(row.kg, 1)} kg
+                              {formatNum(row.kg, 1)} ${L("কেজি", "kg")}
                             </td>
                             <td className="py-2.5 pl-3 text-right font-data tabular-nums text-neutral-700">
                               <div className="inline-flex items-center gap-2">
@@ -1103,7 +1097,7 @@ export default function AdminOverviewPage() {
                 deltaClassName={deltaToneClass(overview.money.paidBdt.delta)}
               />
               <LedgerRow
-                label="Dealer & Recycler Purchases (Pathway A)"
+                label={L("ডিলার ও রিসাইক্লারের কেনা (পথ ক)", "Dealer & Recycler Purchases (Pathway A)")}
                 subText={`${formatNum(overview.operations.dealerTransactions?.acceptedCountInPeriod.value ?? 0)} verified commercial transactions`}
                 value={formatCurrency(overview.operations.dealerTransactions?.acceptedValueBdtInPeriod.value ?? 0)}
                 valueTone="success"

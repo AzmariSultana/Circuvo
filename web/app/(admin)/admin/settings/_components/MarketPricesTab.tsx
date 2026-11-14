@@ -1,5 +1,6 @@
 "use client";
 
+import { useL } from "@/lib/useL";
 import * as React from "react";
 import { Edit3, RefreshCw, Save } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -19,6 +20,7 @@ export function MarketPricesTab() {
   const tErrors = useTranslations("apiErrors");
   const tFields = useTranslations("apiErrorFields");
   const locale = useLocale();
+  const L = useL();
   const numberLocale = locale === "bn" ? "bn-BD" : "en-US";
 
   const [prices, setPrices] = React.useState<Record<string, MarketPriceRange>>({});
@@ -205,6 +207,12 @@ export function MarketPricesTab() {
                         {!isEditing && (
                           <p className="font-data tabular-nums text-body font-semibold text-primary-700 mt-0.5">
                             {range ? formatPriceRange(range) : t("notSet")}
+                          </p>
+                        )}
+                        {!isEditing && range?.effectiveFrom && (
+                          <p className="text-caption text-neutral-500">
+                            {L("কার্যকর", "Effective")} {new Date(range.effectiveFrom).toLocaleDateString(L("bn-BD", "en-GB"), { timeZone: "Asia/Dhaka" })}
+                            {range.updatedBy ? ` · ${range.updatedBy}` : ""} · {L("আনুমানিক দর, বাধ্যতামূলক নয়", "indicative, not a fixed price")}
                           </p>
                         )}
                       </div>

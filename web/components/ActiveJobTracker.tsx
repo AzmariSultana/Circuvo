@@ -1,5 +1,6 @@
 "use client";
 
+import { useL } from "@/lib/useL";
 import * as React from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -464,6 +465,9 @@ function ActiveJobCard({
     ...(uploadedScalePhotos.forJobId === job.id ? uploadedScalePhotos.urls : {}),
   };
   const [uploadingCategory, setUploadingCategory] = React.useState<string | null>(null);
+  /** Optional grade per material (A clean & sorted, B normal, C dirty/mixed), shown on the receipt. */
+  const [grades, setGrades] = React.useState<Record<string, "A" | "B" | "C">>({});
+  const L = useL();
   const [scaleUploadError, setScaleUploadError] = React.useState<string | null>(null);
   const [statusError, setStatusError] = React.useState<string | null>(null);
 
@@ -823,6 +827,7 @@ function ActiveJobCard({
       pickupRequestId: job.id,
       weights,
       scalePhotos: verifiedScalePhotos,
+      grades,
     });
   }
 
@@ -923,11 +928,11 @@ function ActiveJobCard({
                     <span className="font-data font-semibold text-neutral-800">{orderNumber(job.id)}</span>
                     <span>·</span>
                     <span>{job.items.map((i) => categoryLabel(i.category)).join(" · ")}</span>
-                    {formatEstimatedWeightRange(job.estimatedMinKg, job.estimatedMaxKg, job.items) && (
+                    {formatEstimatedWeightRange(job.estimatedMinKg, job.estimatedMaxKg, job.items, { locale }) && (
                       <>
                         <span>·</span>
                         <span>
-                          {formatEstimatedWeightRange(job.estimatedMinKg, job.estimatedMaxKg, job.items)}
+                          {formatEstimatedWeightRange(job.estimatedMinKg, job.estimatedMaxKg, job.items, { locale })}
                         </span>
                       </>
                     )}
@@ -1100,7 +1105,7 @@ function ActiveJobCard({
             <div>
               <p className="text-caption font-medium text-neutral-500">{t("amount")}</p>
               <p className="mt-1 font-data font-semibold text-neutral-900">
-                {formatEstimatedWeightRange(job.estimatedMinKg, job.estimatedMaxKg, job.items) || "-"}
+                {formatEstimatedWeightRange(job.estimatedMinKg, job.estimatedMaxKg, job.items, { locale }) || "-"}
               </p>
             </div>
             <div>
@@ -1406,6 +1411,26 @@ function ActiveJobCard({
                                   iconPosition="right"
                                 />
                               </div>
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label={L("মালের মান (গ্রেড)", "Material grade")}>
+                              <span className="text-caption font-semibold text-neutral-700">{L("মান:", "Grade:")}</span>
+                              {(["A", "B", "C"] as const).map((g) => (
+                                <button
+                                  key={g}
+                                  type="button"
+                                  role="radio"
+                                  aria-checked={grades[item.category] === g}
+                                  disabled={weightsLocked}
+                                  onClick={() => setGrades((prev) => ({ ...prev, [item.category]: g }))}
+                                  className={cn(
+                                    "min-h-[40px] rounded-lg border px-3 text-caption font-semibold",
+                                    grades[item.category] === g ? "border-role-collector-500 bg-role-collector-50 text-role-collector-700" : "border-neutral-300 bg-white text-neutral-700",
+                                  )}
+                                >
+                                  {g === "A" ? L("A · পরিষ্কার", "A · clean") : g === "B" ? L("B · সাধারণ", "B · normal") : L("C · ময়লা/মিশ্র", "C · dirty/mixed")}
+                                </button>
+                              ))}
                             </div>
 
                             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-neutral-200 pt-3">

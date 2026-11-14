@@ -224,7 +224,7 @@ export default function MobileUploadPage() {
                 ) : (
                   <Image
                     src={previewUrls[i]}
-                    alt={`Photo ${i + 1}`}
+                    alt={t("photoAlt", { index: i + 1 })}
                     fill
                     unoptimized
                     sizes="50vw"
@@ -236,7 +236,7 @@ export default function MobileUploadPage() {
                   type="button"
                   onClick={() => handleRemovePhoto(i)}
                   disabled={isSubmitting}
-                  aria-label="Remove photo"
+                  aria-label={t("removePhotoAria")}
                   className="absolute top-2 right-2 flex h-12 w-12 items-center justify-center rounded-full bg-neutral-900/80 text-white shadow hover:bg-neutral-900 transition-colors"
                 >
                   <Icon icon={X} className="w-5 h-5" />

@@ -66,6 +66,9 @@ export const metadata: Metadata = {
     statusBarStyle: "default",
     title: "Circuvo",
   },
+  other: {
+    google: "notranslate",
+  },
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
@@ -75,10 +78,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html
       lang={locale}
-      className={`${plusJakartaSans.variable} ${inter.variable} ${ibmPlexMono.variable} ${righteous.variable} ${notoSansBengali.variable}`}
+      translate="no"
+      className={`notranslate ${plusJakartaSans.variable} ${inter.variable} ${ibmPlexMono.variable} ${righteous.variable} ${notoSansBengali.variable}`}
       suppressHydrationWarning
     >
-      <body suppressHydrationWarning>
+      <body translate="no" className="notranslate" suppressHydrationWarning>
         <NextIntlClientProvider messages={messages}>
           <AuthProvider>
             <PwaRegistrar />

@@ -1,4 +1,5 @@
 import { Router, type Request, type Response } from "express";
+import { OPEN_HANDOVER_STATUSES } from "../lib/handoverStatus";
 import multer, { MulterError } from "multer";
 import { Prisma, type CollectorProfile, type DealerProfile, type User, type CollectorProfileUpdateRequest } from "@prisma/client";
 import { releaseActiveWork } from "../lib/releaseActiveWork";
@@ -21,7 +22,6 @@ import { hashPassword, verifyPassword } from "../lib/passwords";
 import {
   computeNextPinFailureState,
   isPinLocked,
-  MAX_PIN_ATTEMPTS,
   normalizeBdPhone,
   normalizeDigits,
   normalizePin,
@@ -121,11 +121,7 @@ async function verifyUserPinWithLockout(
 
   const matches = user.pinHash ? await verifyPassword(normalizePin(rawPin), user.pinHash) : false;
   if (!matches) {
-    const effectiveFailures =
-      user.pinLockedUntil && user.pinLockedUntil.getTime() <= Date.now()
-        ? 0
-        : user.failedPinAttempts;
-    const nextState = computeNextPinFailureState(effectiveFailures);
+    const nextState = computeNextPinFailureState(user.failedPinAttempts);
     await prisma.user.update({
       where: { id: user.id },
       data: {
@@ -138,13 +134,13 @@ async function verifyUserPinWithLockout(
         res,
         429,
         "PIN_LOCKED",
-        "Too many wrong PIN attempts. Please try again in 15 minutes.",
-        { retryAfterMinutes: 15 },
+        `Too many wrong PIN attempts. Please try again in ${nextState.lockMinutes} minute(s).`,
+        { retryAfterMinutes: nextState.lockMinutes },
       );
       return false;
     }
     sendError(res, 401, "INVALID_PIN", "That 4-digit PIN is incorrect.", {
-      remainingAttempts: Math.max(0, MAX_PIN_ATTEMPTS - nextState.failedPinAttempts),
+      remainingAttempts: nextState.remainingAttempts,
     });
     return false;
   }
@@ -596,7 +592,6 @@ usersRouter.patch(
         userId: user.id,
         type: "SECURITY_ALERT",
         userRole: user.role,
-        emailPreference: "securityAlways",
         template: { kind: "SECURITY_PHONE_CHANGED", newPhone: normalizedPhone },
       });
     }
@@ -786,7 +781,7 @@ usersRouter.get(
         _sum: { weightKg: true },
       }),
       prisma.handoverRequest.aggregate({
-        where: { collectorId, status: "PENDING" },
+        where: { collectorId, status: { in: OPEN_HANDOVER_STATUSES } },
         _sum: { totalWeightKg: true },
       }),
       prisma.dealerTransaction.aggregate({
@@ -929,7 +924,6 @@ usersRouter.patch(
       userId: updatedUser.id,
       type: "SECURITY_ALERT",
       userRole: updatedUser.role,
-      emailPreference: "securityAlways",
       template: { kind: "SECURITY_PIN_CHANGED" },
     });
 
@@ -1014,7 +1008,6 @@ usersRouter.patch(
       userId: existingUser.id,
       type: "SECURITY_ALERT",
       userRole: existingUser.role,
-      emailPreference: "securityAlways",
       template: { kind: "SECURITY_PASSWORD_CHANGED" },
     });
 

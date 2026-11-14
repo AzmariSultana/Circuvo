@@ -2,7 +2,6 @@ import type { NotificationType, Role } from "@prisma/client";
 import { prisma } from "./prisma";
 import { getIO, userRoomName } from "../realtime/socket";
 import { logger } from "./logger";
-import { sendEmail, buildNotificationEmail } from "./mailer";
 import { resolveNotificationUrl, sendWebPushToUser } from "./webPush";
 import {
   normalizeLocale,
@@ -13,12 +12,7 @@ import {
 
 export const NOTIFICATION_RECEIVED_EVENT = "notification:received";
 
-const DELETED_EMAIL_SUFFIX = "@deleted.circuvo.invalid";
 
-export type EmailPreferenceField =
-  | "emailNotificationsEnabled"
-  | "rewardsEmailNotificationsEnabled"
-  | "securityAlways";
 
 interface BaseCreateNotificationOptions {
   userId: string;
@@ -26,12 +20,6 @@ interface BaseCreateNotificationOptions {
   relatedPickupRequestId?: string;
   url?: string;
   userRole?: Role;
-  /**
-   * When set, also emails the user if they have a valid email address:
-   * - "emailNotificationsEnabled" / "rewardsEmailNotificationsEnabled": gated by preference.
-   * - "securityAlways": always sends when a non-deleted email exists on file.
-   */
-  emailPreference?: EmailPreferenceField;
 }
 
 export type CreateNotificationOptions = BaseCreateNotificationOptions &
@@ -40,16 +28,15 @@ export type CreateNotificationOptions = BaseCreateNotificationOptions &
     | { template?: never; title: string; message: string }
   );
 
+/**
+ * In-app notification (panel + live socket) and a web push. No email: email is
+ * reserved for verification codes (sign-up, email change, password reset).
+ */
 export async function createNotification(opts: CreateNotificationOptions) {
   try {
     const recipient = await prisma.user.findUnique({
       where: { id: opts.userId },
-      select: {
-        email: true,
-        preferredLocale: true,
-        emailNotificationsEnabled: true,
-        rewardsEmailNotificationsEnabled: true,
-      },
+      select: { preferredLocale: true },
     });
 
     const locale: AppLocale = normalizeLocale(recipient?.preferredLocale);
@@ -92,55 +79,8 @@ export async function createNotification(opts: CreateNotificationOptions) {
       tag: pushTag,
     });
 
-    if (
-      opts.emailPreference &&
-      recipient?.email &&
-      !recipient.email.endsWith(DELETED_EMAIL_SUFFIX)
-    ) {
-      const isEnabled =
-        opts.emailPreference === "securityAlways"
-          ? true
-          : opts.emailPreference === "emailNotificationsEnabled"
-            ? recipient.emailNotificationsEnabled
-            : recipient.rewardsEmailNotificationsEnabled;
-
-      if (isEnabled) {
-        void sendNotificationEmailAsync({
-          to: recipient.email,
-          userId: opts.userId,
-          title: resolved.title,
-          message: resolved.message,
-          locale,
-          preferenceField: opts.emailPreference,
-        });
-      }
-    }
-
     return notification;
   } catch (error) {
     logger.error({ err: error, userId: opts.userId }, "Failed to create notification");
-  }
-}
-
-async function sendNotificationEmailAsync(params: {
-  to: string;
-  userId: string;
-  title: string;
-  message: string;
-  locale: AppLocale;
-  preferenceField: EmailPreferenceField;
-}): Promise<void> {
-  try {
-    const isSecurity = params.preferenceField === "securityAlways";
-    const { subject, html, text } = buildNotificationEmail(
-      params.title,
-      params.message,
-      params.locale,
-      isSecurity,
-    );
-    await sendEmail({ to: params.to, subject, html, text });
-    logger.info({ userId: params.userId, preferenceField: params.preferenceField }, "Sent notification email");
-  } catch (err) {
-    logger.error({ err, userId: params.userId }, "Failed to send notification email");
   }
 }

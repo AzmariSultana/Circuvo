@@ -82,3 +82,16 @@ export function requireRole(...allowedRoles: Role[]) {
     next();
   };
 }
+
+/**
+ * Government data is scoped by city corporation. An official without a valid
+ * city would otherwise match every city, so fail closed instead.
+ */
+export function requireGovernmentCity(req: Request, res: Response, next: NextFunction): void {
+  const city = req.user?.cityCorporation;
+  if (req.user?.role === "GOVERNMENT" && city !== "DNCC" && city !== "DSCC") {
+    sendError(res, 403, "NO_CITY_ASSIGNED", "This government account has no city corporation assigned. Ask an admin to fix it.");
+    return;
+  }
+  next();
+}

@@ -90,7 +90,7 @@ export default function MoneyPage() {
         <div className="relative z-10 min-w-0 max-w-xl">
           <span className="inline-flex items-center gap-2 rounded-full bg-white/90 px-3 py-1 text-caption font-bold text-[#147D64] border border-[#C6E7D7] shadow-sm mb-2">
             <Wallet className="h-4 w-4" aria-hidden="true" />
-            <span>Verified Cash & Online Settlements + Green Points</span>
+            <span>{t("badge")}</span>
           </span>
           <h1 className="font-heading text-h1 font-extrabold text-neutral-900 tracking-tight">{t("title")}</h1>
           <p className="mt-1 text-body-sm sm:text-body text-neutral-600">{t("subtitle")}</p>

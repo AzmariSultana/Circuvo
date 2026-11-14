@@ -340,7 +340,7 @@ export function AvailableJobsBoard() {
                   alreadySubmitted={alreadySubmitted}
                   isExpanded={isExpanded}
                   estimatedWeightRangeLabel={
-                    formatEstimatedWeightRange(job.estimatedMinKg, job.estimatedMaxKg, job.items) ??
+                    formatEstimatedWeightRange(job.estimatedMinKg, job.estimatedMaxKg, job.items, { locale }) ??
                     t("notSpecified")
                   }
                   onSelect={(id) => setExpandedJobId(isExpanded ? null : id)}

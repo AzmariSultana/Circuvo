@@ -1,5 +1,6 @@
 "use client";
 
+import { useL } from "@/lib/useL";
 import * as React from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -14,8 +15,7 @@ import {
   Banknote,
   Inbox,
   ShieldAlert,
-  Settings,
-} from "lucide-react";
+  Settings, Wallet, Mail } from "lucide-react";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { DashboardNav, type DashboardNavSection } from "@/components/DashboardNav";
@@ -27,6 +27,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const router = useRouter();
   const pathname = usePathname() ?? "";
   const t = useTranslations("adminLayout");
+  const L = useL();
 
   React.useEffect(() => {
     let rafId: number;
@@ -101,7 +102,19 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           active: isInboxRoute ? true : undefined,
         },
         {
-          label: "Audit Logs",
+          label: L("আর্থিক হিসাব", "Finance"),
+          href: "/admin/finance",
+          icon: Wallet,
+          active: pathname.startsWith("/admin/finance") ? true : undefined,
+        },
+        {
+          label: L("অনুরোধ ও বার্তা", "Requests"),
+          href: "/admin/requests",
+          icon: Mail,
+          active: pathname.startsWith("/admin/requests") ? true : undefined,
+        },
+        {
+          label: L("অডিট লগ", "Audit logs"),
           href: "/admin/audit-logs",
           icon: ShieldAlert,
           active: pathname.startsWith("/admin/audit-logs") ? true : undefined,

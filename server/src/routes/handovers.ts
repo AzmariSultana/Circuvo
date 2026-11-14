@@ -1,8 +1,10 @@
 import { Router, type Request, type Response } from "express";
+import { recordActorAudit } from "../lib/adminAudit";
+import { OPEN_HANDOVER_STATUSES, canMoveHandover, isOpenHandover } from "../lib/handoverStatus";
 import { z } from "zod";
 import { prisma } from "../lib/prisma";
 import { asyncHandler } from "../lib/asyncHandler";
-import { requireAuth } from "../lib/rbac";
+import { requireAuth, requireGovernmentCity } from "../lib/rbac";
 import { requireRole } from "../lib/rbac";
 import { requireCsrf } from "../lib/csrf";
 import { sendData, sendError } from "../lib/apiResponse";
@@ -11,7 +13,7 @@ import { getCityHandoverSummary } from "../lib/adminHandovers";
 import { paginateResults, paginationArgs, paginationQuerySchema } from "../lib/pagination";
 import { sendValidationError } from "../lib/validationError";
 import { createNotification } from "../lib/notifications";
-import { HandoverStatus, Prisma, type WasteCategory } from "@prisma/client";
+import { HandoverStatus, Prisma, WasteCategory } from "@prisma/client";
 import {
   getCollectorStockWithCommitments,
   recordVerifiedTransferTowardPrograms,
@@ -23,7 +25,7 @@ import { getDataSharingSettings } from "../lib/dataSharingSettings";
 export const handoversRouter = Router();
 
 const listHandoversQuerySchema = paginationQuerySchema.extend({
-  status: z.enum(["ALL", "PENDING", "ACCEPTED", "REJECTED"]).default("ALL"),
+  status: z.enum(["ALL", "PENDING", "ACCEPTED", "REJECTED", "CLOSED"]).default("ALL"),
 });
 
 // Get collector stock & summary (never blocked by government sharing toggles)
@@ -35,7 +37,7 @@ handoversRouter.get(
     const collectorId = req.user!.id;
 
     const pendingHandover = await prisma.handoverRequest.findFirst({
-      where: { collectorId, status: HandoverStatus.PENDING },
+      where: { collectorId, status: { in: OPEN_HANDOVER_STATUSES } },
     });
 
     const today = startOfTodayInDhaka();
@@ -89,6 +91,10 @@ handoversRouter.get(
       sendError(res, 403, "FORBIDDEN", "Not authorized to view handovers.");
       return;
     }
+    if (role === "GOVERNMENT" && !req.user?.cityCorporation) {
+      sendError(res, 403, "NO_CITY_ASSIGNED", "This government account has no city corporation assigned.");
+      return;
+    }
 
     const parsedQuery = listHandoversQuerySchema.safeParse(req.query);
     if (!parsedQuery.success) {
@@ -114,7 +120,10 @@ handoversRouter.get(
     } else if (cityCorporation) {
       andClauses.push({ collector: { cityCorporation } });
     }
-    if (parsedQuery.data.status !== "ALL") {
+    if (parsedQuery.data.status === "PENDING") {
+      // "Pending" = still in progress (requested → … → received / disputed).
+      andClauses.push({ status: { in: OPEN_HANDOVER_STATUSES } });
+    } else if (parsedQuery.data.status !== "ALL") {
       andClauses.push({ status: parsedQuery.data.status as HandoverStatus });
     }
 
@@ -180,7 +189,7 @@ handoversRouter.post(
     });
 
     const existing = await prisma.handoverRequest.findFirst({
-      where: { collectorId, status: HandoverStatus.PENDING },
+      where: { collectorId, status: { in: OPEN_HANDOVER_STATUSES } },
     });
 
     if (existing) {
@@ -250,6 +259,7 @@ handoversRouter.post(
   "/:id/accept",
   requireAuth,
   requireRole("GOVERNMENT"),
+  requireGovernmentCity,
   requireCsrf,
   asyncHandler(async (req: Request, res: Response) => {
     const { id } = req.params;
@@ -285,31 +295,64 @@ handoversRouter.post(
       return;
     }
 
-    if (handover.status !== HandoverStatus.PENDING) {
+    if (!isOpenHandover(handover.status)) {
       sendError(res, 400, "BAD_REQUEST", `Handover is already ${handover.status}.`);
       return;
     }
 
+    const parsedBody = verifyReceiptSchema.safeParse(req.body ?? {});
+    if (!parsedBody.success) {
+      sendValidationError(res, parsedBody.error);
+      return;
+    }
+    const offered = ((handover.materials as { material: WasteCategory; weightKg: number }[]) ?? []).filter(
+      (m) => m && typeof m.weightKg === "number",
+    );
+    // The receiving officer's scale wins, capped at what was declared (never more than offered).
+    const received = parsedBody.data.receivedMaterials
+      ? parsedBody.data.receivedMaterials
+          .map((r) => {
+            const o = offered.find((m) => m.material === r.material);
+            return o ? { material: r.material, weightKg: Math.round(Math.min(r.weightKg, o.weightKg) * 100) / 100 } : null;
+          })
+          .filter((m): m is { material: WasteCategory; weightKg: number } => m !== null && m.weightKg > 0)
+      : offered;
+    const receivedWeightKg = Math.round(received.reduce((a, m) => a + m.weightKg, 0) * 100) / 100;
+
     const updatedHandover = await prisma.$transaction(async (tx) => {
       const { count } = await tx.handoverRequest.updateMany({
-        where: { id, status: HandoverStatus.PENDING },
-        data: { status: HandoverStatus.ACCEPTED, reviewedAt: new Date() },
+        where: { id, status: { in: OPEN_HANDOVER_STATUSES } },
+        data: {
+          status: HandoverStatus.ACCEPTED,
+          reviewedAt: new Date(),
+          receivedWeightKg,
+          receivedMaterials: received,
+          discrepancyNote: parsedBody.data.discrepancyNote ?? null,
+          receivingOfficerName: parsedBody.data.receivingOfficerName ?? null,
+          ...(parsedBody.data.documentUrls ? { documentUrls: parsedBody.data.documentUrls } : {}),
+        },
       });
       if (count === 0) return null;
-      const materials = (handover.materials as { material: WasteCategory; weightKg: number }[]) ?? [];
-      await removeFromStock(
-        tx,
-        handover.collectorId,
-        materials.filter((m) => m && typeof m.weightKg === "number"),
-      );
+      await removeFromStock(tx, handover.collectorId, received);
       await recordVerifiedTransferTowardPrograms(
         tx,
         handover.collector.cityCorporation,
         handover.collector.collectorProfile?.serviceArea,
-        handover.totalWeightKg,
+        receivedWeightKg,
       );
+      await tx.handoverEvent.create({
+        data: { handoverId: id, status: HandoverStatus.ACCEPTED, actorId: req.user!.id, actorRole: req.user!.role, note: parsedBody.data.discrepancyNote ?? null },
+      });
       return tx.handoverRequest.findUniqueOrThrow({ where: { id } });
     });
+    if (updatedHandover) {
+      void recordActorAudit(req.user!, {
+        action: "HANDOVER_ACCEPT",
+        entityType: "HANDOVER",
+        entityId: id,
+        metadata: { declaredKg: handover.totalWeightKg, receivedWeightKg },
+      });
+    }
     if (!updatedHandover) {
       sendError(res, 409, "CONFLICT", "This handover was already reviewed.");
       return;
@@ -335,6 +378,7 @@ handoversRouter.post(
   "/:id/reject",
   requireAuth,
   requireRole("GOVERNMENT"),
+  requireGovernmentCity,
   requireCsrf,
   asyncHandler(async (req: Request, res: Response) => {
     const { id } = req.params;
@@ -369,14 +413,14 @@ handoversRouter.post(
       return;
     }
 
-    if (handover.status !== HandoverStatus.PENDING) {
+    if (!isOpenHandover(handover.status)) {
       sendError(res, 400, "BAD_REQUEST", `Handover is already ${handover.status}.`);
       return;
     }
 
     const updatedHandover = await prisma.$transaction(async (tx) => {
       const { count } = await tx.handoverRequest.updateMany({
-        where: { id, status: HandoverStatus.PENDING },
+        where: { id, status: { in: OPEN_HANDOVER_STATUSES } },
         data: {
           status: HandoverStatus.REJECTED,
           rejectionReason: reason,
@@ -384,8 +428,14 @@ handoversRouter.post(
         },
       });
       if (count === 0) return null;
+      await tx.handoverEvent.create({
+        data: { handoverId: id, status: HandoverStatus.REJECTED, actorId: req.user!.id, actorRole: req.user!.role, note: reason },
+      });
       return tx.handoverRequest.findUniqueOrThrow({ where: { id } });
     });
+    if (updatedHandover) {
+      void recordActorAudit(req.user!, { action: "HANDOVER_REJECT", entityType: "HANDOVER", entityId: id, reason });
+    }
 
     if (!updatedHandover) {
       sendError(res, 409, "CONFLICT", "This handover was already reviewed.");
@@ -407,3 +457,148 @@ handoversRouter.post(
     sendData(res, 200, { handover: updatedHandover });
   }),
 );
+
+const verifyReceiptSchema = z.object({
+  receivedMaterials: z
+    .array(z.object({ material: z.nativeEnum(WasteCategory), weightKg: z.number().min(0).max(100000) }))
+    .max(10)
+    .optional(),
+  discrepancyNote: z.string().trim().max(500).optional(),
+  receivingOfficerName: z.string().trim().max(120).optional(),
+  documentUrls: z.array(z.string().trim().url().startsWith("https://").max(500)).max(5).optional(),
+});
+
+async function loadGovHandover(req: Request, res: Response) {
+  const settings = await getDataSharingSettings();
+  if (!settings.showHandovers) {
+    sendError(res, 403, "HANDOVERS_DISABLED", "Material handover monitoring is currently disabled.");
+    return null;
+  }
+  const handover = await prisma.handoverRequest.findUnique({
+    where: { id: req.params.id },
+    include: {
+      collector: { select: { fullName: true, phone: true, cityCorporation: true, collectorProfile: { select: { serviceArea: true } } } },
+      facility: true,
+      program: { select: { id: true, title: true } },
+      events: { orderBy: { createdAt: "asc" } },
+    },
+  });
+  if (!handover || handover.collector.cityCorporation !== req.user!.cityCorporation) {
+    sendError(res, 404, "NOT_FOUND", "Handover request not found.");
+    return null;
+  }
+  return handover;
+}
+
+// Government: full handover record with its transfer history (audit trail).
+handoversRouter.get(
+  "/:id",
+  requireAuth,
+  requireRole("GOVERNMENT"),
+  requireGovernmentCity,
+  asyncHandler(async (req: Request, res: Response) => {
+    const handover = await loadGovHandover(req, res);
+    if (handover) sendData(res, 200, { handover });
+  }),
+);
+
+const statusUpdateSchema = z.object({
+  status: z.enum(["UNDER_REVIEW", "AUTHORIZED", "SCHEDULED", "IN_TRANSIT", "RECEIVED", "DISPUTED", "CLOSED"]),
+  note: z.string().trim().max(500).optional(),
+  facilityId: z.string().trim().max(64).nullable().optional(),
+  programId: z.string().trim().max(64).nullable().optional(),
+  scheduledFor: z.string().datetime().optional(),
+  discrepancyNote: z.string().trim().max(500).optional(),
+  receivingOfficerName: z.string().trim().max(120).optional(),
+  documentUrls: z.array(z.string().trim().url().startsWith("https://").max(500)).max(5).optional(),
+});
+
+// Government: move a handover through review → authorised → scheduled → in transit → received (or disputed/closed).
+handoversRouter.patch(
+  "/:id/status",
+  requireAuth,
+  requireRole("GOVERNMENT"),
+  requireGovernmentCity,
+  requireCsrf,
+  asyncHandler(async (req: Request, res: Response) => {
+    const parsed = statusUpdateSchema.safeParse(req.body);
+    if (!parsed.success) {
+      sendValidationError(res, parsed.error);
+      return;
+    }
+    const handover = await loadGovHandover(req, res);
+    if (!handover) return;
+    const { status, note, facilityId, programId, scheduledFor, ...extra } = parsed.data;
+    if (!canMoveHandover(handover.status, status)) {
+      sendError(res, 409, "INVALID_TRANSITION", `Cannot move a ${handover.status} handover to ${status}.`, {
+        from: handover.status,
+        to: status,
+      });
+      return;
+    }
+    if (status === "SCHEDULED" && !scheduledFor && !handover.scheduledFor) {
+      sendError(res, 400, "VALIDATION_REQUIRED", "Choose a delivery date.", { field: "scheduledFor" });
+      return;
+    }
+    if (facilityId) {
+      const facility = await prisma.governmentFacility.findFirst({
+        where: { id: facilityId, cityCorporation: req.user!.cityCorporation!, isActive: true },
+        select: { id: true },
+      });
+      if (!facility) {
+        sendError(res, 400, "FACILITY_NOT_FOUND", "Choose an active facility in your city.");
+        return;
+      }
+    }
+    if (programId) {
+      const program = await prisma.governmentProgram.findFirst({
+        where: { id: programId, OR: [{ cityCorporation: req.user!.cityCorporation! }, { cityCorporation: null }] },
+        select: { id: true },
+      });
+      if (!program) {
+        sendError(res, 400, "PROGRAM_NOT_FOUND", "Choose a programme in your city.");
+        return;
+      }
+    }
+    const updated = await prisma.$transaction(async (tx) => {
+      const { count } = await tx.handoverRequest.updateMany({
+        where: { id: handover.id, status: handover.status },
+        data: {
+          status,
+          ...(facilityId !== undefined ? { facilityId } : {}),
+          ...(programId !== undefined ? { programId } : {}),
+          ...(scheduledFor ? { scheduledFor: new Date(scheduledFor) } : {}),
+          ...(extra.discrepancyNote !== undefined ? { discrepancyNote: extra.discrepancyNote } : {}),
+          ...(extra.receivingOfficerName !== undefined ? { receivingOfficerName: extra.receivingOfficerName } : {}),
+          ...(extra.documentUrls ? { documentUrls: extra.documentUrls } : {}),
+        },
+      });
+      if (count === 0) return null;
+      await tx.handoverEvent.create({
+        data: { handoverId: handover.id, status, actorId: req.user!.id, actorRole: req.user!.role, note: note ?? null },
+      });
+      return tx.handoverRequest.findUniqueOrThrow({ where: { id: handover.id } });
+    });
+    if (!updated) {
+      sendError(res, 409, "CONFLICT", "This handover changed meanwhile. Reload and try again.");
+      return;
+    }
+    void recordActorAudit(req.user!, {
+      action: "HANDOVER_STATUS_CHANGE",
+      entityType: "HANDOVER",
+      entityId: handover.id,
+      reason: note ?? null,
+      metadata: { from: handover.status, to: status },
+    });
+    void invalidateAdminOverviewCache();
+    void createNotification({
+      userId: handover.collectorId,
+      type: "GENERIC",
+      title: "Handover update",
+      message: `Your ${handover.totalWeightKg} kg handover is now ${status.replace("_", " ").toLowerCase()}${scheduledFor ? ` (delivery ${new Date(scheduledFor).toLocaleDateString("en-GB", { timeZone: "Asia/Dhaka" })})` : ""}.`,
+      url: "/collector/stock",
+    });
+    sendData(res, 200, { handover: updated });
+  }),
+);
+

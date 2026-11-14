@@ -68,6 +68,10 @@
       "COLLECTOR": {
         "label": "Collector",
         "description": "Pick up and deliver waste"
+      },
+      "DEALER": {
+        "label": "Scrap dealer / recycler",
+        "description": "Buy sorted scrap in bulk from verified collectors"
       }
     },
     "errors": {
@@ -110,7 +114,8 @@
     "subtitle": "Select your role below to get started.",
     "footerNote": "Already have an account?",
     "footerAction": "Log in",
-    "loading": "Loading signup..."
+    "loading": "Loading signup...",
+    "consent": "I agree to the <terms>Terms of Service</terms> and <privacy>Privacy Policy</privacy>."
   },
   "forgotPassword": {
     "errors": {
@@ -354,7 +359,8 @@
     },
     "retry": "Try again",
     "howItWorksTitle": "How the program works",
-    "howItWorksDesc": "Friends receive 50 bonus Green Points on signup, and you unlock 100 Green Points automatically once their first verified pickup reaches 5 kg."
+    "howItWorksDesc": "Friends receive 50 bonus Green Points on signup, and you unlock 100 Green Points automatically once their first verified pickup reaches 5 kg.",
+    "badge": "Community recycling rewards"
   },
   "pickupStatus": {
     "PENDING": "Pending",
@@ -397,7 +403,8 @@
       "money": "Collector payouts & Green Points",
       "referrals": "Invite neighbors & unlock rewards",
       "settings": "Profile, address, preferences & security"
-    }
+    },
+    "impact": "Recycling Impact"
   },
   "collectorRating": {
     "title": "Rate your collector",
@@ -424,7 +431,16 @@
     "messagingDisabled": "Messaging is disabled.",
     "typeMessage": "Type a message...",
     "send": "Send",
-    "sendFailed": "Could not send message."
+    "sendFailed": "Could not send message.",
+    "quickReplies": {
+      "collector1": "On my way",
+      "collector2": "Arriving in 5 mins",
+      "collector3": "At the gate",
+      "household1": "Scrap is ready",
+      "household2": "Call when you arrive",
+      "household3": "Thank you"
+    },
+    "live": "Live"
   },
   "common": {
     "circuvo": "Circuvo",
@@ -440,7 +456,19 @@
     "navMore": "More navigation",
     "logoutFailed": "Logout failed. Please check your connection and try again.",
     "loadMore": "Load more",
-    "loadingMore": "Loading more..."
+    "loadingMore": "Loading more...",
+    "logoAlt": "Circuvo logo",
+    "brandInitial": "C",
+    "logout": "Log out",
+    "more": "More",
+    "viewProfile": "View profile",
+    "notSelectedYet": "Not selected yet",
+    "illustrations": {
+      "recyclingHeroAlt": "Sorted recyclables with a green recycling bin, cardboard, books, a metal can and plastic bottles",
+      "collectorLogisticsAlt": "Collector's van carrying sorted recyclables along a route in Dhaka"
+    },
+    "showPassword": "Show password",
+    "hidePassword": "Hide password"
   },
   "rewardsPage": {
     "title": "Green Rewards",
@@ -750,7 +778,8 @@
     "TRENDS_SHARING_DISABLED": "Trends and hotspot analytics are currently disabled by the platform administrator.",
     "COLLECTOR_DETAILS_DISABLED": "Collector details sharing is currently disabled by the platform administrator.",
     "HANDOVERS_DISABLED": "Collector handover access is currently disabled by the platform administrator.",
-    "REPORTS_SHARING_DISABLED": "Municipal report exports are currently disabled by the platform administrator."
+    "REPORTS_SHARING_DISABLED": "Municipal report exports are currently disabled by the platform administrator.",
+    "NO_CITY_ASSIGNED": "This government account has no city corporation assigned. Ask the Circuvo admin to fix it."
   },
   "collectorShell": {
     "loading": "Loading...",
@@ -1096,6 +1125,20 @@
           "name": "Plastic Bottle",
           "match": "98% Match"
         }
+      },
+      "mascotAlt": "Circuvo mascot",
+      "floatingConfirmed": {
+        "label": "Pickup confirmed",
+        "value": "Collector arriving in 25 mins"
+      },
+      "floatingEarned": {
+        "label": "You earned",
+        "value": "৳320 · 14.5 kg"
+      },
+      "floatingBottle": {
+        "alt": "Plastic bottle",
+        "label": "PET plastic",
+        "rate": "৳18–35 / kg"
       }
     },
     "finalCta": {
@@ -1106,7 +1149,101 @@
     "footer": {
       "tagline": "Building a cleaner, greener, and smarter Bangladesh.",
       "copyright": "© {year} Circuvo. All rights reserved.",
-      "hotlinePrefix": "Helpline:"
+      "hotlinePrefix": "Helpline:",
+      "links": {
+        "label": "Site links",
+        "collectors": "For collectors",
+        "businesses": "For businesses",
+        "government": "Government partnerships",
+        "contact": "Contact",
+        "privacy": "Privacy Policy",
+        "terms": "Terms of Service",
+        "refund": "Refund policy"
+      }
+    },
+    "marketRates": {
+      "badge": "Transparent market rates",
+      "title": "Scrap categories & indicative prices",
+      "subtitle": "Sell your sorted household recyclables at transparent, market-linked rates across Dhaka.",
+      "footnote": "* Prices are indicative and may vary by location, material quality and the collector's offer.",
+      "items": {
+        "PAPER": {
+          "name": "Paper & newspapers",
+          "examples": "Newspapers, books, magazines, office paper"
+        },
+        "PLASTIC": {
+          "name": "Plastics (PET / HDPE)",
+          "examples": "Water bottles, containers, packaging, jugs"
+        },
+        "METAL": {
+          "name": "Metals (iron / aluminium)",
+          "examples": "Pipes, cans, utensils, wires, scrap metal"
+        },
+        "ELECTRONIC": {
+          "name": "Electronics (e-waste)",
+          "examples": "Old phones, cables, small appliances, circuit boards"
+        },
+        "GLASS": {
+          "name": "Glass bottles & jars",
+          "examples": "Drink bottles, jars, unbroken glassware"
+        },
+        "OTHER": {
+          "name": "Other recyclables",
+          "examples": "Mixed recyclable items the collector will sort"
+        }
+      },
+      "rate": "৳{min, number} – {max, number} / kg"
+    },
+    "ecosystem": {
+      "badge": "Connected circular economy",
+      "title": "Built for everyone in the recycling chain",
+      "subtitle": "Connecting households, local collectors, recyclers and city authorities in one verified network.",
+      "cards": {
+        "household": {
+          "badge": "Seller portal",
+          "title": "For households",
+          "points": {
+            "p1": "Schedule doorstep scrap pickups",
+            "p2": "Clear per-kg prices and weighing",
+            "p3": "Get paid in cash or online",
+            "p4": "Earn Green Points and digital receipts"
+          },
+          "cta": "Sell your scrap"
+        },
+        "collector": {
+          "badge": "Collector portal",
+          "title": "For scrap collectors",
+          "points": {
+            "p1": "Get verified pickup jobs nearby",
+            "p2": "Plan your daily collection route",
+            "p3": "Sell stock to verified dealers",
+            "p4": "Submit handovers to the city"
+          },
+          "cta": "Join as collector"
+        },
+        "dealer": {
+          "badge": "Dealer / recycler portal",
+          "title": "For recycling businesses",
+          "points": {
+            "p1": "Publish live per-kg buying rates",
+            "p2": "Source sorted scrap from collectors",
+            "p3": "Verify weights and issue digital receipts",
+            "p4": "Track stock and supply"
+          },
+          "cta": "Register as dealer"
+        },
+        "government": {
+          "badge": "Government portal",
+          "title": "For city authorities",
+          "points": {
+            "p1": "Monitor ward-level waste diversion",
+            "p2": "Track authorised collection programmes",
+            "p3": "Verify handover chains",
+            "p4": "Export Solid Waste Rules 2021 reports"
+          },
+          "cta": "Municipal login"
+        }
+      }
     }
   },
   "topNav": {
@@ -1169,7 +1306,9 @@
       "condition": "Condition",
       "conditionValue": "Used",
       "confidence": "Confidence",
-      "estimatedValue": "Estimated Value"
+      "estimatedValue": "Estimated Value",
+      "confidenceValue": "93%",
+      "estimatedValueRange": "৳18,000 - ৳20,000"
     },
     "vision": {
       "title": "Turn Images into Useful Insights",
@@ -1193,15 +1332,15 @@
       "collectorName": "Alif Hossain",
       "verifiedRating": "Verified Collector • 4.9 Rating",
       "arriving": "Arriving in 15 mins",
-      "live": "LIVE"
+      "live": "LIVE",
+      "collectorInitial": "M"
     }
   },
   "impactSection": {
     "stats": {
-      "wasteRecycled": "KG WASTE RECYCLED",
+      "wasteRecycled": "KG SCRAP COLLECTED",
       "pickups": "SUCCESSFUL PICKUPS",
-      "partners": "VERIFIED PARTNERS",
-      "co2Reduced": "KG CO₂ REDUCED"
+      "partners": "VERIFIED PARTNERS"
     },
     "heading": {
       "title": "Circuvo by the Numbers",
@@ -1218,7 +1357,8 @@
     "loading": "Loading map...",
     "loadError": "Failed to load map.",
     "checkConnection": "Please check your internet connection or try again later.",
-    "mapLabel": "Map"
+    "mapLabel": "Map",
+    "pinAria": "Map pin"
   },
   "collectorNav": {
     "core": "Work",
@@ -1234,7 +1374,8 @@
     "logout": "Log out",
     "more": "More",
     "loading": "Loading collector portal...",
-    "portalLabel": "Collector Portal"
+    "portalLabel": "Collector Portal",
+    "buyers": "Scrap buyers"
   },
   "collectorDashboard": {
     "loading": "Loading home...",
@@ -1307,6 +1448,11 @@
       "title": "Profile under check",
       "description": "Our team is checking your details. You can start working right after approval.",
       "refreshStatus": "Check again"
+    },
+    "availability": {
+      "label": "Available for new pickups",
+      "online": "Online · {area}",
+      "paused": "Paused"
     }
   },
   "collectorRatings": {
@@ -1643,7 +1789,6 @@
       "scrap": {
         "title": "Scrap Collected",
         "totalKg": "Total weight collected",
-        "co2Saved": "Estimated CO₂ saved",
         "categoryHeading": "Category",
         "weightHeading": "Weight",
         "shareHeading": "Share",
@@ -2047,7 +2192,9 @@
     },
     "footer": {
       "tagline": "A cleaner world, one pickup at a time.",
-      "copyright": "© {year} Circuvo. All rights reserved."
+      "copyright": "© {year} Circuvo. All rights reserved.",
+      "privacy": "Privacy Policy",
+      "terms": "Terms of Service"
     }
   },
   "about": {
@@ -2074,8 +2221,8 @@
       "title": "Environmental & Community Goals",
       "subtitle": "Technology is only a tool. Our success is measured by the environmental and community impact we create through a more connected waste recovery system.",
       "carbon": {
-        "title": "Reduce Carbon Emissions",
-        "description": "Circuvo calculates the estimated CO₂ impact of recovered materials, helping users understand the environmental value created through responsible waste recovery and recycling."
+        "title": "Honest impact numbers",
+        "description": "Circuvo reports what was actually weighed and where it went. We do not publish carbon estimates we cannot verify."
       },
       "collectors": {
         "title": "Empower Local Collectors",
@@ -2095,7 +2242,8 @@
         "processing": "Processing",
         "recovery": "Recovery",
         "resourcesReenter": "Resources\nRe-enter"
-      }
+      },
+      "badge": "Closed-loop traceability"
     },
     "sdgs": {
       "title": "Our Contribution to the SDGs",
@@ -2103,22 +2251,46 @@
       "sdg8": {
         "badge": "SDG 8",
         "title": "Decent Work & Economic Growth",
-        "description": "Creating more accessible earning opportunities for local collectors through Circuvo's organized collection network."
+        "description": "Creating more accessible earning opportunities for local collectors through Circuvo's organized collection network.",
+        "metric": "Fair rates and digital payouts for local collectors"
       },
       "sdg11": {
         "badge": "SDG 11",
         "title": "Sustainable Cities & Communities",
-        "description": "Helping communities manage recyclable waste through organized collection and recovery."
+        "description": "Helping communities manage recyclable waste through organized collection and recovery.",
+        "metric": "Ward-level waste diversion & Solid Waste Rules 2021 compliance"
       },
       "sdg12": {
         "badge": "SDG 12",
         "title": "Responsible Consumption & Production",
-        "description": "Helping users recover recyclable materials and make more responsible choices about waste."
+        "description": "Helping users recover recyclable materials and make more responsible choices about waste.",
+        "metric": "Household scrap sorted at source and sent straight to recyclers"
+      },
+      "badge": "UN Sustainable Development Goals",
+      "sdg13": {
+        "badge": "SDG 13",
+        "title": "Climate action",
+        "description": "Keeping recyclables out of mixed waste is a first step; we report weighed tonnage only, not unverified carbon savings.",
+        "metric": "Weighed tonnage, no carbon claims"
+      },
+      "sdg14": {
+        "badge": "SDG 14",
+        "title": "Life below water",
+        "description": "Collecting plastics at home before they reach Dhaka's canals, rivers and the Bay of Bengal.",
+        "metric": "Plastic recovered before it reaches rivers"
+      },
+      "sdg17": {
+        "badge": "SDG 17",
+        "title": "Partnerships for the goals",
+        "description": "Households, scrap collectors, recyclers and city corporations on one verifiable record.",
+        "metric": "5 connected portals"
       }
     },
     "footer": {
       "tagline": "A cleaner world, one pickup at a time.",
-      "copyright": "© {year} Circuvo. All rights reserved."
+      "copyright": "© {year} Circuvo. All rights reserved.",
+      "privacy": "Privacy Policy",
+      "terms": "Terms of Service"
     }
   },
   "feedback": {
@@ -2342,7 +2514,9 @@
     "descriptionLabel": "Description (Optional)",
     "descriptionPlaceholder": "Add any extra details...",
     "sendToComputer": "Send to Computer",
-    "sending": "Sending..."
+    "sending": "Sending...",
+    "photoAlt": "Photo {index}",
+    "removePhotoAria": "Remove photo"
   },
   "locationPicker": {
     "useMyLocation": "Use my current location",
@@ -2479,7 +2653,8 @@
       "past": "Finished"
     },
     "subtitle": "Compare incoming collector offers, track arrival live, verify scale weights, and view receipts.",
-    "orderItemCount": "{count, number} types"
+    "orderItemCount": "{count, number} types",
+    "badge": "Doorstep pickup & offers"
   },
   "moneyPage": {
     "title": "Money",
@@ -2493,7 +2668,8 @@
       "pending": "Awaiting Confirmation",
       "points": "Available Points",
       "tier": "Membership Tier"
-    }
+    },
+    "badge": "Cash, online payments & Green Points"
   },
   "home2": {
     "numberLocale": "en-BD",
@@ -2557,7 +2733,25 @@
       "SILVER": "Silver",
       "GOLD": "Gold",
       "PLATINUM": "Platinum"
-    }
+    },
+    "portalBadge": "Household Recycling Portal",
+    "viewPickups": "How It Works & Pickups",
+    "activity": {
+      "title": "Your Scrap Selling Activity",
+      "subtitle": "Verified recyclable weight (kg) from completed pickups",
+      "monthly": "Monthly",
+      "weekly": "Weekly",
+      "weekLabel": "W{n}"
+    },
+    "impact": {
+      "title": "Your Recycling Impact",
+      "tooltip": "Estimated from verified completed pickup weights",
+      "materialsRecycled": "Total scrap sold",
+      "landfillAvoided": "Landfill waste avoided",
+      "treesEquivalent": "Equivalent trees in waste reduction (est.)"
+    },
+    "paidCount": "{count, number} paid",
+    "doneCount": "{count, number} done"
   },
   "sale": {
     "order": "Order {number}",
@@ -2665,7 +2859,8 @@
       "MOTORCYCLE_VAN": "Motorcycle van",
       "PICKUP_TRUCK": "Pickup truck",
       "TRUCK": "Truck"
-    }
+    },
+    "liveTrackingTitle": "Live Collector Tracking"
   },
   "receiptV2": {
     "title": "Receipt — scrap sold",
@@ -2688,7 +2883,11 @@
     "rate": "Rate the collector",
     "print": "Print / save as PDF",
     "share": "Share",
-    "back": "Back"
+    "back": "Back",
+    "verifiedReceipt": "Circuvo Verified Digital Receipt",
+    "pts": "pts",
+    "printReceipt": "Print Receipt",
+    "grade": "grade {grade}"
   },
   "pastSales": {
     "loading": "Loading…",
@@ -2939,7 +3138,7 @@
       "totalPickups": "Pickups",
       "completedShort": "{completed} done, {cancelled} cancelled",
       "moneyTotal": "Paid / Earned",
-      "weightTotal": "{kg} kg recycled",
+      "weightTotal": "{kg} kg collected",
       "pointsBalance": "Green Points",
       "lifetimePoints": "{points} lifetime ({tier})",
       "complaintsStat": "Complaints",
@@ -3173,7 +3372,8 @@
     "tabs": {
       "marketPrices": "Market Prices",
       "government": "Government & Data Sharing",
-      "feedback": "Survey & Feedback"
+      "feedback": "Survey & Feedback",
+      "categories": "Materials & grading"
     },
     "government": {
       "title": "Government Accounts",
@@ -3210,7 +3410,7 @@
         },
         "wasteAnalysisReport": {
           "label": "Waste Analysis & Impact",
-          "description": "Category weight breakdown, recovered tonnage, estimated CO2 avoided, and landfill diversion metrics."
+          "description": "Category weight breakdown and recovered tonnage."
         },
         "hotspotsAndTrends": {
           "label": "Hotspots & Daily Trends",
@@ -3317,9 +3517,16 @@
     "reasonLabel": "Reason: {reason}",
     "noHandovers": "No handover requests yet.",
     "status": {
-      "PENDING": "Waiting",
-      "ACCEPTED": "Accepted",
-      "REJECTED": "Rejected"
+      "PENDING": "Requested",
+      "ACCEPTED": "Verified",
+      "REJECTED": "Rejected",
+      "UNDER_REVIEW": "Under review",
+      "AUTHORIZED": "Approved",
+      "SCHEDULED": "Date set",
+      "IN_TRANSIT": "On the way",
+      "RECEIVED": "Received",
+      "DISPUTED": "Disputed",
+      "CLOSED": "Closed"
     },
     "modal": {
       "title": "Confirm center handover",
@@ -3408,7 +3615,7 @@
         "link": "Waste breakdown"
       },
       "impact": {
-        "title": "CO2 Avoided (Est.)",
+        "title": "Weighed scrap",
         "sub": "{landfillKg} kg diverted from landfill",
         "link": "Impact details"
       },
@@ -3459,7 +3666,7 @@
       "permissionsLink": "Data permissions",
       "categories": {
         "label": "Waste & Impact",
-        "description": "Category weights, CO2 avoided, and landfill diversion."
+        "description": "Weights by material and collection share."
       },
       "hotspots": {
         "label": "Collection Hotspots",
@@ -3526,7 +3733,7 @@
     "loadError": "Could not load waste & environmental impact data right now.",
     "loading": "Loading waste breakdown & impact...",
     "title": "Waste & Environmental Impact",
-    "subtitle": "Verified recyclable tonnage, estimated CO2 avoided, landfill diversion, and material breakdown.",
+    "subtitle": "Weighed scrap by material. Weights only: no carbon or recycling outcomes are claimed.",
     "refresh": "Refresh",
     "disabledTitle": "Waste & Impact Analytics Disabled",
     "disabledDescription": "Waste composition and environmental impact sharing are currently disabled by the platform administrator.",
@@ -3540,7 +3747,6 @@
     },
     "kpis": {
       "totalRecovered": "Waste Recovered",
-      "co2Avoided": "CO2 Avoided (Est.)",
       "landfillDiverted": "Landfill Diverted",
       "avgPerPickup": "Avg Weight / Pickup"
     },
@@ -3585,9 +3791,16 @@
     "weightKg": "{weight} kg",
     "reasonPrefix": "Reason: {reason}",
     "statuses": {
-      "PENDING": "Pending",
-      "ACCEPTED": "Accepted",
-      "REJECTED": "Rejected"
+      "PENDING": "Requested",
+      "ACCEPTED": "Verified",
+      "REJECTED": "Rejected",
+      "UNDER_REVIEW": "Under review",
+      "AUTHORIZED": "Authorised",
+      "SCHEDULED": "Scheduled",
+      "IN_TRANSIT": "In transit",
+      "RECEIVED": "Received",
+      "DISPUTED": "Disputed",
+      "CLOSED": "Closed"
     },
     "actions": {
       "acceptAria": "Accept handover",
@@ -3702,7 +3915,7 @@
     },
     "omitted": {
       "overview": "Overview summary",
-      "waste": "Waste & CO2 recovery",
+      "waste": "Waste & recovery",
       "hotspots": "Hotspot areas",
       "collectors": "Collector fleet",
       "handovers": "Handovers"
@@ -3741,7 +3954,6 @@
         "title": "Material Recovery & Impact",
         "totalWasteRecovered": "Total Waste Recovered",
         "avgWeightPerPickup": "Avg Weight per Pickup",
-        "co2Avoided": "Estimated CO2 Avoided",
         "landfillDiverted": "Landfill Diverted"
       },
       "collectors": {
@@ -3817,7 +4029,6 @@
         "allTimeHandoversKg": "All-Time Accepted Handovers (kg)",
         "totalWasteKg": "Total Waste Recovered (kg)",
         "avgWeightPerPickupKg": "Avg Weight per Pickup (kg)",
-        "co2AvoidedKg": "Estimated CO2 Avoided (kg)",
         "landfillDivertedKg": "Landfill Diverted (kg)",
         "approvedCollectors": "Approved Collectors",
         "avgCollectorRating": "Avg Collector Rating",
@@ -3875,7 +4086,7 @@
         },
         "wasteAnalysisReport": {
           "label": "Waste Analysis & Impact",
-          "description": "Material composition weights, recovered tonnage, CO2 avoided, and landfill diversion."
+          "description": "Material composition weights and recovered tonnage."
         },
         "hotspotsAndTrends": {
           "label": "Hotspots & Daily Trends",
@@ -4037,9 +4248,9 @@
         "noHours": "No completed timing"
       },
       "impact": {
-        "title": "CO2 Avoided (Est.)",
-        "co2Sub": "Estimated emissions avoided",
-        "landfillDiverted": "{kg} kg landfill diverted"
+        "title": "Weighed scrap",
+        "landfillDiverted": "{kg} kg landfill diverted",
+        "weighedSub": "Recorded on the scale at pickup"
       },
       "collectors": {
         "title": "Approved Collectors",
@@ -4132,7 +4343,6 @@
         "completionRatePercent": "Completion Rate (%)",
         "totalWasteRecoveredKg": "Total Waste Recovered (kg)",
         "avgWeightPerPickupKg": "Avg Weight per Pickup (kg)",
-        "co2AvoidedKg": "Estimated CO2 Avoided (kg)",
         "landfillDivertedKg": "Landfill Diverted (kg)",
         "approvedCollectors": "Approved Collectors",
         "avgCollectorRating": "Average Collector Rating",
@@ -4150,5 +4360,91 @@
         "allTimeHandoversKg": "All-Time Accepted Handovers (kg)"
       }
     }
+  },
+  "collectorBuyers": {
+    "badge": "Pathway A · Commercial Recycling",
+    "title": "Scrap Buyers & Recyclers Directory",
+    "subtitle": "Compare per-kg buying rates from verified scrap dealers & recyclers across Dhaka and sell your collected stock.",
+    "stockOnHand": "Available Stock on Hand"
+  },
+  "dealerLayout": {
+    "loading": "Loading Recycler Portal...",
+    "roleLabel": "Recycler / Dealer",
+    "profileLabel": "Business Profile",
+    "logoutLabel": "Sign out",
+    "moreLabel": "More",
+    "commercialSection": "COMMERCIAL RECYCLING",
+    "businessSection": "BUSINESS & PRICING",
+    "nav": {
+      "dashboard": "Dashboard",
+      "supply": "Available Supply",
+      "transactions": "Purchase Requests",
+      "rates": "Buying Rates & Profile"
+    }
+  },
+  "impactPage": {
+    "badge": "Verified Environmental Impact",
+    "title": "Your Recycling Impact",
+    "subtitle": "Every completed pickup, by weight and material, as recorded on the scale.",
+    "schedulePickup": "Schedule Another Pickup",
+    "viewPoints": "View Green Points",
+    "greenPointsFallback": "Green Points",
+    "greenPointsValue": "{points} Green Points",
+    "metrics": {
+      "totalRecycled": "Total scrap sold",
+      "landfillAvoided": "Landfill waste avoided",
+      "treesEquivalent": "Equivalent trees in waste reduction (est.)",
+      "materialTypes": "Material types sold"
+    },
+    "kpi": {
+      "waterTitle": "Process Water Saved",
+      "waterSub": "Paper & plastic recovery",
+      "pickupsTitle": "Completed Collections",
+      "pickupsSub": "Doorstep verified batches",
+      "tierTitle": "Sustainability Tier",
+      "tierSub": "{points} lifetime pts"
+    },
+    "trend": {
+      "title": "Monthly scrap sold (last 6 months)",
+      "subtitle": "Weighed scrap you sold through Circuvo (kg)",
+      "seriesName": "Sold (kg)"
+    },
+    "materials": {
+      "title": "What you sold, by material",
+      "subtitle": "Breakdown of verified materials you kept out of landfills",
+      "emptyTitle": "Start Your First Recycling Pickup",
+      "emptyDescription": "Once your first doorstep pickup is weighed and completed, your category-by-category impact will appear here.",
+      "sellNow": "Sell Scrap Now"
+    },
+    "sdgs": {
+      "badge": "UN Sustainable Development Goals",
+      "title": "Your Household Contribution to Global UN SDGs",
+      "calculatedFrom": "Calculated from {count} verified pickups",
+      "sdg11Title": "Sustainable Cities",
+      "sdg11Desc": "Municipal landfill waste diverted",
+      "sdg12Title": "Responsible Consumption",
+      "sdg12Desc": "Source-sorted recyclables recovered",
+      "sdg13Title": "Climate Action",
+      "sdg13Desc": "Recyclables kept out of mixed waste",
+      "sdg14Title": "Life Below Water",
+      "sdg14Desc": "Plastic intercepted before waterways"
+    },
+    "loadError": "Couldn't load your recycling impact. Please try again."
+  },
+  "forcePasswordChange": {
+    "title": "Set a new password",
+    "description": "For security, set your own password before using this account. This is a one-time step — remember it, as this account has no self-service reset.",
+    "fields": {
+      "currentPassword": "Current (temporary) password",
+      "newPassword": "New password",
+      "confirmPassword": "Confirm new password"
+    },
+    "errors": {
+      "passwordsMismatch": "Passwords don't match.",
+      "minLength": "Password must be at least 8 characters.",
+      "failed": "Couldn't change your password. Try again."
+    },
+    "submit": "Set password and continue",
+    "submitting": "Setting password…"
   }
 }

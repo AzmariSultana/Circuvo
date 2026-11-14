@@ -30,6 +30,12 @@ function itemKgRange(item: EstimableItem): { min: number; max: number } {
   }
 }
 
+/** Best single kg figure for an item: weighed kg, else the middle of the unit estimate (never "3 bags" = 3 kg). */
+export function itemKg(item: EstimableItem): number {
+  const { min, max } = itemKgRange(item);
+  return (min + max) / 2;
+}
+
 /** Low–high taka for these items at the agreed per-kg rates. */
 export function expectedTaka(items: EstimableItem[], ratesPerKg: Record<string, number>): { min: number; max: number } {
   return items.reduce(

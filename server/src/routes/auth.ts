@@ -29,7 +29,6 @@ import {
   buildPhoneLookupVariants,
   computeNextPinFailureState,
   isPinLocked,
-  MAX_PIN_ATTEMPTS,
   normalizeBdPhone,
   normalizeDigits,
   normalizePin,
@@ -47,7 +46,7 @@ import { requireCsrf } from "../lib/csrf";
 import { asyncHandler } from "../lib/asyncHandler";
 import { sendData, sendError } from "../lib/apiResponse";
 import { sendValidationError } from "../lib/validationError";
-import { authRateLimiter, accountRateLimiter, secureCookieOptions } from "../middleware/security";
+import { authRateLimiter, accountRateLimiter, accountDailyRateLimiter, secureCookieOptions } from "../middleware/security";
 import { env } from "../lib/env";
 import { logger } from "../lib/logger";
 import {
@@ -56,6 +55,7 @@ import {
   verifyEmailSchema,
   forgotPasswordSchema,
   resetPasswordSchema,
+  TERMS_VERSION,
 } from "./auth.schemas";
 import { sendEmail, buildPasswordResetCodeEmail } from "../lib/mailer";
 import {
@@ -116,6 +116,7 @@ authRouter.post(
   "/register",
   authRateLimiter,
   accountRateLimiter,
+  accountDailyRateLimiter,
   requireHuman,
   asyncHandler(async (req, res) => {
     const parsed = registerSchema.safeParse(req.body);
@@ -163,6 +164,8 @@ authRouter.post(
     try {
       user = await prisma.user.create({
         data: {
+          termsAcceptedAt: new Date(),
+          termsVersion: TERMS_VERSION,
           email: email ?? null,
           phone: normalizedPhone,
           pinHash,
@@ -314,6 +317,7 @@ authRouter.post(
   "/login",
   authRateLimiter,
   accountRateLimiter,
+  accountDailyRateLimiter,
   asyncHandler(async (req, res) => {
     const parsed = loginSchema.safeParse(req.body);
     if (!parsed.success) {
@@ -366,11 +370,7 @@ authRouter.post(
 
       const pinMatches = await verifyPassword(secretToVerify, user.pinHash);
       if (!pinMatches) {
-        const effectiveFailures =
-          user.pinLockedUntil && user.pinLockedUntil.getTime() <= Date.now()
-            ? 0
-            : user.failedPinAttempts;
-        const nextState = computeNextPinFailureState(effectiveFailures);
+        const nextState = computeNextPinFailureState(user.failedPinAttempts);
         await prisma.user.update({
           where: { id: user.id },
           data: {
@@ -383,13 +383,13 @@ authRouter.post(
             res,
             429,
             "PIN_LOCKED",
-            "Too many wrong PIN attempts. Please try again in 15 minutes.",
-            { retryAfterMinutes: 15 },
+            `Too many wrong PIN attempts. Please try again in ${nextState.lockMinutes} minute(s).`,
+            { retryAfterMinutes: nextState.lockMinutes },
           );
           return;
         }
         sendError(res, 401, "INVALID_CREDENTIALS", "Incorrect phone/email or PIN.", {
-          remainingAttempts: Math.max(0, MAX_PIN_ATTEMPTS - nextState.failedPinAttempts),
+          remainingAttempts: nextState.remainingAttempts,
         });
         return;
       }
@@ -442,7 +442,6 @@ authRouter.post(
         userId: user.id,
         type: "SECURITY_ALERT",
         userRole: user.role,
-        emailPreference: "securityAlways",
         template: { kind: "SECURITY_NEW_DEVICE_LOGIN" },
       });
     }
@@ -457,6 +456,7 @@ authRouter.post(
   "/forgot-password",
   authRateLimiter,
   accountRateLimiter,
+  accountDailyRateLimiter,
   requireHuman,
   asyncHandler(async (req, res) => {
     const parsed = forgotPasswordSchema.safeParse(req.body);
@@ -491,6 +491,7 @@ authRouter.post(
   "/reset-password",
   authRateLimiter,
   accountRateLimiter,
+  accountDailyRateLimiter,
   asyncHandler(async (req, res) => {
     const parsed = resetPasswordSchema.safeParse(req.body);
     if (!parsed.success) {
@@ -536,7 +537,6 @@ authRouter.post(
         userId: dbUser.id,
         type: "SECURITY_ALERT",
         userRole: dbUser.role,
-        emailPreference: "securityAlways",
         template: { kind: "SECURITY_PIN_CHANGED" },
       });
     } else if (newPassword) {
@@ -556,7 +556,6 @@ authRouter.post(
         userId: dbUser.id,
         type: "SECURITY_ALERT",
         userRole: dbUser.role,
-        emailPreference: "securityAlways",
         template: { kind: "SECURITY_PASSWORD_CHANGED" },
       });
     }
@@ -732,6 +731,8 @@ async function findOrCreateOAuthUser(
 
   const user = await prisma.user.create({
     data: {
+      termsAcceptedAt: new Date(),
+      termsVersion: TERMS_VERSION,
       email: profile.email,
       fullName: profile.fullName,
       passwordHash: null,
@@ -886,7 +887,6 @@ authRouter.get(
           userId: user.id,
           type: "SECURITY_ALERT",
           userRole: user.role,
-          emailPreference: "securityAlways",
           template: { kind: "SECURITY_NEW_DEVICE_LOGIN" },
         });
       }

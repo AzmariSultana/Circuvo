@@ -1,5 +1,6 @@
 "use client";
 
+import { itemKg } from "@/lib/estimate";
 import * as React from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
@@ -228,7 +229,7 @@ export default function HomePage() {
 
   const totalRecycledKg = completedPickupsList.reduce(
     (sum, p) =>
-      sum + p.items.reduce((acc, item) => acc + (item.exactWeightKg ?? item.quantity ?? 0), 0),
+      sum + p.items.reduce((acc, item) => acc + itemKg(item), 0),
     0,
   );
   const roundedTotalRecycledKg = Math.round(totalRecycledKg * 10) / 10;
@@ -236,20 +237,7 @@ export default function HomePage() {
   const activityData = (() => {
     const now = new Date();
     if (activityView === "monthly") {
-      const monthNames = [
-        "Jan",
-        "Feb",
-        "Mar",
-        "Apr",
-        "May",
-        "Jun",
-        "Jul",
-        "Aug",
-        "Sep",
-        "Oct",
-        "Nov",
-        "Dec",
-      ];
+      const monthFmt = new Intl.DateTimeFormat(intlLocale, { month: "short" });
       const buckets: { label: string; kg: number; bdt: number }[] = [];
       for (let i = 5; i >= 0; i--) {
         const start = new Date(now.getFullYear(), now.getMonth() - i, 1);
@@ -258,7 +246,7 @@ export default function HomePage() {
         for (const p of completedPickupsList) {
           const dt = new Date(p.pickupDate);
           if (dt >= start && dt < end) {
-            kg += p.items.reduce((acc, it) => acc + (it.exactWeightKg ?? it.quantity ?? 0), 0);
+            kg += p.items.reduce((acc, it) => acc + itemKg(it), 0);
           }
         }
         let bdt = 0;
@@ -269,7 +257,7 @@ export default function HomePage() {
           }
         }
         buckets.push({
-          label: monthNames[start.getMonth()],
+          label: monthFmt.format(start),
           kg: Math.round(kg * 10) / 10,
           bdt: Math.round(bdt),
         });
@@ -284,7 +272,7 @@ export default function HomePage() {
         for (const p of completedPickupsList) {
           const dt = new Date(p.pickupDate);
           if (dt >= start && dt <= end) {
-            kg += p.items.reduce((acc, it) => acc + (it.exactWeightKg ?? it.quantity ?? 0), 0);
+            kg += p.items.reduce((acc, it) => acc + itemKg(it), 0);
           }
         }
         let bdt = 0;
@@ -295,7 +283,7 @@ export default function HomePage() {
           }
         }
         buckets.push({
-          label: `W${6 - i}`,
+          label: t("activity.weekLabel", { n: 6 - i }),
           kg: Math.round(kg * 10) / 10,
           bdt: Math.round(bdt),
         });
@@ -347,9 +335,7 @@ export default function HomePage() {
             <div className="min-w-0">
               <span className="inline-flex items-center gap-2 rounded-full bg-white/90 px-3 py-1 text-caption font-semibold text-primary-700 border border-[#C6E7D7] shadow-sm mb-3">
                 <Leaf className="h-4 w-4 text-primary-600" aria-hidden="true" />
-                <span>
-                  {locale === "bn" ? "গৃহস্থালি রিসাইক্লিং পোর্টাল" : "Household Recycling Portal"}
-                </span>
+                <span>{t("portalBadge")}</span>
               </span>
               <h1 className="font-heading text-h1 text-neutral-900 tracking-tight leading-tight">
                 {t(`greeting.${greeting}`)}
@@ -373,7 +359,7 @@ export default function HomePage() {
                 className="inline-flex min-h-[48px] shrink-0 items-center justify-center gap-2 rounded-xl border border-[#C5E3D4] bg-white/90 px-4 text-body-sm font-semibold text-neutral-800 transition-colors hover:bg-white"
               >
                 <ClipboardList className="h-4 w-4 text-primary-700" aria-hidden="true" />
-                <span>{locale === "bn" ? "বিক্রয় ইতিহাস" : "How It Works & Pickups"}</span>
+                <span>{t("viewPickups")}</span>
               </Link>
             </div>
           </div>
@@ -407,7 +393,7 @@ export default function HomePage() {
                   {completedPayments.length > 0 && (
                     <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#15803D]">
                       <TrendingUp className="h-3 w-3" aria-hidden="true" />
-                      {completedPayments.length} paid
+                      {t("paidCount", { count: completedPayments.length })}
                     </span>
                   )}
                 </div>
@@ -435,7 +421,7 @@ export default function HomePage() {
                     {pickups === null ? "—" : nf.format(ongoing.length)}
                   </p>
                   <span className="text-[11px] font-bold text-[#15803D]">
-                    {completedPickupsList.length} done
+                    {t("doneCount", { count: completedPickupsList.length })}
                   </span>
                 </div>
               )}
@@ -573,14 +559,10 @@ export default function HomePage() {
                     id="home-activity-chart"
                     className="font-heading text-h3 font-bold text-neutral-900"
                   >
-                    {locale === "bn"
-                      ? "আপনার স্ক্র্যাপ বিক্রির কার্যক্রম"
-                      : "Your Scrap Selling Activity"}
+                    {t("activity.title")}
                   </h2>
                   <p className="text-caption text-neutral-500">
-                    {locale === "bn"
-                      ? "সম্পন্ন পিকআপ থেকে সংগৃহীত ওজন (কেজি)"
-                      : "Verified recyclable weight (kg) from completed pickups"}
+                    {t("activity.subtitle")}
                   </p>
                 </div>
               </div>
@@ -595,7 +577,7 @@ export default function HomePage() {
                       : "text-neutral-600 hover:text-neutral-900",
                   )}
                 >
-                  {locale === "bn" ? "মাসিক" : "Monthly"}
+                  {t("activity.monthly")}
                 </button>
                 <button
                   type="button"
@@ -607,7 +589,7 @@ export default function HomePage() {
                       : "text-neutral-600 hover:text-neutral-900",
                   )}
                 >
-                  {locale === "bn" ? "সাপ্তাহিক" : "Weekly"}
+                  {t("activity.weekly")}
                 </button>
               </div>
             </div>
@@ -757,13 +739,13 @@ export default function HomePage() {
                         </p>
                         <p className="text-caption text-neutral-500">
                           {formatPaymentDate(p.updatedAt)}
-                          {p.pickupId ? ` · #${orderNumber(p.pickupId)}` : ""}
+                          {p.pickupId ? ` · ${orderNumber(p.pickupId)}` : ""}
                           {` · ${online ? tMoney("online") : tMoney("cash")}`}
                         </p>
                       </div>
                       <div className="flex items-center gap-3 shrink-0">
                         <span className="hidden sm:inline-flex items-center rounded-full bg-[#E8F5EF] px-3 py-1 text-[11px] font-bold text-[#15803D]">
-                          Completed
+                          {tMoney("state.received")}
                         </span>
                         <span className="font-data text-data-base font-extrabold tabular-nums text-neutral-900">
                           ৳{nf.format(Math.round(p.amount))}
@@ -893,11 +875,11 @@ export default function HomePage() {
                     id="home-recycling-impact"
                     className="font-heading text-[18px] font-bold text-neutral-900"
                   >
-                    {locale === "bn" ? "আপনার রিসাইক্লিং প্রভাব" : "Your Recycling Impact"}
+                    {t("impact.title")}
                   </h2>
                 </div>
                 <span
-                  title="Estimated from verified completed pickup weights"
+                  title={t("impact.tooltip")}
                   className="text-neutral-400 hover:text-neutral-600 transition-colors"
                 >
                   <Info className="h-5 w-5" aria-hidden="true" />
@@ -912,7 +894,7 @@ export default function HomePage() {
                       {nf.format(roundedTotalRecycledKg)} kg
                     </p>
                     <p className="text-[14px] text-neutral-600 mt-1">
-                      {locale === "bn" ? "মোট রিসাইকেলকৃত উপাদান" : "Total materials recycled"}
+                      {t("impact.materialsRecycled")}
                     </p>
                   </div>
                 </div>
@@ -924,7 +906,7 @@ export default function HomePage() {
                       ~{nf.format(Math.round(roundedTotalRecycledKg * 2 * 10) / 10)} kg
                     </p>
                     <p className="text-[14px] text-neutral-600 mt-1">
-                      {locale === "bn" ? "ল্যান্ডফিল বর্জ্য সাশ্রয়" : "Landfill waste avoided"}
+                      {t("impact.landfillAvoided")}
                     </p>
                   </div>
                 </div>
@@ -936,9 +918,7 @@ export default function HomePage() {
                       {nf.format(Math.max(0, Math.round(roundedTotalRecycledKg / 14.2)))}
                     </p>
                     <p className="text-[14px] text-neutral-600 mt-1 leading-snug">
-                      {locale === "bn"
-                        ? "বর্জ্য হ্রাসে সমতুল্য গাছ (প্রাক্কলিত)"
-                        : "Equivalent trees in waste reduction (est.)"}
+                      {t("impact.treesEquivalent")}
                     </p>
                   </div>
                 </div>

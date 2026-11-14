@@ -1,5 +1,7 @@
 "use client";
 
+import { useL } from "@/lib/useL";
+
 import * as React from "react";
 import Link from "next/link";
 import {
@@ -39,6 +41,7 @@ function CollectorsSkeleton() {
 }
 
 export default function GovernmentCollectorsPage() {
+  const L = useL();
   const locale = useLocale();
   const intlLocale = locale === "bn" ? "bn-BD" : "en-US";
   const t = useTranslations("governmentCollectors");
@@ -134,7 +137,7 @@ export default function GovernmentCollectorsPage() {
           <div>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-700/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-primary-800 mb-1.5">
               <Truck className="h-3.5 w-3.5 text-primary-700" aria-hidden="true" />
-              Verified Municipal Field Workforce
+              {L("যাচাইকৃত মাঠকর্মী", "Verified Municipal Field Workforce")}
             </span>
             <h1 className="text-h2 font-extrabold text-neutral-900 flex items-center gap-2">
               <span>{t("title")}</span>
@@ -233,9 +236,6 @@ export default function GovernmentCollectorsPage() {
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="font-bold text-neutral-900 truncate">{collector.name || "-"}</p>
-                    <p className="text-caption text-neutral-600 mt-1 font-data tabular-nums">
-                      {t("nidLabel", { value: collector.nidNumber || "-" })}
-                    </p>
                   </div>
                   <StatusPill tone={collector.status === "ACTIVE" ? "success" : "error"}>
                     {t(`statuses.${collector.status}` as Parameters<typeof t>[0])}
@@ -246,7 +246,6 @@ export default function GovernmentCollectorsPage() {
                   <div>
                     <dt className="text-neutral-600">{t("columns.contact")}</dt>
                     <dd className="font-medium text-neutral-900 mt-1">{collector.phone || "-"}</dd>
-                    <dd className="text-neutral-600 truncate">{collector.email || "-"}</dd>
                   </div>
                   <div>
                     <dt className="text-neutral-600">{t("columns.vehicleLicense")}</dt>
@@ -313,16 +312,10 @@ export default function GovernmentCollectorsPage() {
                     <tr key={collector.id} className="hover:bg-neutral-50 transition-colors">
                       <td className="px-4 py-3">
                         <div className="font-bold text-neutral-900">{collector.name || "-"}</div>
-                        <div className="text-caption text-neutral-600 mt-1 font-data tabular-nums">
-                          {t("nidLabel", { value: collector.nidNumber || "-" })}
-                        </div>
                       </td>
 
                       <td className="px-4 py-3">
-                        <div className="text-neutral-900">{collector.email || "-"}</div>
-                        <div className="text-caption text-neutral-600 mt-1 font-data tabular-nums">
-                          {collector.phone || "-"}
-                        </div>
+                        <div className="text-neutral-900 font-data tabular-nums">{collector.phone || "-"}</div>
                       </td>
 
                       <td className="px-4 py-3">

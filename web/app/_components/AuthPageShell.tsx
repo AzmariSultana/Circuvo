@@ -15,6 +15,7 @@ export interface AuthPageShellProps {
 
 export function AuthPageShell({ title, subtitle, banner, children, footerNote }: AuthPageShellProps) {
   const t = useTranslations("authShell");
+  const tCommon = useTranslations("common");
   
   return (
     <main className="min-h-screen w-full flex bg-white">
@@ -29,8 +30,8 @@ export function AuthPageShell({ title, subtitle, banner, children, footerNote }:
           <Link href="/" className="flex items-center gap-2 text-white hover:opacity-90 transition-opacity">
 
             <span className="font-heading text-2xl font-bold tracking-tight flex items-center">
-              <Image src="/images/circuvo.png" alt="Circuvo Logo" width={200} height={40} className="h-6 w-auto rounded-sm mr-2" />
-              Circuvo
+              <Image src="/images/circuvo.png" alt={tCommon("logoAlt")} width={200} height={40} className="h-6 w-auto rounded-sm mr-2" />
+              {tCommon("circuvo")}
             </span>
           </Link>
         </div>
@@ -64,8 +65,8 @@ export function AuthPageShell({ title, subtitle, banner, children, footerNote }:
           <Link href="/" className="flex items-center gap-2 text-neutral-900">
 
             <span className="font-heading text-xl font-bold tracking-tight flex items-center">
-              <Image src="/images/circuvo.png" alt="Circuvo Logo" width={200} height={40} className="h-6 w-auto rounded-sm mr-2" />
-              Circuvo
+              <Image src="/images/circuvo.png" alt={tCommon("logoAlt")} width={200} height={40} className="h-6 w-auto rounded-sm mr-2" />
+              {tCommon("circuvo")}
             </span>
           </Link>
         </div>

@@ -48,6 +48,8 @@ export const registerSchema = z
       z.string().trim().optional(),
     ),
     preferredLocale: z.enum(["bn", "en"]).optional().default("bn"),
+    /** Explicit consent to the Terms and Privacy Policy (recorded with TERMS_VERSION). */
+    acceptTerms: z.literal(true, { message: "Please accept the Terms and Privacy Policy" }),
   })
   .superRefine((data, ctx) => {
     if (data.role === Role.USER) {
@@ -220,3 +222,6 @@ export const resetPasswordSchema = z
     }
   });
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
+
+/** Bump when the Terms or Privacy Policy change materially. */
+export const TERMS_VERSION = "2026-11";

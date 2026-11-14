@@ -80,7 +80,6 @@ export async function releaseActiveWork(
       type: "PICKUP_STATUS_UPDATE",
       template: { kind: "RELEASE_WORK_COLLECTOR_UNAVAILABLE" },
       relatedPickupRequestId: p.id,
-      emailPreference: "emailNotificationsEnabled",
     });
   }
 }

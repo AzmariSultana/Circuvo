@@ -1,5 +1,6 @@
 import * as React from "react";
 import { Eye, EyeOff } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 
 export interface InputProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, "size"> {
@@ -20,6 +21,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
     const hasError = Boolean(errorText);
     const message = errorText ?? helperText;
     const isPassword = type === "password";
+    const tCommon = useTranslations("common");
     const [showPassword, setShowPassword] = React.useState(false);
 
     return (
@@ -64,7 +66,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           {isPassword && (
             <button
               type="button"
-              aria-label={showPassword ? "Hide password" : "Show password"}
+              aria-label={showPassword ? tCommon("hidePassword") : tCommon("showPassword")}
               onClick={() => setShowPassword((v) => !v)}
               className={cn(
                 "absolute inset-y-0 right-0 flex min-w-[48px] items-center justify-center px-3 text-neutral-600 hover:text-neutral-900",

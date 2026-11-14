@@ -1,5 +1,7 @@
 "use client";
 
+import { useL } from "@/lib/useL";
+
 import * as React from "react";
 import { Building2, CheckCircle2, ShieldCheck } from "lucide-react";
 import { ErrorBanner } from "@/components/ErrorBanner";
@@ -20,6 +22,7 @@ const ALL_CATEGORIES: WasteCategory[] = [
 ];
 
 export default function DealerProfilePage() {
+  const L = useL();
   const [businessName, setBusinessName] = React.useState("");
   const [businessType, setBusinessType] = React.useState<"SCRAP_DEALER" | "RECYCLER" | "AGGREGATOR">("SCRAP_DEALER");
   const [tradeLicenseNumber, setTradeLicenseNumber] = React.useState("");
@@ -48,7 +51,7 @@ export default function DealerProfilePage() {
         setBusinessName(p.businessName || "");
         setBusinessType((p.businessType as "SCRAP_DEALER" | "RECYCLER" | "AGGREGATOR") || "SCRAP_DEALER");
         setTradeLicenseNumber(p.tradeLicenseNumber || "");
-        setServiceArea(p.serviceArea || "Dhaka");
+        setServiceArea(p.serviceArea || L("ঢাকা", "Dhaka"));
         setFormattedAddress(p.formattedAddress || "");
         setVerificationStatus(p.verificationStatus);
         if (p.buyingRates) {
@@ -56,10 +59,10 @@ export default function DealerProfilePage() {
         }
       })
       .catch((err: unknown) =>
-        setError(err instanceof Error ? err.message : "Failed to load dealer profile."),
+        setError(err instanceof Error ? err.message : L("ডিলারের প্রোফাইল আনা যায়নি।", "Failed to load dealer profile.")),
       )
       .finally(() => setIsLoading(false));
-  }, []);
+  }, [L]);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -78,7 +81,7 @@ export default function DealerProfilePage() {
       });
       setSavedSuccess(true);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to save dealer profile.");
+      setError(err instanceof Error ? err.message : L("ডিলারের প্রোফাইল সংরক্ষণ করা যায়নি।", "Failed to save dealer profile."));
     } finally {
       setIsSaving(false);
     }
@@ -98,10 +101,10 @@ export default function DealerProfilePage() {
             </div>
             <div>
               <h1 className="font-heading text-h2 font-bold text-neutral-900">
-                Business Profile &amp; Buying Rates
+                {L("ব্যবসার প্রোফাইল ও কেনার দর", "Business profile & buying rates")}
               </h1>
               <p className="text-body-sm text-neutral-600">
-                Configure your enterprise details and live per-kg buying rates visible to collectors.
+                {L("প্রতিষ্ঠানের তথ্য ও কালেক্টরদের দেখানো কেজি প্রতি কেনার দর ঠিক করুন।", "Configure your enterprise details and live per-kg buying rates visible to collectors.")}
               </p>
             </div>
           </div>
@@ -116,20 +119,20 @@ export default function DealerProfilePage() {
       {savedSuccess && (
         <div className="rounded-2xl border border-primary-300 bg-primary-50 p-4 text-body-sm font-semibold text-primary-900 flex items-center gap-2">
           <CheckCircle2 className="h-5 w-5 text-primary-700" />
-          <span>Your business profile and buying rates have been updated.</span>
+          <span>{L("আপনার ব্যবসার প্রোফাইল ও কেনার দর হালনাগাদ হয়েছে।", "Your business profile and buying rates have been updated.")}</span>
         </div>
       )}
 
       <form onSubmit={(e) => void handleSave(e)} className="flex flex-col gap-6">
         <section className="rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6 shadow-sm space-y-4">
           <h2 className="font-heading text-h3 font-bold text-neutral-900">
-            Enterprise Information
+            {L("প্রতিষ্ঠানের তথ্য", "Enterprise Information")}
           </h2>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label className="block text-body-sm font-semibold text-neutral-800 mb-1">
-                Business / Enterprise Name
+                {L("ব্যবসা / প্রতিষ্ঠানের নাম", "Business / Enterprise Name")}
               </label>
               <input
                 type="text"
@@ -142,7 +145,7 @@ export default function DealerProfilePage() {
 
             <div>
               <label className="block text-body-sm font-semibold text-neutral-800 mb-1">
-                Facility Type
+                {L("প্রতিষ্ঠানের ধরন", "Facility Type")}
               </label>
               <select
                 value={businessType}
@@ -151,15 +154,15 @@ export default function DealerProfilePage() {
                 }
                 className="w-full rounded-xl border border-neutral-300 bg-white px-4 py-3 text-body-sm text-neutral-900"
               >
-                <option value="SCRAP_DEALER">Scrap Dealer (Bhangari Hub)</option>
-                <option value="RECYCLER">Industrial Recycler / Processor</option>
-                <option value="AGGREGATOR">Wholesale Aggregator</option>
+                <option value="SCRAP_DEALER">{L("ভাঙারি ডিলার", "Scrap Dealer (Bhangari Hub)")}</option>
+                <option value="RECYCLER">{L("শিল্প রিসাইক্লার / প্রক্রিয়াকারী", "Industrial Recycler / Processor")}</option>
+                <option value="AGGREGATOR">{L("পাইকারি সংগ্রাহক", "Wholesale Aggregator")}</option>
               </select>
             </div>
 
             <div>
               <label className="block text-body-sm font-semibold text-neutral-800 mb-1">
-                Trade License Number
+                {L("ট্রেড লাইসেন্স নম্বর", "Trade License Number")}
               </label>
               <input
                 type="text"
@@ -172,13 +175,13 @@ export default function DealerProfilePage() {
 
             <div>
               <label className="block text-body-sm font-semibold text-neutral-800 mb-1">
-                Service Area / Zones
+                {L("সেবা এলাকা", "Service Area / Zones")}
               </label>
               <input
                 type="text"
                 value={serviceArea}
                 onChange={(e) => setServiceArea(e.target.value)}
-                placeholder="e.g., Tejgaon / Mirpur / Uttara"
+                placeholder={L("যেমন: তেজগাঁও / মিরপুর / উত্তরা", "e.g., Tejgaon / Mirpur / Uttara")}
                 className="w-full rounded-xl border border-neutral-300 bg-white px-4 py-3 text-body-sm text-neutral-900"
               />
             </div>
@@ -186,13 +189,13 @@ export default function DealerProfilePage() {
 
           <div>
             <label className="block text-body-sm font-semibold text-neutral-800 mb-1">
-              Depot / Facility Address
+              {L("ডিপো / প্রতিষ্ঠানের ঠিকানা", "Depot / Facility Address")}
             </label>
             <input
               type="text"
               value={formattedAddress}
               onChange={(e) => setFormattedAddress(e.target.value)}
-              placeholder="Full depot address in Dhaka"
+              placeholder={L("ঢাকায় ডিপোর পূর্ণ ঠিকানা", "Full depot address in Dhaka")}
               className="w-full rounded-xl border border-neutral-300 bg-white px-4 py-3 text-body-sm text-neutral-900"
             />
           </div>
@@ -201,10 +204,10 @@ export default function DealerProfilePage() {
         <section className="rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6 shadow-sm space-y-4">
           <div>
             <h2 className="font-heading text-h3 font-bold text-neutral-900">
-              Published Buying Rates (BDT per kg)
+              {L("প্রকাশিত কেনার দর (টাকা / কেজি)", "Published Buying Rates (BDT per kg)")}
             </h2>
             <p className="text-caption text-neutral-500">
-              Collectors see these indicative rates in the Scrap Buyers Directory when choosing where to sell their stock.
+              {L("কালেক্টররা মাল বিক্রির জায়গা বাছার সময় ভাঙারি ক্রেতার তালিকায় এই দর দেখেন।", "Collectors see these indicative rates in the Scrap Buyers Directory when choosing where to sell their stock.")}
             </p>
           </div>
 
@@ -240,7 +243,7 @@ export default function DealerProfilePage() {
               disabled={isSaving}
               className="inline-flex min-h-[48px] items-center justify-center rounded-xl bg-primary-600 px-6 text-body-sm font-semibold text-white hover:bg-primary-700 disabled:opacity-50"
             >
-              {isSaving ? "Saving..." : "Save Profile & Rates"}
+              {isSaving ? "Saving..." : L("প্রোফাইল ও দর সংরক্ষণ করুন", "Save Profile & Rates")}
             </button>
           </div>
         </section>

@@ -1,5 +1,7 @@
 "use client";
 
+import { useL } from "@/lib/useL";
+
 import * as React from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -12,8 +14,7 @@ import {
   LayoutDashboard,
   Map,
   PieChart,
-  Truck,
-} from "lucide-react";
+  Truck, Warehouse, Handshake } from "lucide-react";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { DashboardNav, type DashboardNavSection } from "@/components/DashboardNav";
@@ -22,6 +23,7 @@ import { NavAuthActions } from "@/components/NavAuthActions";
 import { ForcePasswordChangeOverlay } from "@/components/ForcePasswordChangeOverlay";
 
 export default function GovernmentLayout({ children }: { children: React.ReactNode }) {
+  const L = useL();
   const { user, isLoading, isLoggingOut } = useAuth();
   const router = useRouter();
   const pathname = usePathname() ?? "";
@@ -76,10 +78,22 @@ export default function GovernmentLayout({ children }: { children: React.ReactNo
             active: pathname.startsWith("/government/handovers") ? true : undefined,
           },
           {
-            label: "Collection Programs",
+            label: L("সংগ্রহ কার্যক্রম", "Collection Programs"),
             href: "/government/programs",
             icon: ClipboardCheck,
             active: pathname.startsWith("/government/programs") ? true : undefined,
+          },
+          {
+            label: L("অনুমোদিত কেন্দ্র", "Authorized Facilities"),
+            href: "/government/facilities",
+            icon: Warehouse,
+            active: pathname.startsWith("/government/facilities") ? true : undefined,
+          },
+          {
+            label: L("অংশীদার", "Partners"),
+            href: "/government/partners",
+            icon: Handshake,
+            active: pathname.startsWith("/government/partners") ? true : undefined,
           },
           {
             label: t("nav.reports"),
@@ -90,7 +104,7 @@ export default function GovernmentLayout({ children }: { children: React.ReactNo
         ],
       },
     ],
-    [pathname, t],
+    [pathname, t, L],
   );
 
   if (isLoading) return null;
@@ -134,7 +148,7 @@ export default function GovernmentLayout({ children }: { children: React.ReactNo
               <Link href="/government" className="flex items-center gap-2 font-brand text-xl font-bold text-[#152822] shrink-0">
                 <Image
                   src="/images/circuvo.png"
-                  alt="Circuvo Logo"
+                  alt={L("Circuvo লোগো", "Circuvo Logo")}
                   width={200}
                   height={40}
                   className="h-6 w-auto rounded-sm shrink-0"

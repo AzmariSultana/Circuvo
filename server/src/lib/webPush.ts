@@ -1,4 +1,4 @@
-import webpush from "web-push";
+import * as webpush from "web-push"; // v4 is ESM with named exports only (no default)
 import { prisma } from "./prisma";
 import { env } from "./env";
 import { logger } from "./logger";

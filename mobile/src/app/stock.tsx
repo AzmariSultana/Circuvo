@@ -14,8 +14,15 @@ import { space } from "@/theme/tokens";
 
 const HANDOVER_TONE: Record<Handover["status"], StampTone> = {
   PENDING: "warning",
+  UNDER_REVIEW: "warning",
+  AUTHORIZED: "warning",
+  SCHEDULED: "warning",
+  IN_TRANSIT: "warning",
+  RECEIVED: "warning",
   ACCEPTED: "success",
+  DISPUTED: "danger",
   REJECTED: "danger",
+  CLOSED: "success",
 };
 
 /** What the collector is holding, and handing it over to the city corporation. */

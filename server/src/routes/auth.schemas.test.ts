@@ -10,6 +10,7 @@ import {
 describe("auth.schemas (Phase 5 PIN & BD phone validation)", () => {
   it("accepts household registration with Name + BD phone (Bangla digits) + 4-digit PIN and optional empty email", () => {
     const parsed = registerSchema.safeParse({
+      acceptTerms: true,
       fullName: "রহিম উদ্দিন",
       phone: "+৮৮০১৭১১-২২৩৩৪৪",
       pin: "১২৩৪",
@@ -28,6 +29,7 @@ describe("auth.schemas (Phase 5 PIN & BD phone validation)", () => {
 
   it("still accepts legacy household registration with email + password", () => {
     const parsed = registerSchema.safeParse({
+      acceptTerms: true,
       fullName: "Legacy User",
       email: "User@Example.COM",
       password: "strongpassword123",
@@ -45,6 +47,7 @@ describe("auth.schemas (Phase 5 PIN & BD phone validation)", () => {
 
   it("rejects collector registration using PIN", () => {
     const parsed = registerSchema.safeParse({
+      acceptTerms: true,
       fullName: "Collector A",
       email: "col@example.com",
       phone: "01711223344",

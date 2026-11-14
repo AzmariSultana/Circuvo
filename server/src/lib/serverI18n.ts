@@ -852,28 +852,3 @@ export function renderAccountStatusEmailCopy(
   };
 }
 
-export function renderNotificationEmailMeta(
-  locale: AppLocale,
-  isSecurityEmail: boolean,
-): {
-  ctaLabel: string;
-  footer: string;
-  signoff: string;
-} {
-  if (locale === "bn") {
-    return {
-      ctaLabel: "সার্কুভো খুলুন",
-      footer: isSecurityEmail
-        ? "অ্যাকাউন্টের নিরাপত্তার জন্য এই জরুরি বার্তাটি পাঠানো হয়েছে।"
-        : "আপনার প্রোফাইলে ইমেইল নোটিফিকেশন চালু থাকায় এটি পাঠানো হয়েছে। চাইলে যেকোনো সময় বন্ধ করতে পারবেন।",
-      signoff: "সার্কুভো টিম",
-    };
-  }
-  return {
-    ctaLabel: "Open Circuvo",
-    footer: isSecurityEmail
-      ? "Sent as an essential security alert for your Circuvo account."
-      : "You received this because notification emails are enabled in your Circuvo profile. You can turn it off anytime.",
-    signoff: "The Circuvo Team",
-  };
-}

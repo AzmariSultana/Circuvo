@@ -1,5 +1,7 @@
 "use client";
 
+import { useL } from "@/lib/useL";
+
 import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -155,6 +157,7 @@ function DashboardSkeleton() {
 }
 
 function GovernmentDashboardContent() {
+  const L = useL();
   const locale = useLocale();
   const intlLocale = locale === "bn" ? "bn-BD" : "en-US";
   const router = useRouter();
@@ -413,7 +416,7 @@ function GovernmentDashboardContent() {
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-700/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-primary-800">
                 <ShieldCheck className="h-3.5 w-3.5 text-primary-700" aria-hidden="true" />
-                Authorized Municipal & Environmental Portal
+                {L("অনুমোদিত সিটি কর্পোরেশন ও পরিবেশ পোর্টাল", "Authorized Municipal & Environmental Portal")}
               </span>
               {cityCorporation && (
                 <StatusPill tone="info">
@@ -505,11 +508,7 @@ function GovernmentDashboardContent() {
                       ? t("units.kgValue", { value: nf1.format(overview.totalWasteRecoveredKg) })
                       : nf.format(overview.completedPickups)
                   }
-                  subValue={
-                    overview.co2AvoidedKg !== undefined
-                      ? `~${nf1.format(overview.co2AvoidedKg)} kg CO₂ avoided`
-                      : t("kpis.waste.sub", { avgKg: nf1.format(overview.avgWeightPerPickupKg ?? 0) })
-                  }
+                  subValue={t("kpis.waste.sub", { avgKg: nf1.format(overview.avgWeightPerPickupKg ?? 0) })}
                   icon={Scale}
                   gradientClassName="border-[#CDEADF] bg-gradient-to-br from-[#EAF8F2] via-[#FFFFFF] to-[#F2FAF6]"
                   iconClassName="bg-[#147D64] text-white"
@@ -530,7 +529,7 @@ function GovernmentDashboardContent() {
                 />
 
                 <PastelKpiCard
-                  title="Active Participating Areas"
+                  title={L("সক্রিয় এলাকা", "Active Participating Areas")}
                   value={nf.format(overview.activeAreasCount || hotspots.length || 1)}
                   subValue={`${nf.format(overview.participatingHouseholds)} households · ${nf.format(overview.approvedCollectors ?? 0)} collectors`}
                   icon={MapPin}
@@ -540,7 +539,7 @@ function GovernmentDashboardContent() {
                 />
 
                 <PastelKpiCard
-                  title="Verified Material Transfers"
+                  title={L("যাচাইকৃত মাল হস্তান্তর", "Verified Material Transfers")}
                   value={t("units.kgValue", { value: nf1.format(totalVerifiedTransfersKg) })}
                   subValue={`${nf.format(totalVerifiedTransfersCount)} verified (Pathway A + B)`}
                   icon={Archive}
@@ -550,7 +549,7 @@ function GovernmentDashboardContent() {
                 />
 
                 <PastelKpiCard
-                  title="Government Program Volume"
+                  title={L("সরকারি কার্যক্রমে সংগৃহীত", "Government Program Volume")}
                   value={t("units.kgValue", { value: nf1.format(totalProgramCollectedKg) })}
                   subValue={`${nf.format(overview.activeProgramsCount ?? programs.filter((p) => p.status === "ONGOING").length)} active drives · ${nf.format(overview.authorizedFacilitiesCount ?? 0)} facilities`}
                   icon={FolderKanban}
@@ -569,16 +568,16 @@ function GovernmentDashboardContent() {
                     </div>
                     <div>
                       <p className="text-[11px] font-bold uppercase tracking-wider text-primary-800">
-                        Pathway A · Verified Recycling
+                        {L("পথ ক · রিসাইক্লারের কাছে বিক্রি", "Pathway A · Sold to recyclers")}
                       </p>
                       <p className="text-body-sm font-semibold text-neutral-800">
-                        Transferred to Certified Recyclers
+                        {L("নিবন্ধিত রিসাইক্লারের কাছে বিক্রি (প্রক্রিয়াকরণ নিশ্চিত নয়)", "Sold to registered recyclers (processing not confirmed)")}
                       </p>
                     </div>
                   </div>
                   <div className="text-right">
                     <p className="font-data text-h4 font-extrabold text-primary-800">
-                      {nf1.format(overview.verifiedRecycledKg ?? 0)} kg
+                      {nf1.format(overview.verifiedRecycledKg ?? 0)} ${L("কেজি", "kg")}
                     </p>
                     <p className="text-[11px] text-neutral-500">
                       {nf.format(overview.approvedRecyclersCount ?? 0)} approved recyclers
@@ -593,16 +592,16 @@ function GovernmentDashboardContent() {
                     </div>
                     <div>
                       <p className="text-[11px] font-bold uppercase tracking-wider text-info-700">
-                        Pathway A · Aggregated & Traded
+                        {L("পথ ক · পাইকারি ও বেচাকেনা", "Pathway A · Aggregated & Traded")}
                       </p>
                       <p className="text-body-sm font-semibold text-neutral-800">
-                        Sold to Local Scrap Dealers
+                        {L("স্থানীয় ভাঙারি ডিলারের কাছে বিক্রি", "Sold to Local Scrap Dealers")}
                       </p>
                     </div>
                   </div>
                   <div className="text-right">
                     <p className="font-data text-h4 font-extrabold text-neutral-900">
-                      {nf1.format(overview.aggregatedTradedKg ?? 0)} kg
+                      {nf1.format(overview.aggregatedTradedKg ?? 0)} ${L("কেজি", "kg")}
                     </p>
                     <p className="text-[11px] text-neutral-500">
                       {nf.format(overview.approvedScrapDealersCount ?? 0)} scrap dealers (pre-recycling)
@@ -617,16 +616,16 @@ function GovernmentDashboardContent() {
                     </div>
                     <div>
                       <p className="text-[11px] font-bold uppercase tracking-wider text-warning-700">
-                        Pathway B · Municipal Handover
+                        {L("পথ খ · সিটি কর্পোরেশনে হস্তান্তর", "Pathway B · Municipal Handover")}
                       </p>
                       <p className="text-body-sm font-semibold text-neutral-800">
-                        Authorized Collection Points
+                        {L("অনুমোদিত সংগ্রহকেন্দ্র", "Authorized Collection Points")}
                       </p>
                     </div>
                   </div>
                   <div className="text-right">
                     <p className="font-data text-h4 font-extrabold text-neutral-900">
-                      {nf1.format(overview.acceptedHandoversKg ?? 0)} kg
+                      {nf1.format(overview.acceptedHandoversKg ?? 0)} ${L("কেজি", "kg")}
                     </p>
                     <p className="text-[11px] text-neutral-500">
                       {nf.format(overview.pendingHandoversCount ?? 0)} pending ({nf1.format(overview.pendingHandoversKg ?? 0)} kg)
@@ -647,7 +646,7 @@ function GovernmentDashboardContent() {
                     <div>
                       <h2 className="text-h4 font-semibold text-neutral-900">{t("chart.title")}</h2>
                       <p className="text-caption text-neutral-500">
-                        Recorded material recovery & completed transactions over time
+                        {L("সময়ের সাথে উদ্ধার হওয়া মাল ও সম্পন্ন লেনদেন", "Recorded material recovery & completed transactions over time")}
                       </p>
                     </div>
                   </div>
@@ -780,7 +779,7 @@ function GovernmentDashboardContent() {
                   <PieChartIcon className="h-5 w-5 text-primary-700" aria-hidden="true" />
                   <div>
                     <h2 className="text-h4 font-semibold text-neutral-900">{t("topCategories.title")}</h2>
-                    <p className="text-caption text-neutral-500">Composition by verified scrap category</p>
+                    <p className="text-caption text-neutral-500">{L("যাচাইকৃত ভাঙারির ধরন অনুযায়ী ভাগ", "Composition by verified scrap category")}</p>
                   </div>
                 </div>
                 <Link
@@ -816,7 +815,7 @@ function GovernmentDashboardContent() {
                           </Pie>
                           <RechartsTooltip
                             formatter={(val: unknown, _name: unknown, item: { payload?: { rawKg?: number; sharePercent?: number; name?: string } }) => [
-                              `${nf1.format(item?.payload?.rawKg ?? Number(val ?? 0))} kg (${nf1.format(item?.payload?.sharePercent ?? 0)}%)`,
+                              `${nf1.format(item?.payload?.rawKg ?? Number(val ?? 0))} ${L("কেজি", "kg")} (${nf1.format(item?.payload?.sharePercent ?? 0)}%)`,
                               item?.payload?.name ?? "",
                             ]}
                           />
@@ -824,12 +823,12 @@ function GovernmentDashboardContent() {
                       </ResponsiveContainer>
                       <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
                         <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
-                          Total
+                          {L("মোট", "Total")}
                         </span>
                         <span className="font-data text-[20px] font-extrabold text-neutral-900 leading-tight">
                           {nf1.format(totalCategoryWeightKg)}
                         </span>
-                        <span className="text-[11px] font-semibold text-primary-700">kg</span>
+                        <span className="text-[11px] font-semibold text-primary-700">{L("কেজি", "kg")}</span>
                       </div>
                     </div>
 
@@ -857,7 +856,7 @@ function GovernmentDashboardContent() {
                   </>
                 ) : (
                   <div className="w-full py-12 text-center text-body-sm text-neutral-500">
-                    No verified category breakdown recorded in this period yet.
+                    {L("এই সময়ে ধরনভিত্তিক কোনো যাচাইকৃত হিসাব নেই।", "No verified category breakdown recorded in this period yet.")}
                   </div>
                 )}
               </div>
@@ -872,15 +871,15 @@ function GovernmentDashboardContent() {
                 <div className="flex items-center gap-2">
                   <Map className="h-5 w-5 text-primary-700" aria-hidden="true" />
                   <div>
-                    <h2 className="text-h4 font-semibold text-neutral-900">Geographic Monitoring</h2>
-                    <p className="text-caption text-neutral-500">Top participating areas & ward recovery</p>
+                    <h2 className="text-h4 font-semibold text-neutral-900">{L("এলাকাভিত্তিক পর্যবেক্ষণ", "Geographic Monitoring")}</h2>
+                    <p className="text-caption text-neutral-500">{L("সবচেয়ে সক্রিয় এলাকা ও ওয়ার্ডভিত্তিক উদ্ধার", "Top participating areas & ward recovery")}</p>
                   </div>
                 </div>
                 <Link
                   href="/government/hotspots"
                   className="inline-flex items-center gap-1 text-caption font-semibold text-primary-700 hover:underline"
                 >
-                  <span>Full Map</span>
+                  <span>{L("পুরো ম্যাপ", "Full Map")}</span>
                   <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
               </div>
@@ -911,14 +910,14 @@ function GovernmentDashboardContent() {
                     {hotspots.length > 0 ? (
                       <div className="overflow-x-auto rounded-2xl border border-[#E4EFE9] bg-[#FBFDFC] p-3">
                         <p className="text-[11px] font-bold uppercase tracking-wider text-primary-800 mb-2">
-                          Top Participating Areas
+                          {L("সবচেয়ে সক্রিয় এলাকা", "Top Participating Areas")}
                         </p>
                         <table className="w-full text-left border-collapse">
                           <thead>
                             <tr className="border-b border-neutral-100 text-[11px] font-bold uppercase tracking-wider text-neutral-500">
-                              <th className="pb-2 pr-2">Area / Ward</th>
-                              <th className="pb-2 px-2 text-right">Pickups</th>
-                              <th className="pb-2 pl-2 text-right">Volume</th>
+                              <th className="pb-2 pr-2">{L("এলাকা / ওয়ার্ড", "Area / Ward")}</th>
+                              <th className="pb-2 px-2 text-right">{L("পিকআপ", "Pickups")}</th>
+                              <th className="pb-2 pl-2 text-right">{L("পরিমাণ", "Volume")}</th>
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-neutral-100 text-body-sm">
@@ -938,7 +937,7 @@ function GovernmentDashboardContent() {
                                   {nf.format(spot.completedRequests)}
                                 </td>
                                 <td className="py-2 pl-2 text-right font-data tabular-nums font-bold text-primary-800">
-                                  {spot.recoveredKg !== null ? `${nf1.format(spot.recoveredKg)} kg` : "—"}
+                                  {spot.recoveredKg !== null ? `${nf1.format(spot.recoveredKg)} ${L("কেজি", "kg")}` : "—"}
                                 </td>
                               </tr>
                             ))}
@@ -947,7 +946,7 @@ function GovernmentDashboardContent() {
                       </div>
                     ) : (
                       <div className="py-8 text-center text-body-sm text-neutral-500">
-                        Area-level collection hotspots will populate as pickups complete across wards.
+                        {L("ওয়ার্ডগুলোতে পিকআপ শেষ হলে এলাকাভিত্তিক হটস্পট এখানে দেখাবে।", "Area-level collection hotspots will populate as pickups complete across wards.")}
                       </div>
                     )}
                   </div>
@@ -957,7 +956,7 @@ function GovernmentDashboardContent() {
                   <div className="rounded-xl border border-[#D4ECE0] bg-[#F4FAF7] p-3.5">
                     <div className="flex items-center gap-1.5 text-caption font-bold text-primary-800 mb-1">
                       <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Automated Municipal Insight</span>
+                      <span>{L("স্বয়ংক্রিয় পর্যবেক্ষণ", "Automated Municipal Insight")}</span>
                     </div>
                     <p className="text-caption text-neutral-700 leading-relaxed">
                       {formatInsightText(insights[0])}
@@ -974,10 +973,10 @@ function GovernmentDashboardContent() {
                   <Building2 className="h-5 w-5 text-primary-700" aria-hidden="true" />
                   <div>
                     <h2 className="text-h4 font-semibold text-neutral-900">
-                      Authorized Collection Programs
+                      {L("অনুমোদিত সংগ্রহ কার্যক্রম", "Authorized Collection Programs")}
                     </h2>
                     <p className="text-caption text-neutral-500">
-                      Targeted municipal recovery drives under Solid Waste Management Rules 2021
+                      {L("কঠিন বর্জ্য ব্যবস্থাপনা বিধিমালা ২০২১ অনুযায়ী লক্ষ্যভিত্তিক সংগ্রহ কার্যক্রম", "Targeted municipal recovery drives under Solid Waste Management Rules 2021")}
                     </p>
                   </div>
                 </div>
@@ -985,7 +984,7 @@ function GovernmentDashboardContent() {
                   href="/government/programs"
                   className="inline-flex items-center gap-1 text-caption font-semibold text-primary-700 hover:underline"
                 >
-                  <span>Manage Programs</span>
+                  <span>{L("কার্যক্রম পরিচালনা", "Manage Programs")}</span>
                   <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
               </div>
@@ -1039,8 +1038,8 @@ function GovernmentDashboardContent() {
                           <div>
                             <div className="flex items-center justify-between text-caption font-semibold text-neutral-700 mb-1.5">
                               <span className="font-data">
-                                Collected: <strong>{nf1.format(prog.collectedWeightKg)} kg</strong> of{" "}
-                                {nf1.format(prog.targetWeightKg)} kg target
+                                {L("সংগৃহীত:", "Collected:")} <strong>{nf1.format(prog.collectedWeightKg)} kg</strong> of{" "}
+                                {nf1.format(prog.targetWeightKg)} ${L("কেজি", "kg")} target
                               </span>
                               <span className="font-data font-bold text-primary-700">{pct}%</span>
                             </div>
@@ -1057,7 +1056,7 @@ function GovernmentDashboardContent() {
                   </div>
                 ) : (
                   <div className="py-8 text-center text-body-sm text-neutral-500">
-                    No collection programs registered yet.
+                    {L("এখনো কোনো সংগ্রহ কার্যক্রম নিবন্ধিত হয়নি।", "No collection programs registered yet.")}
                   </div>
                 )}
               </div>
@@ -1072,10 +1071,10 @@ function GovernmentDashboardContent() {
                   <Archive className="h-5 w-5 text-primary-700" aria-hidden="true" />
                   <div>
                     <h2 className="text-h4 font-semibold text-neutral-900">
-                      Recent Scrap Handovers & Downstream Transfers
+                      {L("সাম্প্রতিক মাল হস্তান্তর", "Recent Scrap Handovers & Downstream Transfers")}
                     </h2>
                     <p className="text-caption text-neutral-500">
-                      Traceable material transfers across Pathway A (Commercial Dealers/Recyclers) & Pathway B (Municipal Handovers)
+                      {L("পথ ক (ডিলার/রিসাইক্লার) ও পথ খ (সিটি কর্পোরেশন) জুড়ে মাল হস্তান্তরের হিসাব", "Traceable material transfers across Pathway A (Commercial Dealers/Recyclers) & Pathway B (Municipal Handovers)")}
                     </p>
                   </div>
                 </div>
@@ -1084,7 +1083,7 @@ function GovernmentDashboardContent() {
                     href="/government/handovers"
                     className="inline-flex items-center gap-1 text-caption font-semibold text-primary-700 hover:underline"
                   >
-                    <span>Review Municipal Handovers</span>
+                    <span>{L("হস্তান্তর যাচাই করুন", "Review Municipal Handovers")}</span>
                     <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                   </Link>
                   <Link
@@ -1092,7 +1091,7 @@ function GovernmentDashboardContent() {
                     className="inline-flex items-center gap-1 text-caption font-semibold text-neutral-700 hover:underline"
                   >
                     <FileText className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Export Report</span>
+                    <span>{L("রিপোর্ট নামান", "Export Report")}</span>
                   </Link>
                 </div>
               </div>
@@ -1102,14 +1101,14 @@ function GovernmentDashboardContent() {
                   <table className="w-full text-left border-collapse">
                     <thead>
                       <tr className="border-b border-neutral-200 bg-neutral-50/60 text-[11px] font-bold uppercase tracking-wider text-neutral-500">
-                        <th className="py-3 px-4">Transfer ID</th>
-                        <th className="py-3 px-4">Collector / Area</th>
-                        <th className="py-3 px-4">Receiving Facility / Buyer</th>
-                        <th className="py-3 px-4">Processing Stage</th>
-                        <th className="py-3 px-4">Material</th>
-                        <th className="py-3 px-4 text-right">Verified Weight</th>
-                        <th className="py-3 px-4">Date</th>
-                        <th className="py-3 px-4 text-right">Status</th>
+                        <th className="py-3 px-4">{L("হস্তান্তর নম্বর", "Transfer ID")}</th>
+                        <th className="py-3 px-4">{L("কালেক্টর / এলাকা", "Collector / Area")}</th>
+                        <th className="py-3 px-4">{L("গ্রহণকারী প্রতিষ্ঠান / ক্রেতা", "Receiving Facility / Buyer")}</th>
+                        <th className="py-3 px-4">{L("প্রক্রিয়ার ধাপ", "Processing Stage")}</th>
+                        <th className="py-3 px-4">{L("মাল", "Material")}</th>
+                        <th className="py-3 px-4 text-right">{L("যাচাইকৃত ওজন", "Verified Weight")}</th>
+                        <th className="py-3 px-4">{L("তারিখ", "Date")}</th>
+                        <th className="py-3 px-4 text-right">{L("অবস্থা", "Status")}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-neutral-100 text-body-sm">
@@ -1119,18 +1118,18 @@ function GovernmentDashboardContent() {
                           { month: "short", day: "numeric", year: "numeric" },
                         );
                         const stageBadge =
-                          tr.processingStage === "VERIFIED_RECYCLING"
-                            ? { label: "Verified Recycling", cls: "bg-[#E6F6EE] text-[#147D64]" }
+                          tr.processingStage === "SOLD_TO_RECYCLER"
+                            ? { label: L("রিসাইক্লারের কাছে বিক্রি", "Sold to recycler"), cls: "bg-[#E6F6EE] text-[#147D64]" }
                             : tr.processingStage === "GOVERNMENT_COLLECTION"
-                              ? { label: "Municipal Handover", cls: "bg-info-50 text-info-700" }
-                              : { label: "Aggregated / Traded", cls: "bg-amber-50 text-amber-800" };
+                              ? { label: L("সিটি কর্পোরেশনে হস্তান্তর", "Municipal Handover"), cls: "bg-info-50 text-info-700" }
+                              : { label: L("পাইকারি / বেচাকেনা", "Aggregated / Traded"), cls: "bg-amber-50 text-amber-800" };
 
                         return (
                           <tr key={`${tr.pathway}-${tr.id}`} className="hover:bg-neutral-50/70">
                             <td className="py-3 px-4 font-data font-bold text-neutral-900">{tr.code}</td>
                             <td className="py-3 px-4">
                               <div className="font-semibold text-neutral-900">
-                                {tr.collectorName ?? "Verified Collector"}
+                                {tr.collectorName ?? L("যাচাইকৃত কালেক্টর", "Verified Collector")}
                               </div>
                               {tr.collectorArea && (
                                 <div className="text-caption text-neutral-500">{tr.collectorArea}</div>
@@ -1154,7 +1153,7 @@ function GovernmentDashboardContent() {
                               </span>
                             </td>
                             <td className="py-3 px-4 text-right font-data tabular-nums font-bold text-neutral-900">
-                              {nf1.format(tr.totalWeightKg)} kg
+                              {nf1.format(tr.totalWeightKg)} ${L("কেজি", "kg")}
                             </td>
                             <td className="py-3 px-4 text-caption text-neutral-600">{dateFormatted}</td>
                             <td className="py-3 px-4 text-right">
@@ -1168,10 +1167,10 @@ function GovernmentDashboardContent() {
                                 }
                               >
                                 {tr.status === "ACCEPTED"
-                                  ? "Verified"
+                                  ? L("যাচাইকৃত", "Verified")
                                   : tr.status === "REJECTED"
-                                    ? "Rejected"
-                                    : "Pending"}
+                                    ? L("বাতিল", "Rejected")
+                                    : L("অপেক্ষমাণ", "Pending")}
                               </StatusPill>
                             </td>
                           </tr>
@@ -1181,7 +1180,7 @@ function GovernmentDashboardContent() {
                   </table>
                 ) : (
                   <div className="p-8 text-center text-body-sm text-neutral-500">
-                    No material transfers or handovers recorded yet in this jurisdiction.
+                    {L("এই এলাকায় এখনো কোনো মাল হস্তান্তর রেকর্ড হয়নি।", "No material transfers or handovers recorded yet in this jurisdiction.")}
                   </div>
                 )}
               </div>
@@ -1194,10 +1193,10 @@ function GovernmentDashboardContent() {
               <div>
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-[#B6E2CC] bg-white/90 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#147D64] mb-1">
                   <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>UN SDG Municipal Impact Ledger</span>
+                  <span>{L("জাতিসংঘ এসডিজি প্রভাবের হিসাব", "UN SDG Municipal Impact Ledger")}</span>
                 </span>
                 <h2 className="font-heading text-h3 font-bold text-[#152822]">
-                  Sustainable Development Goals &amp; Solid Waste Rules 2021 Alignment
+                  {L("টেকসই উন্নয়ন লক্ষ্য ও কঠিন বর্জ্য বিধিমালা ২০২১", "Sustainable Development Goals & Solid Waste Rules 2021")}
                 </h2>
               </div>
               <Link
@@ -1205,7 +1204,7 @@ function GovernmentDashboardContent() {
                 className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-[#147D64] px-4 py-2 text-caption font-semibold text-white hover:bg-[#0F6550] transition-colors self-start sm:self-auto"
               >
                 <FileText className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Export SDG Report</span>
+                <span>{L("এসডিজি রিপোর্ট নামান", "Export SDG Report")}</span>
               </Link>
             </div>
 
@@ -1214,33 +1213,26 @@ function GovernmentDashboardContent() {
                 {
                   code: "SDG 8",
                   color: "#A21942",
-                  title: "Decent Work & Collector Livelihoods",
+                  title: L("শোভন কাজ ও কালেক্টরদের জীবিকা", "Decent Work & Collector Livelihoods"),
                   metric:
                     overview?.approvedCollectors !== undefined && overview.approvedCollectors !== null
                       ? `${nf.format(overview.approvedCollectors)} Collectors`
-                      : "Verified Network",
-                  desc: "Formalized green employment & digital B2B trade",
+                      : L("যাচাইকৃত নেটওয়ার্ক", "Verified Network"),
+                  desc: L("আনুষ্ঠানিক সবুজ কর্মসংস্থান ও ডিজিটাল বেচাকেনা", "Formalized green employment & digital B2B trade"),
                 },
                 {
                   code: "SDG 11",
                   color: "#D97706",
-                  title: "Sustainable Cities & Ward Diversion",
-                  metric: `${nf1.format(overview?.totalWasteRecoveredKg ?? 0)} kg`,
+                  title: L("টেকসই শহর ও ওয়ার্ডভিত্তিক রিসাইক্লিং", "Sustainable Cities & Ward Diversion"),
+                  metric: `${nf1.format(overview?.totalWasteRecoveredKg ?? 0)} ${L("কেজি", "kg")}`,
                   desc: `${nf.format(overview?.completedPickups ?? 0)} verified pickups diverted from landfills`,
                 },
                 {
                   code: "SDG 12",
                   color: "#B45309",
-                  title: "Responsible Consumption & Circularity",
-                  metric: `${nf1.format(totalVerifiedTransfersKg)} kg`,
-                  desc: "Pre-sorted scrap routed to recyclers & municipal centers",
-                },
-                {
-                  code: "SDG 13",
-                  color: "#15803D",
-                  title: "Climate Action & Avoided Methane",
-                  metric: `${nf1.format(overview?.co2AvoidedKg ?? (overview?.totalWasteRecoveredKg ?? 0) * 1.65)} kg CO₂`,
-                  desc: "Quantified greenhouse gas reduction from recycling",
+                  title: L("দায়িত্বশীল ভোগ ও পুনর্ব্যবহার", "Responsible Consumption & Circularity"),
+                  metric: `${nf1.format(totalVerifiedTransfersKg)} ${L("কেজি", "kg")}`,
+                  desc: L("বাছাই করা ভাঙারি রিসাইক্লার ও সংগ্রহকেন্দ্রে পাঠানো", "Pre-sorted scrap routed to recyclers & municipal centers"),
                 },
               ].map((sdg) => (
                 <div

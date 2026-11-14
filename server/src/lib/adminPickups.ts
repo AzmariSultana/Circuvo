@@ -714,7 +714,6 @@ export async function performAdminPickupAction(
       type: "PICKUP_STATUS_UPDATE",
       template: { kind: "ADMIN_PICKUP_CANCELLED", recipient: "HOUSEHOLD", reason },
       relatedPickupRequestId: pickupId,
-      emailPreference: "emailNotificationsEnabled",
     });
 
     const affectedCollectors = new Set<string>(existing.offers.map((o) => o.collectorId));
@@ -733,7 +732,6 @@ export async function performAdminPickupAction(
       type: "PICKUP_STATUS_UPDATE",
       template: { kind: "ADMIN_PICKUP_UNASSIGNED", recipient: "HOUSEHOLD", reason },
       relatedPickupRequestId: pickupId,
-      emailPreference: "emailNotificationsEnabled",
     });
     if (existing.assignedCollectorId) {
       void createNotification({
@@ -749,7 +747,6 @@ export async function performAdminPickupAction(
       type: "PICKUP_STATUS_UPDATE",
       template: { kind: "ADMIN_PICKUP_REOPENED", reason },
       relatedPickupRequestId: pickupId,
-      emailPreference: "emailNotificationsEnabled",
     });
   }
 

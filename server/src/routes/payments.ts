@@ -1,4 +1,5 @@
 import { Router, type Request, type Response } from "express";
+import { feeFor, getPlatformFees } from "../lib/catalog";
 import { PaymentMethod, PaymentStatus, PickupStatus, type Prisma } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "../lib/prisma";
@@ -98,7 +99,10 @@ async function completePayment(paymentId: string, data: Prisma.PaymentUpdateMany
   });
   if (count !== 1) return false;
 
-  const payment = await prisma.payment.findUniqueOrThrow({ where: { id: paymentId } });
+  let payment = await prisma.payment.findUniqueOrThrow({ where: { id: paymentId } });
+  const { householdFeePercent } = await getPlatformFees();
+  const platformFeeBdt = feeFor(payment.amount, householdFeePercent);
+  if (platformFeeBdt > 0) payment = await prisma.payment.update({ where: { id: paymentId }, data: { platformFeeBdt } });
   if (payment.pickupId) await processGreenPointsForPickup(payment.pickupId);
   void invalidateAdminOverviewCache();
   const orderCode = formatOrderNumber(payment.pickupId);
@@ -107,7 +111,6 @@ async function completePayment(paymentId: string, data: Prisma.PaymentUpdateMany
     type: "GENERIC",
     template: { kind: "PAYMENT_RECEIVED", orderCode, amount: payment.amount },
     relatedPickupRequestId: payment.pickupId ?? undefined,
-    emailPreference: "emailNotificationsEnabled",
   });
   return true;
 }
@@ -187,7 +190,6 @@ router.post(
       type: "GENERIC",
       template: { kind: "CASH_PAYMENT_CLAIM", orderCode: codOrderCode, amount: payment.amount },
       relatedPickupRequestId: payment.pickupId ?? undefined,
-      emailPreference: "emailNotificationsEnabled",
     });
 
     sendData(res, 200, { payment: updated, awaitingConfirmation: true });
@@ -251,7 +253,6 @@ router.post(
       type: "GENERIC",
       template: { kind: "CASH_PAYMENT_REJECTED", orderCode: cashRejectCode },
       relatedPickupRequestId: payment.pickupId ?? undefined,
-      emailPreference: "emailNotificationsEnabled",
     });
     sendData(res, 200, { success: true });
   }),

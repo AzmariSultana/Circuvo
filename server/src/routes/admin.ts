@@ -10,11 +10,9 @@ import { formatOrderNumber } from "../lib/orderCode";
 import { paginationQuerySchema, paginationArgs, paginateResults } from "../lib/pagination";
 import { VerificationStatus, WasteCategory, ComplaintStatus, CityCorporation, VehicleType, PickupStatus, Prisma } from "@prisma/client";
 import { createNotification } from "../lib/notifications";
-import { sendEmail, buildAccountStatusEmail } from "../lib/mailer";
 import {
   normalizeLocale,
   renderAccountStatusEmailCopy,
-  renderNotificationText,
 } from "../lib/serverI18n";
 import { logger } from "../lib/logger";
 import { toPublicCollectorProfile } from "./users";
@@ -25,7 +23,7 @@ import { hashPassword } from "../lib/passwords";
 import { getDataSharingSettings, updateDataSharingSettings } from "../lib/dataSharingSettings";
 import { adminOverviewQuerySchema, getAdminOverview, invalidateAdminOverviewCache } from "../lib/adminOverview";
 import { invalidateCache } from "../lib/cache";
-import { recordAdminAudit } from "../lib/adminAudit";
+import { recordActorAudit, recordAdminAudit } from "../lib/adminAudit";
 import { buildPhoneSearchVariants, parseAdminSearchQuery } from "../lib/adminSearch";
 import {
   adminPickupActionSchema,
@@ -205,10 +203,24 @@ adminRouter.get(
   requireRole("ADMIN"),
   asyncHandler(async (_req: Request, res: Response) => {
     const prices = await prisma.scrapMarketPrice.findMany();
-    // Return a map of category -> price range for easy usage in frontend
+    const editorIds = [...new Set(prices.map((p) => p.updatedById).filter((id): id is string => Boolean(id)))];
+    const editors = editorIds.length
+      ? await prisma.user.findMany({ where: { id: { in: editorIds } }, select: { id: true, fullName: true } })
+      : [];
+    const editorName = new Map(editors.map((e) => [e.id, e.fullName]));
+    // category -> range, plus when it took effect and who set it (indicative, never a fixed price)
     const priceMap = prices.reduce(
-      (acc, p) => ({ ...acc, [p.category]: { min: p.pricePerKgMin, max: p.pricePerKgMax } }),
-      {} as Record<string, { min: number; max: number }>,
+      (acc, p) => ({
+        ...acc,
+        [p.category]: {
+          min: p.pricePerKgMin,
+          max: p.pricePerKgMax,
+          effectiveFrom: p.effectiveFrom.toISOString(),
+          updatedAt: p.updatedAt.toISOString(),
+          updatedBy: p.updatedById ? (editorName.get(p.updatedById) ?? null) : null,
+        },
+      }),
+      {} as Record<string, { min: number; max: number; effectiveFrom: string; updatedAt: string; updatedBy: string | null }>,
     );
     sendData(res, 200, { prices: priceMap });
   }),
@@ -235,11 +247,17 @@ adminRouter.patch(
     const { pricePerKgMin, pricePerKgMax } = parsed.data;
     const updated = await prisma.scrapMarketPrice.upsert({
       where: { category: category as WasteCategory },
-      update: { pricePerKgMin, pricePerKgMax },
-      create: { category: category as WasteCategory, pricePerKgMin, pricePerKgMax },
+      update: { pricePerKgMin, pricePerKgMax, effectiveFrom: new Date(), updatedById: req.user!.id },
+      create: { category: category as WasteCategory, pricePerKgMin, pricePerKgMax, updatedById: req.user!.id },
     });
 
     void invalidateCache("landing:market-prices");
+    void recordActorAudit(req.user!, {
+      action: "PRICE_UPDATE",
+      entityType: "PRICE",
+      entityId: category,
+      metadata: { pricePerKgMin, pricePerKgMax },
+    });
 
     sendData(res, 200, { price: updated });
   }),
@@ -412,24 +430,15 @@ adminRouter.post(
 
     void invalidateAdminOverviewCache();
 
-    if (updated.email) {
-      const locale = normalizeLocale(updated.preferredLocale);
+    {
       const copy = renderAccountStatusEmailCopy(
         updated.fullName,
         action === "BAN" ? "BAN" : "UNBAN",
         "COLLECTOR",
-        locale,
+        normalizeLocale(updated.preferredLocale),
         reason,
       );
-      const { subject, html, text } = buildAccountStatusEmail(
-        updated.fullName,
-        copy.title,
-        copy.message,
-        locale,
-      );
-      void sendEmail({ to: updated.email, subject, html, text }).catch((err) => {
-        logger.error({ err, userId: id }, "Failed to send collector ban status email");
-      });
+      void createNotification({ userId: id, type: "SECURITY_ALERT", title: copy.title, message: copy.message });
     }
 
     sendData(res, 200, {
@@ -515,19 +524,6 @@ adminRouter.patch(
       template: verificationTemplate,
     });
 
-    if (updated.user.email) {
-      const locale = normalizeLocale(updated.user.preferredLocale);
-      const localized = renderNotificationText(verificationTemplate, locale);
-      const { subject, html, text } = buildAccountStatusEmail(
-        updated.user.fullName,
-        localized.title,
-        localized.message,
-        locale,
-      );
-      void sendEmail({ to: updated.user.email, subject, html, text }).catch((err) => {
-        logger.error({ err, userId: id }, "Failed to send collector verification status email");
-      });
-    }
 
     sendData(res, 200, { collector: publicCollector });
   }),

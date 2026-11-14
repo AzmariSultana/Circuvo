@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ClipboardList, Gift, Home, Leaf, Recycle, Settings, Wallet } from "lucide-react";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { DashboardNav, type DashboardNavSection } from "@/components/DashboardNav";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
@@ -19,7 +19,6 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   const { user, isLoading } = useRequireRole(["USER"], { allowedAccountTypes: ["HOUSEHOLD"] });
   const pathname = usePathname() ?? "";
   const t = useTranslations("nav");
-  const locale = useLocale();
 
   const dashboardNavSections: DashboardNavSection[] = React.useMemo(
     () => [
@@ -51,7 +50,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
             active: pathname.startsWith("/dashboard/money"),
           },
           {
-            label: locale === "bn" ? "রিসাইক্লিং প্রভাব" : "Recycling Impact",
+            label: t("impact"),
             href: "/dashboard/impact",
             icon: Leaf,
             active: pathname.startsWith("/dashboard/impact"),

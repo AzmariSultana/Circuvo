@@ -1,5 +1,9 @@
 "use client";
 
+import { useAuth } from "@/lib/auth/AuthContext";
+import { useMaterialLabel } from "@/components/staff/StaffUI";
+import { useL } from "@/lib/useL";
+
 import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -39,6 +43,7 @@ function HotspotsSkeleton() {
 }
 
 function GovernmentHotspotsContent() {
+  const L = useL();
   const locale = useLocale();
   const intlLocale = locale === "bn" ? "bn-BD" : "en-US";
   const router = useRouter();
@@ -55,6 +60,10 @@ function GovernmentHotspotsContent() {
     ? (rawRange as AnalyticsRange)
     : "30d";
 
+  const category = searchParams.get("category") ?? "ALL";
+  const [areaQuery, setAreaQuery] = React.useState("");
+  const { user } = useAuth();
+  const mat = useMaterialLabel();
   const [hotspots, setHotspots] = React.useState<MunicipalHotspotRow[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
   const [isRefreshing, setIsRefreshing] = React.useState(false);
@@ -62,11 +71,20 @@ function GovernmentHotspotsContent() {
   const [error, setError] = React.useState<string | null>(null);
 
   const requestCounterRef = React.useRef(0);
+  const visibleHotspots = areaQuery.trim()
+    ? hotspots.filter((h) => h.area.toLowerCase().includes(areaQuery.trim().toLowerCase()))
+    : hotspots;
 
   const updateRange = (nextRange: AnalyticsRange) => {
     const next = new URLSearchParams(searchParams.toString());
     next.set("range", nextRange);
     router.replace(`${pathname}?${next.toString()}`, { scroll: false });
+  };
+  const updateCategory = (next: string) => {
+    const q = new URLSearchParams(searchParams.toString());
+    if (next === "ALL") q.delete("category");
+    else q.set("category", next);
+    router.replace(`${pathname}?${q.toString()}`, { scroll: false });
   };
 
   const loadData = React.useCallback(
@@ -81,7 +99,7 @@ function GovernmentHotspotsContent() {
       setError(null);
 
       try {
-        const res = await getGovernmentHotspots(range);
+        const res = await getGovernmentHotspots(range, category);
         if (requestId !== requestCounterRef.current) return;
         setHotspots(res.hotspots);
       } catch (err: unknown) {
@@ -99,13 +117,13 @@ function GovernmentHotspotsContent() {
         }
       }
     },
-    [range, t, tErrors, tFields],
+    [range, category, t, tErrors, tFields],
   );
 
   React.useEffect(() => {
     void loadData({ silent: hotspots.length > 0 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [range]);
+  }, [range, category]);
 
   const nf = React.useMemo(() => new Intl.NumberFormat(intlLocale), [intlLocale]);
   const nf1 = React.useMemo(
@@ -113,7 +131,7 @@ function GovernmentHotspotsContent() {
     [intlLocale],
   );
 
-  const maxRequests = hotspots.length > 0 ? Math.max(1, ...hotspots.map((h) => h.totalRequests)) : 1;
+  const maxRequests = hotspots.length > 0 ? Math.max(1, ...visibleHotspots.map((h) => h.totalRequests)) : 1;
   const chartHotspots = React.useMemo(() => hotspots.slice(0, 10), [hotspots]);
 
   return (
@@ -122,10 +140,15 @@ function GovernmentHotspotsContent() {
         <div>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-700/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-primary-800 mb-2">
             <MapPin className="h-3.5 w-3.5 text-primary-700" aria-hidden="true" />
-            Municipal Geographic Hotspot Monitoring
+            {L("এলাকাভিত্তিক হটস্পট পর্যবেক্ষণ", "Municipal Geographic Hotspot Monitoring")}
           </span>
           <h1 className="text-h2 font-extrabold text-neutral-900">{t("title")}</h1>
           <p className="text-body-sm text-neutral-600 mt-1">{t("subtitle")}</p>
+          <p className="text-caption text-neutral-600 mt-1">
+            {L("বিভাগ: ঢাকা · জেলা: ঢাকা · ", "Division: Dhaka · District: Dhaka · ")}
+            {user?.cityCorporation === "DSCC" ? L("ঢাকা দক্ষিণ সিটি কর্পোরেশন", "Dhaka South City Corporation") : L("ঢাকা উত্তর সিটি কর্পোরেশন", "Dhaka North City Corporation")}
+            {L(" · শুধু Circuvo-তে রেকর্ড হওয়া তথ্য", " · Circuvo-recorded activity only")}
+          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -146,6 +169,24 @@ function GovernmentHotspotsContent() {
             ))}
           </div>
 
+          <select
+            value={category}
+            onChange={(e) => updateCategory(e.target.value)}
+            aria-label={L("জিনিস", "Material")}
+            className="min-h-[44px] rounded-xl border border-[#C5E3D4] bg-white px-3 text-caption font-semibold"
+          >
+            <option value="ALL">{L("সব জিনিস", "All materials")}</option>
+            {["PAPER", "PLASTIC", "METAL", "GLASS", "ELECTRONIC", "OTHER"].map((c) => (
+              <option key={c} value={c}>{mat(c)}</option>
+            ))}
+          </select>
+          <input
+            value={areaQuery}
+            onChange={(e) => setAreaQuery(e.target.value)}
+            placeholder={L("এলাকা / ওয়ার্ড খুঁজুন", "Find area / ward")}
+            aria-label={L("এলাকা / ওয়ার্ড খুঁজুন", "Find area / ward")}
+            className="min-h-[44px] w-44 rounded-xl border border-[#C5E3D4] bg-white px-3 text-caption"
+          />
           <Button
             variant="secondary"
             onClick={() => void loadData({ silent: true })}
@@ -246,7 +287,7 @@ function GovernmentHotspotsContent() {
             </div>
 
             <div className="p-4 space-y-3 max-h-[420px] overflow-y-auto">
-              {hotspots.map((h, i) => (
+              {visibleHotspots.map((h, i) => (
                 <div
                   key={h.area}
                   className="rounded-xl border border-neutral-200 bg-neutral-50 p-4 flex flex-col gap-3"

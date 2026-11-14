@@ -1,4 +1,7 @@
 import "./lib/zodConfig";
+import { redis } from "./lib/redis";
+import { prisma } from "./lib/prisma";
+import { adminCatalogRouter, catalogRouter, inboundRouter } from "./routes/catalog";
 import express from "express";
 import { ZodError } from "zod";
 import cors from "cors";
@@ -60,7 +63,7 @@ export function createApp() {
   );
   // Skip the general rate limiter for endpoints called on every page load.
   app.use((req, res, next) => {
-    const skip = req.path === "/health" || req.path === "/api/v1/auth/me";
+    const skip = req.path === "/health" || req.path === "/health/ready" || req.path === "/api/v1/auth/me";
     if (skip) return next();
     return generalRateLimiter(req, res, next);
   });
@@ -71,6 +74,29 @@ export function createApp() {
 
   app.get("/health", (_req, res) => {
     res.json({ data: { status: "ok" } });
+  });
+
+  // Readiness for uptime monitors: database (and Redis when configured) must answer within 3 s.
+  app.get("/health/ready", async (_req, res) => {
+    const within = <T,>(p: Promise<T>) =>
+      Promise.race([p, new Promise<never>((_, reject) => setTimeout(() => reject(new Error("timeout")), 3000))]);
+    const checks: Record<string, "ok" | "down" | "not_configured"> = { database: "down", redis: "not_configured" };
+    try {
+      await within(prisma.$queryRaw`SELECT 1`);
+      checks.database = "ok";
+    } catch {
+      /* reported below */
+    }
+    if (redis) {
+      try {
+        await within(redis.ping());
+        checks.redis = "ok";
+      } catch {
+        checks.redis = "down";
+      }
+    }
+    const healthy = checks.database === "ok" && checks.redis !== "down";
+    res.status(healthy ? 200 : 503).json({ data: { status: healthy ? "ok" : "degraded", checks } });
   });
 
   app.use("/api/v1", noStoreMiddleware);
@@ -97,6 +123,9 @@ export function createApp() {
   app.use("/api/v1/handovers", handoversRouter);
   app.use("/api/v1/support", supportRouter);
   app.use("/api/v1/dealers", dealersRouter);
+  app.use("/api/v1/catalog", catalogRouter);
+  app.use("/api/v1/admin/catalog", adminCatalogRouter);
+  app.use("/api/v1/inbound", inboundRouter);
 
   // 404 fallback — kept last so it never shadows a real route.
   app.use((_req, res) => {

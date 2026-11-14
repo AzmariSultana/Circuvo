@@ -1,5 +1,7 @@
 "use client";
 
+import { useL } from "@/lib/useL";
+
 import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -48,6 +50,7 @@ function CategoriesSkeleton() {
 }
 
 function GovernmentCategoriesContent() {
+  const L = useL();
   const locale = useLocale();
   const intlLocale = locale === "bn" ? "bn-BD" : "en-US";
   const router = useRouter();
@@ -152,7 +155,7 @@ function GovernmentCategoriesContent() {
         <div>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-700/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-primary-800 mb-2">
             <Recycle className="h-3.5 w-3.5 text-primary-700" aria-hidden="true" />
-            Waste Composition & Environmental Impact
+            {L("বর্জ্যের ধরন ও পরিবেশের ওপর প্রভাব", "Waste Composition & Environmental Impact")}
           </span>
           <h1 className="text-h2 font-extrabold text-neutral-900">{t("title")}</h1>
           <p className="text-body-sm text-neutral-600 mt-1">{t("subtitle")}</p>
@@ -234,19 +237,6 @@ function GovernmentCategoriesContent() {
               </div>
             </div>
 
-            <div className="rounded-2xl border border-[#D5ECD8] bg-gradient-to-br from-[#EEF9F0] via-[#FFFFFF] to-[#F6FCF7] p-4 shadow-sm flex items-start gap-3.5">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#16A34A] text-white shadow-sm">
-                <Leaf className="h-5 w-5" aria-hidden="true" />
-              </div>
-              <div>
-                <p className="text-[12px] font-semibold text-neutral-600">
-                  {t("kpis.co2Avoided")}
-                </p>
-                <p className="text-[22px] font-extrabold font-data tabular-nums text-success-700 mt-1 leading-none">
-                  {t("weightWithUnit", { weight: nf1.format(data.impact.co2AvoidedKg) })}
-                </p>
-              </div>
-            </div>
 
             <div className="rounded-2xl border border-[#D4E4FA] bg-gradient-to-br from-[#EDF5FF] via-[#FFFFFF] to-[#F5F9FF] p-4 shadow-sm flex items-start gap-3.5">
               <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#2563EB] text-white shadow-sm">

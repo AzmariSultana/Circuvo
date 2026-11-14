@@ -1,11 +1,11 @@
 import { WasteCategory } from "@prisma/client";
+import { OPEN_HANDOVER_SQL } from "./handoverStatus";
 import { z } from "zod";
 import { cached, invalidateCache } from "./cache";
 import { DAY_MS, dhakaDayKey, startOfMonthInDhaka, startOfTomorrowInDhaka } from "./dhakaTime";
 import { prisma } from "./prisma";
 
-/** Industry standard factor: ~1.2 kg CO2 avoided per 1 kg of mixed scrap recycled. */
-export const CO2_SAVED_KG_PER_KG_SCRAP = 1.2;
+// No CO₂ figures: per-kg carbon factors are unverified for this mix of materials, so we report weights only.
 
 export const ANALYTICS_RANGES = ["7d", "30d", "month", "all"] as const;
 export type AnalyticsRange = (typeof ANALYTICS_RANGES)[number];
@@ -103,12 +103,12 @@ export interface MunicipalTransferRow {
   collectorName: string | null;
   collectorArea: string | null;
   receivingFacility: string;
-  processingStage: "VERIFIED_RECYCLING" | "AGGREGATED_TRADED" | "GOVERNMENT_COLLECTION";
+  processingStage: "SOLD_TO_RECYCLER" | "AGGREGATED_TRADED" | "GOVERNMENT_COLLECTION";
   primaryMaterial: string;
   materials: { material: string; weightKg: number }[];
   totalWeightKg: number;
   amountBdt: number | null;
-  status: "PENDING" | "ACCEPTED" | "REJECTED";
+  status: string;
   createdAt: string;
   reviewedAt: string | null;
 }
@@ -135,7 +135,6 @@ export interface MunicipalAnalyticsData {
     avgPickupsPerHousehold: number;
     totalWasteRecoveredKg: number;
     avgWeightPerPickupKg: number;
-    co2AvoidedKg: number;
     landfillDivertedKg: number;
     approvedCollectors: number;
     avgCollectorRating: number | null;
@@ -590,8 +589,8 @@ async function computeMunicipalAnalytics(
       rejectedCount: number;
     }[]>`
       SELECT
-        COUNT(*) FILTER (WHERE h.status = 'PENDING')::int AS "pendingCount",
-        COALESCE(SUM(h."totalWeightKg") FILTER (WHERE h.status = 'PENDING'), 0)::float8 AS "pendingKg",
+        COUNT(*) FILTER (WHERE h.status IN ${OPEN_HANDOVER_SQL})::int AS "pendingCount",
+        COALESCE(SUM(h."totalWeightKg") FILTER (WHERE h.status IN ${OPEN_HANDOVER_SQL}), 0)::float8 AS "pendingKg",
         COUNT(*) FILTER (
           WHERE h.status = 'ACCEPTED'
             AND h."reviewedAt" < ${endBoundary}
@@ -843,7 +842,6 @@ async function computeMunicipalAnalytics(
     completedPickups > 0 ? roundTo(totalWasteRecoveredKg / completedPickups, 2) : 0;
   const avgPickupsPerHousehold =
     participatingHouseholds > 0 ? roundTo(completedPickups / participatingHouseholds, 2) : 0;
-  const co2AvoidedKg = roundTo(totalWasteRecoveredKg * CO2_SAVED_KG_PER_KG_SCRAP, 2);
   const landfillDivertedKg = totalWasteRecoveredKg;
 
   const knownCategories = new Set<string>(Object.values(WasteCategory));
@@ -960,7 +958,7 @@ async function computeMunicipalAnalytics(
         collectorArea: dt.collector.collectorProfile?.serviceArea ?? null,
         receivingFacility: dt.dealer.dealerProfile?.businessName || dt.dealer.fullName,
         processingStage:
-          bType === "RECYCLER" ? ("VERIFIED_RECYCLING" as const) : ("AGGREGATED_TRADED" as const),
+          bType === "RECYCLER" ? ("SOLD_TO_RECYCLER" as const) : ("AGGREGATED_TRADED" as const),
         primaryMaterial: mats[0]?.material ?? "MIXED",
         materials: mats,
         totalWeightKg: roundTo(dt.totalWeightKg, 2),
@@ -996,7 +994,6 @@ async function computeMunicipalAnalytics(
       avgPickupsPerHousehold,
       totalWasteRecoveredKg,
       avgWeightPerPickupKg,
-      co2AvoidedKg,
       landfillDivertedKg,
       approvedCollectors: collectorFleetRows[0]?.approvedCollectors ?? 0,
       avgCollectorRating:

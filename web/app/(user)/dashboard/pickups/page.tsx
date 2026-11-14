@@ -26,7 +26,7 @@ export default function MySalesPage() {
         <div className="relative z-10 min-w-0">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1 text-caption font-bold text-[#147D64] border border-[#C6E7D7] shadow-sm mb-2">
             <Recycle className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Doorstep Collection & Offer Tracking</span>
+            <span>{t("badge")}</span>
           </span>
           <h1 className="font-heading text-h1 font-extrabold text-neutral-900 tracking-tight leading-tight">
             {t("title")}
@@ -63,7 +63,7 @@ export default function MySalesPage() {
             className="inline-flex min-h-[46px] items-center gap-2 rounded-2xl bg-[#0F6E52] px-4 text-body-sm font-bold text-white shadow-sm hover:bg-[#0B5640] transition-colors"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
-            <span>Sell Scrap</span>
+            <span>{t("newSale")}</span>
           </Link>
         </div>
       </header>

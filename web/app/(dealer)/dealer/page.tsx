@@ -1,5 +1,7 @@
 "use client";
 
+import { useL } from "@/lib/useL";
+
 import * as React from "react";
 import Link from "next/link";
 import {
@@ -32,7 +34,6 @@ import {
   MaterialCategorySticker,
 } from "@/components/illustrations/EcoIllustrations";
 import {
-  acceptDealerTransaction,
   getCollectorSupply,
   getDealerDashboard,
   rejectDealerTransaction,
@@ -42,6 +43,7 @@ import {
 import { cn } from "@/lib/utils";
 
 export default function DealerDashboardPage() {
+  const L = useL();
   const [dashboard, setDashboard] = React.useState<DealerDashboardResponse | null>(null);
   const [supply, setSupply] = React.useState<CollectorSupplyItem[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
@@ -59,35 +61,24 @@ export default function DealerDashboardPage() {
       setDashboard(dashRes);
       setSupply(supplyRes.supply ?? []);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to load Recycler Dashboard.");
+      setError(err instanceof Error ? err.message : L("রিসাইক্লার ড্যাশবোর্ড আনা যায়নি।", "Failed to load Recycler Dashboard."));
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [L]);
 
   React.useEffect(() => {
     void loadAll();
   }, [loadAll]);
 
-  const handleAccept = async (txId: string) => {
-    setActionBusyId(txId);
-    try {
-      await acceptDealerTransaction(txId);
-      await loadAll();
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to accept transaction.");
-    } finally {
-      setActionBusyId(null);
-    }
-  };
 
   const handleReject = async (txId: string) => {
     setActionBusyId(txId);
     try {
-      await rejectDealerTransaction(txId, "Declined during weight verification");
+      await rejectDealerTransaction(txId, L("ওজন যাচাইয়ের সময় ফিরিয়ে দেওয়া হয়েছে", "Declined during weight verification"));
       await loadAll();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to reject transaction.");
+      setError(err instanceof Error ? err.message : L("লেনদেন ফিরিয়ে দেওয়া যায়নি।", "Failed to reject transaction."));
     } finally {
       setActionBusyId(null);
     }
@@ -132,19 +123,18 @@ export default function DealerDashboardPage() {
               <span className="inline-flex items-center gap-1 rounded-full bg-white/90 px-3 py-1 text-xs font-bold text-primary-700 border border-[#C6E7D7] shadow-sm">
                 <ShieldCheck className="h-4 w-4" />
                 {profile?.verificationStatus === "APPROVED"
-                  ? "Verified Recycling Enterprise"
-                  : "Verification Pending Review"}
+                  ? L("যাচাইকৃত রিসাইক্লিং ব্যবসা", "Verified recycling business")
+                  : L("যাচাই অপেক্ষমাণ", "Verification Pending Review")}
               </span>
               <span className="text-caption font-semibold text-neutral-600">
-                {profile?.businessType || "SCRAP_DEALER"} · {profile?.serviceArea || "Dhaka"}
+                {profile?.businessType || "SCRAP_DEALER"} · {profile?.serviceArea || L("ঢাকা", "Dhaka")}
               </span>
             </div>
             <h1 className="font-heading text-h1 font-bold text-neutral-900 tracking-tight">
-              {profile?.businessName || "Recycler Dashboard"}
+              {profile?.businessName || L("রিসাইক্লার ড্যাশবোর্ড", "Recycler Dashboard")}
             </h1>
             <p className="mt-1 text-body-sm text-neutral-600 max-w-2xl">
-              Manage commercial scrap purchases from verified local collectors, publish your per-kg
-              buying rates, and track recovered inventory.
+              {L("যাচাইকৃত স্থানীয় কালেক্টরদের কাছ থেকে কেনা পরিচালনা করুন, কেজি প্রতি কেনার দর প্রকাশ করুন এবং মজুদের হিসাব রাখুন।", "Manage commercial scrap purchases from verified local collectors, publish your per-kg buying rates, and track recovered inventory.")}
             </p>
           </div>
 
@@ -154,14 +144,14 @@ export default function DealerDashboardPage() {
               className="inline-flex min-h-[48px] items-center gap-2 rounded-xl border border-[#C5E3D4] bg-white/90 px-4 text-body-sm font-semibold text-neutral-800 hover:bg-white"
             >
               <Settings className="h-4 w-4 text-primary-700" />
-              <span>Update Buying Rates</span>
+              <span>{L("কেনার দর বদলান", "Update Buying Rates")}</span>
             </Link>
             <Link
               href="/dealer/supply"
               className="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-primary-700 px-5 text-body-sm font-semibold text-white shadow-sm hover:bg-primary-800"
             >
               <PackageSearch className="h-4 w-4" />
-              <span>Browse Collector Supply</span>
+              <span>{L("কালেক্টরদের মাল দেখুন", "Browse Collector Supply")}</span>
             </Link>
           </div>
         </div>
@@ -173,7 +163,7 @@ export default function DealerDashboardPage() {
               <Package className="h-6 w-6" />
             </span>
             <div className="min-w-0 flex-1">
-              <span className="block text-[13px] font-medium text-neutral-500">Total Purchased</span>
+              <span className="block text-[13px] font-medium text-neutral-500">{L("মোট কেনা", "Total Purchased")}</span>
               <p className="mt-1 font-data text-[22px] font-extrabold text-neutral-900 leading-none">
                 {summary.totalPurchasedKg} kg
               </p>
@@ -189,13 +179,13 @@ export default function DealerDashboardPage() {
             </span>
             <div className="min-w-0 flex-1">
               <span className="block text-[13px] font-medium text-neutral-500">
-                Purchase Expenditure
+                {L("কেনায় খরচ", "Purchase Expenditure")}
               </span>
               <p className="mt-1 font-data text-[22px] font-extrabold text-primary-700 leading-none">
                 ৳{summary.totalExpenditureBdt.toLocaleString()}
               </p>
               <p className="mt-1 text-[12px] text-neutral-500 truncate">
-                Paid to verified collectors
+                {L("যাচাইকৃত কালেক্টরদের পরিশোধ", "Paid to verified collectors")}
               </p>
             </div>
           </div>
@@ -206,13 +196,13 @@ export default function DealerDashboardPage() {
             </span>
             <div className="min-w-0 flex-1">
               <span className="block text-[13px] font-medium text-neutral-500">
-                Pending Requests
+                {L("অপেক্ষমাণ অনুরোধ", "Pending Requests")}
               </span>
               <p className="mt-1 font-data text-[22px] font-extrabold text-neutral-900 leading-none">
                 {summary.pendingRequestsCount}
               </p>
               <p className="mt-1 text-[12px] text-neutral-500 truncate">
-                Awaiting weight verification
+                {L("ওজন যাচাইয়ের অপেক্ষায়", "Awaiting weight verification")}
               </p>
             </div>
           </div>
@@ -223,13 +213,13 @@ export default function DealerDashboardPage() {
             </span>
             <div className="min-w-0 flex-1">
               <span className="block text-[13px] font-medium text-neutral-500">
-                Current Inventory
+                {L("বর্তমান মজুদ", "Current Inventory")}
               </span>
               <p className="mt-1 font-data text-[22px] font-extrabold text-neutral-900 leading-none">
                 {summary.currentInventoryKg} kg
               </p>
               <p className="mt-1 text-[12px] text-neutral-500 truncate">
-                Sorted recyclable feedstock
+                {L("বাছাই করা রিসাইক্লিংযোগ্য মাল", "Sorted recyclable feedstock")}
               </p>
             </div>
           </div>
@@ -249,10 +239,10 @@ export default function DealerDashboardPage() {
                 <TrendingUp className="h-5 w-5 text-primary-600" />
                 <div>
                   <h2 className="font-heading text-h3 font-bold text-neutral-900">
-                    Purchase Trend (Last 6 Months)
+                    {L("কেনার ধারা (শেষ ৬ মাস)", "Purchase Trend (Last 6 Months)")}
                   </h2>
                   <p className="text-caption text-neutral-500">
-                    Verified scrap volume purchased from collectors (kg)
+                    {L("কালেক্টরদের কাছ থেকে কেনা যাচাইকৃত মাল (কেজি)", "Verified scrap volume purchased from collectors (kg)")}
                   </p>
                 </div>
               </div>
@@ -313,22 +303,21 @@ export default function DealerDashboardPage() {
                   Incoming Collector Sales ({pendingTx.length} Pending)
                 </h2>
                 <p className="text-caption text-neutral-500">
-                  Verify material weight upon delivery to complete settlement
+                  {L("মাল পৌঁছালে ওজন যাচাই করে লেনদেন শেষ করুন", "Verify material weight upon delivery to complete settlement")}
                 </p>
               </div>
               <Link
                 href="/dealer/transactions"
                 className="inline-flex items-center gap-1 text-body-sm font-semibold text-primary-700 hover:underline"
               >
-                <span>All Transactions</span>
+                <span>{L("সব লেনদেন", "All Transactions")}</span>
                 <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
 
             {recentTx.length === 0 ? (
               <div className="p-6 text-center text-body-sm text-neutral-500">
-                No incoming collector sales yet. Collectors can select your business from the Scrap
-                Buyers directory.
+                {L("এখনো কোনো কালেক্টর মাল বিক্রি করেনি। কালেক্টররা ভাঙারি ক্রেতার তালিকা থেকে আপনার ব্যবসা বাছতে পারেন।", "No incoming collector sales yet. Collectors can select your business from the Scrap Buyers directory.")}
               </div>
             ) : (
               <div className="divide-y divide-neutral-100">
@@ -340,7 +329,7 @@ export default function DealerDashboardPage() {
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-heading text-body font-bold text-neutral-900">
-                          {tx.collector?.fullName || "Verified Collector"}
+                          {tx.collector?.fullName || L("যাচাইকৃত কালেক্টর", "Verified Collector")}
                         </span>
                         <span
                           className={cn(
@@ -374,7 +363,7 @@ export default function DealerDashboardPage() {
                           : null}
                       </div>
                       <p className="font-data text-caption text-neutral-500 mt-1">
-                        Total: <strong className="text-neutral-900">{tx.totalWeightKg} kg</strong>{" "}
+                        {L("মোট:", "Total:")} <strong className="text-neutral-900">{tx.totalWeightKg} kg</strong>{" "}
                         · <strong className="text-primary-700">৳{tx.totalAmountBdt}</strong> (
                         {tx.paymentMethod})
                       </p>
@@ -382,21 +371,20 @@ export default function DealerDashboardPage() {
 
                     {tx.status === "PENDING" && (
                       <div className="flex items-center gap-2 shrink-0">
-                        <button
-                          type="button"
-                          disabled={actionBusyId === tx.id}
-                          onClick={() => void handleAccept(tx.id)}
-                          className="rounded-xl bg-primary-600 px-4 py-2 text-body-sm font-semibold text-white hover:bg-primary-700 disabled:opacity-50"
+                        {/* Weighing happens on the transactions page (received kg, grade, payment). */}
+                        <a
+                          href="/dealer/transactions"
+                          className="rounded-xl bg-primary-600 px-4 py-2 text-body-sm font-semibold text-white hover:bg-primary-700"
                         >
-                          Accept &amp; Verify
-                        </button>
+                          {L("ওজন যাচাই করুন", "Verify weight")}
+                        </a>
                         <button
                           type="button"
                           disabled={actionBusyId === tx.id}
                           onClick={() => void handleReject(tx.id)}
                           className="rounded-xl border border-neutral-300 bg-white px-3 py-2 text-body-sm font-semibold text-neutral-700 hover:bg-neutral-50 disabled:opacity-50"
                         >
-                          Decline
+                          {L("ফিরিয়ে দিন", "Decline")}
                         </button>
                       </div>
                     )}
@@ -416,14 +404,14 @@ export default function DealerDashboardPage() {
                 <div className="flex items-center gap-2">
                   <Building2 className="h-5 w-5 text-primary-700" />
                   <h2 className="font-heading text-h4 font-bold text-neutral-900">
-                    Your Buying Rates
+                    {L("আপনার কেনার দর", "Your Buying Rates")}
                   </h2>
                 </div>
                 <Link
                   href="/dealer/profile"
                   className="text-caption font-semibold text-primary-700 hover:underline"
                 >
-                  Edit
+                  {L("বদলান", "Edit")}
                 </Link>
               </div>
               <div className="divide-y divide-neutral-100">
@@ -449,7 +437,7 @@ export default function DealerDashboardPage() {
           <section className="rounded-3xl border border-[#CBEAD9] bg-gradient-to-br from-[#EAF7F1] via-[#F4FBF7] to-[#E3F3EC] p-5 shadow-sm">
             <div className="flex items-center justify-between mb-3">
               <h2 className="font-heading text-h4 font-bold text-neutral-900">
-                Available Collector Supply
+                {L("কালেক্টরদের কাছে থাকা মাল", "Available Collector Supply")}
               </h2>
               <Link
                 href="/dealer/supply"
@@ -459,7 +447,7 @@ export default function DealerDashboardPage() {
               </Link>
             </div>
             {supply.length === 0 ? (
-              <p className="text-body-sm text-neutral-600">No collector stock currently listed.</p>
+              <p className="text-body-sm text-neutral-600">{L("এখন কোনো কালেক্টরের মাল তালিকায় নেই।", "No collector stock currently listed.")}</p>
             ) : (
               <div className="space-y-3">
                 {supply.slice(0, 4).map((s) => (
