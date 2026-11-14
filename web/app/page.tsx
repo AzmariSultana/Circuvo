@@ -89,7 +89,7 @@ export default async function Home() {
                 <Button size="lg" href="/signup?role=USER" className="bg-primary-600 hover:bg-primary-700 text-white rounded-[12px] px-8 h-[52px] text-[15px] font-semibold transition-colors border-none shadow-sm">
                   {t("hero.ctaPrimary")}
                 </Button>
-                <Button size="lg" variant="secondary" href="/signup?role=COLLECTOR" className="rounded-[12px] px-8 h-[52px] border border-primary-600/30 text-primary-700 text-[15px] font-semibold transition-colors bg-white hover:bg-primary-50 shadow-none">
+                <Button size="lg" variant="secondary" href="/#how-it-works" className="rounded-[12px] px-8 h-[52px] border border-primary-600/30 text-primary-700 text-[15px] font-semibold transition-colors bg-white hover:bg-primary-50 shadow-none">
                   {t("hero.ctaSecondary")}
                 </Button>
               </div>
@@ -214,7 +214,8 @@ export default async function Home() {
       {/* HOW IT WORKS */}
         <HowItWorks />
 
-        {/* INDICATIVE SCRAP CATEGORIES & MARKET RATES */}
+        {/* INDICATIVE SCRAP CATEGORIES & MARKET RATES (hidden when prices can't load) */}
+        {marketPrices.length > 0 && (
         <section id="pricing" className="py-16 md:py-20 bg-white border-b border-neutral-200">
           <PageContainer className="px-6 md:px-12 lg:px-16 max-w-7xl mx-auto">
             <div className="text-center max-w-2xl mx-auto mb-10">
@@ -258,6 +259,7 @@ export default async function Home() {
             </p>
           </PageContainer>
         </section>
+        )}
 
         {/* FOUR STAKEHOLDER ECOSYSTEM CARDS */}
         <section className="py-16 md:py-20 bg-neutral-50 border-b border-neutral-200">
@@ -330,9 +332,7 @@ export default async function Home() {
         <FeaturesSection />
 
         {/* IMPACT STATISTICS */}
-        <div id="impact">
-          <ImpactSection initialStats={initialStats} />
-        </div>
+        <ImpactSection initialStats={initialStats} />
         
         {/* SUSTAINABILITY & CIRCULAR IMPACT */}
         <SustainabilitySection />

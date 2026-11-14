@@ -1266,7 +1266,7 @@
     "steps": {
       "createRequest": {
         "title": "Create a Pickup Request",
-        "description": "Select the waste type, estimated weight, pickup location, and preferred collection date."
+        "description": "Pick what you're selling and roughly how much, then choose a day, a time and your address."
       },
       "receiveOffers": {
         "title": "Receive Offers",
@@ -1292,31 +1292,27 @@
     }
   },
   "features": {
-    "badge": "Powered by Circuvo Vision AI",
+    "badge": "Photo help, powered by AI",
     "heading": {
-      "title": "Technology That <highlight>Understands Waste</highlight>",
-      "description": "Circuvo Vision AI analyzes waste from a simple image, helping turn what you see into useful, actionable information."
+      "title": "Not sure what to sell? <highlight>Snap a photo</highlight>",
+      "description": "Add a photo while you sell and Circuvo's AI suggests which scrap categories it sees, so you don't have to guess."
     },
     "mockup": {
-      "analyzing": "Analyzing Image...",
-      "detected": "Detected",
-      "detectedValue": "Laptop",
-      "category": "Category",
-      "categoryValue": "E-Waste",
-      "condition": "Condition",
-      "conditionValue": "Used",
-      "confidence": "Confidence",
-      "estimatedValue": "Estimated Value",
-      "confidenceValue": "93%",
-      "estimatedValueRange": "৳18,000 - ৳20,000"
+      "analyzing": "Checking your photo...",
+      "detected": "We see",
+      "detectedValue": "Plastic bottles, newspapers",
+      "category": "Categories",
+      "categoryValue": "Plastic · Paper",
+      "estimatedValue": "Today's rate",
+      "estimatedValueRange": "৳18–35 / kg"
     },
     "vision": {
-      "title": "Turn Images into Useful Insights",
-      "description": "Circuvo Vision AI analyzes uploaded waste images to recognize materials and provide relevant information about what they are worth.",
+      "title": "From a photo to the right category",
+      "description": "The photo is optional. If you're unsure what your scrap counts as, the AI suggests categories and you confirm them before sending.",
       "list": {
-        "identify": "Identify categories of recyclable materials",
-        "estimate": "Get estimated values based on current market data",
-        "prepare": "Understand how identified materials can be prepared for collection"
+        "identify": "Suggests the recyclable categories it sees in your photo",
+        "estimate": "Shows today's per-kg rates for those categories",
+        "prepare": "You stay in control: change or remove anything it suggested"
       }
     },
     "trust": {
@@ -1345,6 +1341,10 @@
     "heading": {
       "title": "Circuvo by the Numbers",
       "description": "Turning everyday activity into measurable progress."
+    },
+    "launching": {
+      "title": "We've just launched in Dhaka",
+      "body": "Live numbers for scrap collected, pickups and verified collectors will appear here once the first neighbourhoods are up and running."
     }
   },
   "authShell": {

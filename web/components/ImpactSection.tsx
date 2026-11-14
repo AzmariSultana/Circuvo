@@ -12,6 +12,8 @@ interface LandingStats {
   verifiedCollectors: number;
 }
 
+const MIN_PICKUPS_TO_SHOW_STATS = 25;
+
 const DEFAULT_STATS: LandingStats = {
   totalWasteRecycled: 0,
   completedPickups: 0,
@@ -69,7 +71,12 @@ export function ImpactSection({ initialStats }: { initialStats?: LandingStats | 
     }
   }, [initialStats]);
 
-  const stats = initialStats || clientStats || DEFAULT_STATS;
+  const loadedStats = initialStats || clientStats;
+  const stats = loadedStats || DEFAULT_STATS;
+  // Tiny or missing numbers ("0 kg collected") hurt trust more than they help,
+  // so show a launch note until there's real activity worth counting.
+  const showLaunchNote =
+    statsUnavailable || (loadedStats !== null && loadedStats.completedPickups < MIN_PICKUPS_TO_SHOW_STATS);
 
   const statCards = [
     {
@@ -102,6 +109,15 @@ export function ImpactSection({ initialStats }: { initialStats?: LandingStats | 
           </p>
         </div>
 
+        {showLaunchNote ? (
+          <div className="mx-auto max-w-xl rounded-[24px] border border-neutral-200 bg-white p-8 text-center shadow-sm">
+            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-primary-200 bg-primary-50 text-primary-700">
+              <Leaf size={28} />
+            </div>
+            <h3 className="font-heading text-lg font-bold text-neutral-900 mb-2">{t("launching.title")}</h3>
+            <p className="font-body text-[15px] text-neutral-600 leading-relaxed">{t("launching.body")}</p>
+          </div>
+        ) : (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 md:gap-6 lg:gap-8">
           {statCards.map((stat, idx) => (
             <motion.div
@@ -115,7 +131,7 @@ export function ImpactSection({ initialStats }: { initialStats?: LandingStats | 
                   {stat.icon}
                 </div>
                 <div className="text-[32px] md:text-[40px] font-bold text-neutral-900 mb-1 flex items-center justify-center tracking-tight leading-none group-hover:text-primary-700 transition-colors">
-                  {statsUnavailable ? "-" : <AnimatedCounter value={stat.value} />}
+                  {loadedStats ? <AnimatedCounter value={stat.value} /> : "-"}
                   <span className="text-neutral-600 text-[24px] md:text-[28px] ml-1">{stat.suffix}</span>
                 </div>
                 <h3 className="font-heading text-[14px] font-bold text-neutral-600 tracking-wide uppercase">{stat.title}</h3>
@@ -123,6 +139,7 @@ export function ImpactSection({ initialStats }: { initialStats?: LandingStats | 
             </motion.div>
           ))}
         </div>
+        )}
       </PageContainer>
     </section>
   );
