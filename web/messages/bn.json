@@ -1169,7 +1169,10 @@
           "examples": "অন্যান্য রিসাইক্লিংযোগ্য জিনিস — কালেক্টর বাছাই করবেন"
         }
       },
-      "rate": "৳{min, number} – {max, number} / কেজি"
+      "rate": "৳{min, number} – {max, number} / কেজি",
+      "updated": "দাম সর্বশেষ হালনাগাদ: {date}",
+      "range": "৳{min, number}–{max, number}",
+      "perKg": "/কেজি"
     },
     "ecosystem": {
       "badge": "সংযুক্ত রিসাইক্লিং ব্যবস্থা",

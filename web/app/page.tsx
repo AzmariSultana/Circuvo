@@ -22,10 +22,11 @@ import { SustainabilitySection } from "@/components/SustainabilitySection";
 import { MaterialCategorySticker } from "@/components/illustrations/EcoIllustrations";
 import { publicEnv } from "@/lib/env";
 import { parseLandingStats, type LandingStats } from "@/lib/landingStats";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 
 export default async function Home() {
   const t = await getTranslations("home");
+  const locale = await getLocale();
   // No auto-redirect: a browser can be signed in to several portals at once
   // (household, collector, admin, government), so the landing page always
   // renders and the nav's dashboard link goes to the portal last used.
@@ -43,13 +44,26 @@ export default async function Home() {
   }
 
   // Today's indicative prices come from the same table admins edit (and the sell flow uses).
-  let marketPrices: { category: string; pricePerKgMin: number; pricePerKgMax: number }[] = [];
+  let marketPrices: { category: string; pricePerKgMin: number; pricePerKgMax: number; updatedAt?: string }[] = [];
   try {
     const res = await fetch(`${publicEnv.NEXT_PUBLIC_API_URL}/landing/market-prices`, { next: { revalidate: 600 } });
     if (res.ok) marketPrices = ((await res.json()).data?.prices ?? []).filter((p: { category: string }) => p.category !== "ORGANIC");
   } catch {
     // Section hides itself when prices are unavailable.
   }
+  // "Rates last updated …" = the most recent change to any shown price (absent on older API builds).
+  const lastPriceUpdate = marketPrices.reduce<number>((latest, p) => {
+    const ms = p.updatedAt ? Date.parse(p.updatedAt) : NaN;
+    return Number.isFinite(ms) && ms > latest ? ms : latest;
+  }, 0);
+  const pricesUpdatedLabel = lastPriceUpdate
+    ? new Intl.DateTimeFormat(locale === "bn" ? "bn-BD" : "en-GB", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        timeZone: "Asia/Dhaka",
+      }).format(lastPriceUpdate)
+    : null;
   // The hero and Vision AI mockups show the real plastic rate, so they never disagree with the price grid.
   const plastic = marketPrices.find((p) => p.category === "PLASTIC");
   const plasticRate = plastic
@@ -171,48 +185,63 @@ export default async function Home() {
       {/* HOW IT WORKS */}
         <HowItWorks />
 
-        {/* INDICATIVE SCRAP CATEGORIES & MARKET RATES (hidden when prices can't load) */}
+        {/* INDICATIVE SCRAP CATEGORIES & MARKET RATES (hidden when prices can't load).
+            One screen below the 73px sticky nav on every size (content centred); phones get a compact 2-column grid. */}
         {marketPrices.length > 0 && (
-        <section id="pricing" className="py-16 md:py-20 bg-white border-b border-neutral-200">
+        <section id="pricing" className="min-h-[calc(100svh-73px)] flex flex-col justify-center py-3 sm:py-12 lg:py-6 lg:[@media(max-height:700px)]:py-3 bg-gradient-to-b from-white to-primary-50/50 border-b border-neutral-200 scroll-mt-[73px]">
           <PageContainer className="px-6 md:px-12 lg:px-16 max-w-7xl mx-auto">
-            <div className="text-center max-w-2xl mx-auto mb-10">
-              <span className="inline-block px-3 py-1 rounded-full bg-primary-50 text-primary-700 text-xs font-bold uppercase tracking-wider mb-3">
-                {t("marketRates.badge")}
-              </span>
-              <h2 className="font-heading text-2xl md:text-3xl font-bold text-neutral-900 mb-3">
+            <div className="text-center max-w-2xl mx-auto mb-3 sm:mb-8 lg:mb-6">
+              <SectionBadge className="max-sm:hidden">{t("marketRates.badge")}</SectionBadge>
+              <h2 className="font-heading text-2xl md:text-3xl font-bold text-neutral-900 mb-2">
                 {t("marketRates.title")}
               </h2>
-              <p className="text-neutral-600 text-[15px]">
+              <p className="max-sm:hidden text-neutral-600 text-[15px] lg:[@media(max-height:700px)]:hidden">
                 {t("marketRates.subtitle")}
               </p>
+              {pricesUpdatedLabel && (
+                <p className="mt-1 sm:mt-2 text-[12px] sm:text-[13px] font-medium text-neutral-500">
+                  {t("marketRates.updated", { date: pricesUpdatedLabel })}
+                </p>
+              )}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-4 lg:gap-3">
               {marketPrices.map(({ category, pricePerKgMin, pricePerKgMax }) => (
                 <div
                   key={category}
-                  className="rounded-3xl border border-[#DFECE5] bg-gradient-to-br from-[#FFFFFF] via-[#F9FCFA] to-[#EAF7F1] p-4 sm:p-5 flex items-start gap-3 sm:gap-4 shadow-[0_4px_18px_-4px_rgba(13,87,71,0.05)] hover:-translate-y-[1px] hover:border-primary-300 transition-all"
+                  className="group flex flex-col rounded-2xl border border-neutral-200/80 bg-white p-2.5 sm:p-5 lg:p-4 shadow-[0_2px_10px_-4px_rgba(13,87,71,0.08)] transition-all hover:-translate-y-0.5 hover:border-primary-200 hover:shadow-[0_12px_28px_-12px_rgba(13,87,71,0.25)]"
                 >
-                  <MaterialCategorySticker category={category as Parameters<typeof MaterialCategorySticker>[0]["category"]} className="h-12 w-14 sm:h-14 sm:w-16 shrink-0" />
-                  {/* Rate sits under the name so the examples get the card's full width instead of being cut off. */}
-                  <div className="min-w-0 flex-1">
-                    <h3 className="font-heading text-[16px] font-bold text-neutral-900 leading-snug">
-                      {t(`marketRates.items.${category}.name`)}
-                    </h3>
-                    <p className="text-[13px] text-neutral-600 mt-1">
-                      {t(`marketRates.items.${category}.examples`)}
-                    </p>
-                    <span className="mt-3 inline-block rounded-full bg-white/90 px-3 py-1 font-data text-[13px] font-extrabold text-[#15803D] border border-[#C6E7D7] shadow-sm">
-                      {t("marketRates.rate", { min: pricePerKgMin, max: pricePerKgMax })}
-                    </span>
+                  <div className="flex items-start gap-3 sm:gap-4 max-sm:flex-col max-sm:gap-1.5">
+                    <div className="flex h-9 w-9 sm:h-14 sm:w-14 shrink-0 items-center justify-center rounded-lg sm:rounded-xl bg-gradient-to-br from-primary-50 to-primary-100/70 ring-1 ring-primary-100">
+                      <MaterialCategorySticker category={category as Parameters<typeof MaterialCategorySticker>[0]["category"]} className="h-6 w-7 sm:h-10 sm:w-11" />
+                    </div>
+                    <div className="min-w-0">
+                      <h3 className="font-heading text-[13.5px] sm:text-[16px] font-bold text-neutral-900 leading-snug">
+                        {t(`marketRates.items.${category}.name`)}
+                      </h3>
+                      <p className="max-sm:hidden text-[13px] text-neutral-600 mt-1">
+                        {t(`marketRates.items.${category}.examples`)}
+                      </p>
+                    </div>
+                  </div>
+                  {/* Price pinned to the bottom (mt-auto) above a hairline, so every card in a row lines up. */}
+                  <div className="mt-auto pt-2 sm:pt-4">
+                    <div className="flex items-baseline gap-0.5 whitespace-nowrap border-t border-neutral-100 pt-1.5 sm:pt-3">
+                      <span className="text-[15px] sm:text-[17px] font-semibold tabular-nums text-primary-800">
+                        {t("marketRates.range", { min: pricePerKgMin, max: pricePerKgMax })}
+                      </span>
+                      <span className="text-[13px] sm:text-[14px] font-medium text-primary-800/60">{t("marketRates.perKg")}</span>
+                    </div>
                   </div>
                 </div>
               ))}
             </div>
 
-            <p className="text-center text-[13px] text-neutral-500 mt-6">
-              {t("marketRates.footnote")}
-            </p>
+            <div className="mt-3 sm:mt-6 lg:mt-5 flex flex-col items-center gap-3">
+              <p className="text-center text-[12px] sm:text-[13px] text-neutral-500">
+                {t("marketRates.footnote")}
+              </p>
+            </div>
           </PageContainer>
         </section>
         )}
@@ -221,9 +250,7 @@ export default async function Home() {
         <section className="py-16 md:py-20 bg-neutral-50 border-b border-neutral-200">
           <PageContainer className="px-6 md:px-12 lg:px-16 max-w-7xl mx-auto">
             <div className="text-center max-w-2xl mx-auto mb-10">
-              <span className="inline-block px-3 py-1 rounded-full bg-primary-50 text-primary-700 text-xs font-bold uppercase tracking-wider mb-3">
-                {t("ecosystem.badge")}
-              </span>
+              <SectionBadge>{t("ecosystem.badge")}</SectionBadge>
               <h2 className="font-heading text-2xl md:text-3xl font-bold text-neutral-900 mb-3">
                 {t("ecosystem.title")}
               </h2>
@@ -336,5 +363,15 @@ function HeroCard({
         <span className="whitespace-nowrap text-[15px] font-bold leading-none tabular-nums text-neutral-900">{value}</span>
       </div>
     </div>
+  );
+}
+
+/** Small pill above a section heading; same look as the stats section's "Live numbers" badge (without the pulse). */
+function SectionBadge({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return (
+    <span className={`mb-3 inline-flex items-center gap-2 rounded-full border border-primary-200 bg-white/80 px-3 py-1 text-[12px] font-semibold text-primary-800 ${className}`}>
+      <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-primary-500" />
+      {children}
+    </span>
   );
 }

@@ -25,8 +25,9 @@ landingRouter.get("/stats", publicRateLimiter, async (_req, res) => {
 // households know what's fair. Public and cached: it changes rarely.
 landingRouter.get("/market-prices", publicRateLimiter, async (_req, res) => {
   try {
-    const prices = await cached("landing:market-prices", 600, () =>
-      prisma.scrapMarketPrice.findMany({ select: { category: true, pricePerKgMin: true, pricePerKgMax: true } }),
+    // v2: also returns updatedAt so the homepage can say when rates last changed.
+    const prices = await cached("landing:market-prices:v2", 600, () =>
+      prisma.scrapMarketPrice.findMany({ select: { category: true, pricePerKgMin: true, pricePerKgMax: true, updatedAt: true } }),
     );
     res.setHeader("Cache-Control", "public, max-age=600");
     sendData(res, 200, { prices });
