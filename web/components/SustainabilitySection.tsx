@@ -9,8 +9,6 @@ import {
   Leaf,
   ArrowRight,
   ArrowDown,
-  Globe,
-  CheckCircle2,
   Building2,
   Droplets,
   Handshake,
@@ -18,85 +16,31 @@ import {
 } from "lucide-react";
 import { ScrollAnimation } from "@/components/animations/ScrollAnimation";
 import { PageContainer } from "@/components/PageContainer";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 export function SustainabilitySection() {
   const t = useTranslations("about");
+  const nf = new Intl.NumberFormat(useLocale() === "bn" ? "bn-BD" : "en");
 
+  // One matching white tile per goal; the official SDG colour only marks the number square and icon.
   const sdgCards = [
-    {
-      code: t("sdgs.sdg8.badge"),
-      color: "#A21942",
-      bgTint: "from-[#FDF2F5] to-[#FFFFFF]",
-      borderTint: "border-[#F3D0DB]",
-      icon: TrendingUp,
-      title: t("sdgs.sdg8.title"),
-      description: t("sdgs.sdg8.description"),
-      metric: t("sdgs.sdg8.metric"),
-    },
-    {
-      code: t("sdgs.sdg11.badge"),
-      color: "#D97706",
-      bgTint: "from-[#FFFBEB] to-[#FFFFFF]",
-      borderTint: "border-[#FDE68A]",
-      icon: Building2,
-      title: t("sdgs.sdg11.title"),
-      description: t("sdgs.sdg11.description"),
-      metric: t("sdgs.sdg11.metric"),
-    },
-    {
-      code: t("sdgs.sdg12.badge"),
-      color: "#B45309",
-      bgTint: "from-[#FEFCE8] to-[#FFFFFF]",
-      borderTint: "border-[#FDE047]",
-      icon: Recycle,
-      title: t("sdgs.sdg12.title"),
-      description: t("sdgs.sdg12.description"),
-      metric: t("sdgs.sdg12.metric"),
-    },
-    {
-      code: t("sdgs.sdg13.badge"),
-      color: "#15803D",
-      bgTint: "from-[#EFF9F4] to-[#FFFFFF]",
-      borderTint: "border-[#CBEAD9]",
-      icon: Leaf,
-      title: t("sdgs.sdg13.title"),
-      description: t("sdgs.sdg13.description"),
-      metric: t("sdgs.sdg13.metric"),
-    },
-    {
-      code: t("sdgs.sdg14.badge"),
-      color: "#0284C7",
-      bgTint: "from-[#F0F9FF] to-[#FFFFFF]",
-      borderTint: "border-[#BAE6FD]",
-      icon: Droplets,
-      title: t("sdgs.sdg14.title"),
-      description: t("sdgs.sdg14.description"),
-      metric: t("sdgs.sdg14.metric"),
-    },
-    {
-      code: t("sdgs.sdg17.badge"),
-      color: "#1E40AF",
-      bgTint: "from-[#EFF6FF] to-[#FFFFFF]",
-      borderTint: "border-[#BFDBFE]",
-      icon: Handshake,
-      title: t("sdgs.sdg17.title"),
-      description: t("sdgs.sdg17.description"),
-      metric: t("sdgs.sdg17.metric"),
-    },
-  ];
+    { key: "sdg8", n: 8, color: "#A21942", icon: TrendingUp },
+    { key: "sdg11", n: 11, color: "#FD9D24", icon: Building2 },
+    { key: "sdg12", n: 12, color: "#BF8B2E", icon: Recycle },
+    { key: "sdg13", n: 13, color: "#3F7E44", icon: Leaf },
+    { key: "sdg14", n: 14, color: "#0A97D9", icon: Droplets },
+    { key: "sdg17", n: 17, color: "#19486A", icon: Handshake },
+  ] as const;
 
   return (
-    <section className="py-16 md:py-20 lg:py-24 bg-white relative overflow-hidden">
+    <>
+    <section className="py-16 md:py-20 bg-white relative overflow-hidden">
       <PageContainer className="px-6 md:px-12 lg:px-16 max-w-7xl mx-auto relative z-10">
         {/* Part 1: Circular Economy Flow */}
-        <ScrollAnimation type="fade-up" className="mb-14">
+        <ScrollAnimation type="fade-up">
           <div className="rounded-3xl border border-[#CBEAD9] bg-gradient-to-br from-[#FFFFFF] via-[#F4FBF7] to-[#E2F5EC] p-6 sm:p-8 md:p-10 shadow-sm">
             <div className="text-center max-w-2xl mx-auto mb-8">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#B6E2CC] bg-white/90 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-[#147D64] mb-3">
-                <Recycle className="h-3.5 w-3.5" />
-                <span>{t("circularEconomy.badge")}</span>
-              </span>
+              <SoftBadge>{t("circularEconomy.badge")}</SoftBadge>
               <h3 className="font-heading text-2xl md:text-3xl font-bold text-[#152822]">
                 {t("circularEconomy.title")}
               </h3>
@@ -159,62 +103,64 @@ export function SustainabilitySection() {
           </div>
         </ScrollAnimation>
 
-        {/* Part 2: UN Sustainable Development Goals (6 Connected SDGs) */}
-        <ScrollAnimation type="fade-up">
-          <div className="text-center max-w-3xl mx-auto mb-10">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#B6E2CC] bg-[#EFF9F4] px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-[#147D64] mb-3">
-              <Globe className="h-3.5 w-3.5" />
-              <span>{t("sdgs.badge")}</span>
-            </span>
-            <h3 className="font-heading text-2xl md:text-3xl font-bold text-[#152822] mb-2">
-              {t("sdgs.title")}
-            </h3>
-            <p className="text-[15px] text-[#526B62]">
-              {t("sdgs.subtitle")}
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {sdgCards.map((sdg) => {
-              const IconComp = sdg.icon;
-              return (
-                <div
-                  key={sdg.code}
-                  className={`rounded-3xl bg-gradient-to-br ${sdg.bgTint} p-6 border ${sdg.borderTint} shadow-sm flex flex-col justify-between gap-4 transition-all hover:-translate-y-0.5 hover:shadow-md`}
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-3 mb-4">
-                      <span
-                        className="inline-flex items-center rounded-full px-3.5 py-1 text-[12px] font-extrabold tracking-wider text-white shadow-sm"
-                        style={{ backgroundColor: sdg.color }}
-                      >
-                        {sdg.code}
-                      </span>
-                      <span
-                        className="flex h-10 w-10 items-center justify-center rounded-xl bg-white shadow-sm border border-black/5"
-                        style={{ color: sdg.color }}
-                      >
-                        <IconComp className="h-5 w-5" />
-                      </span>
-                    </div>
-                    <h4 className="font-heading font-bold text-[#152822] mb-2 text-[17px] leading-snug">
-                      {sdg.title}
-                    </h4>
-                    <p className="text-[14px] text-[#526B62] leading-relaxed">
-                      {sdg.description}
-                    </p>
-                  </div>
-
-                  <div className="flex items-start gap-2 rounded-2xl bg-white/90 border border-black/5 px-3.5 py-2.5 text-[12px] font-semibold text-[#152822]">
-                    <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5 text-[#147D64]" />
-                    <span>{sdg.metric}</span>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </ScrollAnimation>
       </PageContainer>
     </section>
+
+    {/* Part 2: UN Sustainable Development Goals - exactly one screen below the 73px sticky nav. */}
+    <section className="relative min-h-[calc(100svh-73px)] flex flex-col justify-center overflow-hidden py-6 sm:py-10 lg:[@media(max-height:700px)]:py-4 border-t border-neutral-200 bg-gradient-to-b from-primary-50/70 via-neutral-50 to-neutral-50">
+      <div aria-hidden className="pointer-events-none absolute left-1/2 top-0 h-[380px] w-[820px] max-w-full -translate-x-1/2 rounded-full bg-primary-100/40 blur-3xl" />
+      <PageContainer className="relative px-6 md:px-12 lg:px-16 max-w-6xl mx-auto">
+        <div className="text-center max-w-3xl mx-auto mb-5 sm:mb-8">
+          <SoftBadge>{t("sdgs.badge")}</SoftBadge>
+          <h3 className="font-heading text-2xl md:text-3xl font-bold text-[#152822] mb-2">
+            {t("sdgs.title")}
+          </h3>
+          <p className="max-sm:hidden lg:[@media(max-height:700px)]:hidden text-[15px] text-[#526B62]">
+            {t("sdgs.subtitle")}
+          </p>
+        </div>
+
+        <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-4">
+          {sdgCards.map(({ key, n, color, icon: IconComp }) => (
+            <div
+              key={key}
+              className="group flex flex-col gap-2 sm:gap-3 rounded-2xl border border-neutral-200/80 bg-white p-3 sm:p-5 lg:[@media(max-height:700px)]:p-4 shadow-[0_2px_10px_-4px_rgba(13,87,71,0.08)] transition-all hover:-translate-y-0.5 hover:shadow-[0_12px_28px_-12px_rgba(13,87,71,0.22)]"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span
+                  className="flex h-10 w-10 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-xl font-heading text-[18px] sm:text-[22px] font-extrabold text-white shadow-sm"
+                  style={{ backgroundColor: color }}
+                  aria-label={t(`sdgs.${key}.badge`)}
+                >
+                  {nf.format(n)}
+                </span>
+                <span
+                  className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full"
+                  style={{ backgroundColor: `${color}14`, color }}
+                >
+                  <IconComp className="h-4 w-4 sm:h-[18px] sm:w-[18px]" />
+                </span>
+              </div>
+              <h4 className="font-heading text-[13.5px] sm:text-[16px] font-bold leading-snug text-[#152822]">
+                {t(`sdgs.${key}.title`)}
+              </h4>
+              <p className="max-sm:hidden text-[14px] leading-relaxed text-[#526B62]">
+                {t(`sdgs.${key}.description`)}
+              </p>
+            </div>
+          ))}
+        </div>
+      </PageContainer>
+    </section>
+    </>
+  );
+}
+
+function SoftBadge({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="mb-3 inline-flex items-center gap-2 rounded-full border border-primary-200 bg-white/80 px-3 py-1 text-[12px] font-semibold text-primary-800">
+      <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-primary-500" />
+      {children}
+    </span>
   );
 }

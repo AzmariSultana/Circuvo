@@ -18,7 +18,6 @@ import { HowItWorks } from "@/components/HowItWorks";
 import { ScrollAnimation } from "@/components/animations/ScrollAnimation";
 import { FeaturesSection } from "@/components/FeaturesSection";
 import { ImpactSection } from "@/components/ImpactSection";
-import { SustainabilitySection } from "@/components/SustainabilitySection";
 import { MaterialCategorySticker } from "@/components/illustrations/EcoIllustrations";
 import { publicEnv } from "@/lib/env";
 import { parseLandingStats, type LandingStats } from "@/lib/landingStats";
@@ -316,9 +315,7 @@ export default async function Home() {
 
         {/* IMPACT STATISTICS */}
         <ImpactSection initialStats={initialStats} />
-        
-        {/* SUSTAINABILITY & CIRCULAR IMPACT */}
-        <SustainabilitySection />
+        {/* The SDG / circular-economy section lives on /about: it speaks to partners, not households deciding to sell. */}
       </main>
 
       {/* FINAL CTA SECTION */}
