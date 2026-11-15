@@ -1272,10 +1272,10 @@
     }
   },
   "features": {
-    "badge": "Photo help, powered by AI",
+    "badge": "Why Circuvo",
     "heading": {
-      "title": "Not sure what to sell? <highlight>Snap a photo</highlight>",
-      "description": "Add a photo while you sell and Circuvo's AI suggests which scrap categories it sees, so you don't have to guess."
+      "title": "Selling made simple, <highlight>and safe</highlight>",
+      "description": "Photo help when you're not sure what to sell, and ID-checked collectors you can follow live."
     },
     "mockup": {
       "analyzing": "Checking your photo...",
@@ -1286,7 +1286,7 @@
       "estimatedValue": "Plastic, today"
     },
     "vision": {
-      "title": "From a photo to the right category",
+      "title": "Not sure what to sell? Snap a photo",
       "description": "The photo is optional. If you're unsure what your scrap counts as, the AI suggests categories and you confirm them before sending.",
       "list": {
         "identify": "Suggests the recyclable categories it sees in your photo",
@@ -1296,19 +1296,26 @@
     },
     "trust": {
       "title": "Verified & Transparent Network",
-      "description": "Every collector in our network undergoes strict verification. Track your pickup in real-time and review collector ratings before accepting offers.",
+      "description": "Every collector is ID-checked before they can take jobs. Follow your pickup live on the map, and see collector ratings before you accept an offer.",
       "list": {
-        "profiles": "Verified collector profiles and ID checks",
-        "tracking": "Real-time GPS tracking of your pickup",
-        "payments": "Secure, dispute-free digital payments"
+        "profiles": "ID-checked collector profiles",
+        "tracking": "Live map tracking of your pickup",
+        "payments": "A digital receipt for every sale"
       }
     },
     "mockup2": {
       "collectorName": "Alif Hossain",
       "verifiedRating": "Verified Collector • 4.9 Rating",
       "arriving": "Arriving in 15 mins",
-      "live": "LIVE",
       "collectorInitial": "A"
+    },
+    "phone": {
+      "title": "Sell scrap",
+      "suggested": "AI suggests",
+      "chipPlastic": "Plastic",
+      "chipPaper": "Paper",
+      "onTheWay": "Collector on the way",
+      "cta": "Track live"
     }
   },
   "impactSection": {
