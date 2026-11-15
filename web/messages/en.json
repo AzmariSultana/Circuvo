@@ -2219,7 +2219,7 @@
     },
     "circularEconomy": {
       "title": "The Circular Economy Flow",
-      "subtitle": "\"Keeping valuable materials in use through a more efficient recovery cycle.\"",
+      "subtitle": "Keeping valuable materials in use through a more efficient recovery cycle.",
       "steps": {
         "waste": "Waste",
         "collection": "Collection",
@@ -2235,39 +2235,33 @@
       "sdg8": {
         "badge": "SDG 8",
         "title": "Decent Work & Economic Growth",
-        "description": "Creating more accessible earning opportunities for local collectors through Circuvo's organized collection network.",
-        "metric": "Fair rates and digital payouts for local collectors"
+        "description": "Steady, fairly paid pickup work for local scrap collectors."
       },
       "sdg11": {
         "badge": "SDG 11",
         "title": "Sustainable Cities & Communities",
-        "description": "Helping communities manage recyclable waste through organized collection and recovery.",
-        "metric": "Ward-level waste diversion & Solid Waste Rules 2021 compliance"
+        "description": "Organised doorstep collection that keeps recyclables out of city landfills."
       },
       "sdg12": {
         "badge": "SDG 12",
         "title": "Responsible Consumption & Production",
-        "description": "Helping users recover recyclable materials and make more responsible choices about waste.",
-        "metric": "Household scrap sorted at source and sent straight to recyclers"
+        "description": "Households sort scrap at source, and it goes straight to recyclers."
       },
       "badge": "UN Sustainable Development Goals",
       "sdg13": {
         "badge": "SDG 13",
         "title": "Climate action",
-        "description": "Keeping recyclables out of mixed waste is a first step; we report weighed tonnage only, not unverified carbon savings.",
-        "metric": "Weighed tonnage, no carbon claims"
+        "description": "Every kilogram we collect is weighed and recorded, so our impact is measured, not estimated."
       },
       "sdg14": {
         "badge": "SDG 14",
         "title": "Life below water",
-        "description": "Collecting plastics at home before they reach Dhaka's canals, rivers and the Bay of Bengal.",
-        "metric": "Plastic recovered before it reaches rivers"
+        "description": "Collecting plastic at home helps keep it out of Dhaka's canals and rivers."
       },
       "sdg17": {
         "badge": "SDG 17",
         "title": "Partnerships for the goals",
-        "description": "Households, scrap collectors, recyclers and city corporations on one verifiable record.",
-        "metric": "5 connected portals"
+        "description": "Households, collectors, recyclers and city authorities working from one shared record."
       }
     },
     "footer": {
