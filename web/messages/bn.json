@@ -1095,36 +1095,14 @@
     },
     "hero": {
       "badge": "এখন ঢাকায় উপলব্ধ",
-      "headline": "বর্জ্যকে রূপান্তর করুন <highlight>সম্পদে</highlight>",
+      "headline": "ঘরে বসেই ভাঙারি বিক্রি করুন, <highlight>আজকের দামে</highlight>",
       "description": "আপনি যা ফেলে দিচ্ছেন তা আপনার ধারণার চেয়েও বেশি মূল্যবান হতে পারে।",
       "ctaPrimary": "পিকআপ রিকোয়েস্ট করুন",
       "ctaSecondary": "কীভাবে কাজ করে জানুন",
       "trust": {
-        "verifiedCollectors": "যাচাইকৃত কালেক্টর",
-        "smartTracking": "স্মার্ট ট্র্যাকিং",
-        "greenRewards": "গ্রিন রিওয়ার্ডস"
-      },
-      "card": {
-        "aiVision": {
-          "label": "এআই ভিশন",
-          "value": "সক্রিয়"
-        },
-        "estimate": {
-          "label": "অনুমান",
-          "value": "লাইভ"
-        },
-        "logistics": {
-          "label": "লজিস্টিকস",
-          "value": "অপ্টিমাইজড"
-        },
-        "impact": {
-          "label": "প্রভাব",
-          "value": "ট্র্যাকড"
-        },
-        "scan": {
-          "name": "প্লাস্টিকের বোতল",
-          "match": "৯৮% মিল"
-        }
+        "verifiedCollectors": "আইডি-যাচাইকৃত কালেক্টর",
+        "weighedAtDoor": "আপনার সামনেই ওজন",
+        "paidYourWay": "নগদ বা মোবাইল ব্যাংকিং"
       },
       "mascotAlt": "Circuvo মাসকট",
       "floatingConfirmed": {

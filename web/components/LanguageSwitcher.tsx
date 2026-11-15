@@ -56,8 +56,10 @@ export function LanguageSwitcher({ className, comfortable = false }: { className
       aria-label={tCommon("switchLanguage")}
     >
       <Globe size={comfortable ? 17 : 15} className="shrink-0 text-[#147D64]" />
-      <span translate="no" className="notranslate whitespace-nowrap">
-        {currentLocale === "bn" ? "বাংলা" : "EN"}
+      {/* Shows the language you'd switch TO (not the current one), so a Bangla
+          reader on the English page spots "বাংলা" at a glance, and vice versa. */}
+      <span translate="no" lang={currentLocale === "bn" ? "en" : "bn"} className="notranslate whitespace-nowrap">
+        {currentLocale === "bn" ? "EN" : "বাংলা"}
       </span>
     </button>
   );
