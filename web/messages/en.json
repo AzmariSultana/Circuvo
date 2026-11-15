@@ -1169,7 +1169,10 @@
           "examples": "Mixed recyclable items the collector will sort"
         }
       },
-      "rate": "৳{min, number} – {max, number} / kg"
+      "rate": "৳{min, number} – {max, number} / kg",
+      "updated": "Rates last updated {date}",
+      "range": "৳{min, number}–{max, number}",
+      "perKg": "/kg"
     },
     "ecosystem": {
       "badge": "Connected circular economy",
