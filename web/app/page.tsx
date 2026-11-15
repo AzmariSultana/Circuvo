@@ -21,6 +21,7 @@ import { ImpactSection } from "@/components/ImpactSection";
 import { SustainabilitySection } from "@/components/SustainabilitySection";
 import { MaterialCategorySticker } from "@/components/illustrations/EcoIllustrations";
 import { publicEnv } from "@/lib/env";
+import { parseLandingStats, type LandingStats } from "@/lib/landingStats";
 import { getTranslations } from "next-intl/server";
 
 export default async function Home() {
@@ -29,18 +30,13 @@ export default async function Home() {
   // (household, collector, admin, government), so the landing page always
   // renders and the nav's dashboard link goes to the portal last used.
 
-  let initialStats = null;
+  let initialStats: LandingStats | null = null;
   try {
     const res = await fetch(`${publicEnv.NEXT_PUBLIC_API_URL}/landing/stats`, {
       next: { revalidate: 300 },
     });
     if (res.ok) {
-      const json = await res.json();
-      initialStats = {
-        totalWasteRecycled: typeof json.data?.totalWasteRecycled === 'number' ? json.data.totalWasteRecycled : 0,
-        completedPickups: typeof json.data?.completedPickups === 'number' ? json.data.completedPickups : 0,
-        verifiedCollectors: typeof json.data?.verifiedCollectors === 'number' ? json.data.verifiedCollectors : 0,
-      };
+      initialStats = parseLandingStats((await res.json()).data);
     }
   } catch {
     // Ignore fetch errors, will fallback on client or DEFAULT_STATS
