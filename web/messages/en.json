@@ -4425,7 +4425,9 @@
       "sdg13Title": "Climate Action",
       "sdg13Desc": "Recyclables kept out of mixed waste",
       "sdg14Title": "Life Below Water",
-      "sdg14Desc": "Plastic intercepted before waterways"
+      "sdg14Desc": "Plastic intercepted before waterways",
+      "pickupsUnit": "{count, plural, one {pickup} other {pickups}}",
+      "kgUnit": "kg"
     },
     "loadError": "Couldn't load your recycling impact. Please try again."
   },
