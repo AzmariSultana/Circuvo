@@ -1095,36 +1095,14 @@
     },
     "hero": {
       "badge": "Now available in Dhaka",
-      "headline": "Transforming Waste into <highlight>Value</highlight>",
+      "headline": "Sell scrap from your place, <line>at <highlight>today's price</highlight></line>",
       "description": "What you throw away could be worth more than you think.",
       "ctaPrimary": "Request a pickup",
       "ctaSecondary": "Learn how it works",
       "trust": {
-        "verifiedCollectors": "Verified Collectors",
-        "smartTracking": "Smart Tracking",
-        "greenRewards": "Green Rewards"
-      },
-      "card": {
-        "aiVision": {
-          "label": "AI Vision",
-          "value": "Active"
-        },
-        "estimate": {
-          "label": "Estimate",
-          "value": "Live"
-        },
-        "logistics": {
-          "label": "Logistics",
-          "value": "Optimized"
-        },
-        "impact": {
-          "label": "Impact",
-          "value": "Tracked"
-        },
-        "scan": {
-          "name": "Plastic Bottle",
-          "match": "98% Match"
-        }
+        "verifiedCollectors": "Verified collectors",
+        "weighedAtDoor": "Weighed in front of you",
+        "paidYourWay": "Cash or mobile banking"
       },
       "mascotAlt": "Circuvo mascot",
       "floatingConfirmed": {
