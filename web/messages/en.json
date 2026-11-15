@@ -1310,18 +1310,23 @@
   },
   "impactSection": {
     "stats": {
-      "wasteRecycled": "KG SCRAP COLLECTED",
-      "pickups": "SUCCESSFUL PICKUPS",
-      "partners": "VERIFIED PARTNERS"
+      "wasteRecycled": "Scrap collected",
+      "pickups": "Completed pickups",
+      "paidToHouseholds": "Paid to households",
+      "partners": "Verified partners"
     },
     "heading": {
-      "title": "Circuvo by the Numbers",
-      "description": "Turning everyday activity into measurable progress."
+      "title": "Our progress in Dhaka so far",
+      "description": "Real numbers from completed pickups, updated every few minutes."
     },
     "launching": {
       "title": "We've just launched in Dhaka",
-      "body": "Live numbers for scrap collected, pickups and verified collectors will appear here once the first neighbourhoods are up and running."
-    }
+      "body": "Live numbers for scrap collected, pickups and money paid to households will appear here once the first neighbourhoods are up and running."
+    },
+    "units": {
+      "kg": "kg"
+    },
+    "badge": "Live numbers"
   },
   "authShell": {
     "headline": "Give Your Waste a <highlight>Second Life.</highlight>",
