@@ -1,5 +1,6 @@
 "use client";
 
+import { itemKey, useMaterialName } from "@/lib/materials";
 import * as React from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
@@ -105,6 +106,7 @@ export default function CollectorDashboardPage() {
   const t = useTranslations("collectorDashboard");
   const tSell = useTranslations("sell");
   const tWaste = useTranslations("wasteCategories");
+  const categoryLabel = useMaterialName();
   const tErrors = useTranslations("apiErrors");
   const tFields = useTranslations("apiErrorFields");
   const tCommon = useTranslations("common");
@@ -264,8 +266,6 @@ export default function CollectorDashboardPage() {
   const totalCategoryKg = rankedCategories.reduce((sum, item) => sum + item.weight, 0);
   const maxCategoryKg = rankedCategories[0]?.weight ?? 0;
 
-  const categoryLabel = (category: string) =>
-    isWasteCategory(category) ? tWaste(`${category}.label`) : category;
 
   return (
     <CollectorMain>
@@ -571,7 +571,7 @@ export default function CollectorDashboardPage() {
                 <p className="text-body-sm text-neutral-600 truncate">
                   {describeWhen(nextPickup.pickupDate, (k) => tSell(k), locale)}
                   {" · "}
-                  {nextPickup.items.map((item) => categoryLabel(item.category)).join(", ")}
+                  {nextPickup.items.map((item) => categoryLabel(itemKey(item))).join(", ")}
                   {formatEstimatedWeightRange(
                     nextPickup.estimatedMinKg,
                     nextPickup.estimatedMaxKg,
@@ -668,7 +668,7 @@ export default function CollectorDashboardPage() {
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center justify-between gap-3">
                           <span className="text-body-sm font-bold text-neutral-900">
-                            {categoryLabel(item.category)}
+                            {categoryLabel(itemKey(item))}
                           </span>
                           <span className="font-data text-body-sm font-extrabold tabular-nums text-primary-700">
                             {decFmt.format(item.weight)} {t("unitKg")}

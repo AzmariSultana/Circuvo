@@ -1,5 +1,6 @@
 "use client";
 
+import { useMaterialName } from "@/lib/materials";
 import { HandoverDetailModal } from "@/components/government/HandoverDetailModal";
 import { useL } from "@/lib/useL";
 
@@ -139,10 +140,7 @@ function GovernmentHandoversContent() {
     [intlLocale],
   );
 
-  const formatMaterial = (material: string) => {
-    const upper = material.toUpperCase();
-    return isWasteCategory(upper) ? tWaste(`${upper}.label`) : material;
-  };
+  const formatMaterial = useMaterialName();
 
   const loadData = React.useCallback(
     async (opts?: { cursor?: string; append?: boolean }) => {

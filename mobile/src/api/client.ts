@@ -35,7 +35,7 @@ const NO_REFRESH_PATHS = new Set([
 
 const unauthorizedListeners = new Set<() => void>();
 
-/** Notified when a request stays 401 after a refresh attempt — the session is gone. */
+/** Notified when a request stays 401 after a refresh attempt, the session is gone. */
 export function onUnauthorized(listener: () => void): () => void {
   unauthorizedListeners.add(listener);
   return () => unauthorizedListeners.delete(listener);

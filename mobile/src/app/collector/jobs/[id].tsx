@@ -1,4 +1,6 @@
 import { Image } from "expo-image";
+import { formatItemAmount } from "@/features/pickups/amount";
+import { useItemLabel } from "@/features/catalog/hooks";
 import { router, useLocalSearchParams } from "expo-router";
 import { EyeOff } from "lucide-react-native";
 import { ScrollView, StyleSheet, View } from "react-native";
@@ -7,8 +9,8 @@ import { Button, Card, ErrorState, LedgerRow, LoadingState, Screen, Stamp, Text 
 import { ActiveJobCard } from "@/features/jobs/components/ActiveJobCard";
 import { OfferForm } from "@/features/jobs/components/OfferForm";
 import { useIgnoreJob, useJob } from "@/features/jobs/hooks";
-import { categoryLabel, describeWeight, summarizeCategories } from "@/features/pickups/meta";
-import { useT } from "@/i18n/I18nProvider";
+import { describeWeight, summarizeCategories } from "@/features/pickups/meta";
+import { useI18n, useT } from "@/i18n/I18nProvider";
 import { useFormat } from "@/i18n/useFormat";
 import { confirm } from "@/lib/confirm";
 import { errorMessage } from "@/lib/errors";
@@ -16,7 +18,9 @@ import { resolveImageUrl } from "@/lib/media";
 import { radius, space } from "@/theme/tokens";
 
 export default function JobDetail() {
+  const { locale } = useI18n();
   const t = useT();
+  const itemLabel = useItemLabel();
   const format = useFormat();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { job, isAssigned, isPending, error } = useJob(id);
@@ -57,7 +61,7 @@ export default function JobDetail() {
     <Screen edges={[]} keyboard>
       <View style={styles.title}>
         <Stamp label={job.hasSubmittedOffer ? t.jobs.offerSent : t.jobs.open} tone={job.hasSubmittedOffer ? "accent" : "warning"} />
-        <Text variant="h1">{summarizeCategories(job.items, t, 3)}</Text>
+        <Text variant="h1">{summarizeCategories(job.items, itemLabel, 3)}</Text>
         <Text tone="muted">{job.pickupFormattedAddress}</Text>
       </View>
 
@@ -75,10 +79,8 @@ export default function JobDetail() {
         {job.items.map((item) => (
           <LedgerRow
             key={item.id}
-            label={categoryLabel(item.category, t)}
-            value={
-              item.quantity ? (item.quantityUnit === "kg" ? format.kg(item.quantity) : `${item.quantity} ${item.quantityUnit ?? ""}`.trim()) : "—"
-            }
+            label={itemLabel(item)}
+            value={formatItemAmount(item, locale === "bn") ?? "-"}
           />
         ))}
         {job.wasteDescription && (

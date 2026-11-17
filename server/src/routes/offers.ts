@@ -82,13 +82,13 @@ offersRouter.post(
     const pickup = await prisma.pickupRequest.findUnique({
       where: { id: pickupRequestId },
       include: {
-        items: { select: { category: true, exactWeightKg: true, quantity: true, quantityUnit: true } },
+        items: { select: { category: true, materialKey: true, exactWeightKg: true, quantity: true, quantityUnit: true } },
         preferredCollectors: { where: { id: req.user!.id }, select: { id: true } },
         ignoredByCollectors: { where: { id: req.user!.id }, select: { id: true } },
         wasteAnalysisReport: { select: { needsAdminReview: true, reviewStatus: true } },
       },
     });
-    // Same visibility rules as the open-jobs board — a collector can't bid on
+    // Same visibility rules as the open-jobs board, a collector can't bid on
     // something they can't see by guessing its id.
     const heldForReview =
       !!pickup?.wasteAnalysisReport?.needsAdminReview &&
@@ -121,13 +121,13 @@ offersRouter.post(
 
     // Every requested category needs a rate, and the headline total is derived
     // here from those rates; never taken from the client.
-    const missingRate = pickup.items.find((i) => !(bidAmountsPerKg[i.category] && bidAmountsPerKg[i.category]! > 0));
+    const missingRate = pickup.items.find((i) => !((bidAmountsPerKg[i.materialKey] ?? 0) > 0));
     if (missingRate) {
       sendError(
         res,
         400,
         "MISSING_CATEGORY_RATE",
-        `Enter a price per kg for ${missingRate.category}.`,
+        `Enter a price per kg for ${missingRate.materialKey}.`,
         { category: missingRate.category },
       );
       return;

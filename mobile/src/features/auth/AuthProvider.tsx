@@ -97,7 +97,7 @@ export function useAuth(): AuthContextValue {
 
 export type SessionDestination = "auth" | "verify" | "user" | "collector" | "webOnly";
 
-/** Where a session belongs — drives the route guards in the root layout. */
+/** Where a session belongs, drives the route guards in the root layout. */
 export function sessionDestination(status: SessionStatus, user: AuthUser | null): SessionDestination {
   if (status !== "signedIn" || !user) return "auth";
   if (!user.isEmailVerified) return "verify";

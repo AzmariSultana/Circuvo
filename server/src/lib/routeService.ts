@@ -95,7 +95,7 @@ export type SuggestedRouteResult =
   | { ok: true; origin: LatLng; stops: SuggestedStop[]; nearbyOpenPickupIds: string[]; upcomingPickupIds: string[] }
   | { ok: false; reason: "no_origin" };
 
-/** Stateless — computed fresh every call, nothing persisted. */
+/** Stateless, computed fresh every call, nothing persisted. */
 export async function getSuggestedRoute(collectorId: string): Promise<SuggestedRouteResult> {
   const origin = await resolveCollectorOrigin(collectorId);
   if (!origin) return { ok: false, reason: "no_origin" };
@@ -114,7 +114,7 @@ export async function getSuggestedRoute(collectorId: string): Promise<SuggestedR
       id: { notIn: excludeIds },
       latitude: { not: null },
       longitude: { not: null },
-      // A pickup scheduled for a future day isn't due yet — don't let it into
+      // A pickup scheduled for a future day isn't due yet, don't let it into
       // today's route just because the collector already holds the job.
       pickupDate: { lt: tomorrowInDhaka },
     },
@@ -157,7 +157,7 @@ export type StartRouteResult =
   | { ok: true; routePlanId: string; firstPickupRequestId: string | null }
   | { ok: false; reason: "no_origin" | "already_active" | "no_valid_stops" | "capacity_exceeded" };
 
-/** Re-validates and re-optimizes server-side — never trusts client-submitted order. */
+/** Re-validates and re-optimizes server-side, never trusts client-submitted order. */
 export async function startRoute(collectorId: string, pickupRequestIds: string[]): Promise<StartRouteResult> {
   const profile = await prisma.collectorProfile.findUnique({
     where: { userId: collectorId },
@@ -317,7 +317,7 @@ async function promoteNextQueuedStopOrComplete(routePlanId: string): Promise<voi
 }
 
 /**
- * Idempotent — no-ops unless `pickupRequestId` is the current stop on an active route.
+ * Idempotent, no-ops unless `pickupRequestId` is the current stop on an active route.
  * Called both when a route stop's pickup completes naturally and after a skip.
  */
 export async function advanceRouteIfNeeded(pickupRequestId: string): Promise<void> {
@@ -341,10 +341,10 @@ export async function advanceRouteIfNeeded(pickupRequestId: string): Promise<voi
 }
 
 /**
- * Idempotent — no-ops unless `pickupRequestId` is a QUEUED stop on an active route.
- * Called whenever a pickup leaves the route without completing it — a household
+ * Idempotent, no-ops unless `pickupRequestId` is a QUEUED stop on an active route.
+ * Called whenever a pickup leaves the route without completing it, a household
  * cancelling a mid-route/expired pickup, or a collector stopping one they can't
- * finish — so the route drops that stop rather than get stuck waiting on it forever.
+ * finish, so the route drops that stop rather than get stuck waiting on it forever.
  */
 export async function removePickupFromActiveRoute(pickupRequestId: string): Promise<void> {
   const stop = await prisma.routeStop.findFirst({
@@ -366,7 +366,7 @@ export async function removePickupFromActiveRoute(pickupRequestId: string): Prom
   await broadcastQueuePositions(stop.routePlanId);
 }
 
-/** Fire-and-forget from the offer-accept flow — failure here never affects the core assignment. */
+/** Fire-and-forget from the offer-accept flow, failure here never affects the core assignment. */
 export async function attachPickupToActiveRouteIfAny(collectorId: string, pickupRequestId: string): Promise<void> {
   const routePlan = await prisma.routePlan.findFirst({
     where: { collectorId, status: RoutePlanStatus.ACTIVE },

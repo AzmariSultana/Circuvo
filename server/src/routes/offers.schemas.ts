@@ -1,5 +1,5 @@
+import { materialKeySchema } from "../lib/materials";
 import { z } from "zod";
-import { WasteCategory } from "@prisma/client";
 
 const pickupRequestIdSchema = z.string().trim().min(1, "pickupRequestId is required");
 
@@ -24,8 +24,9 @@ export const submitOfferSchema = z
       .max(MAX_BID_AMOUNT_BDT, `bidAmount must be ${MAX_BID_AMOUNT_BDT.toLocaleString("en-US")} or less`)
       .optional(),
     // Per-kg rates per known category; capped so a typo can't create a fortune-sized payment.
-    bidAmountsPerKg: z.partialRecord(
-      z.nativeEnum(WasteCategory),
+    // Keyed by material ("METAL", "METAL_COPPER"); every key must be an item on the pickup (checked in the route).
+    bidAmountsPerKg: z.record(
+      materialKeySchema,
       z
         .number({ error: "bid amount must be a number" })
         .finite("bid amount must be a finite number")

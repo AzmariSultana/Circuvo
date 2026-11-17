@@ -13,7 +13,7 @@ export const ErrorBanner = React.forwardRef<HTMLParagraphElement, ErrorBannerPro
     React.useImperativeHandle(ref, () => innerRef.current as HTMLParagraphElement);
 
     // Errors often render at the top of a long form while the user is at the
-    // submit button — bring the message into view so the failure isn't silent.
+    // submit button, bring the message into view so the failure isn't silent.
     React.useEffect(() => {
       innerRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
     }, [children]);

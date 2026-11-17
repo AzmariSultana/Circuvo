@@ -33,8 +33,8 @@ export default async function RefundPage() {
           body: (
             <p>
               {L(
-                "নগদ টাকা হাতে পেলে অ্যাপে নিশ্চিত করুন। কালেক্টর টাকা দিয়েছেন বললেও আপনি না পেলে ‘পাইনি’ চাপুন — Circuvo বিষয়টি দেখবে এবং প্রয়োজনে কালেক্টরের অ্যাকাউন্ট সাময়িক বন্ধ করবে।",
-                "Confirm cash in the app once it is in your hand. If the collector says they paid but you didn't receive it, tap ‘I didn't’ — Circuvo will review it and can suspend the collector's account if needed.",
+                "নগদ টাকা হাতে পেলে অ্যাপে নিশ্চিত করুন। কালেক্টর টাকা দিয়েছেন বললেও আপনি না পেলে ‘পাইনি’ চাপুন, Circuvo বিষয়টি দেখবে এবং প্রয়োজনে কালেক্টরের অ্যাকাউন্ট সাময়িক বন্ধ করবে।",
+                "Confirm cash in the app once it is in your hand. If the collector says they paid but you didn't receive it, tap ‘I didn't’, Circuvo will review it and can suspend the collector's account if needed.",
               )}
             </p>
           ),

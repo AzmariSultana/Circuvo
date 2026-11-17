@@ -9,7 +9,7 @@ export interface PaginatedResult<T> {
 
 /**
  * Fetches page 1 on mount, exposes `loadMore()` for subsequent pages.
- * `fetchPage` must be stable (e.g. wrapped in useCallback) — it re-runs
+ * `fetchPage` must be stable (e.g. wrapped in useCallback), it re-runs
  * the initial fetch whenever its identity changes.
  */
 export function useCursorPagination<T>(

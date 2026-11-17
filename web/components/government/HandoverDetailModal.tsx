@@ -132,7 +132,7 @@ export function HandoverDetailModal({ id, onClose, onChanged }: { id: string; on
             <div>
               <dt className="text-neutral-600">{L("কালেক্টর", "Collector")}</dt>
               <dd className="font-semibold">{h.collector.fullName}</dd>
-              <dd className="text-neutral-600">{h.collector.collectorProfile?.serviceArea ?? "—"}</dd>
+              <dd className="text-neutral-600">{h.collector.collectorProfile?.serviceArea ?? "-"}</dd>
             </div>
             <div>
               <dt className="text-neutral-600">{L("ঘোষিত ওজন", "Declared weight")}</dt>
@@ -172,7 +172,7 @@ export function HandoverDetailModal({ id, onClose, onChanged }: { id: string; on
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <Field label={L("গ্রহণকারী কেন্দ্র", "Receiving facility")}>
                   <Select value={facilityId} onChange={(e) => setFacilityId(e.target.value)}>
-                    <option value="">—</option>
+                    <option value="">-</option>
                     {facilities.map((x) => (
                       <option key={x.id} value={x.id}>{x.name}</option>
                     ))}
@@ -180,7 +180,7 @@ export function HandoverDetailModal({ id, onClose, onChanged }: { id: string; on
                 </Field>
                 <Field label={L("কার্যক্রম", "Programme")}>
                   <Select value={programId} onChange={(e) => setProgramId(e.target.value)}>
-                    <option value="">—</option>
+                    <option value="">-</option>
                     {programs.map((p) => (
                       <option key={p.id} value={p.id}>{p.title}</option>
                     ))}

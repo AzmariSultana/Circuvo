@@ -109,7 +109,7 @@ export function createSocketServer(httpServer: HttpServer): Server {
     pubClient.on("error", (err) => logger.error({ err }, "Redis pub client error"));
     subClient.on("error", (err) => logger.error({ err }, "Redis sub client error"));
     io.adapter(createAdapter(pubClient, subClient));
-    logger.info("Socket.IO Redis adapter attached — events will fan out across instances");
+    logger.info("Socket.IO Redis adapter attached, events will fan out across instances");
   }
 
   io.use(authenticateSocket);
@@ -169,7 +169,7 @@ export function createSocketServer(httpServer: HttpServer): Server {
 
 export function getIO(): Server {
   if (!io) {
-    throw new Error("Socket.io server has not been initialized yet — call createSocketServer() first.");
+    throw new Error("Socket.io server has not been initialized yet, call createSocketServer() first.");
   }
   return io;
 }

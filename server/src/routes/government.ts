@@ -568,7 +568,7 @@ async function ensureDefaultGovernmentPrograms() {
     await prisma.governmentProgram.createMany({
       data: [
         {
-          title: "Plastic Bottle Collection Drive — Mirpur",
+          title: "Plastic Bottle Collection Drive, Mirpur",
           description: "Source-segregated PET & HDPE recovery campaign in Ward 6, 7 & 11 under Solid Waste Management Rules 2021.",
           agency: "Dhaka North City Corporation (DNCC)",
           cityCorporation: "DNCC",
@@ -580,7 +580,7 @@ async function ensureDefaultGovernmentPrograms() {
           endDate: twoMonthsAhead,
         },
         {
-          title: "E-Waste Recovery Campaign — Gulshan / Banani",
+          title: "E-Waste Recovery Campaign, Gulshan / Banani",
           description: "Authorized collection of household electronics, circuit boards, and batteries for certified dismantling.",
           agency: "Department of Environment (DoE)",
           cityCorporation: "DNCC",
@@ -592,7 +592,7 @@ async function ensureDefaultGovernmentPrograms() {
           endDate: twoMonthsAhead,
         },
         {
-          title: "Paper & Cardboard Drive — Dhanmondi",
+          title: "Paper & Cardboard Drive, Dhanmondi",
           description: "Municipal paper, carton, and book recovery program in partnership with verified local collectors.",
           agency: "Dhaka South City Corporation (DSCC)",
           cityCorporation: "DSCC",

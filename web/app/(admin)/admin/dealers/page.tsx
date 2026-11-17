@@ -122,7 +122,7 @@ export default function AdminDealersPage() {
                     <div className="flex flex-wrap items-center gap-4 text-caption text-neutral-600">
                       <span className="inline-flex items-center gap-1">
                         <MapPin className="h-4 w-4" />
-                        {p?.serviceArea || L("ঢাকা", "Dhaka")} · {p?.formattedAddress || "—"}
+                        {p?.serviceArea || L("ঢাকা", "Dhaka")} · {p?.formattedAddress || "-"}
                       </span>
                       {d.phone && (
                         <span className="inline-flex items-center gap-1 font-data">

@@ -1,5 +1,6 @@
 "use client";
 
+import { dealerRate, familyOf, useMaterials } from "@/lib/materials";
 import { useL } from "@/lib/useL";
 
 import * as React from "react";
@@ -34,7 +35,7 @@ export default function DealerSupplyPage() {
 
   const filtered = React.useMemo(() => {
     if (materialFilter === "ALL") return supply;
-    return supply.filter((s) => s.materials.some((m) => m.material === materialFilter));
+    return supply.filter((s) => s.materials.some((m) => familyOf(m.material) === materialFilter));
   }, [supply, materialFilter]);
 
   return (
@@ -199,7 +200,8 @@ function OfferModal({ item, onClose, onSent }: { item: CollectorSupplyItem; onCl
   const L = useL();
   const f = useFormat();
   const mat = useMaterialLabel();
-  const [rows, setRows] = React.useState(() => item.materials.map((m) => ({ material: m.material as WasteCategory, max: m.weightKg, weight: "", rate: "" })));
+  const materials = useMaterials();
+  const [rows, setRows] = React.useState(() => item.materials.map((m) => ({ material: m.material, max: m.weightKg, weight: "", rate: "" })));
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -207,10 +209,10 @@ function OfferModal({ item, onClose, onSent }: { item: CollectorSupplyItem; onCl
     getDealerDashboard()
       .then((d) => {
         const rates = d.profile?.buyingRates ?? {};
-        setRows((rs) => rs.map((r) => ({ ...r, rate: r.rate || (rates[r.material] ? String(rates[r.material]) : "") })));
+        setRows((rs) => rs.map((r) => ({ ...r, rate: r.rate || String(dealerRate(rates, r.material, materials)) })));
       })
       .catch(() => undefined);
-  }, []);
+  }, [materials]);
 
   const items = rows
     .map((r) => ({ material: r.material, weightKg: Number(r.weight), pricePerKg: Number(r.rate) }))

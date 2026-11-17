@@ -3,7 +3,7 @@ export interface LatLng {
   lng: number;
 }
 
-/** Dhaka city centre — default view before we know where the user is. */
+/** Dhaka city centre, default view before we know where the user is. */
 export const DHAKA_CENTER: LatLng = { lat: 23.8103, lng: 90.4125 };
 
 const EARTH_RADIUS_KM = 6371;

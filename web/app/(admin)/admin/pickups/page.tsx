@@ -1,5 +1,6 @@
 "use client";
 
+import { itemKey, useMaterialName } from "@/lib/materials";
 import * as React from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
@@ -188,12 +189,9 @@ function AdminPickupsLedgerView({
       ? tStatus(status as Parameters<typeof tStatus>[0])
       : status;
 
+  const materialName = useMaterialName();
   const formatItemsSummary = (items: AdminPickupListItem["items"]) => {
-    const names = items.map((item) =>
-      KNOWN_CATEGORIES.has(item.category)
-        ? tWaste(`${item.category}.label` as Parameters<typeof tWaste>[0])
-        : item.category,
-    );
+    const names = items.map((item) => materialName(itemKey(item)));
     return Array.from(new Set(names)).join(", ");
   };
 

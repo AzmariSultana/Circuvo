@@ -51,7 +51,7 @@ function limiter(name: string, windowMs: number, limit: number, extra: Partial<O
     standardHeaders: "draft-7",
     legacyHeaders: false,
     store: redis ? new RedisStore(`rl:${name}:`) : undefined,
-    // Dev: every tab/role on one machine shares an IP — don't lock yourself out.
+    // Dev: every tab/role on one machine shares an IP, don't lock yourself out.
     skip: isDevOrTest,
     handler: (_req, res) => {
       res.status(429).json({ error: { code: "RATE_LIMITED", message: "Too many requests. Please slow down and try again shortly." } });
@@ -122,14 +122,14 @@ export const photoDailyQuota = limiter("photo-day", 24 * 60 * 60 * 1000, env.PHO
   keyGenerator: (req) => `u:${req.user?.id ?? fallbackIpKey(req)}`,
 });
 
-/** Writes that notify other people (offers, messages, complaints) — spam control. */
+/** Writes that notify other people (offers, messages, complaints), spam control. */
 export const writeRateLimiter = limiter("write", 60 * 1000, 30);
 
 /** Unauthenticated public endpoints (landing stats, feedback). */
 export const publicRateLimiter = limiter("public", 60 * 1000, 30);
 
 // Host-only cookies by default. Set COOKIE_DOMAIN (e.g. ".circuvo.com") only
-// when web and API live on sibling subdomains of a domain you own — never a
+// when web and API live on sibling subdomains of a domain you own, never a
 // shared suffix like .onrender.com/.vercel.app, which browsers reject.
 export const secureCookieOptions = {
   httpOnly: true,

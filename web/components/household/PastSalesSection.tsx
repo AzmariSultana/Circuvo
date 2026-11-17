@@ -1,5 +1,7 @@
 "use client";
 
+import { itemKey, useItemLabel } from "@/lib/materials";
+
 import * as React from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
@@ -19,6 +21,7 @@ import { cn } from "@/lib/utils";
 export function PastSalesSection() {
   const t = useTranslations("pastSales");
   const tSell = useTranslations("sell");
+  const itemLabel = useItemLabel((c) => tSell(`items.${c}`));
   const tErrors = useTranslations("apiErrors");
   const tFields = useTranslations("apiErrorFields");
   const locale = useLocale();
@@ -41,7 +44,7 @@ export function PastSalesSection() {
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 
   const amount = (p: PickupRequestSummary) =>
-    p.items.reduce((s, i) => s + (i.exactWeightKg ?? 0) * (p.bidAmountsPerKg?.[i.category] ?? 0), 0);
+    p.items.reduce((s, i) => s + (i.exactWeightKg ?? 0) * (p.bidAmountsPerKg?.[itemKey(i)] ?? 0), 0);
 
   if (isInitialLoading) {
     return (
@@ -117,7 +120,7 @@ export function PastSalesSection() {
                         className="inline-flex items-center gap-1.5 rounded-xl border border-[#DFECE5] bg-[#F7FCF9] px-2.5 py-1 text-body-sm font-bold text-neutral-900"
                       >
                         <MaterialCategorySticker category={i.category} className="h-6 w-7" />
-                        <span>{tSell(`items.${i.category}`)}</span>
+                        <span>{itemLabel(i)}</span>
                       </span>
                     ))}
                   </div>

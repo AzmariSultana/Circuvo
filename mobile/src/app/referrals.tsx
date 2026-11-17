@@ -15,7 +15,7 @@ import { formatPoints } from "@/lib/format";
 import { useTheme } from "@/theme/ThemeProvider";
 import { radius, space } from "@/theme/tokens";
 
-/** Successful-referral milestones — mirrors web/app/(user)/referrals/page.tsx; rewards are `t.referrals.milestoneRewards`. */
+/** Successful-referral milestones, mirrors web/app/(user)/referrals/page.tsx; rewards are `t.referrals.milestoneRewards`. */
 const MILESTONES = [10, 20, 30, 50];
 
 export default function Referrals() {

@@ -8,7 +8,8 @@ import { useFormat } from "@/i18n/useFormat";
 import { formatBdt } from "@/lib/format";
 import { space } from "@/theme/tokens";
 
-import { categoryLabel } from "../meta";
+import { useItemLabel } from "@/features/catalog/hooks";
+import type { WasteCategory } from "@/api/pickups";
 
 interface OfferCardProps {
   offer: PickupOffer;
@@ -20,6 +21,7 @@ interface OfferCardProps {
 /** A collector's bid: per-kg rates per category and the estimated total. */
 export function OfferCard({ offer, onAccept, accepting, disabled }: OfferCardProps) {
   const t = useT();
+  const itemLabel = useItemLabel();
   const format = useFormat();
   const rates = Object.entries(offer.bidAmountsPerKg ?? {});
 
@@ -50,7 +52,7 @@ export function OfferCard({ offer, onAccept, accepting, disabled }: OfferCardPro
           {rates.map(([category, rate]) => (
             <LedgerRow
               key={category}
-              label={categoryLabel(category, t)}
+              label={itemLabel({ category: category.split("_")[0] as WasteCategory, materialKey: category })}
               value={t.common.perKg(formatBdt(rate))}
             />
           ))}

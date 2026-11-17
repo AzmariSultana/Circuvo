@@ -20,9 +20,9 @@ export default async function PartnershipsPage() {
           body: (
             <Bullets
               items={[
-                L("এলাকাভিত্তিক সমষ্টিগত হিসাব — কোন ওয়ার্ডে কত কেজি, কোন জিনিস।", "Aggregate, area-level figures — how many kg, which materials, which wards."),
+                L("এলাকাভিত্তিক সমষ্টিগত হিসাব, কোন ওয়ার্ডে কত কেজি, কোন জিনিস।", "Aggregate, area-level figures, how many kg, which materials, which wards."),
                 L("সংগ্রহ কার্যক্রম পরিচালনা ও অগ্রগতি দেখা।", "Running collection programmes and tracking their progress."),
-                L("অনুমোদিত সংগ্রহকেন্দ্রে মাল হস্তান্তর — ওজন যাচাই ও নথিসহ।", "Handovers to authorised collection points — with weight verification and documents."),
+                L("অনুমোদিত সংগ্রহকেন্দ্রে মাল হস্তান্তর, ওজন যাচাই ও নথিসহ।", "Handovers to authorised collection points, with weight verification and documents."),
                 L("CSV ও PDF রিপোর্ট, প্রতিটি রপ্তানি অডিট লগে।", "CSV and PDF reports, every export audit-logged."),
               ]}
             />

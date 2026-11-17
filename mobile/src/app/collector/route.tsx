@@ -1,4 +1,5 @@
 import { router } from "expo-router";
+import { useItemLabel } from "@/features/catalog/hooks";
 import { Check, MapPinOff, Route as RouteIcon } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -174,6 +175,7 @@ function StopRow({
 }) {
   const { colors, accent } = useTheme();
   const t = useT();
+  const itemLabel = useItemLabel();
   const name = pickup.requester?.fullName ?? t.common.household;
   return (
     <Pressable
@@ -194,7 +196,7 @@ function StopRow({
             {name}
           </Text>
           <Text variant="small" tone="muted" numberOfLines={1}>
-            {summarizeCategories(pickup.items, t)} · {pickup.pickupFormattedAddress}
+            {summarizeCategories(pickup.items, itemLabel)} · {pickup.pickupFormattedAddress}
           </Text>
           <Text variant="data" tone="faint">
             {detail}

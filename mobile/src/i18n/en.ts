@@ -2,7 +2,7 @@ import type { PickupStatus, PickupStopReason, WasteCategory } from "@/api/pickup
 import type { VehicleType } from "@/api/types";
 
 /**
- * English strings — the source of truth. `bn.ts` is typed against this shape, so
+ * English strings, the source of truth. `bn.ts` is typed against this shape, so
  * a key missing from the Bangla dictionary fails the typecheck.
  */
 const en = {
@@ -82,11 +82,11 @@ const en = {
 
   categories: {
     PLASTIC: { label: "Plastic", hint: "Bottles, containers" },
-    PAPER: { label: "Paper", hint: "Cardboard, newsprint" },
-    METAL: { label: "Metal", hint: "Cans, scrap" },
-    GLASS: { label: "Glass", hint: "Bottles, jars" },
-    ELECTRONIC: { label: "E-waste", hint: "Cables, devices" },
-    ORGANIC: { label: "Organic", hint: "Food, garden" },
+    PAPER: { label: "Paper & newspaper", hint: "Cardboard, newsprint" },
+    METAL: { label: "Iron, tin & metal", hint: "Cans, scrap" },
+    GLASS: { label: "Glass bottles & jars", hint: "Bottles, jars" },
+    ELECTRONIC: { label: "Old electronics", hint: "Cables, devices" },
+    ORGANIC: { label: "Organic waste", hint: "Food, garden" },
     MIXED: { label: "Mixed", hint: "Sorted later" },
     OTHER: { label: "Other", hint: "Anything else" },
   } satisfies Record<WasteCategory, { label: string; hint: string }>,
@@ -248,7 +248,7 @@ const en = {
     label: "Green points",
     summary: (points: number, tier: string) => `${points} green points, ${tier} tier`,
     toNext: (points: string, tier: string) => `${points} more lifetime points to reach ${tier}`,
-    topTier: "Top tier reached — Platinum gifts unlocked",
+    topTier: "Top tier reached, Platinum gifts unlocked",
   },
 
   rewards: {
@@ -314,8 +314,12 @@ const en = {
     scanPrompt: "Not sure what it is?",
     scanPromptBody: "Scan it with Vision AI for the category and an estimated value.",
     materials: "Materials",
-    materialsHint: "Pick everything you have. Weight is optional — collectors confirm it on a scale.",
+    materialsHint: "Pick everything you have. Weight is optional, collectors confirm it on a scale.",
     estimatedKg: (category: string) => `${category} estimated kilograms`,
+    groups: { PAPER: "Paper", PLASTIC: "Plastic", METAL: "Metal", GLASS: "Glass", ELECTRONIC: "Electronics", ORGANIC: "Organic", MIXED: "Mixed", OTHER: "Other" } as Record<string, string>,
+    kinds: (n: number) => `${n} kinds, tap to choose`,
+    whichKind: (group: string) => `${group}: which kind?`,
+    whichKindHint: "Pick everything you have. Prices differ by kind.",
     photos: "Photos",
     photosHint: (max: number) => `Up to ${max}. Clear photos get better offers.`,
     fromScan: "From your Vision AI scan",
@@ -323,10 +327,10 @@ const en = {
     address: "Pickup address",
     day: "Pickup day",
     notes: "Notes",
-    notesHint: "Optional — gate code, floor, best time to call.",
+    notesHint: "Optional, gate code, floor, best time to call.",
     notesLabel: "Notes for the collector",
     preferred: "Preferred collectors",
-    preferredHint: (max: number) => `Optional — show it first to up to ${max} collectors you trust. Otherwise everyone nearby sees it.`,
+    preferredHint: (max: number) => `Optional, show it first to up to ${max} collectors you trust. Otherwise everyone nearby sees it.`,
     chooseCollectors: "Choose collectors",
     changeCollectors: "Change collectors",
     missing: (items: string) => `Add ${items} to continue`,
@@ -366,7 +370,7 @@ const en = {
     intro: "Photograph an item or a pile. We'll identify the material, tell you how to prepare it and estimate its scrap value.",
     describe: "Anything we should know? (optional)",
     describePlaceholder: "e.g. old laptop, doesn't power on",
-    analysing: "Analysing your photos — this takes a few seconds.",
+    analysing: "Analysing your photos, this takes a few seconds.",
     analyse: "Analyse",
     questionsIntro: "Answer these so we can price it accurately.",
     estimate: "Get my estimate",
@@ -416,7 +420,7 @@ const en = {
     copied: "Copied",
     share: "Share",
     shareMessage: (code: string, link: string) =>
-      `Join me on Circuvo — sell your recyclables from home. Use my code ${code} to get 50 green points: ${link}`,
+      `Join me on Circuvo, sell your recyclables from home. Use my code ${code} to get 50 green points: ${link}`,
     invited: "Friends invited",
     successful: "Successful referrals",
     earned: "Points earned",
@@ -429,7 +433,7 @@ const en = {
     yourInvites: "Your invites",
     joined: (date: string, status: string) => `Joined ${date} · ${status}`,
     emptyTitle: "No one yet",
-    emptyBody: "Share your code — friends who join show up here.",
+    emptyBody: "Share your code, friends who join show up here.",
   },
 
   payments: {
@@ -443,7 +447,7 @@ const en = {
       CARD: "Card",
       MOBILE_BANKING: "Mobile banking",
       SSLCOMMERZ: "Online",
-      NOT_SELECTED: "—",
+      NOT_SELECTED: "-",
     },
     emptyTitle: "No payments yet",
     emptyCollector: "Pay households from your collection history.",
@@ -464,7 +468,7 @@ const en = {
     confirmPrompt: "Your collector says they paid you this in cash. Did you receive it?",
     confirmReceived: "I received it",
     notReceived: "Not received",
-    cashReported: "Cash reported — waiting for the household to confirm.",
+    cashReported: "Cash reported, waiting for the household to confirm.",
   },
 
   notifications: {
@@ -515,7 +519,7 @@ const en = {
     stages: { travel: "Travel", arrive: "Arrive", weigh: "Weigh", done: "Done" },
     progress: "Job progress",
     sharing: "Sharing your location with the household",
-    sharingDenied: "Location permission denied — the household can't see you approach",
+    sharingDenied: "Location permission denied, the household can't see you approach",
     sharingStarting: "Starting location sharing…",
     weighTitle: "Weigh each material",
     weightLabel: (category: string) => `${category} weight in kilograms`,
@@ -610,11 +614,11 @@ const en = {
     emptyBody: "Requests you send to the city corporation appear here.",
     materials: {
       PLASTIC: "Plastic",
-      PAPER: "Paper",
-      METAL: "Metal",
-      GLASS: "Glass",
-      ELECTRONIC: "E-waste",
-      ORGANIC: "Organic",
+      PAPER: "Paper & newspaper",
+      METAL: "Iron, tin & metal",
+      GLASS: "Glass bottles & jars",
+      ELECTRONIC: "Old electronics",
+      ORGANIC: "Organic waste",
       MIXED: "Mixed",
       OTHER: "Other",
     } as Record<string, string>,

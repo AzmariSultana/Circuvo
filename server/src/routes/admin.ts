@@ -1,4 +1,5 @@
 import { Router, type Request, type Response } from "express";
+import { invalidateMaterials } from "../lib/materials";
 import { z } from "zod";
 import { prisma } from "../lib/prisma";
 import { asyncHandler } from "../lib/asyncHandler";
@@ -251,6 +252,11 @@ adminRouter.patch(
       create: { category: category as WasteCategory, pricePerKgMin, pricePerKgMax, updatedById: req.user!.id },
     });
 
+    await prisma.scrapMaterial.updateMany({
+      where: { key: category },
+      data: { pricePerKgMin, pricePerKgMax, updatedById: req.user!.id },
+    });
+    void invalidateMaterials();
     void invalidateCache("landing:market-prices");
     void recordActorAudit(req.user!, {
       action: "PRICE_UPDATE",
@@ -289,7 +295,7 @@ adminRouter.get(
 
     // Most recently active first. Submitting a profile-update request bumps
     // the profile's updatedAt, so one indexed ORDER BY covers both cases and
-    // the database pages it — no loading every collector into memory.
+    // the database pages it, no loading every collector into memory.
     const collectors = await prisma.collectorProfile.findMany({
       where: {
         ...(query.verificationStatus ? { verificationStatus: query.verificationStatus } : {}),
@@ -1120,11 +1126,11 @@ adminRouter.patch(
 );
 
 // Government accounts are provisioned by an admin, not self-registered
-// (see selectableRole in auth.schemas.ts — GOVERNMENT isn't a choosable
+// (see selectableRole in auth.schemas.ts, GOVERNMENT isn't a choosable
 // public signup role). An admin sets the initial email/password and hands
 // it to the city corporation office; the account is forced to change that
 // password on first login (mustChangePassword, enforced in
-// PATCH /users/me/password) and has no self-service password recovery —
+// PATCH /users/me/password) and has no self-service password recovery,
 // if it's forgotten, the admin deletes and recreates the account.
 const createGovernmentAccountSchema = z.object({
   email: z.string().trim().toLowerCase().email("Enter a valid email address"),
@@ -1132,7 +1138,7 @@ const createGovernmentAccountSchema = z.object({
   cityCorporation: z.enum(["DNCC", "DSCC"]),
 });
 
-// The corporation name doubles as the account's display name — there's
+// The corporation name doubles as the account's display name, there's
 // nothing else to distinguish it by (see the admin UI question that led to
 // this: DNCC/DSCC already uniquely identifies who's logging in).
 const CITY_CORPORATION_NAMES: Record<"DNCC" | "DSCC", string> = {
@@ -1205,7 +1211,7 @@ const resetGovernmentPasswordSchema = z.object({
   password: z.string().min(8, "Password must be at least 8 characters").max(72, "Password must be at most 72 characters"),
 });
 
-// Preferred over delete+recreate for a forgotten password — same account,
+// Preferred over delete+recreate for a forgotten password, same account,
 // same id, nothing it doesn't already own is touched. Sets a new
 // admin-chosen password, puts mustChangePassword back to true so the office
 // is forced through the one-time change flow again on next login, and signs

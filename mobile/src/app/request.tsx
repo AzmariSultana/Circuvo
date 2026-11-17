@@ -12,6 +12,7 @@ import { MAX_PREFERRED, preferredCollectors, usePreferredCollectors } from "@/fe
 import { useCreatePickup } from "@/features/pickups/hooks";
 import { AddressPicker, type PickupAddress } from "@/features/pickups/request/AddressPicker";
 import { CategoryPicker, type CategorySelection } from "@/features/pickups/request/CategoryPicker";
+import { aiPicks, useSellTiles } from "@/features/catalog/hooks";
 import { DatePicker, toPickupDate } from "@/features/pickups/request/DatePicker";
 import { MAX_PHOTOS, PhotoPicker } from "@/features/pickups/request/PhotoPicker";
 import { useScan } from "@/features/scan/hooks";
@@ -58,16 +59,18 @@ export default function RequestPickup() {
   const [error, setError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
 
+  const tiles = useSellTiles();
   // Prefill once from a Vision AI scan: its category, and its already-uploaded photos.
   const [prefilledFrom, setPrefilledFrom] = useState<string | null>(null);
   if (scan.data && prefilledFrom !== scan.data.id) {
     setPrefilledFrom(scan.data.id);
-    if (scan.data.suggestedCategory) setCategories({ [scan.data.suggestedCategory]: "" });
+    const picks = aiPicks(scan.data, tiles.map((x) => x.key));
+    if (picks.length > 0) setCategories(Object.fromEntries(picks.map((k) => [k, ""])));
     if (scan.data.objectType) setNotes(scan.data.objectType);
   }
   const scanPhotos = scan.data?.photoUrls.slice(0, MAX_PHOTOS) ?? [];
 
-  const selected = Object.keys(categories) as WasteCategory[];
+  const selected = Object.keys(categories);
   const missing = [
     selected.length === 0 && t.request.missingCategory,
     photos.length + scanPhotos.length === 0 && t.request.missingPhoto,
@@ -82,9 +85,11 @@ export default function RequestPickup() {
     try {
       const uploaded = photos.length > 0 ? await uploadWastePhotos(photos) : [];
       const input: CreatePickupInput = {
-        items: selected.map((category) => {
-          const kg = Number(categories[category]);
-          return kg > 0 ? { category, quantity: kg, quantityUnit: "kg" } : { category };
+        items: selected.map((key) => {
+          const category = tiles.find((x) => x.key === key)?.category ?? (key.split("_")[0] as WasteCategory);
+          const item = key === category ? { category } : { category, materialKey: key };
+          const kg = Number(categories[key]);
+          return kg > 0 ? { ...item, quantity: kg, quantityUnit: "kg" } : item;
         }),
         pickupDate: toPickupDate(day),
         ...address,

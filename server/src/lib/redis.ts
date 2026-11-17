@@ -12,6 +12,6 @@ if (redis) {
   redis.on("error", (err) => logger.error({ err }, "Redis client error"));
 } else {
   logger.warn(
-    "REDIS_URL not set — scheduler locking and Socket.IO cross-instance fanout are disabled (fine for a single process).",
+    "REDIS_URL not set, scheduler locking and Socket.IO cross-instance fanout are disabled (fine for a single process).",
   );
 }

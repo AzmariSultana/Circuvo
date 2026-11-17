@@ -21,10 +21,13 @@ import { ImpactSection } from "@/components/ImpactSection";
 import { SustainabilitySection } from "@/components/SustainabilitySection";
 import { MaterialCategorySticker } from "@/components/illustrations/EcoIllustrations";
 import { publicEnv } from "@/lib/env";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
+import { groupPrice, groupTiles, sellTiles, tileExamples, tileName, type SellTile } from "@/lib/sellTiles";
 
 export default async function Home() {
   const t = await getTranslations("home");
+  const tSell = await getTranslations("sell");
+  const bn = (await getLocale()) === "bn";
   // No auto-redirect: a browser can be signed in to several portals at once
   // (household, collector, admin, government), so the landing page always
   // renders and the nav's dashboard link goes to the portal last used.
@@ -46,14 +49,16 @@ export default async function Home() {
     // Ignore fetch errors, will fallback on client or DEFAULT_STATS
   }
 
-  // Today's indicative prices come from the same table admins edit (and the sell flow uses).
-  let marketPrices: { category: string; pricePerKgMin: number; pricePerKgMax: number }[] = [];
+  // Same list, names and prices as the sell page and household home (lib/sellTiles).
+  let marketPrices: SellTile[] = [];
   try {
-    const res = await fetch(`${publicEnv.NEXT_PUBLIC_API_URL}/landing/market-prices`, { next: { revalidate: 600 } });
-    if (res.ok) marketPrices = ((await res.json()).data?.prices ?? []).filter((p: { category: string }) => p.category !== "ORGANIC");
+    const res = await fetch(`${publicEnv.NEXT_PUBLIC_API_URL}/catalog`, { next: { revalidate: 300 } });
+    if (res.ok) marketPrices = sellTiles((await res.json()).data);
   } catch {
     // Section hides itself when prices are unavailable.
   }
+
+  const plastic = marketPrices.find((p) => p.key === "PLASTIC");
 
   return (
     <>
@@ -200,8 +205,12 @@ export default async function Home() {
                         />
                      </div>
                      <div className="flex flex-col w-full px-1 text-center">
-                       <span className="text-[13px] font-bold text-neutral-900 leading-tight">{t("hero.floatingBottle.label")}</span>
-                       <span className="text-[12px] font-bold font-data text-primary-600 leading-tight mt-1">{t("hero.floatingBottle.rate")}</span>
+                       <span className="text-[13px] font-bold text-neutral-900 leading-tight">{tSell("items.PLASTIC")}</span>
+                       {plastic && (
+                         <span className="text-[12px] font-bold font-data text-primary-600 leading-tight mt-1">
+                           {t("marketRates.rate", { min: plastic.pricePerKgMin, max: plastic.pricePerKgMax })}
+                         </span>
+                       )}
                      </div>
                   </div>
 
@@ -230,27 +239,45 @@ export default async function Home() {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {marketPrices.map(({ category, pricePerKgMin, pricePerKgMax }) => (
-                <div
-                  key={category}
-                  className="rounded-3xl border border-[#DFECE5] bg-gradient-to-br from-[#FFFFFF] via-[#F9FCFA] to-[#EAF7F1] p-4 sm:p-5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 sm:gap-4 shadow-[0_4px_18px_-4px_rgba(13,87,71,0.05)] hover:-translate-y-[1px] hover:border-primary-300 transition-all"
-                >
-                  <div className="flex items-center gap-3 min-w-0 flex-1">
-                    <MaterialCategorySticker category={category as Parameters<typeof MaterialCategorySticker>[0]["category"]} className="h-12 w-14 sm:h-14 sm:w-16 shrink-0" />
-                    <div className="min-w-0">
-                      <h3 className="font-heading text-[16px] font-bold text-neutral-900 leading-snug">
-                        {t(`marketRates.items.${category}.name`)}
-                      </h3>
-                      <p className="text-[13px] text-neutral-600 mt-1 line-clamp-2">
-                        {t(`marketRates.items.${category}.examples`)}
-                      </p>
+              {groupTiles(marketPrices).map(({ category, tiles }) => {
+                const many = tiles.length > 1;
+                const range = groupPrice(tiles)!;
+                return (
+                  <div
+                    key={category}
+                    className="rounded-3xl border border-[#DFECE5] bg-gradient-to-br from-[#FFFFFF] via-[#F9FCFA] to-[#EAF7F1] p-4 sm:p-5 flex flex-col gap-3 shadow-[0_4px_18px_-4px_rgba(13,87,71,0.05)] hover:-translate-y-[1px] hover:border-primary-300 transition-all"
+                  >
+                    <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 sm:gap-4">
+                      <div className="flex items-center gap-3 min-w-0 flex-1">
+                        <MaterialCategorySticker category={category as Parameters<typeof MaterialCategorySticker>[0]["category"]} className="h-12 w-14 sm:h-14 sm:w-16 shrink-0" />
+                        <div className="min-w-0">
+                          <h3 className="font-heading text-[16px] font-bold text-neutral-900 leading-snug">
+                            {many ? tSell(`groups.${category}`) : tileName(tiles[0], (c) => tSell(`items.${c}`), bn)}
+                          </h3>
+                          {!many && (
+                            <p className="text-[13px] text-neutral-600 mt-1 line-clamp-2">{tileExamples(tiles[0], bn)}</p>
+                          )}
+                        </div>
+                      </div>
+                      <span className="shrink-0 rounded-full bg-white/90 px-3 py-1 font-data text-[13px] font-extrabold text-[#15803D] border border-[#C6E7D7] shadow-sm">
+                        {t("marketRates.rate", { min: range.min, max: range.max })}
+                      </span>
                     </div>
+                    {many && (
+                      <ul className="flex flex-col gap-1.5 border-t border-[#DFECE5] pt-3">
+                        {tiles.map((tile) => (
+                          <li key={tile.key} className="flex items-center justify-between gap-3 text-[14px]">
+                            <span className="text-neutral-800">{tileName(tile, (c) => tSell(`items.${c}`), bn)}</span>
+                            <span className="font-data font-bold tabular-nums text-[#15803D]">
+                              {t("marketRates.rate", { min: tile.pricePerKgMin, max: tile.pricePerKgMax })}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                   </div>
-                  <span className="shrink-0 rounded-full bg-white/90 px-3 py-1 font-data text-[13px] font-extrabold text-[#15803D] border border-[#C6E7D7] shadow-sm">
-                    {t("marketRates.rate", { min: pricePerKgMin, max: pricePerKgMax })}
-                  </span>
-                </div>
-              ))}
+                );
+              })}
             </div>
 
             <p className="text-center text-[13px] text-neutral-500 mt-6">

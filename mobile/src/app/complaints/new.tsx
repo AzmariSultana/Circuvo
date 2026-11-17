@@ -1,4 +1,5 @@
 import { router, useLocalSearchParams } from "expo-router";
+import { useItemLabel } from "@/features/catalog/hooks";
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
@@ -39,6 +40,7 @@ function useMyRecentPickups(): { pickups: PickupSummary[]; isPending: boolean } 
 
 export default function NewComplaint() {
   const t = useT();
+  const itemLabel = useItemLabel();
   const format = useFormat();
   const { pickupId: preselected } = useLocalSearchParams<{ pickupId?: string }>();
   const { user } = useAuth();
@@ -98,7 +100,7 @@ export default function NewComplaint() {
               style={[styles.option, { borderColor: selected ? accent.fill : colors.rule, backgroundColor: selected ? accent.soft : colors.surface }]}
             >
               <View style={styles.optionText}>
-                <Text variant="smallStrong">{summarizeCategories(p.items, t)}</Text>
+                <Text variant="smallStrong">{summarizeCategories(p.items, itemLabel)}</Text>
                 <Text variant="small" tone="muted">
                   {format.shortDate(p.pickupDate)} · {t.pickupStatus[p.status]}
                 </Text>

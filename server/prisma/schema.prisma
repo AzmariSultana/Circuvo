@@ -237,7 +237,7 @@ model PickupRequest {
   wasteAnalysisId         String?                  @unique
   // Set when a collector stops an in-progress pickup instead of completing it;
   // cleared once they resume (advance status forward again). Null means "not
-  // currently stopped" — gates the household's Cancel/Report actions.
+  // currently stopped", gates the household's Cancel/Report actions.
   stoppedAt               DateTime?
   // Set once when the household accepts weights; the real completion time (updatedAt moves on later edits).
   completedAt             DateTime?
@@ -285,7 +285,7 @@ enum PickupStopReason {
   OTHER
 }
 
-/// Append-only history of every time a collector stopped a pickup — kept even after they resume, so admins can see the full story behind a complaint.
+/// Append-only history of every time a collector stopped a pickup, kept even after they resume, so admins can see the full story behind a complaint.
 model PickupStopEvent {
   id              String           @id @default(cuid())
   pickupRequestId String
@@ -310,9 +310,12 @@ model PickupRequestItem {
   quantityUnit    String?
   /// Set by the collector at weighing (A clean/sorted, B average, C dirty/mixed).
   grade           MaterialGrade?
+  /// ScrapMaterial.key: the family name for the family default ("METAL"), or a sub-material ("METAL_COPPER").
+  /// Offer rates, weights, grades and scale photos are keyed by this.
+  materialKey     String
   pickupRequest   PickupRequest  @relation(fields: [pickupRequestId], references: [id], onDelete: Cascade)
 
-  @@unique([pickupRequestId, category])
+  @@unique([pickupRequestId, materialKey])
   @@index([pickupRequestId])
 }
 
@@ -332,6 +335,7 @@ model Offer {
   @@unique([pickupRequestId, collectorId])
   @@index([pickupRequestId, status])
   @@index([collectorId, status, createdAt])
+  @@index([createdAt])
 }
 
 model PickupTrackingEvent {
@@ -820,7 +824,8 @@ model SystemFeedback {
 model CollectorStock {
   id          String        @id @default(cuid())
   collectorId String
-  material    WasteCategory
+  /// Material key: family ("METAL") or sub-type ("METAL_COPPER").
+  material    String
   weightKg    Float         @default(0)
   updatedAt   DateTime      @updatedAt
 
@@ -1088,7 +1093,8 @@ model PlatformSettings {
 model DealerInventory {
   id                 String        @id @default(cuid())
   dealerId           String
-  material           WasteCategory
+  /// Material key: family ("METAL") or sub-type ("METAL_COPPER").
+  material           String
   weightKg           Float         @default(0)
   acquisitionCostBdt Float         @default(0)
   storageLocation    String?
@@ -1116,3 +1122,24 @@ model InboundRequest {
 
   @@index([kind, status, createdAt])
 }
+
+/// Sellable material types, admin-managed. Each belongs to a fixed family (WasteCategory)
+/// used for analytics and reports; the family default has key == family name.
+model ScrapMaterial {
+  key           String        @id
+  family        WasteCategory
+  nameBn        String
+  nameEn        String
+  examplesBn    String?
+  examplesEn    String?
+  pricePerKgMin Float?
+  pricePerKgMax Float?
+  isActive      Boolean       @default(true)
+  sortOrder     Int           @default(0)
+  updatedById   String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@index([family, isActive])
+}
+

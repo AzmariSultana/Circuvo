@@ -1,6 +1,7 @@
 "use client";
 
-import { getCatalog } from "@/lib/api/launch";
+import { getCatalog, type CatalogResponse } from "@/lib/api/launch";
+import { aiPicks, groupPrice, groupTiles, sellTiles, tileName } from "@/lib/sellTiles";
 import * as React from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -9,6 +10,7 @@ import {
   Calendar,
   Camera,
   Check,
+  ChevronDown,
   ChevronLeft,
   CircleCheck,
   MapPin,
@@ -36,6 +38,8 @@ import { AuthApiError } from "@/lib/api/auth";
 import { resolveApiError } from "@/lib/apiError";
 import { cn } from "@/lib/utils";
 import { isValidBangladeshiPhoneNumber } from "@/lib/phoneNumber";
+
+type Tile = { key: string; category: WasteCategory; label: string; price?: { pricePerKgMin: number; pricePerKgMax: number } };
 
 const ITEMS: { category: WasteCategory }[] = [
   { category: "PAPER" },
@@ -86,13 +90,17 @@ function SellPageContent() {
   const { user } = useAuth();
 
   const [step, setStep] = React.useState<1 | 2 | 3>(1);
-  const [amounts, setAmounts] = React.useState<Partial<Record<WasteCategory, Amount>>>({});
+  const [amounts, setAmounts] = React.useState<Partial<Record<string, Amount>>>({});
+  const [catalog, setCatalog] = React.useState<CatalogResponse | null>(null);
   const [photos, setPhotos] = React.useState<string[]>([]);
   const [showPhotos, setShowPhotos] = React.useState(false);
   const [aiState, setAiState] = React.useState<{
-    status: "idle" | "looking" | "picked" | "none";
-    item?: WasteCategory;
+    status: "idle" | "looking" | "picked" | "none" | "failed";
+    keys?: string[];
   }>({ status: "idle" });
+  const tileKeysRef = React.useRef<string[]>([]);
+  // Family whose "which kind?" list is open (Metal: iron, aluminium, copper, brass).
+  const [openFamily, setOpenFamily] = React.useState<string | null>(null);
   const scannedKeyRef = React.useRef("");
   const locale = useLocale();
   const [when, setWhen] = React.useState<When>({ day: null, slot: null });
@@ -153,7 +161,10 @@ function SellPageContent() {
       .catch(() => undefined);
     // Admin can pause or restrict a material; hide it here (the server refuses it too).
     getCatalog()
-      .then(({ categories }) => setSellable(new Set(categories.filter((c) => c.isActive && !c.isRestricted).map((c) => c.category))))
+      .then((c) => {
+        setSellable(new Set(c.categories.filter((x) => x.isActive && !x.isRestricted).map((x) => x.category)));
+        setCatalog(c);
+      })
       .catch(() => undefined);
   }, [user?.phone]);
 
@@ -166,31 +177,47 @@ function SellPageContent() {
     scanWastePhotos([], photos, undefined, locale)
       .then(({ report }) => {
         if (cancelled) return;
-        const item = ITEMS.find((i) => i.category === report.suggestedCategory && (!sellable || sellable.has(i.category)))?.category;
-        if (!item) return setAiState({ status: "none" });
-        setAmounts((prev) => (prev[item] ? prev : { ...prev, [item]: "MEDIUM" }));
-        setAiState({ status: "picked", item });
+        const keys = aiPicks(report, tileKeysRef.current);
+        if (keys.length === 0) return setAiState({ status: "none" });
+        setAmounts((prev) => {
+          const next = { ...prev };
+          for (const k of keys) next[k] ??= "MEDIUM";
+          return next;
+        });
+        setAiState({ status: "picked", keys });
       })
-      .catch(() => !cancelled && setAiState({ status: "none" }));
+      // Server gives up after 30s; the household just picks by hand.
+      .catch(() => !cancelled && setAiState({ status: "failed" }));
     return () => {
       cancelled = true;
     };
   }, [photos, locale]);
 
-  const items = sellable ? ITEMS.filter((i) => sellable.has(i.category)) : ITEMS;
-  const selected = items.filter((i) => amounts[i.category]);
-  const priceOf = (c: WasteCategory) => prices.find((p) => p.category === c);
+  // One tile per active, priced material (family defaults + any sub-materials the admin switched on).
+  const items: Tile[] = catalog
+    ? sellTiles(catalog).map((m) => ({
+        key: m.key,
+        category: m.category,
+        label: tileName(m, (c) => t(`items.${c}`), locale === "bn"),
+        price: { pricePerKgMin: m.pricePerKgMin, pricePerKgMax: m.pricePerKgMax },
+      }))
+    : (sellable ? ITEMS.filter((i) => sellable.has(i.category)) : ITEMS).map((i) => ({ key: i.category, category: i.category, label: t(`items.${i.category}`) }));
+  tileKeysRef.current = items.map((i) => i.key);
+  const groups = groupTiles(items);
+  const openGroup = groups.find((g) => g.category === openFamily && g.tiles.length > 1);
+  const selected = items.filter((i) => amounts[i.key]);
+  const priceOf = (tile: Tile) => tile.price ?? prices.find((p) => p.category === tile.category);
   const estimate = selected.reduce(
-    (acc, { category }) => {
-      const p = priceOf(category);
-      const [lo, hi] = kgRange(category, AMOUNT_QTY[amounts[category]!]);
+    (acc, tile) => {
+      const p = priceOf(tile);
+      const [lo, hi] = kgRange(tile.category, AMOUNT_QTY[amounts[tile.key]!]);
       return p ? { min: acc.min + lo * p.pricePerKgMin, max: acc.max + hi * p.pricePerKgMax } : acc;
     },
     { min: 0, max: 0 },
   );
   const taka = (n: number) => `৳${Math.round(n).toLocaleString(t("numberLocale"))}`;
 
-  const toggleItem = (c: WasteCategory) =>
+  const toggleItem = (c: string) =>
     setAmounts((prev) => {
       const next = { ...prev };
       if (next[c]) delete next[c];
@@ -242,9 +269,10 @@ function SellPageContent() {
         });
       }
       await createPickupRequest({
-        items: selected.map(({ category }) => ({
+        items: selected.map(({ key, category }) => ({
           category,
-          quantity: AMOUNT_QTY[amounts[category]!],
+          ...(key !== category ? { materialKey: key } : {}),
+          quantity: AMOUNT_QTY[amounts[key]!],
           quantityUnit: unitFor(category),
         })),
         pickupDate: whenToDate(day, slot).toISOString(),
@@ -460,18 +488,22 @@ function SellPageContent() {
 
               <section className="rounded-3xl border border-[#DFECE5] bg-white p-5 sm:p-6 shadow-sm">
                 <ul className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-3 gap-4 sm:gap-5">
-                  {items.map(({ category }) => {
-                    const on = !!amounts[category];
-                    const p = priceOf(category);
+                  {groups.map(({ category, tiles }) => {
+                    const many = tiles.length > 1;
+                    const on = tiles.some((x) => amounts[x.key]);
+                    const open = many && openFamily === category;
+                    const prices = tiles.map(priceOf).filter((x): x is NonNullable<typeof x> => !!x);
+                    const p = groupPrice(prices);
                     return (
                       <li key={category}>
                         <button
                           type="button"
-                          aria-pressed={on}
-                          onClick={() => toggleItem(category)}
+                          aria-pressed={many ? undefined : on}
+                          aria-expanded={many ? open : undefined}
+                          onClick={() => (many ? setOpenFamily(open ? null : category) : toggleItem(tiles[0].key))}
                           className={cn(
                             "relative flex min-h-[156px] w-full flex-col items-center justify-center gap-3 rounded-2xl border-2 p-5 text-center transition-all",
-                            on
+                            on || open
                               ? "border-[#147D64] bg-gradient-to-br from-[#EAF8F2] via-[#F4FBF7] to-[#DDF1E7] shadow-sm"
                               : "border-[#DFECE5] bg-gradient-to-br from-[#FFFFFF] via-[#FAFDFB] to-[#F1F9F5] hover:-translate-y-[1px] hover:border-primary-300 hover:shadow-sm",
                           )}
@@ -483,11 +515,17 @@ function SellPageContent() {
                           )}
                           <MaterialCategorySticker category={category} className="h-12 w-14" />
                           <span className="text-body-sm sm:text-body font-bold text-neutral-900">
-                            {t(`items.${category}`)}
+                            {many ? t(`groups.${category as WasteCategory}`) : tiles[0].label}
                           </span>
                           {p && (
                             <span className="text-caption font-bold leading-snug text-[#15803D] tabular-nums">
-                              {t("pricePerKg", { min: p.pricePerKgMin, max: p.pricePerKgMax })}
+                              {t("pricePerKg", { min: p.min, max: p.max })}
+                            </span>
+                          )}
+                          {many && (
+                            <span className="inline-flex items-center gap-1 text-caption font-semibold text-primary-800">
+                              {t("kinds", { count: tiles.length })}
+                              <ChevronDown className={cn("h-4 w-4 transition-transform", open && "rotate-180")} aria-hidden="true" />
                             </span>
                           )}
                         </button>
@@ -495,29 +533,71 @@ function SellPageContent() {
                     );
                   })}
                 </ul>
+                {openGroup && (
+                  <div className="mt-5 rounded-2xl border-2 border-[#147D64] bg-[#F4FBF7] p-4 sm:p-5">
+                    <p className="text-body font-bold text-neutral-900">{t("whichKind", { item: t(`groups.${openGroup.category as WasteCategory}`) })}</p>
+                    <p className="mt-1 text-body-sm text-neutral-600">{t("whichKindHint")}</p>
+                    <ul className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      {openGroup.tiles.map((tile) => {
+                        const kindOn = !!amounts[tile.key];
+                        const kp = priceOf(tile);
+                        return (
+                          <li key={tile.key}>
+                            <button
+                              type="button"
+                              aria-pressed={kindOn}
+                              onClick={() => toggleItem(tile.key)}
+                              className={cn(
+                                "flex min-h-[64px] w-full items-center justify-between gap-3 rounded-xl border-2 px-4 py-3 text-left transition-colors",
+                                kindOn ? "border-primary-700 bg-white shadow-sm" : "border-neutral-200 bg-white hover:border-primary-300",
+                              )}
+                            >
+                              <span className="flex items-center gap-3">
+                                <span
+                                  className={cn(
+                                    "flex h-6 w-6 shrink-0 items-center justify-center rounded-md border-2",
+                                    kindOn ? "border-primary-700 bg-primary-700 text-white" : "border-neutral-300",
+                                  )}
+                                >
+                                  {kindOn && <Check className="h-4 w-4" aria-hidden="true" />}
+                                </span>
+                                <span className="text-body font-semibold text-neutral-900">{tile.label}</span>
+                              </span>
+                              {kp && (
+                                <span className="shrink-0 text-caption font-bold tabular-nums text-[#15803D]">
+                                  {t("pricePerKg", { min: kp.pricePerKgMin, max: kp.pricePerKgMax })}
+                                </span>
+                              )}
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                )}
               </section>
 
               {selected.length > 0 && (
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                  {selected.map(({ category }) => (
+                  {selected.map(({ key, category, label }) => (
                     <fieldset
-                      key={category}
+                      key={key}
                       className="rounded-3xl border border-[#DFECE5] bg-gradient-to-br from-[#FFFFFF] via-[#F9FCFA] to-[#EEF8F3] p-5 shadow-sm"
                     >
                       <legend className="flex items-center gap-2 px-1 text-body font-bold text-neutral-900">
                         <MaterialCategorySticker category={category} className="h-8 w-9" />
-                        <span>{t("howMuch", { item: t(`items.${category}`) })}</span>
+                        <span>{t("howMuch", { item: label })}</span>
                       </legend>
                       <div className="mt-3 grid grid-cols-3 gap-2">
                         {(["SMALL", "MEDIUM", "LARGE"] as Amount[]).map((a) => (
                           <button
                             key={a}
                             type="button"
-                            aria-pressed={amounts[category] === a}
-                            onClick={() => setAmounts((prev) => ({ ...prev, [category]: a }))}
+                            aria-pressed={amounts[key] === a}
+                            onClick={() => setAmounts((prev) => ({ ...prev, [key]: a }))}
                             className={cn(
                               "flex min-h-[64px] flex-col items-center justify-center rounded-xl border-2 px-2 py-2 text-body-sm font-semibold transition-colors",
-                              amounts[category] === a
+                              amounts[key] === a
                                 ? "border-primary-700 bg-primary-700 text-white shadow-sm"
                                 : "border-neutral-200 bg-white text-neutral-900 hover:border-primary-300",
                             )}
@@ -526,7 +606,7 @@ function SellPageContent() {
                             <span
                               className={cn(
                                 "text-caption font-normal",
-                                amounts[category] === a ? "text-white/90" : "text-neutral-500",
+                                amounts[key] === a ? "text-white/90" : "text-neutral-500",
                               )}
                             >
                               {t(`amountHint.${category === "ELECTRONIC" ? "pieces" : "bags"}.${a}`)}
@@ -563,8 +643,10 @@ function SellPageContent() {
                     <Sparkles className="h-4 w-4 shrink-0 text-primary-700" aria-hidden="true" />
                     <span>
                       {aiState.status === "looking" && t("ai.looking")}
-                      {aiState.status === "picked" && aiState.item && t("ai.picked", { item: t(`items.${aiState.item}`) })}
+                      {aiState.status === "picked" &&
+                        t("ai.picked", { item: items.filter((i) => aiState.keys?.includes(i.key)).map((i) => i.label).join(", ") })}
                       {aiState.status === "none" && t("ai.none")}
+                      {aiState.status === "failed" && t("ai.failed")}
                     </span>
                   </p>
                 )}
@@ -626,7 +708,7 @@ function SellPageContent() {
               <section className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm">
                 <dl className="flex flex-col divide-y divide-neutral-200">
                   <SummaryRow label={t("summary.items")}>
-                    {selected.map(({ category }) => `${t(`items.${category}`)} (${t(`amount.${amounts[category]!}`)})`).join(", ")}
+                    {selected.map(({ key, label }) => `${label} (${t(`amount.${amounts[key]!}`)})`).join(", ")}
                   </SummaryRow>
                   <SummaryRow label={t("summary.when")}>
                     {t(`day.${day}`)}, {t(`slot.${slot}`)}
@@ -666,17 +748,17 @@ function SellPageContent() {
                     {t("summaryPanel.selectedItems")}
                   </p>
                   <ul className="flex flex-col gap-2">
-                    {selected.map(({ category }) => (
+                    {selected.map(({ key, category, label }) => (
                       <li
-                        key={category}
+                        key={key}
                         className="flex items-center justify-between gap-2 rounded-xl border border-[#DFECE5] bg-[#F6FBF8] px-3 py-2 text-body-sm"
                       >
                         <span className="flex items-center gap-2 font-semibold text-neutral-900">
                           <MaterialCategorySticker category={category} className="h-7 w-8" />
-                          <span>{t(`items.${category}`)}</span>
+                          <span>{label}</span>
                         </span>
                         <span className="rounded-full bg-white px-2.5 py-0.5 text-caption font-bold text-[#147D64] border border-[#CBEAD9]">
-                          {t(`amount.${amounts[category]!}`)}
+                          {t(`amount.${amounts[key]!}`)}
                         </span>
                       </li>
                     ))}

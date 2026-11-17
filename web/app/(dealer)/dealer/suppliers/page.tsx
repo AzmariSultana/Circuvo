@@ -58,7 +58,7 @@ export default function DealerSuppliersPage() {
                     {s.verified && <Badge tone="green">{L("যাচাইকৃত", "Verified")}</Badge>}
                   </p>
                   <p className="text-[14px] text-neutral-600">
-                    {s.serviceArea ?? "—"} · {L(`${f.num(s.purchases)}টি কেনা`, `${s.purchases} purchases`)} · {L("শেষ", "last")} {f.date(s.lastPurchaseAt)}
+                    {s.serviceArea ?? "-"} · {L(`${f.num(s.purchases)}টি কেনা`, `${s.purchases} purchases`)} · {L("শেষ", "last")} {f.date(s.lastPurchaseAt)}
                   </p>
                 </div>
                 <div className="flex items-center gap-4">

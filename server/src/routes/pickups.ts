@@ -1,3 +1,4 @@
+import { getMaterials, resolveItemMaterials } from "../lib/materials";
 import { Router } from "express";
 import { getSellableCategories } from "../lib/catalog";
 import { OfferStatus, PickupStatus, Prisma, VerificationStatus, WasteAnalysisReviewStatus } from "@prisma/client";
@@ -76,6 +77,11 @@ pickupsRouter.post(
       sendError(res, 400, "CATEGORY_NOT_ACCEPTED", "This material is not accepted right now.", { category: blocked.category });
       return;
     }
+    const resolved = resolveItemMaterials(items, await getMaterials());
+    if (!resolved.ok) {
+      sendError(res, 400, "CATEGORY_NOT_ACCEPTED", "This material is not accepted right now.", { field: "materialKey", material: resolved.key });
+      return;
+    }
 
     if (openCount >= MAX_OPEN_PICKUPS_PER_HOUSEHOLD) {
       sendError(
@@ -125,7 +131,7 @@ pickupsRouter.post(
       data: {
         requesterId: req.user!.id,
         items: {
-          create: items.map((item) => ({ category: item.category, quantity: item.quantity, quantityUnit: item.quantityUnit, exactWeightKg: item.exactWeightKg })),
+          create: items.map((item, i) => ({ category: item.category, materialKey: resolved.keys[i], quantity: item.quantity, quantityUnit: item.quantityUnit, exactWeightKg: item.exactWeightKg })),
         },
         pickupDate: new Date(pickupDate),
         placeId: placeId ?? `geo:${latitude.toFixed(6)},${longitude.toFixed(6)}`,
@@ -407,7 +413,7 @@ pickupsRouter.get(
 
     logger.debug(`[GET /open] Found ${pickups.length} PENDING pickups for collector ${req.user!.id}`);
 
-    // A collector 100km away can't realistically make the trip — cap browsing
+    // A collector 100km away can't realistically make the trip, cap browsing
     // to the same hard distance limit used for notification matching, even if
     // the collector configured a larger self-service radius. Collectors who
     // haven't set a geocoded service point yet fall back to unfiltered.
@@ -577,7 +583,7 @@ pickupsRouter.post(
 
     // A collector can advance a pickup through EN_ROUTE/ARRIVED/VERIFYING_WEIGHTS without
     // completing it, so a household must still be able to cancel/complain about a missed
-    // date after those transitions — not just while the pickup is still ASSIGNED. The same
+    // date after those transitions, not just while the pickup is still ASSIGNED. The same
     // applies the moment a collector stops the pickup themselves (stoppedAt set), regardless
     // of whether the scheduled date has actually passed yet.
     const activeUncompletedStatuses: PickupStatus[] = [
@@ -1320,7 +1326,7 @@ pickupsRouter.post(
     });
 
     // If this was a targeted request, check whether every preferred collector
-    // has now declined it — if so, fall back to broadcasting it to everyone
+    // has now declined it, if so, fall back to broadcasting it to everyone
     // nearby instead of leaving it stranded.
     const pickup = await prisma.pickupRequest.findUnique({
       where: { id: pickupId },

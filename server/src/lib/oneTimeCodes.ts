@@ -2,7 +2,7 @@ import { randomInt, timingSafeEqual } from "node:crypto";
 import { prisma } from "./prisma";
 import { sha256Hex } from "./hash";
 
-/** A code is burned after this many wrong guesses — 5 tries at 1-in-a-million. */
+/** A code is burned after this many wrong guesses, 5 tries at 1-in-a-million. */
 export const MAX_CODE_ATTEMPTS = 5;
 /** Minimum gap between two codes for one account: stops email bombing and caps email cost. */
 export const CODE_RESEND_COOLDOWN_MS = 60 * 1000;

@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { redis, isRedisConfigured } from "./redis";
 import { logger } from "./logger";
 
-// Only deletes the lock if it still holds this process's token — prevents a
+// Only deletes the lock if it still holds this process's token, prevents a
 // slow release from deleting a different process's lock after this one's
 // TTL already expired and someone else acquired it.
 const RELEASE_SCRIPT = `
@@ -16,7 +16,7 @@ const RELEASE_SCRIPT = `
 /**
  * Runs `fn` only if this process wins the named lock; otherwise no-ops
  * (another process already has it for this tick). When Redis isn't
- * configured, always runs `fn` — today's single-instance behavior.
+ * configured, always runs `fn`, today's single-instance behavior.
  */
 export async function runWithLock(lockKey: string, ttlMs: number, fn: () => Promise<void>): Promise<void> {
   if (!isRedisConfigured || !redis) {
@@ -27,7 +27,7 @@ export async function runWithLock(lockKey: string, ttlMs: number, fn: () => Prom
   const token = randomUUID();
   const acquired = await redis.set(lockKey, token, "PX", ttlMs, "NX");
   if (acquired !== "OK") {
-    logger.debug({ lockKey }, "Skipped sweep — another process holds the lock");
+    logger.debug({ lockKey }, "Skipped sweep, another process holds the lock");
     return;
   }
 

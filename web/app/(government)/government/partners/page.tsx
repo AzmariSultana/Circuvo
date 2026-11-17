@@ -57,7 +57,7 @@ export default function GovernmentPartnersPage() {
                     {!p.cityCorporation && <Badge>{L("জাতীয়", "National")}</Badge>}
                   </p>
                   <p className="text-[14px] text-neutral-600">
-                    {[p.contactName, p.contactPhone, p.contactEmail].filter(Boolean).join(" · ") || "—"}
+                    {[p.contactName, p.contactPhone, p.contactEmail].filter(Boolean).join(" · ") || "-"}
                   </p>
                   <p className="text-[13px] text-neutral-600">
                     {p.agreementReference ? `${L("চুক্তি", "Agreement")}: ${p.agreementReference}` : L("চুক্তির তথ্য নেই", "No agreement on file")}

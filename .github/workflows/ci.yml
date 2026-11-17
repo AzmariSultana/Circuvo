@@ -40,5 +40,5 @@ jobs:
       - name: Migrations are additive-safe (no DROP without review)
         run: |
           if git diff --name-only origin/main...HEAD 2>/dev/null | grep -q 'prisma/migrations/.*\.sql$'; then
-            git diff origin/main...HEAD -- 'server/prisma/migrations/**/*.sql' | grep -E '^\+.*DROP (TABLE|COLUMN)' && { echo "::warning::Migration drops data — review before merging"; } || true
+            git diff origin/main...HEAD -- 'server/prisma/migrations/**/*.sql' | grep -E '^\+.*DROP (TABLE|COLUMN)' && { echo "::warning::Migration drops data, review before merging"; } || true
           fi

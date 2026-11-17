@@ -249,6 +249,7 @@ export async function getAdminPersonDetail(expectedRole: "USER" | "COLLECTOR", i
         items: {
           select: {
             category: true,
+            materialKey: true,
             quantity: true,
             quantityUnit: true,
             exactWeightKg: true,

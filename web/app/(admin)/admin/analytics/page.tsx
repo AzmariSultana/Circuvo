@@ -1,5 +1,6 @@
 "use client";
 
+import { useMaterialName } from "@/lib/materials";
 import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -233,10 +234,7 @@ function AdminAnalyticsContent() {
     [locale],
   );
 
-  const formatCategoryName = React.useCallback(
-    (cat: string) => (isWasteCategory(cat) ? tWaste(`${cat}.label`) : cat),
-    [tWaste],
-  );
+  const formatCategoryName = useMaterialName();
 
   const formatTrendAxisDate = React.useCallback(
     (val: string) => {

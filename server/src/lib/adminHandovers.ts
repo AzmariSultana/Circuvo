@@ -1,4 +1,4 @@
-import { HandoverStatus, Prisma, type WasteCategory } from "@prisma/client";
+import { HandoverStatus, Prisma } from "@prisma/client";
 import { OPEN_HANDOVER_SQL, OPEN_HANDOVER_STATUSES, isOpenHandover } from "./handoverStatus";
 import { z } from "zod";
 import { recordAdminAudit } from "./adminAudit";
@@ -176,7 +176,7 @@ export async function reviewHandoverAsAdmin(input: {
       });
       if (count === 0) return null;
 
-      const materials = (existing.materials as { material: WasteCategory; weightKg: number }[]) ?? [];
+      const materials = (existing.materials as { material: string; weightKg: number }[]) ?? [];
       await removeFromStock(
         tx,
         existing.collectorId,

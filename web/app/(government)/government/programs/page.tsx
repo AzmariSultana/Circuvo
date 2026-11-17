@@ -133,7 +133,7 @@ export default function GovernmentProgramsPage() {
                   required
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder={L("যেমন: প্লাস্টিক সংগ্রহ অভিযান — উত্তরা সেক্টর ৭", "e.g., Plastic Recovery Drive — Uttara Sector 7")}
+                  placeholder={L("যেমন: প্লাস্টিক সংগ্রহ অভিযান, উত্তরা সেক্টর ৭", "e.g., Plastic Recovery Drive, Uttara Sector 7")}
                   className="w-full rounded-xl border border-neutral-300 bg-white px-4 py-3 text-body-sm text-neutral-900"
                 />
               </div>
@@ -436,7 +436,7 @@ function ProgramDetailModal({ id, partners, onClose, onSaved }: { id: string; pa
           {p.description && <p className="text-[14px] text-neutral-700">{p.description}</p>}
           <div>
             <p className="mb-1 font-semibold">{L("অংশীদার", "Partners")}</p>
-            <p className="text-[14px] text-neutral-700">{p.partners.map((x) => x.name).join(", ") || "—"}</p>
+            <p className="text-[14px] text-neutral-700">{p.partners.map((x) => x.name).join(", ") || "-"}</p>
           </div>
           {d.editable && (
             <div className="flex flex-col gap-3 rounded-xl border border-neutral-200 p-3">
@@ -474,7 +474,7 @@ function ProgramDetailModal({ id, partners, onClose, onSaved }: { id: string; pa
               <ul className="flex flex-col gap-1 text-[14px]">
                 {p.handovers.map((h) => (
                   <li key={h.id} className="flex justify-between border-b border-neutral-100 pb-1">
-                    <span>{f.date(h.reviewedAt)} · {h.facility?.name ?? "—"}</span>
+                    <span>{f.date(h.reviewedAt)} · {h.facility?.name ?? "-"}</span>
                     <span className="tabular-nums">{f.kg(h.receivedWeightKg ?? h.totalWeightKg)}</span>
                   </li>
                 ))}

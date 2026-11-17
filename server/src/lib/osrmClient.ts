@@ -60,7 +60,7 @@ export function getRoutingMatrix(origin: LatLng, candidates: LatLng[]): Promise<
     try {
       return await osrmMatrix(points);
     } catch (err) {
-      logger.warn({ err }, "OSRM unavailable — using straight-line route estimate");
+      logger.warn({ err }, "OSRM unavailable, using straight-line route estimate");
       return estimatedMatrix(points);
     }
   });

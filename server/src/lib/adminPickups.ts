@@ -245,6 +245,7 @@ export async function listAdminPickups(query: AdminPickupsQuery) {
         select: {
           id: true,
           category: true,
+          materialKey: true,
           quantity: true,
           quantityUnit: true,
           exactWeightKg: true,
@@ -380,6 +381,7 @@ export async function getAdminPickupDetail(id: string) {
           select: {
             id: true,
             category: true,
+            materialKey: true,
             quantity: true,
             quantityUnit: true,
             exactWeightKg: true,

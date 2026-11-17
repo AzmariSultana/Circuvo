@@ -4,6 +4,7 @@ import * as WebBrowser from "expo-web-browser";
 import { answerCashPayment, listPayments, payCash, startOnlinePayment } from "@/api/payments";
 import type { PickupSummary } from "@/api/pickups";
 import { queryKeys } from "@/features/queryKeys";
+import { itemKey } from "@/features/catalog/hooks";
 
 export function usePayments() {
   return useInfiniteQuery({
@@ -20,7 +21,7 @@ export function usePayments() {
  */
 export function amountOwed(pickup: PickupSummary): number {
   const rates = pickup.bidAmountsPerKg ?? {};
-  return pickup.items.reduce((sum, item) => sum + (item.exactWeightKg ?? 0) * (rates[item.category] ?? 0), 0);
+  return pickup.items.reduce((sum, item) => sum + (item.exactWeightKg ?? 0) * (rates[itemKey(item)] ?? 0), 0);
 }
 
 export type PayMethod = "cash" | "online";

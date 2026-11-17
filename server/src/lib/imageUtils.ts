@@ -6,8 +6,8 @@ import convertHeic from "heic-convert";
  * ISO-BMFF `ftyp` box whose brand names this compression format. The
  * installed sharp/libvips build can read that metadata but cannot decode
  * the actual HEVC-coded pixels ("compression format not built in"), so we
- * detect it from the raw bytes — not the browser-supplied mimetype, which
- * is frequently empty or wrong for HEIC — and hand it to heic-convert (a
+ * detect it from the raw bytes, not the browser-supplied mimetype, which
+ * is frequently empty or wrong for HEIC, and hand it to heic-convert (a
  * pure-WASM decoder with no native/system codec dependency) before sharp
  * ever sees it.
  */
@@ -70,7 +70,7 @@ const IMAGE_EXTENSION_BY_MIME: Record<string, string> = {
 const IMAGE_EXTENSIONS = new Set(["jpg", "jpeg", "png", "webp", "heic", "heif"]);
 
 /**
- * Gate for multer's fileFilter, run before the file body is even read — so
+ * Gate for multer's fileFilter, run before the file body is even read, so
  * only the browser-supplied mimetype and filename are available yet, not
  * the actual bytes. Browsers/OSes are inconsistent about the mimetype they
  * report for HEIC (some send "application/octet-stream" or nothing at all),

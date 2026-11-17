@@ -26,7 +26,7 @@ cp .env.example .env
 | `EXPO_PUBLIC_API_URL` | API base URL including `/api/v1` |
 | `EXPO_PUBLIC_APP_ORIGIN` | An origin listed in the server's `CLIENT_ORIGIN`. Native requests send it as `Origin` to pass the server's CSRF check |
 | `EXPO_PUBLIC_CLOUDINARY_CLOUD_NAME` | Same value as the web's `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME`; used to render avatars and photos |
-| `EXPO_PUBLIC_MOCK_API` | `1` runs the app against an in-memory mock API (dev builds only) — see below |
+| `EXPO_PUBLIC_MOCK_API` | `1` runs the app against an in-memory mock API (dev builds only), see below |
 
 Keep `EXPO_PUBLIC_API_URL` on `localhost` for development: on a phone or emulator, dev builds automatically swap `localhost` for the address of the computer Expo is serving from (see `src/lib/env.ts`). Set a real host only for release builds.
 
@@ -43,7 +43,7 @@ Native builds don't need a CORS entry; they only need `EXPO_PUBLIC_APP_ORIGIN` t
 ## Run
 
 ```bash
-npm start          # Expo dev server — scan the QR code with Expo Go
+npm start          # Expo dev server, scan the QR code with Expo Go
 npm run android    # open on a connected Android device / emulator
 npm run ios        # open on the iOS simulator (macOS)
 npm run web        # browser preview at http://localhost:8081
@@ -87,7 +87,7 @@ npx expo-doctor
 | Chat with the assigned collector | Chat with the household; stock and handovers to the city |
 | Complaints | Complaints |
 
-The whole app is available in English and বাংলা — switch on the welcome screen or under Account → Language. It defaults to the device language.
+The whole app is available in English and বাংলা, switch on the welcome screen or under Account → Language. It defaults to the device language.
 
 Admin and government accounts sign in and are pointed to the web dashboard.
 

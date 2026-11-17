@@ -1,5 +1,6 @@
 "use client";
 
+import { useMaterialName } from "@/lib/materials";
 import * as React from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -146,8 +147,7 @@ export function PersonDetailPanel({
   const getStatusLabel = (status: string) =>
     KNOWN_PICKUP_STATUSES.has(status) ? tStatus(status as Parameters<typeof tStatus>[0]) : status;
 
-  const getCategoryLabel = (category: string) =>
-    isWasteCategory(category) ? tWaste(`${category}.label`) : category;
+  const getCategoryLabel = useMaterialName();
 
   const getVehicleLabel = (vehicleType: string) =>
     KNOWN_VEHICLES.has(vehicleType)

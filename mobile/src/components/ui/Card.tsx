@@ -11,7 +11,7 @@ export interface CardProps extends ViewProps {
   padded?: boolean;
 }
 
-/** Hairline-ruled sheet — the app's base container. No drop shadows by design. */
+/** Hairline-ruled sheet, the app's base container. No drop shadows by design. */
 export function Card({ onPress, tone = "surface", padded = true, style, children, ...rest }: CardProps) {
   const { colors, accent } = useTheme();
   const surface = {

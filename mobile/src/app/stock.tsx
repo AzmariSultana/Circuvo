@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMaterialName } from "@/features/catalog/hooks";
 import { Archive, Truck } from "lucide-react-native";
 import { StyleSheet, View } from "react-native";
 
@@ -29,7 +30,7 @@ const HANDOVER_TONE: Record<Handover["status"], StampTone> = {
 function StockScreen() {
   const t = useT();
   const format = useFormat();
-  const material = (name: string) => t.stock.materials[name] ?? name.charAt(0) + name.slice(1).toLowerCase();
+  const material = useMaterialName();
   const queryClient = useQueryClient();
   const stock = useQuery({ queryKey: queryKeys.stock, queryFn: getStock });
   const handovers = useQuery({ queryKey: queryKeys.handovers, queryFn: listHandovers });

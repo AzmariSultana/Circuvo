@@ -66,7 +66,7 @@ export default function DealerInventoryPage() {
                     <td className="py-3 pr-3 font-semibold text-neutral-900">{mat(i.material)}</td>
                     <td className="py-3 pr-3 text-right tabular-nums">{f.kg(i.weightKg)}</td>
                     <td className="py-3 pr-3 text-right tabular-nums">{f.taka(i.acquisitionCostBdt)}</td>
-                    <td className="py-3 pr-3 text-neutral-700">{i.storageLocation || "—"}</td>
+                    <td className="py-3 pr-3 text-neutral-700">{i.storageLocation || "-"}</td>
                     <td className="py-3 pr-3 text-neutral-600">{f.date(i.updatedAt)}</td>
                     <td className="py-3 text-right">
                       <SecondaryButton onClick={() => setEditing(i)}>{L("হালনাগাদ", "Update")}</SecondaryButton>

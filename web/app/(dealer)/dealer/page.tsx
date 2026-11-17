@@ -1,5 +1,6 @@
 "use client";
 
+import { useFormat, useMaterialLabel } from "@/components/staff/StaffUI";
 import { useL } from "@/lib/useL";
 
 import * as React from "react";
@@ -44,6 +45,8 @@ import { cn } from "@/lib/utils";
 
 export default function DealerDashboardPage() {
   const L = useL();
+  const matName = useMaterialLabel();
+  const fmtKg = useFormat().kg;
   const [dashboard, setDashboard] = React.useState<DealerDashboardResponse | null>(null);
   const [supply, setSupply] = React.useState<CollectorSupplyItem[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
@@ -356,7 +359,7 @@ export default function DealerDashboardPage() {
                               >
                                 <MaterialCategorySticker category={m.material} className="h-4 w-4 shrink-0" />
                                 <span>
-                                  {m.material}: {m.weightKg} kg
+                                  {matName(m.material)}: {fmtKg(m.weightKg)}
                                 </span>
                               </span>
                             ))
@@ -472,7 +475,7 @@ export default function DealerDashboardPage() {
                         >
                           <MaterialCategorySticker category={m.material} className="h-3.5 w-3.5 shrink-0" />
                           <span>
-                            {m.material}: {m.weightKg}kg
+                            {matName(m.material)}: {fmtKg(m.weightKg)}
                           </span>
                         </span>
                       ))}

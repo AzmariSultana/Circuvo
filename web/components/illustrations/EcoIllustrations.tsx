@@ -220,7 +220,7 @@ export function MaterialCategorySticker({
   category: string;
   className?: string;
 }) {
-  const upper = category.toUpperCase();
+  const upper = category.toUpperCase().split("_")[0]; // sub-type keys ("METAL_COPPER") use the family picture
 
   if (upper === "PAPER") {
     return (
@@ -509,7 +509,7 @@ export function BangladeshMapArtwork({ className }: { className?: string }) {
         strokeWidth="2"
         strokeLinejoin="round"
       />
-      {/* Dhaka Core (Center — Deepest Emerald Hotspot) */}
+      {/* Dhaka Core (Center, Deepest Emerald Hotspot) */}
       <path
         d="M94 74 L144 96 L158 136 L124 162 L84 138 L106 112 Z"
         fill="#0F6E52"

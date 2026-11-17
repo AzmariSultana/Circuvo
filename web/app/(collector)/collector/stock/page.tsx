@@ -1,5 +1,6 @@
 "use client";
 
+import { useMaterialName } from "@/lib/materials";
 import * as React from "react";
 import { Archive, CalendarDays, CheckCircle2, History, Package, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -127,11 +128,7 @@ export default function CollectorStockPage() {
     [numberLocale],
   );
 
-  const formatMaterial = React.useCallback(
-    (material: string) =>
-      isWasteCategory(material) ? tWaste(`${material}.label`) : material.toLowerCase(),
-    [tWaste],
-  );
+  const formatMaterial = useMaterialName();
 
   const [stock, setStock] = React.useState<StockItem[]>([]);
   const [summary, setSummary] = React.useState<StockSummary | null>(null);

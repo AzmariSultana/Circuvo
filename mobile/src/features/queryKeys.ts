@@ -1,4 +1,4 @@
-/** Query-key factory — one place so mutations and socket events invalidate precisely. */
+/** Query-key factory, one place so mutations and socket events invalidate precisely. */
 export const queryKeys = {
   profile: ["profile"] as const,
   pickups: {
@@ -28,6 +28,7 @@ export const queryKeys = {
   collectors: (filters: object) => ["collectors", filters] as const,
   referrals: ["referrals"] as const,
   payments: ["payments"] as const,
+  catalog: ["catalog"] as const,
   complaints: ["complaints"] as const,
   chat: {
     thread: (userId: string) => ["chat", userId] as const,

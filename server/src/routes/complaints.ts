@@ -93,7 +93,7 @@ complaintsRouter.post(
     const { requestId, againstUserId, description } = parsed.data;
     const searchId = requestId.trim().replace(/^#/, "").toLowerCase();
 
-    // Only pickups the complainant was part of — this keeps the partial-ID
+    // Only pickups the complainant was part of, this keeps the partial-ID
     // match on an indexed, per-user set instead of scanning every pickup.
     const me = req.user!.id;
     const pickupRequests = await prisma.pickupRequest.findMany({

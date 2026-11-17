@@ -1,5 +1,7 @@
 "use client";
 
+import { itemKey, useMaterialName } from "@/lib/materials";
+
 import * as React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -114,12 +116,11 @@ function CollectionDetailsModal({
       minute: "2-digit",
       timeZone: "Asia/Dhaka",
     }).format(new Date(iso));
-  const categoryLabel = (category: string) =>
-    isWasteCategory(category) ? tWaste(`${category}.label`) : category;
+  const categoryLabel = useMaterialName();
 
   const totalEarned = request.bidAmountsPerKg
     ? request.items.reduce(
-        (sum, item) => sum + (item.exactWeightKg || 0) * (request.bidAmountsPerKg![item.category] || 0),
+        (sum, item) => sum + (item.exactWeightKg || 0) * (request.bidAmountsPerKg![itemKey(item)] || 0),
         0,
       )
     : 0;
@@ -219,7 +220,7 @@ function CollectionDetailsModal({
               <div key={i} className="flex items-center justify-between gap-3 px-4 py-3 text-body-sm">
                 <span className="flex items-center gap-2.5 font-medium text-[#152822]">
                   <MaterialCategorySticker category={item.category} className="h-7 w-8 shrink-0" />
-                  <span>{categoryLabel(item.category)}</span>
+                  <span>{categoryLabel(itemKey(item))}</span>
                 </span>
                 <span className="font-data font-bold tabular-nums text-[#152822]">
                   {item.exactWeightKg ? `${nf.format(item.exactWeightKg)} ${t("modal.unitKg")}` : "-"}
@@ -356,8 +357,7 @@ function CollectorMoneyAndJobsContent() {
       timeZone: "Asia/Dhaka",
     }).format(new Date(iso));
 
-  const categoryLabel = (category: string) =>
-    isWasteCategory(category) ? tWaste(`${category}.label`) : category;
+  const categoryLabel = useMaterialName();
 
   if (isAuthLoading) {
     return <PageSkeleton label={t("loading")} />;
@@ -688,7 +688,7 @@ function CollectorMoneyAndJobsContent() {
                   const totalEarned = req.bidAmountsPerKg
                     ? req.items.reduce(
                         (sum, item) =>
-                          sum + (item.exactWeightKg || 0) * (req.bidAmountsPerKg![item.category] || 0),
+                          sum + (item.exactWeightKg || 0) * (req.bidAmountsPerKg![itemKey(item)] || 0),
                         0,
                       )
                     : 0;
@@ -744,7 +744,7 @@ function CollectorMoneyAndJobsContent() {
                                 className="inline-flex items-center gap-1 rounded-full border border-[#DFECE5] bg-[#F7FCF9] px-2.5 py-0.5 text-caption font-semibold text-[#152822]"
                               >
                                 <MaterialCategorySticker category={item.category} className="h-4 w-5 shrink-0" />
-                                <span>{categoryLabel(item.category)}</span>
+                                <span>{categoryLabel(itemKey(item))}</span>
                               </span>
                             ))}
                           </span>

@@ -31,7 +31,7 @@ export function isWithinRadiusKm(point: LatLng, center: LatLng, radiusKm: number
 }
 
 /**
- * Lat/lng box that contains the circle — lets Postgres use an index to cut
+ * Lat/lng box that contains the circle, lets Postgres use an index to cut
  * candidates down before the exact Haversine check in code.
  */
 export function boundingBox(center: LatLng, radiusKm: number) {

@@ -1,5 +1,7 @@
 "use client";
 
+import { formatItemAmount } from "@/lib/estimate";
+import { itemKey, useMaterialName } from "@/lib/materials";
 import * as React from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -160,10 +162,7 @@ export function PickupDetailPanel({
   const getStatusLabel = (status: string) =>
     KNOWN_PICKUP_STATUSES.has(status) ? tStatus(status as Parameters<typeof tStatus>[0]) : status;
 
-  const getCategoryLabel = (category: string) =>
-    KNOWN_CATEGORIES.has(category)
-      ? tWaste(`${category}.label` as Parameters<typeof tWaste>[0])
-      : category;
+  const getCategoryLabel = useMaterialName();
 
   const getStopReasonLabel = (reason: string) =>
     KNOWN_STOP_REASONS.has(reason) ? tStop(reason as Parameters<typeof tStop>[0]) : reason;
@@ -589,9 +588,9 @@ export function PickupDetailPanel({
           {detail.items.map((item) => (
             <li key={item.id} className="flex items-center justify-between gap-2 px-3 py-2 text-body-sm">
               <span className="font-medium text-neutral-900">
-                {getCategoryLabel(item.category)}
-                {item.quantity != null && item.quantityUnit
-                  ? ` (${formatAdminNumber(item.quantity, locale)} ${item.quantityUnit})`
+                {getCategoryLabel(itemKey(item))}
+                {item.quantity != null && item.quantityUnit && item.exactWeightKg == null
+                  ? ` · ${formatItemAmount(item, locale === "bn")}`
                   : ""}
               </span>
               <span className="font-data tabular-nums text-neutral-700">

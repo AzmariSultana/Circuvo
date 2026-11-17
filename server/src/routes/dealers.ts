@@ -1,6 +1,7 @@
 import { Router, type Request, type Response } from "express";
 import { z } from "zod";
 import { HandoverStatus, MaterialGrade, PaymentMethod, WasteCategory } from "@prisma/client";
+import { familyOf, getMaterials, materialKeySchema } from "../lib/materials";
 import { env } from "../lib/env";
 import { prisma } from "../lib/prisma";
 import { asyncHandler } from "../lib/asyncHandler";
@@ -30,6 +31,21 @@ const DEFAULT_BUYING_RATES: Record<WasteCategory, number> = {
   OTHER: 12,
 };
 
+/**
+ * Dealer's per-kg rate for a material key: their own rate for it, else for a sub-type today's household
+ * price (so copper is never bought at the iron rate), else their family rate, else the default.
+ */
+function dealerRateFor(rates: Record<string, number>, key: string, materialPrices: Map<string, number | null>): number {
+  const family = familyOf(key);
+  return (
+    rates[key] ??
+    (key !== family ? (materialPrices.get(key) ?? undefined) : undefined) ??
+    rates[family] ??
+    DEFAULT_BUYING_RATES[family as keyof typeof DEFAULT_BUYING_RATES] ??
+    15
+  );
+}
+
 const updateDealerProfileSchema = z.object({
   businessName: z.string().trim().min(1).max(120).optional(),
   businessType: z.enum(["SCRAP_DEALER", "RECYCLER", "AGGREGATOR"]).optional(),
@@ -47,7 +63,7 @@ const createDealerTransactionSchema = z.object({
   items: z
     .array(
       z.object({
-        material: z.nativeEnum(WasteCategory),
+        material: materialKeySchema,
         weightKg: z.number().positive().max(10000),
         pricePerKg: z.number().min(0).max(5000).optional(),
         grade: z.nativeEnum(MaterialGrade).optional(),
@@ -399,7 +415,7 @@ dealersRouter.get(
         averageRating: number | null;
         isAvailable: boolean;
         totalWeightKg: number;
-        materials: { material: WasteCategory; weightKg: number }[];
+        materials: { material: string; weightKg: number }[];
       }
     >();
 
@@ -527,8 +543,9 @@ dealersRouter.post(
           ? "SORTED_AGGREGATED"
           : "AGGREGATED_TRADED";
 
+    const materialPrices = new Map((await getMaterials()).map((m) => [m.key, m.pricePerKgMax]));
     const enrichedMaterials = items.map((item) => {
-      const rate = item.pricePerKg ?? dealerRates[item.material] ?? DEFAULT_BUYING_RATES[item.material] ?? 15;
+      const rate = item.pricePerKg ?? dealerRateFor(dealerRates, item.material, materialPrices);
       const weightKg = Math.round(item.weightKg * 100) / 100;
       const subtotalBdt = Math.round(weightKg * rate);
       return {
@@ -585,7 +602,7 @@ const acceptDealerTransactionSchema = z.object({
   receivedMaterials: z
     .array(
       z.object({
-        material: z.nativeEnum(WasteCategory),
+        material: materialKeySchema,
         weightKg: z.number().min(0).max(10000),
         grade: z.nativeEnum(MaterialGrade).optional(),
       }),
@@ -595,7 +612,7 @@ const acceptDealerTransactionSchema = z.object({
   paid: z.boolean().optional(),
 });
 
-type StoredMaterial = { material: WasteCategory; weightKg: number; pricePerKg: number; subtotalBdt: number; grade?: string };
+type StoredMaterial = { material: string; weightKg: number; pricePerKg: number; subtotalBdt: number; grade?: string };
 
 dealersRouter.post(
   "/transactions/:id/accept",
@@ -790,7 +807,7 @@ const dealerOfferSchema = z.object({
   items: z
     .array(
       z.object({
-        material: z.nativeEnum(WasteCategory),
+        material: materialKeySchema,
         weightKg: z.number().positive().max(10000),
         pricePerKg: z.number().positive().max(5000),
         grade: z.nativeEnum(MaterialGrade).optional(),
@@ -966,8 +983,8 @@ dealersRouter.patch(
   requireRole("DEALER"),
   requireCsrf,
   asyncHandler(async (req: Request, res: Response) => {
-    const material = req.params.material as WasteCategory;
-    if (!Object.values(WasteCategory).includes(material)) {
+    const material = req.params.material;
+    if (!materialKeySchema.safeParse(material).success) {
       sendError(res, 400, "VALIDATION_INVALID_VALUE", "Unknown material.", { field: "material" });
       return;
     }

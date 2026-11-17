@@ -1,4 +1,4 @@
-# Circuvo — Operations guide
+# Circuvo, Operations guide
 
 How to run Circuvo in production cheaply and safely: monitoring, backups, testing, load testing and the launch checklist. Everything here uses free tiers or tools already in the repo.
 
@@ -12,14 +12,14 @@ How to run Circuvo in production cheaply and safely: monitoring, backups, testin
 
 **Uptime alerts (free):** create two HTTP monitors in UptimeRobot (or Better Stack free tier), 5-minute interval, alert to the team's email/phone:
 
-1. `https://<api-host>/health/ready` — expect HTTP 200 and the text `"status":"ok"`.
-2. `https://<web-host>/api/health` — expect HTTP 200.
+1. `https://<api-host>/health/ready`, expect HTTP 200 and the text `"status":"ok"`.
+2. `https://<web-host>/api/health`, expect HTTP 200.
 
 **Logs:** the API writes structured JSON logs (pino). On Render, use the service's log stream and set a log-based alert on `"level":50` (errors). Things worth searching for:
 
-- `Invalid VAPID configuration` — push notifications are off.
-- `SSLCommerz validation mismatch` — someone tampered with a payment callback.
-- `Failed to create notification` / `Failed to send email` — delivery problems.
+- `Invalid VAPID configuration`, push notifications are off.
+- `SSLCommerz validation mismatch`, someone tampered with a payment callback.
+- `Failed to create notification` / `Failed to send email`, delivery problems.
 
 **Error budget:** if `/health/ready` fails twice in a row, check Neon status first, then Redis, then the latest deploy.
 
@@ -33,7 +33,7 @@ How to run Circuvo in production cheaply and safely: monitoring, backups, testin
    ```
 
    Store the file somewhere other than Neon (e.g. a private cloud-storage bucket). Keep the passphrase in the team password manager, never next to the files.
-3. **Restore drill — do it once before launch, then every quarter:**
+3. **Restore drill, do it once before launch, then every quarter:**
 
    ```bash
    openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:BACKUP_PASSPHRASE -in backups/<file> \
@@ -46,10 +46,10 @@ Migrations are additive by convention (new tables/columns with defaults). CI war
 
 ## 3. Automated tests and CI
 
-- `npm test` runs web unit tests (`web/lib/*.test.ts`) and server tests (`server/src/**/*.test.ts`) with Node's built-in test runner — no extra dependencies.
+- `npm test` runs web unit tests (`web/lib/*.test.ts`) and server tests (`server/src/**/*.test.ts`) with Node's built-in test runner, no extra dependencies.
 - `.github/workflows/ci.yml` runs typecheck, lint and tests on every push and pull request. CI uses placeholder environment values only; it never needs real secrets.
 
-## 4. Load testing — before claiming any capacity
+## 4. Load testing, before claiming any capacity
 
 `scripts/loadtest.mjs` has no dependencies:
 
@@ -73,13 +73,13 @@ Write-heavy flows (create pickup, offers, weighing) need an authenticated test; 
 
 **Environment (the API refuses to start in production without these)**
 
-- [ ] `REDIS_URL` — shared rate limits and sockets across instances (Upstash or Render Key Value free tier).
-- [ ] `JWT_ACCESS_SECRET` / `JWT_REFRESH_SECRET` — at least 32 random characters each, different from each other.
-- [ ] `ADMIN_PASSWORD` — at least 12 characters.
-- [ ] `SSLCOMMERZ_STORE_ID` / `SSLCOMMERZ_STORE_PASS` — live credentials.
-- [ ] `API_URL` / `APP_URL` — https.
-- [ ] `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` on the API and `NEXT_PUBLIC_VAPID_PUBLIC_KEY` on the web — push notifications. Email now only carries verification and reset codes, so without push, users only see alerts when they open the app.
-- [ ] Email: `SMTP_HOST`/`SMTP_USER`/`SMTP_PASS`, or `EMAIL_USER=resend` with `EMAIL_PASS=<Resend API key>` — verification and password-reset codes only.
+- [ ] `REDIS_URL`, shared rate limits and sockets across instances (Upstash or Render Key Value free tier).
+- [ ] `JWT_ACCESS_SECRET` / `JWT_REFRESH_SECRET`, at least 32 random characters each, different from each other.
+- [ ] `ADMIN_PASSWORD`, at least 12 characters.
+- [ ] `SSLCOMMERZ_STORE_ID` / `SSLCOMMERZ_STORE_PASS`, live credentials.
+- [ ] `API_URL` / `APP_URL`, https.
+- [ ] `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` on the API and `NEXT_PUBLIC_VAPID_PUBLIC_KEY` on the web, push notifications. Email now only carries verification and reset codes, so without push, users only see alerts when they open the app.
+- [ ] Email: `SMTP_HOST`/`SMTP_USER`/`SMTP_PASS`, or `EMAIL_USER=resend` with `EMAIL_PASS=<Resend API key>`, verification and password-reset codes only.
 
 **Product and legal**
 

@@ -192,7 +192,7 @@ export default function RecyclingImpactPage() {
                     <RecycleBadgeIcon />
                     <div>
                       <p className="font-data text-[22px] font-extrabold text-neutral-900 leading-tight">
-                        {isLoading ? "—" : `${nf.format(roundedTotalKg)} kg`}
+                        {isLoading ? "-" : `${nf.format(roundedTotalKg)} kg`}
                       </p>
                       <p className="text-[13px] text-neutral-600 mt-1">
                         {t("metrics.totalRecycled")}
@@ -204,7 +204,7 @@ export default function RecyclingImpactPage() {
                     <SproutBadgeIcon />
                     <div>
                       <p className="font-data text-[22px] font-extrabold text-neutral-900 leading-tight">
-                        {isLoading ? "—" : nf.format(completedPickups.length)}
+                        {isLoading ? "-" : nf.format(completedPickups.length)}
                       </p>
                       <p className="text-[13px] text-neutral-600 mt-1">
                         {t("kpi.pickupsTitle")}
@@ -216,7 +216,7 @@ export default function RecyclingImpactPage() {
                     <PineTreeBadgeIcon />
                     <div>
                       <p className="font-data text-[22px] font-extrabold text-neutral-900 leading-tight">
-                        {isLoading ? "—" : nf.format(sortedCategories.length)}
+                        {isLoading ? "-" : nf.format(sortedCategories.length)}
                       </p>
                       <p className="text-[13px] text-neutral-600 mt-1">
                         {t("metrics.materialTypes")}

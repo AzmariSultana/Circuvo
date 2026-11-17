@@ -55,7 +55,7 @@ export default function DealerReportsPage() {
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 px-4 py-6 sm:px-6">
       <PageHeader
         title={L("রিপোর্ট", "Reports")}
-        subtitle={L("শেষ ৬ মাসের যাচাই করা কেনা। শুধু কেনার হিসাব — রিসাইক্লিং বা উৎপাদনের দাবি নয়।", "Verified purchases over the last 6 months. Purchases only — no recycling or production claims.")}
+        subtitle={L("শেষ ৬ মাসের যাচাই করা কেনা। শুধু কেনার হিসাব, রিসাইক্লিং বা উৎপাদনের দাবি নয়।", "Verified purchases over the last 6 months. Purchases only, no recycling or production claims.")}
         className="mb-0"
       />
       {error && <ErrorBanner>{error}</ErrorBanner>}

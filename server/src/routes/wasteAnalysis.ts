@@ -9,6 +9,8 @@ import { asyncHandler } from "../lib/asyncHandler";
 import { sendData, sendPaginated, sendError } from "../lib/apiResponse";
 import { paginationQuerySchema, paginationArgs, paginateResults } from "../lib/pagination";
 import { logger } from "../lib/logger";
+import { getMaterials } from "../lib/materials";
+import { getSellableCategories } from "../lib/catalog";
 import { uploadImage, isCloudinaryConfigured } from "../lib/cloudinary";
 import { compressImage, detectImageSignature, isAllowedImageUpload } from "../lib/imageUtils";
 import {
@@ -29,7 +31,7 @@ const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 const MAX_PHOTOS = 4;
 
 // photoUrls only ever come from our own Cloudinary uploads (the mobile-upload
-// flow) — restrict server-side fetches to that host so a client can't make
+// flow), restrict server-side fetches to that host so a client can't make
 // the server issue requests to internal services or cloud metadata endpoints.
 const ALLOWED_PHOTO_URL_HOSTS = new Set(["res.cloudinary.com"]);
 
@@ -126,7 +128,7 @@ wasteAnalysisRouter.post(
     const geminiImages: GeminiImageInput[] = [];
     const finalImageUrls: string[] = [];
 
-    // 1. Process standard file uploads — compress before encoding to reduce memory
+    // 1. Process standard file uploads, compress before encoding to reduce memory
     if (files && files.length > 0) {
       for (const file of files) {
         const signature = detectImageSignature(file.buffer);
@@ -145,7 +147,7 @@ wasteAnalysisRouter.post(
       }
     }
 
-    // 2. Process external URLs (e.g. from mobile upload) — compress before encoding
+    // 2. Process external URLs (e.g. from mobile upload), compress before encoding
     if (photoUrls.length > 0) {
       for (const url of photoUrls) {
         if (!isAllowedPhotoUrl(url)) {
@@ -154,7 +156,7 @@ wasteAnalysisRouter.post(
           return;
         }
         try {
-          const fetchRes = await fetch(url);
+          const fetchRes = await fetch(url, { signal: AbortSignal.timeout(8000) });
           if (!fetchRes.ok) throw new Error(`HTTP error ${fetchRes.status}`);
           const arrayBuffer = await fetchRes.arrayBuffer();
           const rawBuffer = Buffer.from(arrayBuffer);
@@ -181,12 +183,19 @@ wasteAnalysisRouter.post(
       }
     }
 
+    // The AI may only name what a household can sell today (same rule as the sell page tiles).
+    const [allMaterials, sellable] = await Promise.all([getMaterials(), getSellableCategories()]);
+    const materials = allMaterials
+      .filter((m) => m.isActive && m.family !== "ORGANIC" && sellable.has(m.family) && m.pricePerKgMin != null && m.pricePerKgMax != null)
+      .map((m) => ({ key: m.key, nameEn: m.nameEn }));
+
     let analysis;
     try {
       analysis = await analyzeWasteWithGemini({
         description: description || null,
         images: geminiImages,
         categories: Object.values(WasteCategory),
+        materials,
         language,
       });
     } catch (err) {
@@ -224,6 +233,7 @@ wasteAnalysisRouter.post(
         description: description || null,
         
         suggestedCategory: analysis.suggestedCategory,
+        visionLabels: { detectedMaterials: analysis.detectedMaterials },
         objectType: analysis.objectType,
         confidence: analysis.confidence,
         

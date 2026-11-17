@@ -1,5 +1,7 @@
 "use client";
 
+import { itemKey, useItemLabel } from "@/lib/materials";
+
 import * as React from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { CheckCircle2, Clock, Leaf, Printer, Sparkles, Star } from "lucide-react";
@@ -29,6 +31,7 @@ export function ReceiptContent({ pickupId, onRateCollector }: { pickupId: string
   const t = useTranslations("receiptV2");
   const tCommon = useTranslations("common");
   const tSell = useTranslations("sell");
+  const itemLabel = useItemLabel((c) => tSell(`items.${c}`));
   const locale = useLocale();
   const nf = new Intl.NumberFormat(locale === "bn" ? "bn-BD" : "en-BD", { maximumFractionDigits: 2 });
   const taka = (n: number) => `৳${nf.format(Math.round(n * 100) / 100)}`;
@@ -114,9 +117,9 @@ export function ReceiptContent({ pickupId, onRateCollector }: { pickupId: string
   const lines = detail.items.map((i) => ({
     id: i.id,
     category: i.category,
-    name: i.grade ? `${tSell(`items.${i.category}`)} · ${t("grade", { grade: i.grade })}` : tSell(`items.${i.category}`),
+    name: i.grade ? `${itemLabel(i)} · ${t("grade", { grade: i.grade })}` : itemLabel(i),
     kg: i.exactWeightKg ?? 0,
-    rate: rates[i.category] ?? 0,
+    rate: rates[itemKey(i)] ?? 0,
   }));
   const total = lines.reduce((s, l) => s + l.kg * l.rate, 0);
   const method = payment ? (payment.paymentMethod === "SSLCOMMERZ" ? t("online") : t("cash")) : null;

@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Building2, CircleDollarSign, MessageSquare, Layers } from "lucide-react";
+import { Banknote, Building2, MessageSquare, Layers } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRequireRole } from "@/lib/auth/AuthContext";
 import { PageContainer } from "@/components/PageContainer";
@@ -35,8 +35,8 @@ function AdminSettingsContent() {
     return null;
   }
 
-  const tabs: { id: SettingsTab; label: string; icon: typeof CircleDollarSign }[] = [
-    { id: "prices", label: t("tabs.marketPrices"), icon: CircleDollarSign },
+  const tabs: { id: SettingsTab; label: string; icon: typeof Banknote }[] = [
+    { id: "prices", label: t("tabs.marketPrices"), icon: Banknote },
     { id: "categories", label: t("tabs.categories"), icon: Layers },
     { id: "government", label: t("tabs.government"), icon: Building2 },
     { id: "feedback", label: t("tabs.feedback"), icon: MessageSquare },

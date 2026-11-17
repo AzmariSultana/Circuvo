@@ -47,10 +47,8 @@ import { useAuth } from "@/lib/auth/AuthContext";
 import { resolveApiError } from "@/lib/apiError";
 import { orderNumber } from "@/lib/orderNumber";
 import {
-  getMarketPrices,
   getPickupOffers,
   listPickups,
-  type MarketPrice,
   type PickupRequestSummary,
   type PickupStatus,
 } from "@/lib/api/pickups";
@@ -60,6 +58,8 @@ import {
   type PaymentRecord,
 } from "@/lib/api/payments";
 import { getRewardsBalance, type RewardsBalance } from "@/lib/api/rewards";
+import { getCatalog } from "@/lib/api/launch";
+import { groupPrice, groupTiles, sellTiles, tileName, type SellTile } from "@/lib/sellTiles";
 import type { WasteCategory } from "@/lib/api/wasteAnalysis";
 import { cn } from "@/lib/utils";
 
@@ -73,15 +73,6 @@ const ONGOING: PickupStatus[] = [
 const DHAKA_OFFSET_MS = 6 * 60 * 60 * 1000;
 
 type Todo = { key: string; text: string; href: string };
-
-const SELL_ITEM_CATEGORIES = new Set<WasteCategory>([
-  "PAPER",
-  "PLASTIC",
-  "METAL",
-  "GLASS",
-  "ELECTRONIC",
-  "OTHER",
-]);
 
 const emptySubscribe = () => () => {};
 const getServerGreeting = (): "morning" | "afternoon" | "evening" => "afternoon";
@@ -135,7 +126,6 @@ function getTierGoal(rewards: RewardsBalance | null): {
 export default function HomePage() {
   const t = useTranslations("home2");
   const tSell = useTranslations("sell");
-  const tCats = useTranslations("wasteCategories");
   const tMoney = useTranslations("moneyList");
   const tStatus = useTranslations("home2.status");
   const tErrors = useTranslations("apiErrors");
@@ -153,7 +143,7 @@ export default function HomePage() {
   const [payments, setPayments] = React.useState<PaymentRecord[] | null>(null);
   const [withOffers, setWithOffers] = React.useState<Set<string>>(new Set());
   const [rewards, setRewards] = React.useState<RewardsBalance | null>(null);
-  const [marketPrices, setMarketPrices] = React.useState<MarketPrice[]>([]);
+  const [marketPrices, setMarketPrices] = React.useState<SellTile[]>([]);
   const [loadError, setLoadError] = React.useState<string | null>(null);
   const [retryKey, setRetryKey] = React.useState(0);
   const [activityView, setActivityView] = React.useState<"monthly" | "weekly">("monthly");
@@ -164,7 +154,7 @@ export default function HomePage() {
       listPickups({ limit: 20 }),
       listPaymentsHistory({ limit: 20 }),
       getRewardsBalance(),
-      getMarketPrices(),
+      getCatalog(),
     ])
       .then(async ([pickupsRes, paymentsRes, balanceRes, pricesRes]) => {
         if (!active) return;
@@ -204,7 +194,7 @@ export default function HomePage() {
         }
 
         if (pricesRes.status === "fulfilled") {
-          setMarketPrices(pricesRes.value.prices);
+          setMarketPrices(sellTiles(pricesRes.value));
         }
 
         setLoadError(nextError);
@@ -388,7 +378,7 @@ export default function HomePage() {
               ) : (
                 <div className="mt-1 flex flex-wrap items-baseline gap-2">
                   <p className="font-data text-[22px] font-extrabold tabular-nums text-neutral-900 leading-none">
-                    {payments === null ? "—" : `৳${nf.format(Math.round(earned))}`}
+                    {payments === null ? "-" : `৳${nf.format(Math.round(earned))}`}
                   </p>
                   {completedPayments.length > 0 && (
                     <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#15803D]">
@@ -418,7 +408,7 @@ export default function HomePage() {
               ) : (
                 <div className="mt-1 flex flex-wrap items-baseline gap-2">
                   <p className="font-data text-[22px] font-extrabold tabular-nums text-neutral-900 leading-none">
-                    {pickups === null ? "—" : nf.format(ongoing.length)}
+                    {pickups === null ? "-" : nf.format(ongoing.length)}
                   </p>
                   <span className="text-[11px] font-bold text-[#15803D]">
                     {t("doneCount", { count: completedPickupsList.length })}
@@ -447,7 +437,7 @@ export default function HomePage() {
               ) : (
                 <div className="mt-1 flex flex-wrap items-baseline gap-2">
                   <p className="font-data text-[22px] font-extrabold tabular-nums text-neutral-900 leading-none">
-                    {rewards === null ? "—" : nf.format(rewards.greenPointsBalance)}
+                    {rewards === null ? "-" : nf.format(rewards.greenPointsBalance)}
                   </p>
                   <span className="text-[11px] font-bold text-[#15803D]">
                     {nf.format(roundedTotalRecycledKg)} kg
@@ -473,7 +463,7 @@ export default function HomePage() {
                 <div className="mt-1 h-7 w-24 animate-pulse rounded bg-neutral-200" />
               ) : (
                 <p className="mt-1 font-heading text-[20px] font-extrabold text-neutral-900 leading-none">
-                  {rewards ? t(`tiers.${rewards.membershipLevel}`) : "—"}
+                  {rewards ? t(`tiers.${rewards.membershipLevel}`) : "-"}
                 </p>
               )}
               <div className="mt-2">
@@ -658,28 +648,32 @@ export default function HomePage() {
               <p className="py-4 text-body-sm text-neutral-600">{t("rates.empty")}</p>
             ) : (
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                {marketPrices.map((price) => (
-                  <Link
-                    key={price.category}
-                    href="/dashboard/sell"
-                    className="group flex items-center gap-3 rounded-2xl border border-[#DFECE5] bg-gradient-to-br from-[#FFFFFF] via-[#F9FCFA] to-[#EEF8F3] p-3 transition-all hover:-translate-y-[1px] hover:border-primary-300 hover:shadow-sm"
-                  >
-                    <MaterialCategorySticker category={price.category} />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate font-heading text-[15px] font-bold text-neutral-900">
-                        {SELL_ITEM_CATEGORIES.has(price.category)
-                          ? tSell(`items.${price.category}`)
-                          : tCats(`${price.category}.label`)}
-                      </p>
-                      <p className="mt-1 font-data text-[13px] font-bold tabular-nums text-[#15803D]">
-                        {t("rates.perKg", {
-                          min: nf.format(price.pricePerKgMin),
-                          max: nf.format(price.pricePerKgMax),
-                        })}
-                      </p>
-                    </div>
-                  </Link>
-                ))}
+                {groupTiles(marketPrices).map(({ category, tiles }) => {
+                  const many = tiles.length > 1;
+                  const range = groupPrice(tiles)!;
+                  return (
+                    <Link
+                      key={category}
+                      href="/dashboard/sell"
+                      className="group flex items-center gap-3 rounded-2xl border border-[#DFECE5] bg-gradient-to-br from-[#FFFFFF] via-[#F9FCFA] to-[#EEF8F3] p-3 transition-all hover:-translate-y-[1px] hover:border-primary-300 hover:shadow-sm"
+                    >
+                      <MaterialCategorySticker category={category as WasteCategory} />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate font-heading text-[15px] font-bold text-neutral-900">
+                          {many ? tSell(`groups.${category as WasteCategory}`) : tileName(tiles[0], (c) => tSell(`items.${c}`), locale === "bn")}
+                        </p>
+                        <p className="mt-1 font-data text-[13px] font-bold tabular-nums text-[#15803D]">
+                          {t("rates.perKg", { min: nf.format(range.min), max: nf.format(range.max) })}
+                        </p>
+                        {many && (
+                          <p className="mt-0.5 truncate text-[12px] text-neutral-600">
+                            {tiles.map((x) => tileName(x, (c) => tSell(`items.${c}`), locale === "bn")).join(", ")}
+                          </p>
+                        )}
+                      </div>
+                    </Link>
+                  );
+                })}
               </div>
             )}
           </section>

@@ -10,7 +10,7 @@ export default async function TermsPage() {
   return (
     <InfoPage
       title={L("সেবার শর্তাবলি", "Terms of Service")}
-      intro={L("Circuvo ব্যবহারের নিয়ম — সহজ ভাষায়।", "The rules for using Circuvo, in plain words.")}
+      intro={L("Circuvo ব্যবহারের নিয়ম, সহজ ভাষায়।", "The rules for using Circuvo, in plain words.")}
       updated={L("সংস্করণ ২০২৬-১১", "Version 2026-11")}
       sections={[
         {
@@ -43,7 +43,7 @@ export default async function TermsPage() {
               items={[
                 L("অ্যাপে দেখানো দাম আনুমানিক, নিশ্চিত দাম নয়।", "Prices shown in the app are indicative, not guaranteed."),
                 L("আপনি কালেক্টরের প্রস্তাব নিলে কেজিপ্রতি সেই দর ঠিক হয়; চূড়ান্ত টাকা আপনার সামনে মাপা ওজন × সেই দর।", "When you accept a collector's offer, that per-kg rate is agreed; the final amount is the weight measured in front of you × that rate."),
-                L("ওজন ঠিক না মনে হলে নিশ্চিত করার আগে আপত্তি জানান — Circuvo বিষয়টি দেখবে।", "If the weight looks wrong, object before confirming — Circuvo will review it."),
+                L("ওজন ঠিক না মনে হলে নিশ্চিত করার আগে আপত্তি জানান, Circuvo বিষয়টি দেখবে।", "If the weight looks wrong, object before confirming, Circuvo will review it."),
               ]}
             />
           ),

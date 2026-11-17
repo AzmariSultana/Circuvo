@@ -7,7 +7,7 @@ export function useActiveRoute() {
   return useQuery({ queryKey: queryKeys.route.active, queryFn: async () => (await getActiveRoute()).routePlan });
 }
 
-/** Only fetched when no route is running — the server plans from today's assigned stops. */
+/** Only fetched when no route is running, the server plans from today's assigned stops. */
 export function useSuggestedRoute(enabled: boolean) {
   return useQuery({ queryKey: queryKeys.route.suggested, queryFn: getSuggestedRoute, enabled });
 }

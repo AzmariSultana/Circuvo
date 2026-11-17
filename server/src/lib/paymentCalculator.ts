@@ -1,3 +1,4 @@
+import { itemKey } from "./materials";
 import { prisma } from "./prisma";
 
 export async function calculateSmartPickupAmount(pickupId: string): Promise<{ amount: number; customerId: string }> {
@@ -18,8 +19,9 @@ export async function calculateSmartPickupAmount(pickupId: string): Promise<{ am
   let totalAmount = 0;
 
   for (const item of pickup.items) {
-    if (item.exactWeightKg && bidAmountsPerKg[item.category]) {
-      totalAmount += item.exactWeightKg * bidAmountsPerKg[item.category];
+    const rate = bidAmountsPerKg[itemKey(item)];
+    if (item.exactWeightKg && rate) {
+      totalAmount += item.exactWeightKg * rate;
     }
   }
 

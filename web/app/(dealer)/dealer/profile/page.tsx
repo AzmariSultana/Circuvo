@@ -1,5 +1,7 @@
 "use client";
 
+import { useMaterialLabel } from "@/components/staff/StaffUI";
+import { dealerRate, useMaterials } from "@/lib/materials";
 import { useL } from "@/lib/useL";
 
 import * as React from "react";
@@ -23,6 +25,12 @@ const ALL_CATEGORIES: WasteCategory[] = [
 
 export default function DealerProfilePage() {
   const L = useL();
+  const matName = useMaterialLabel();
+  const materials = useMaterials();
+  // A rate per family plus every sub-type on sale (copper must not default to the metal rate).
+  const rateKeys = materials.length
+    ? materials.filter((m) => m.isActive && m.family !== "ORGANIC").map((m) => m.key)
+    : ALL_CATEGORIES;
   const [businessName, setBusinessName] = React.useState("");
   const [businessType, setBusinessType] = React.useState<"SCRAP_DEALER" | "RECYCLER" | "AGGREGATOR">("SCRAP_DEALER");
   const [tradeLicenseNumber, setTradeLicenseNumber] = React.useState("");
@@ -212,24 +220,28 @@ export default function DealerProfilePage() {
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {ALL_CATEGORIES.map((cat) => (
+            {rateKeys.map((cat) => (
               <div key={cat} className="rounded-2xl border border-[#DCEFE4] bg-[#F7FCF9] p-4 shadow-sm">
                 <label className="flex items-center gap-2.5 font-heading text-body-sm font-bold text-neutral-900 mb-2.5">
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white border border-[#D4ECE0] p-1">
                     <MaterialCategorySticker category={cat} className="h-7 w-7" />
                   </span>
-                  <span>{cat} (৳ / kg)</span>
+                  <span>{matName(cat)} ({L("৳ / কেজি", "৳ / kg")})</span>
                 </label>
                 <input
                   type="number"
                   min="0"
                   max="5000"
-                  value={buyingRates[cat] ?? 0}
+                  value={buyingRates[cat] ?? ""}
+                  placeholder={String(dealerRate(buyingRates, cat, materials))}
                   onChange={(e) =>
-                    setBuyingRates((prev) => ({
-                      ...prev,
-                      [cat]: Math.max(0, Number(e.target.value)),
-                    }))
+                    setBuyingRates((prev) => {
+                      const next = { ...prev };
+                      // Empty = no own rate: the sub-type falls back to today's catalogue price.
+                      if (e.target.value === "") delete next[cat];
+                      else next[cat] = Math.max(0, Number(e.target.value));
+                      return next;
+                    })
                   }
                   className="w-full rounded-xl border border-[#C6E7D7] bg-white px-3 py-2 font-data text-body text-neutral-900"
                 />

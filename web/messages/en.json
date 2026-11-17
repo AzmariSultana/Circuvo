@@ -213,19 +213,19 @@
       "label": "Plastic"
     },
     "PAPER": {
-      "label": "Paper"
+      "label": "Paper & newspaper"
     },
     "ORGANIC": {
-      "label": "Organic"
+      "label": "Organic waste"
     },
     "GLASS": {
-      "label": "Glass"
+      "label": "Glass bottles & jars"
     },
     "METAL": {
-      "label": "Metal"
+      "label": "Iron, tin & metal"
     },
     "ELECTRONIC": {
-      "label": "E-waste"
+      "label": "Old electronics"
     },
     "MIXED": {
       "label": "Mixed"
@@ -664,12 +664,12 @@
     "nidNumber": "NID number",
     "cityCorporation": "City corporation",
     "categories": {
-      "PAPER": "Paper",
+      "PAPER": "Paper & newspaper",
       "PLASTIC": "Plastic",
-      "METAL": "Metal",
-      "GLASS": "Glass",
-      "ELECTRONIC": "E-waste",
-      "ORGANIC": "Organic",
+      "METAL": "Iron, tin & metal",
+      "GLASS": "Glass bottles & jars",
+      "ELECTRONIC": "Old electronics",
+      "ORGANIC": "Organic waste",
       "MIXED": "Mixed",
       "OTHER": "Other"
     }
@@ -1136,9 +1136,7 @@
         "value": "৳320 · 14.5 kg"
       },
       "floatingBottle": {
-        "alt": "Plastic bottle",
-        "label": "PET plastic",
-        "rate": "৳18–35 / kg"
+        "alt": "Plastic bottle"
       }
     },
     "finalCta": {
@@ -1166,32 +1164,6 @@
       "title": "Scrap categories & indicative prices",
       "subtitle": "Sell your sorted household recyclables at transparent, market-linked rates across Dhaka.",
       "footnote": "* Prices are indicative and may vary by location, material quality and the collector's offer.",
-      "items": {
-        "PAPER": {
-          "name": "Paper & newspapers",
-          "examples": "Newspapers, books, magazines, office paper"
-        },
-        "PLASTIC": {
-          "name": "Plastics (PET / HDPE)",
-          "examples": "Water bottles, containers, packaging, jugs"
-        },
-        "METAL": {
-          "name": "Metals (iron / aluminium)",
-          "examples": "Pipes, cans, utensils, wires, scrap metal"
-        },
-        "ELECTRONIC": {
-          "name": "Electronics (e-waste)",
-          "examples": "Old phones, cables, small appliances, circuit boards"
-        },
-        "GLASS": {
-          "name": "Glass bottles & jars",
-          "examples": "Drink bottles, jars, unbroken glassware"
-        },
-        "OTHER": {
-          "name": "Other recyclables",
-          "examples": "Mixed recyclable items the collector will sort"
-        }
-      },
       "rate": "৳{min, number} – {max, number} / kg"
     },
     "ecosystem": {
@@ -1302,7 +1274,7 @@
       "detected": "Detected",
       "detectedValue": "Laptop",
       "category": "Category",
-      "categoryValue": "E-Waste",
+      "categoryValue": "Old electronics",
       "condition": "Condition",
       "conditionValue": "Used",
       "confidence": "Confidence",
@@ -1795,11 +1767,11 @@
         "empty": "No weighed collections in this period.",
         "categories": {
           "PLASTIC": "Plastic",
-          "PAPER": "Paper",
-          "METAL": "Metal",
-          "ELECTRONIC": "Electronics",
-          "GLASS": "Glass",
-          "ORGANIC": "Organic",
+          "PAPER": "Paper & newspaper",
+          "METAL": "Iron, tin & metal",
+          "ELECTRONIC": "Old electronics",
+          "GLASS": "Glass bottles & jars",
+          "ORGANIC": "Organic waste",
           "MIXED": "Mixed",
           "OTHER": "Other"
         }
@@ -1976,11 +1948,11 @@
     },
     "categories": {
       "PLASTIC": "Plastic",
-      "PAPER": "Paper",
-      "GLASS": "Glass",
-      "METAL": "Metal",
-      "ELECTRONIC": "Electronics",
-      "ORGANIC": "Organic",
+      "PAPER": "Paper & newspaper",
+      "GLASS": "Glass bottles & jars",
+      "METAL": "Iron, tin & metal",
+      "ELECTRONIC": "Old electronics",
+      "ORGANIC": "Organic waste",
       "OTHER": "Other"
     }
   },
@@ -2207,15 +2179,15 @@
     "hero": {
       "badge": "Our Story",
       "headline": "Creating a <highlight>Sustainable</highlight> Tomorrow",
-      "description": "Circuvo is building a smarter way to recycle — using AI to identify waste, understand its value, connect people with collectors, and turn everyday recycling into measurable environmental impact."
+      "description": "Circuvo is building a smarter way to recycle, using AI to identify waste, understand its value, connect people with collectors, and turn everyday recycling into measurable environmental impact."
     },
     "mission": {
       "title": "Our Mission",
-      "description": "To create a culture where waste is no longer seen as something to discard, but as a resource worth recovering — inspiring individuals and communities to make more responsible choices for a cleaner future."
+      "description": "To create a culture where waste is no longer seen as something to discard, but as a resource worth recovering, inspiring individuals and communities to make more responsible choices for a cleaner future."
     },
     "vision": {
       "title": "Our Vision",
-      "description": "A future where every piece of recoverable waste finds its way back into the cycle of value — creating cleaner communities, stronger recycling systems, and a world where nothing useful is wasted."
+      "description": "A future where every piece of recoverable waste finds its way back into the cycle of value, creating cleaner communities, stronger recycling systems, and a world where nothing useful is wasted."
     },
     "goals": {
       "title": "Environmental & Community Goals",
@@ -2527,7 +2499,7 @@
     "pinHelpEmpty": "Or tap on the map where your home is.",
     "pinHelpSet": "Is the pin on your home? If not, tap the right spot.",
     "addressLabel": "Your address",
-    "addressPlaceholder": "House no., road, area — and a landmark (e.g. near Bashundhara City)",
+    "addressPlaceholder": "House no., road, area, and a landmark (e.g. near Bashundhara City)",
     "addressHint": "The collector will use this to find your door."
   },
   "sell": {
@@ -2538,10 +2510,10 @@
     "title2": "When and where?",
     "title3": "Check and send",
     "items": {
-      "PAPER": "Paper / newspaper",
-      "PLASTIC": "Plastic bottles",
-      "METAL": "Iron / tin / metal",
-      "GLASS": "Glass bottles",
+      "PAPER": "Paper & newspaper",
+      "PLASTIC": "Plastic",
+      "METAL": "Iron, tin & metal",
+      "GLASS": "Glass bottles & jars",
       "ELECTRONIC": "Old electronics",
       "OTHER": "Other"
     },
@@ -2626,7 +2598,8 @@
     "ai": {
       "looking": "Looking at your photo…",
       "picked": "From your photo we ticked “{item}”. Change it if it's wrong.",
-      "none": "Couldn't tell from the photo — please tap what you're selling."
+      "none": "Couldn't tell from the photo, please tap what you're selling.",
+      "failed": "Couldn't check the photo right now, please tap what you're selling."
     },
     "subtitle": "Choose what you are recycling, pick a convenient time window, and let local collectors send offers.",
     "stepLabels": {
@@ -2643,6 +2616,17 @@
       "notSelectedYet": "Not selected yet",
       "address": "Pickup address",
       "photosHint": "Optional photos help collectors send faster and more accurate offers."
+    },
+    "kinds": "{count} kinds",
+    "whichKind": "{item}: which kind?",
+    "whichKindHint": "Pick everything you have. Prices differ by kind.",
+    "groups": {
+      "PAPER": "Paper",
+      "PLASTIC": "Plastic",
+      "METAL": "Metal",
+      "GLASS": "Glass",
+      "ELECTRONIC": "Electronics",
+      "OTHER": "Other"
     }
   },
   "mySales": {
@@ -2681,8 +2665,8 @@
     "sell": "Sell scrap",
     "todo": {
       "title": "Needs you",
-      "chooseOffer": "Collectors sent prices — choose one",
-      "checkWeights": "Collector weighed your scrap — check and confirm",
+      "chooseOffer": "Collectors sent prices, choose one",
+      "checkWeights": "Collector weighed your scrap, check and confirm",
       "confirmCash": "Did you get ৳{amount, number} in cash? Please confirm"
     },
     "ongoing": "In progress",
@@ -2691,7 +2675,7 @@
     "points": "Points",
     "status": {
       "PENDING": "Waiting for collectors' prices",
-      "ASSIGNED": "Collector chosen — coming on the set day",
+      "ASSIGNED": "Collector chosen, coming on the set day",
       "EN_ROUTE": "Collector is on the way",
       "ARRIVED": "Collector has arrived",
       "VERIFYING_WEIGHTS": "Check the weights",
@@ -2770,7 +2754,7 @@
     "steps": {
       "label": "Progress",
       "now": "now",
-      "PENDING": "Request sent — waiting for collectors' prices",
+      "PENDING": "Request sent, waiting for collectors' prices",
       "ASSIGNED": "Collector chosen",
       "EN_ROUTE": "Collector is on the way",
       "ARRIVED": "Collector has arrived",
@@ -2778,7 +2762,7 @@
     },
     "offers": {
       "loading": "Loading prices…",
-      "none": "No prices yet. Collectors near you have been told — we'll let you know when one sends a price.",
+      "none": "No prices yet. Collectors near you have been told, we'll let you know when one sends a price.",
       "title": "{count, plural, one {# collector sent a price} other {# collectors sent prices}}",
       "best": "Best price",
       "ratings": "{count, plural, one {# rating} other {# ratings}}",
@@ -2863,7 +2847,7 @@
     "liveTrackingTitle": "Live Collector Tracking"
   },
   "receiptV2": {
-    "title": "Receipt — scrap sold",
+    "title": "Receipt, scrap sold",
     "loading": "Loading receipt…",
     "loadError": "Couldn't load this receipt. Please try again.",
     "household": "Sold by (household)",
@@ -4433,7 +4417,7 @@
   },
   "forcePasswordChange": {
     "title": "Set a new password",
-    "description": "For security, set your own password before using this account. This is a one-time step — remember it, as this account has no self-service reset.",
+    "description": "For security, set your own password before using this account. This is a one-time step, remember it, as this account has no self-service reset.",
     "fields": {
       "currentPassword": "Current (temporary) password",
       "newPassword": "New password",
