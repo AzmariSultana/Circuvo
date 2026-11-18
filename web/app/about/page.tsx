@@ -34,7 +34,7 @@ export default function AboutPage() {
                 </span>
                 <h1 className={`mb-4 text-balance ${landingType.pageTitle}`}>
                   {t.rich("hero.headline", {
-                    highlight: (chunks) => <span className="text-primary-700">{chunks}</span>,
+                    highlight: (chunks) => <span className="text-primary-700 sm:whitespace-nowrap">{chunks}</span>,
                   })}
                 </h1>
                 <p className={`max-w-xl text-pretty ${landingType.pageIntro}`}>
