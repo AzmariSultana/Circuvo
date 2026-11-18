@@ -2081,52 +2081,91 @@
       "description": "Households sell scrap from their door, collectors find nearby jobs, recyclers source sorted material and city authorities see verified handovers, all on one shared record.",
       "imageAlt": "A green three-wheeler loaded with sorted paper, sacks and plastic bottles driving to a pickup point in the city"
     },
-    "individuals": {
-      "title": "For Individuals",
-      "description": "Recycle easily from your doorstep. Use our user-friendly tools to estimate the value of your waste and get rewarded instantly.",
-      "features": {
-        "aiRecognition": {
-          "title": "AI Waste Recognition",
-          "description": "Snap a photo and our AI instantly categorizes the waste and estimates its market value."
-        },
-        "smartPickup": {
-          "title": "Smart Pickup Request",
-          "description": "Schedule a pickup at your convenience and track the collector live on the map."
-        },
-        "greenRewards": {
-          "title": "Green Rewards",
-          "description": "Earn points for every kilogram recycled. Redeem them for vouchers or eco-friendly gifts."
-        }
-      }
-    },
-    "collectors": {
-      "title": "For Collectors",
-      "description": "Formalize your daily operations. Stop wandering the streets and get guaranteed, scheduled pickups optimized directly for your route.",
-      "features": {
-        "routeOptimization": {
-          "title": "AI Route Optimization",
-          "description": "Our app analyzes multiple pickup requests and plans the shortest, most profitable route."
-        },
-        "earningsTracker": {
-          "title": "Earnings Tracker",
-          "description": "Keep a digital record of all collections, payments, and total weight gathered over time."
-        },
-        "verifiedStatus": {
-          "title": "Verified Status",
-          "description": "Build trust through user ratings and a verified collector badge, ensuring more collection jobs."
-        }
-      }
-    },
     "cta": {
-      "heading": "Ready to Simplify Your Waste Operations?",
-      "description": "Bring your waste activities into one clear, organized system with Circuvo.",
-      "button": "Get Started"
+      "heading": "Find your place in the chain",
+      "description": "Sign up as a household, collector or recycler: you choose your role on the form. City authorities and organisations can contact us to get set up.",
+      "button": "Get started",
+      "secondary": "Contact us"
     },
     "footer": {
       "tagline": "A cleaner world, one pickup at a time.",
       "copyright": "© {year} Circuvo. All rights reserved.",
       "privacy": "Privacy Policy",
       "terms": "Terms of Service"
+    },
+    "portals": {
+      "households": {
+        "title": "Households",
+        "summary": "Sell scrap from your door at today's per-kg prices.",
+        "features": {
+          "photo": {
+            "title": "Photo help",
+            "body": "Add a photo and the AI suggests which scrap categories it sees."
+          },
+          "pickup": {
+            "title": "Doorstep pickup",
+            "body": "Choose a time, then follow your collector live on the map."
+          },
+          "points": {
+            "title": "Green Points and receipts",
+            "body": "Earn points on every sale, with a digital receipt each time."
+          }
+        }
+      },
+      "collectors": {
+        "title": "Collectors",
+        "summary": "Steady, verified pickup jobs near you.",
+        "features": {
+          "route": {
+            "title": "Daily route planning",
+            "body": "Order the day's pickups into an efficient route."
+          },
+          "earnings": {
+            "title": "Earnings record",
+            "body": "Every collection, payment and kilogram kept in one place."
+          },
+          "verified": {
+            "title": "Verified profile",
+            "body": "An ID-checked badge and ratings that help you win more jobs."
+          }
+        }
+      },
+      "recyclers": {
+        "title": "Recyclers",
+        "summary": "Sorted scrap from verified collectors at your own rates.",
+        "features": {
+          "rates": {
+            "title": "Your buying rates",
+            "body": "Publish per-kg rates by category and see what collectors have in stock."
+          },
+          "weights": {
+            "title": "Weighed deliveries",
+            "body": "Confirm delivered weights and get a digital trade receipt."
+          },
+          "stock": {
+            "title": "Stock tracking",
+            "body": "Your inventory updates as each delivery arrives."
+          }
+        }
+      },
+      "authorities": {
+        "title": "City authorities",
+        "summary": "Ward-level waste data you can verify.",
+        "features": {
+          "handovers": {
+            "title": "Verified handovers",
+            "body": "Confirm handovers at transfer stations and recycling centres."
+          },
+          "hotspots": {
+            "title": "Ward hotspots",
+            "body": "See where recyclable waste comes from, ward by ward."
+          },
+          "reports": {
+            "title": "Compliance reports",
+            "body": "Export diversion reports for the Solid Waste Management Rules 2021."
+          }
+        }
+      }
     }
   },
   "about": {
