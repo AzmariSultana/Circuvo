@@ -118,37 +118,67 @@ export function DoorstepWeighingArtwork({ label, className }: { label: string; c
       <g fill="#2F6F5E" opacity="0.12">
         <ellipse cx="432" cy="636" rx="56" ry="8" />
         <ellipse cx="722" cy="634" rx="60" ry="8" />
-        <ellipse cx="1000" cy="636" rx="150" ry="9" />
+        <ellipse cx="1010" cy="637" rx="150" ry="9" />
       </g>
 
-      {/* ── Household (left): salwar kameez with a mustard orna, holding out a tied bundle of newspapers ── */}
+      {/* ── Household (left), three-quarter view facing right: fitted kameez with an embroidered neckline
+          and hem, salwar gathered at the ankle, orna draped over both shoulders, holding out newspapers. ── */}
       <g>
-        <path d="M410 520 L430 520 L428 628 L414 628 Z" fill="#F3E3D3" />
-        <path d="M432 520 L452 520 L448 628 L434 628 Z" fill="#F3E3D3" />
-        <ellipse cx="420" cy="633" rx="13" ry="5" fill="#6B4A3A" />
-        <ellipse cx="443" cy="633" rx="13" ry="5" fill="#6B4A3A" />
-        {/* back arm */}
-        <path d="M414 404 Q430 450 488 482" fill="none" stroke={skin1} strokeWidth="13" strokeLinecap="round" />
-        <path d="M400 392 Q430 378 460 392 L476 560 Q430 574 384 560 Z" fill="#D9685A" />
-        <path d="M398 394 Q432 424 470 476 L478 506 Q444 474 394 434 Z" fill="#F2C14E" />
-        <path d="M454 394 Q470 400 476 420 L470 424 Q462 406 450 402 Z" fill="#F2C14E" />
-        <rect x="424" y="360" width="13" height="24" rx="5" fill={skin1} />
-        <circle cx="431" cy="340" r="26" fill={skin1} />
-        <path d="M404 344 Q400 306 432 304 Q460 304 460 330 Q446 316 426 324 Q414 334 413 360 Z" fill="#2B2522" />
-        <circle cx="403" cy="326" r="12" fill="#2B2522" />
-        <circle cx="447" cy="338" r="2.6" fill="#2B2522" />
-        <path d="M444 352 Q450 355 455 351" fill="none" stroke="#8A4F3A" strokeWidth="2" strokeLinecap="round" />
-        {/* front arm */}
-        <path d="M452 404 Q472 440 500 466" fill="none" stroke="#D9685A" strokeWidth="18" strokeLinecap="round" />
-        <path d="M486 452 L512 474" fill="none" stroke={skin1} strokeWidth="13" strokeLinecap="round" />
-        {/* newspaper bundle */}
-        <g transform="rotate(-6 520 470)">
-          <rect x="488" y="452" width="66" height="36" rx="3" fill="#ECE7DA" stroke="#C9C1AE" strokeWidth="2" />
-          <path d="M494 462H548M494 470H548M494 478H548" stroke="#C9C1AE" strokeWidth="2" />
-          <path d="M520 452V488M488 470H554" stroke="#A6773F" strokeWidth="3" />
+        {/* salwar and chappals */}
+        <path d="M410 548 Q403 590 413 624 L428 624 Q432 590 431 548 Z" fill="#F1E2D2" />
+        <path d="M433 548 Q434 590 438 624 L453 624 Q459 590 453 548 Z" fill="#F1E2D2" />
+        <path d="M413 618 H428 V624 H413 Z M438 618 H453 V624 H438 Z" fill="#E2CDB8" />
+        <path d="M410 636 Q407 631 412 627 L424 627 Q436 627 437 633 Q437 636 433 636 Z" fill="#8A3B3B" />
+        <path d="M432 636 Q429 631 434 627 L446 627 Q458 627 459 633 Q459 636 455 636 Z" fill="#8A3B3B" />
+
+        {/* orna ends hanging down her back */}
+        <path d="M404 394 Q390 436 392 506 L405 508 Q402 446 412 398 Z" fill="#E3AE3A" />
+
+        {/* far arm (behind the body): sleeve to the elbow, forearm out to the bundle */}
+        <path d="M452 402 L460 440" fill="none" stroke="#C85A4D" strokeWidth="16" strokeLinecap="round" />
+        <path d="M461 444 Q490 470 526 476" fill="none" stroke={skin1} strokeWidth="11" strokeLinecap="round" />
+
+        {/* kameez: fitted bodice, A-line skirt, darker hem border, gold neckline embroidery */}
+        <path d="M408 388 Q431 378 454 388 Q462 394 462 410 L466 476 L478 564 Q431 574 384 564 L396 476 L400 410 Q400 394 408 388 Z" fill="#D9685A" />
+        <path d="M386 554 L476 554 L478 564 Q431 574 384 564 Z" fill="#B84E43" />
+        <path d="M390 552 Q431 560 474 552" fill="none" stroke="#F2C14E" strokeWidth="2" strokeDasharray="2 4" />
+
+        {/* neck and neckline */}
+        <path d="M424 354 H438 V384 H424 Z" fill={skin1} />
+        <path d="M418 384 Q431 400 444 384 Z" fill={skin1} />
+        <path d="M416 384 Q431 404 446 384" fill="none" stroke="#F2C14E" strokeWidth="2.5" strokeDasharray="2.5 3" />
+
+        {/* orna draped across both shoulders, falling in a U at the front */}
+        <path d="M402 392 Q431 470 460 392 L467 403 Q431 488 395 403 Z" fill="#F2C14E" />
+        <path d="M398 399 Q431 478 464 399" fill="none" stroke="#E0A52E" strokeWidth="2" />
+
+        {/* near arm: sleeve to the elbow, forearm out, two gold bangles */}
+        <path d="M410 400 L420 446" fill="none" stroke="#D9685A" strokeWidth="17" strokeLinecap="round" />
+        <path d="M412 447 L429 443" stroke="#B84E43" strokeWidth="3" strokeLinecap="round" />
+        <path d="M421 450 Q452 478 492 482" fill="none" stroke={skin1} strokeWidth="11.5" strokeLinecap="round" />
+        <path d="M470 472 L467 484M476 474 L473 486" stroke="#E9B949" strokeWidth="3" strokeLinecap="round" />
+
+        <g transform="translate(0 8)">
+        {/* head: hair parted and pulled into a bun, nose, eye, brow, smile, earring */}
+        <ellipse cx="432" cy="337" rx="24" ry="27" fill={skin1} />
+        <path d="M454 334 Q462 341 455 347 Z" fill={skin1} />
+        <path d="M409 344 Q403 306 433 304 Q459 304 458 330 Q452 318 438 316 Q436 322 430 318 Q418 322 416 336 Q414 346 418 360 Z" fill="#2B2522" />
+        <circle cx="404" cy="328" r="13" fill="#2B2522" />
+        <circle cx="447" cy="336" r="2.4" fill="#2B2522" />
+        <path d="M441 327 Q447 324 453 327" fill="none" stroke="#2B2522" strokeWidth="2.2" strokeLinecap="round" />
+        <path d="M444 352 Q449 355 454 351" fill="none" stroke="#8A4F3A" strokeWidth="2" strokeLinecap="round" />
+        <circle cx="419" cy="358" r="2.8" fill="#E9B949" />
+
         </g>
-        <circle cx="492" cy="484" r="7.5" fill={skin1} />
-        <circle cx="514" cy="476" r="7.5" fill={skin1} />
+        {/* newspaper bundle, held from below in both hands */}
+        <g transform="rotate(-6 520 466)">
+          <rect x="488" y="446" width="66" height="36" rx="3" fill="#ECE7DA" stroke="#C9C1AE" strokeWidth="2" />
+          <path d="M494 456H548M494 464H548M494 472H548" stroke="#C9C1AE" strokeWidth="2" />
+          <path d="M520 446V482M488 464H554" stroke="#A6773F" strokeWidth="3" />
+        </g>
+        <ellipse cx="495" cy="482" rx="8" ry="7" fill={skin1} />
+        <ellipse cx="529" cy="477" rx="8" ry="7" fill={skin1} />
+
         {/* flattened cardboard and two tins waiting at her feet */}
         <rect x="462" y="606" width="66" height="26" rx="2" fill="#C99A64" />
         <path d="M462 616H528M462 624H528" stroke="#B0834F" strokeWidth="2" />
@@ -162,7 +192,7 @@ export function DoorstepWeighingArtwork({ label, className }: { label: string; c
       </g>
 
       {/* ── Spring scale held up by the collector, with a sack of bottles on the hook ── */}
-      <g>
+      <g transform="translate(10 23)">
         <g transform="translate(6 0)">
           <rect x="598" y="374" width="11" height="28" rx="4" fill="#8CC3E6" />
           <rect x="600" y="368" width="7" height="8" rx="2" fill="#2F6FB5" />
@@ -181,67 +211,114 @@ export function DoorstepWeighingArtwork({ label, className }: { label: string; c
         <circle cx="622" cy="283" r="9" fill="none" stroke="#5B6770" strokeWidth="4" />
       </g>
 
-      {/* ── Collector (centre right): checked lungi, gamchha on the shoulder, raising the scale ── */}
+      {/* ── Collector (centre right), three-quarter view facing left: short-sleeved shirt with a V-collar
+          and pocket, gamchha over the shoulder, checked lungi knotted at the waist, chappals. ── */}
       <g>
-        <path d="M690 498 L754 498 L760 622 L684 622 Z" fill="url(#dw-lungi)" />
-        <path d="M690 498 L754 498 L755 510 L689 510 Z" fill="#256B4C" />
-        <rect x="694" y="618" width="11" height="10" fill={skin2} />
-        <rect x="737" y="618" width="11" height="10" fill={skin2} />
-        <ellipse cx="697" cy="632" rx="14" ry="5" fill="#5A3B2C" />
-        <ellipse cx="745" cy="632" rx="14" ry="5" fill="#5A3B2C" />
-        <path d="M684 392 Q720 376 758 392 L764 508 L680 508 Z" fill="#EEF3F7" />
-        <path d="M721 392V506" stroke="#D3DCE3" strokeWidth="2" />
-        {/* lowered arm, short sleeve, gamchha over the shoulder */}
-        <path d="M760 424 Q770 452 764 482" fill="none" stroke={skin2} strokeWidth="13" strokeLinecap="round" />
-        <path d="M752 398 Q764 408 764 428" fill="none" stroke="#EEF3F7" strokeWidth="18" strokeLinecap="round" />
-        <circle cx="764" cy="486" r="7.5" fill={skin2} />
-        <path d="M742 386 Q764 392 766 440 L752 446 Q750 406 730 392 Z" fill="url(#dw-gamchha)" />
-        <rect x="714" y="358" width="13" height="26" rx="5" fill={skin2} />
-        <circle cx="720" cy="338" r="26" fill={skin2} />
-        <path d="M694 338 Q692 306 722 306 Q750 306 748 334 Q736 320 716 323 Q702 328 698 342 Z" fill="#1F1A17" />
-        <path d="M697 344 Q699 368 718 368 Q734 366 742 352 Q728 360 714 357 Q704 352 700 342 Z" fill="#1F1A17" opacity="0.85" />
-        <circle cx="704" cy="336" r="2.6" fill="#1F1A17" />
-        {/* raised arm holding the scale's ring */}
-        <path d="M690 398 L666 388" fill="none" stroke="#EEF3F7" strokeWidth="20" strokeLinecap="round" />
-        <path d="M668 390 Q640 356 624 286" fill="none" stroke={skin2} strokeWidth="13" strokeLinecap="round" />
-        <circle cx="622" cy="278" r="8.5" fill={skin2} />
+        {/* lungi */}
+        <path d="M686 500 L756 500 L764 616 Q721 624 678 616 Z" fill="url(#dw-lungi)" />
+        <path d="M686 500 L756 500 L757 514 Q721 518 685 514 Z" fill="#256B4C" />
+        <path d="M714 512 L728 512 L721 540 Z" fill="#256B4C" />
+        <path d="M700 530 L696 612 M744 530 L748 612" stroke="#246A4A" strokeWidth="2" opacity="0.6" />
+        {/* ankles and chappals (toes pointing left) */}
+        <rect x="694" y="612" width="12" height="17" rx="4" fill={skin2} />
+        <rect x="736" y="612" width="12" height="17" rx="4" fill={skin2} />
+        <path d="M683 633 Q684 626 698 626 L708 626 Q712 630 709 636 L687 636 Q683 636 683 633 Z" fill="#5A3B2C" />
+        <path d="M725 633 Q726 626 740 626 L750 626 Q754 630 751 636 L729 636 Q725 636 725 633 Z" fill="#5A3B2C" />
+
+        {/* shirt */}
+        <path d="M692 386 Q720 374 750 386 Q760 390 761 404 L765 502 Q721 510 677 502 L681 404 Q682 390 692 386 Z" fill="#E6EEF4" />
+        <path d="M720 398 V504" stroke="#C5D1DA" strokeWidth="2" />
+        <g fill="#B7C5CF">
+          <circle cx="723" cy="422" r="1.8" />
+          <circle cx="723" cy="448" r="1.8" />
+          <circle cx="723" cy="474" r="1.8" />
+        </g>
+        <rect x="692" y="414" width="18" height="16" rx="2" fill="none" stroke="#C5D1DA" strokeWidth="2" />
+
+        {/* lowered arm from a short sleeve */}
+        <path d="M762 430 Q769 458 765 482" fill="none" stroke={skin2} strokeWidth="12" strokeLinecap="round" />
+        <ellipse cx="765" cy="488" rx="7" ry="8.5" fill={skin2} />
+        <path d="M748 388 Q764 392 766 408 L769 433 Q760 438 751 433 Z" fill="#DCE6ED" />
+
+        {/* gamchha hanging over the shoulder, with a fringe */}
+        <path d="M734 384 Q752 379 760 392 L758 452 L744 454 L742 404 Q740 392 730 388 Z" fill="url(#dw-gamchha)" />
+        <path d="M745 454V461M749 454V462M753 453V461M757 452V460" stroke="#C8463D" strokeWidth="1.6" />
+
+        {/* neck, collar, head */}
+        <path d="M713 354 H727 V382 Q720 387 713 382 Z" fill={skin2} />
+        <path d="M704 380 L720 400 L736 380 L728 377 L720 388 L712 377 Z" fill="#F7FAFC" stroke="#C5D1DA" strokeWidth="1.5" strokeLinejoin="round" />
+        <ellipse cx="740" cy="341" rx="5" ry="8" fill="#93593A" />
+        <ellipse cx="719" cy="336" rx="24" ry="27" fill={skin2} />
+        <path d="M697 339 Q689 345 697 350 Z" fill={skin2} />
+        <path d="M695 332 Q692 305 720 304 Q746 304 744 334 Q742 341 739 339 Q737 320 720 319 Q705 320 699 334 Z" fill="#1F1A17" />
+        <path d="M697 347 Q699 366 717 367 Q735 366 742 347 L740 340 Q734 355 720 356 Q708 357 701 346 Z" fill="#1F1A17" />
+        <path d="M699 350 Q706 348 713 350" fill="none" stroke="#1F1A17" strokeWidth="2.6" strokeLinecap="round" />
+        <path d="M703 357 Q708 360 713 357" fill="none" stroke="#C98C6B" strokeWidth="2" strokeLinecap="round" />
+        <circle cx="705" cy="334" r="2.4" fill="#1F1A17" />
+        <path d="M700 327 Q706 322 712 325" fill="none" stroke="#1F1A17" strokeWidth="1.8" strokeLinecap="round" />
+
+        {/* raised arm: sleeve, upper arm out to a bent elbow, forearm up, fist around the scale's ring */}
+        <path d="M686 400 L664 354 L636 306" fill="none" stroke={skin2} strokeWidth="12" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M680 412 L669 391 Q677 380 690 381 L701 402 Z" fill="#E6EEF4" />
+        <path d="M669 391 Q677 380 690 381" fill="none" stroke="#C5D1DA" strokeWidth="2" />
+        <ellipse cx="634" cy="300" rx="8" ry="9.5" fill={skin2} transform="rotate(-30 634 300)" />
       </g>
 
-      {/* ── Cycle van (rickshaw-van), loaded with cardboard, a sack and newspapers ── */}
+      {/* ── Cycle van (the Bangladeshi "van gari"): a bicycle front end pulling a flat wooden deck that
+          rides on two rear wheels, chain-driven from the pedals. Loaded with cardboard and a sack. ── */}
       <g>
-        {/* cargo */}
-        <rect x="842" y="476" width="82" height="52" rx="2" fill="#C99A64" />
-        <path d="M842 490H924" stroke="#B0834F" strokeWidth="2" />
-        <rect x="852" y="446" width="62" height="32" rx="2" fill="#D7AC77" />
-        <path d="M883 446V478" stroke="#B0834F" strokeWidth="2" />
-        <path d="M934 528 L940 466 Q970 446 1000 466 L1010 528 Z" fill="#EFE8D8" stroke="#CFC4AC" strokeWidth="2" />
-        <path d="M948 470 Q970 478 994 470" fill="none" stroke="#CFC4AC" strokeWidth="2" />
-        {/* platform */}
-        <rect x="830" y="528" width="192" height="16" rx="3" fill="#B9834F" />
-        <path d="M868 528V544M906 528V544M944 528V544M982 528V544" stroke="#9C6B3D" strokeWidth="2" />
-        <path d="M832 528V504M1020 528V504M832 504H850M1004 504H1020" stroke="#9C6B3D" strokeWidth="4" strokeLinecap="round" />
-        {/* frame */}
-        <g stroke="#147D64" strokeWidth="7" strokeLinecap="round" fill="none">
-          <path d="M925 544 V592" />
-          <path d="M1018 544 L1052 580 L1100 600" />
-          <path d="M1018 540 L1060 502" />
-          <path d="M1052 580 L1060 502" />
-          <path d="M1060 520 L1110 478 L1100 600" />
+        {/* far-side rear wheel, just peeking out, so it reads as two wheels under the deck */}
+        <circle cx="915" cy="600" r="34" fill="none" stroke="#7E8B86" strokeWidth="6" opacity="0.55" />
+
+        {/* chain from the pedal crank to the rear axle */}
+        <path d="M1046 582 L905 593 M1046 602 L905 611" stroke="#5B6770" strokeWidth="2" strokeDasharray="4 3" />
+
+        {/* deck supports */}
+        <g stroke="#3A4A44" strokeWidth="5" strokeLinecap="round">
+          <path d="M905 602 V556" />
+          <path d="M905 602 L968 556" />
+          <path d="M905 602 L850 556" />
         </g>
-        <ellipse cx="1060" cy="496" rx="17" ry="6" fill={ink} />
-        <path d="M1098 470 L1128 464" stroke={ink} strokeWidth="6" strokeLinecap="round" />
-        <circle cx="1052" cy="580" r="10" fill="none" stroke={ink} strokeWidth="4" />
+
+        {/* cargo */}
+        <rect x="832" y="486" width="76" height="52" rx="2" fill="#C99A64" />
+        <path d="M832 500H908" stroke="#B0834F" strokeWidth="2" />
+        <path d="M870 486V538" stroke="#A6773F" strokeWidth="3" />
+        <rect x="842" y="452" width="58" height="34" rx="2" fill="#D7AC77" />
+        <path d="M871 452V486" stroke="#B0834F" strokeWidth="2" />
+        <path d="M916 538 L922 480 Q952 460 982 480 L992 538 Z" fill="#EFE8D8" stroke="#CFC4AC" strokeWidth="2" />
+        <path d="M930 484 Q952 492 976 484" fill="none" stroke="#CFC4AC" strokeWidth="2" />
+
+        {/* wooden deck */}
+        <rect x="820" y="538" width="192" height="16" rx="3" fill="#B9834F" />
+        <rect x="824" y="553" width="184" height="5" rx="2" fill="#8E6034" />
+        <path d="M858 538V554M896 538V554M934 538V554M972 538V554" stroke="#9C6B3D" strokeWidth="2" />
+
+        {/* bicycle front end */}
+        <g stroke="#147D64" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" fill="none">
+          <path d="M1006 552 L1046 592" />
+          <path d="M1046 592 L1036 512" />
+          <path d="M1039 534 L1100 520" />
+          <path d="M1046 592 L1103 542" />
+          <path d="M1100 516 L1104 546" strokeWidth="9" />
+          <path d="M1104 546 L1118 602" strokeWidth="6" />
+        </g>
+        <path d="M1080 592 A40 40 0 0 1 1156 592" fill="none" stroke="#147D64" strokeWidth="4" strokeLinecap="round" />
+        <path d="M1100 516 L1096 490" stroke="#3A4A44" strokeWidth="5" strokeLinecap="round" />
+        <path d="M1096 490 Q1084 482 1070 487" fill="none" stroke="#3A4A44" strokeWidth="6" strokeLinecap="round" />
+        <path d="M1022 506 Q1036 498 1054 504 Q1046 512 1026 512 Z" fill={ink} />
+
         {/* wheels */}
         {[
-          { cx: 925, cy: 592, r: 42 },
-          { cx: 1100, cy: 600, r: 34 },
+          { cx: 905, cy: 602, r: 34 },
+          { cx: 1118, cy: 602, r: 34 },
         ].map(({ cx, cy, r }) => (
           <g key={cx}>
             <g stroke="#9AA6AD" strokeWidth="1.5">
               {[0, 30, 60, 90, 120, 150].map((a) => {
                 const rad = (a * Math.PI) / 180;
-                const dx = Math.cos(rad) * (r - 4);
-                const dy = Math.sin(rad) * (r - 4);
+                const dx = Math.round(Math.cos(rad) * (r - 4) * 10) / 10;
+                const dy = Math.round(Math.sin(rad) * (r - 4) * 10) / 10;
                 return <path key={a} d={`M${cx - dx} ${cy - dy} L${cx + dx} ${cy + dy}`} />;
               })}
             </g>
@@ -249,6 +326,11 @@ export function DoorstepWeighingArtwork({ label, className }: { label: string; c
             <circle cx={cx} cy={cy} r="5" fill={ink} />
           </g>
         ))}
+
+        {/* pedal crank */}
+        <circle cx="1046" cy="592" r="10" fill="#fff" stroke={ink} strokeWidth="4" />
+        <path d="M1046 592 L1058 610" stroke={ink} strokeWidth="4" strokeLinecap="round" />
+        <rect x="1051" y="609" width="16" height="5" rx="2" fill={ink} />
       </g>
     </svg>
   );
