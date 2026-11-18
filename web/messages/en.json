@@ -1161,6 +1161,31 @@
           "cta": "Municipal login"
         }
       }
+    },
+    "becomes": {
+      "badge": "Why it matters",
+      "title": "What your scrap becomes",
+      "subtitle": "Sold to a collector instead of thrown away, each piece goes back into use.",
+      "becomesLabel": "Becomes",
+      "items": {
+        "bottle": {
+          "name": "Plastic bottle",
+          "quote": "Keep me out of the drains. I can become thread for new clothes.",
+          "becomes": "Polyester fibre for clothing"
+        },
+        "box": {
+          "name": "Cardboard",
+          "quote": "Recycle me into new boxes, so fewer trees are cut.",
+          "becomes": "New cartons and paper"
+        },
+        "tin": {
+          "name": "Tin can",
+          "quote": "Melt me down and I come back as new metal, again and again.",
+          "becomes": "New metal, again and again"
+        }
+      },
+      "alsoLabel": "We also collect",
+      "seeAll": "See all categories and prices"
     }
   },
   "topNav": {

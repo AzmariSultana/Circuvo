@@ -8,7 +8,7 @@
  */
 
 /** Mascot-style face: two big eyes with highlights, rosy cheeks, an open smile. */
-function Face({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
+export function Face({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
   return (
     <g>
       {[-1, 1].map((side) => (
@@ -26,7 +26,7 @@ function Face({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
 }
 
 /** The mascot's yellow glove, so the characters read as one family with it. */
-function Glove({ x, y, r = 7 }: { x: number; y: number; r?: number }) {
+export function Glove({ x, y, r = 7 }: { x: number; y: number; r?: number }) {
   return (
     <g>
       <circle cx={x} cy={y} r={r} fill="#F7C531" stroke="#E0A92E" strokeWidth="1.5" />
@@ -37,7 +37,7 @@ function Glove({ x, y, r = 7 }: { x: number; y: number; r?: number }) {
 }
 
 /** The mascot's yellow sneaker with a white sole; flip points the toe left. */
-function Shoe({ x, y, w, flip = false }: { x: number; y: number; w: number; flip?: boolean }) {
+export function Shoe({ x, y, w, flip = false }: { x: number; y: number; w: number; flip?: boolean }) {
   const h = w * 0.62;
   return (
     <g transform={flip ? `translate(${2 * x} 0) scale(-1 1)` : undefined}>
@@ -65,9 +65,18 @@ function Coin({ x, y, r, tilt = 0 }: { x: number; y: number; r: number; tilt?: n
   );
 }
 
-export function HappyScrapArtwork({ label, className }: { label: string; className?: string }) {
+/** Each character links to its card in "What your scrap becomes"; `links` holds their accessible names. */
+export function HappyScrapArtwork({
+  label,
+  links,
+  className,
+}: {
+  label: string;
+  links: { bottle: string; box: string; tin: string };
+  className?: string;
+}) {
   return (
-    <svg viewBox="62 72 330 330" role="img" aria-label={label} className={className} xmlns="http://www.w3.org/2000/svg">
+    <svg viewBox="62 72 330 330" role="group" aria-label={label} className={className} xmlns="http://www.w3.org/2000/svg">
       <defs>
         <linearGradient id="hs-box" x1="0" x2="0" y1="0" y2="1">
           <stop offset="0" stopColor="#DDAA6E" />
@@ -118,6 +127,10 @@ export function HappyScrapArtwork({ label, className }: { label: string; classNa
           .hs-wave { transform-box: fill-box; transform-origin: 100% 100%; animation: hs-wave 1.4s ease-in-out infinite alternate; }
           .hs-cheer { transform-box: fill-box; transform-origin: 0% 100%; animation: hs-cheer 2s ease-in-out infinite alternate; }
         }
+        .hs-link { cursor: pointer; outline: none; }
+        .hs-lift { transform-box: fill-box; transform-origin: 50% 100%; transition: transform 0.2s ease; }
+        .hs-link:hover .hs-lift, .hs-link:focus-visible .hs-lift { transform: translateY(-4px) scale(1.03); }
+        .hs-link:focus-visible .hs-lift { filter: drop-shadow(0 0 0.5px #147D64) drop-shadow(0 0 3px #147D64); }
         @keyframes hs-float { from { transform: translateY(0); } to { transform: translateY(-7px); } }
         @keyframes hs-wave { from { transform: rotate(-10deg); } to { transform: rotate(14deg); } }
         @keyframes hs-cheer { from { transform: rotate(0deg); } to { transform: rotate(-9deg); } }
@@ -201,7 +214,8 @@ export function HappyScrapArtwork({ label, className }: { label: string; classNa
       <path d="M128 307 H352" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" opacity="0.8" />
 
       {/* ── cardboard box, flaps open ── */}
-      <g>
+      <a href="#becomes-box" aria-label={links.box} className="hs-link">
+      <g className="hs-lift">
         <ellipse cx="174" cy="303" rx="44" ry="4" fill="#0F6550" opacity="0.15" />
         <path d="M132 222 L120 198 Q118 194 123 194 L170 200 L178 222 Z" fill="url(#hs-flap)" />
         <path d="M216 222 L228 198 Q230 194 225 194 L180 200 L172 222 Z" fill="url(#hs-flap)" />
@@ -219,9 +233,11 @@ export function HappyScrapArtwork({ label, className }: { label: string; classNa
         <Shoe x={150} y={309} w={15} flip />
         <Shoe x={198} y={309} w={15} />
       </g>
+      </a>
 
       {/* ── tin can, small and shy, the box's arm round it ── */}
-      <g>
+      <a href="#becomes-tin" aria-label={links.tin} className="hs-link">
+      <g className="hs-lift">
         <rect x="221" y="256" width="38" height="48" rx="7" fill="url(#hs-tin)" />
         <ellipse cx="240" cy="257" rx="19" ry="5" fill="#D6DDE1" stroke="#9AA6AD" strokeWidth="1.5" />
         <path d="M222 295 H258" stroke="#9AA6AD" strokeWidth="2" />
@@ -230,8 +246,11 @@ export function HappyScrapArtwork({ label, className }: { label: string; classNa
         <Shoe x={230} y={309} w={10} flip />
         <Shoe x={251} y={309} w={10} />
       </g>
+      </a>
 
       {/* ── plastic bottle, waving a taka coin (shifted right to give the tin room) ── */}
+      <a href="#becomes-bottle" aria-label={links.bottle} className="hs-link">
+      <g className="hs-lift">
       <g transform="translate(14 0)">
         <ellipse cx="282" cy="303" rx="28" ry="4" fill="#0F6550" opacity="0.15" />
         {/* raised arm with the coin */}
@@ -240,23 +259,31 @@ export function HappyScrapArtwork({ label, className }: { label: string; classNa
           <Coin x={334} y={168} r={18} tilt={14} />
           <Glove x={328} y={191} r={7} />
         </g>
-        {/* other hand on its hip */}
-        <path d="M260 244 Q248 256 258 268" fill="none" stroke="#7FB9DD" strokeWidth="6" strokeLinecap="round" />
-        <Glove x={258} y={270} r={6} />
-        {/* body */}
+        {/* body: smooth shoulders, the bumpy PET base */}
         <path
-          d="M270 160 H294 V180 Q308 190 308 210 V292 Q308 304 296 304 H268 Q256 304 256 292 V210 Q256 190 270 180 Z"
+          d="M272 158 H292 V176 Q292 182 298 186 Q310 194 310 214 V290 Q310 300 304 303 Q296 299 289 303 Q282 299 275 303 Q268 299 260 303 Q254 300 254 290 V214 Q254 194 266 186 Q272 182 272 176 Z"
           fill="url(#hs-bottle)"
         />
+        {/* soft shading down the right side for depth */}
+        <path d="M306 216 V288" fill="none" stroke="#6FAFD6" strokeWidth="6" strokeLinecap="round" opacity="0.3" />
+        {/* label wrapping round the bottle */}
+        <path d="M254 242 Q282 249 310 242 V274 Q282 281 254 274 Z" fill="#3E9B6E" />
+        <path d="M260 262 Q268 255 276 262 T292 262 T306 260" fill="none" stroke="#BFE8D2" strokeWidth="2.4" strokeLinecap="round" />
+        {/* highlights */}
+        <path d="M262 200 V236 M262 284 V293" stroke="#fff" strokeWidth="4" strokeLinecap="round" opacity="0.7" />
+        {/* neck ring and cap */}
+        <rect x="268" y="165" width="28" height="5" rx="2.5" fill="#8CC6EA" />
         <rect x="266" y="146" width="32" height="18" rx="5" fill="#2F6FB5" />
         <path d="M272 149 V161 M278 149 V161 M284 149 V161 M290 149 V161" stroke="#245A96" strokeWidth="1.6" />
-        <rect x="256" y="244" width="52" height="30" fill="#3E9B6E" />
-        <path d="M262 259 Q270 252 278 259 T294 259 T306 257" fill="none" stroke="#BFE8D2" strokeWidth="2.4" strokeLinecap="round" />
-        <path d="M263 200 V238 M263 282 V294" stroke="#fff" strokeWidth="4" strokeLinecap="round" opacity="0.7" />
+        {/* other hand on its hip, in front so you can see it */}
+        <path d="M256 238 Q240 250 252 266" fill="none" stroke="#7FB9DD" strokeWidth="6" strokeLinecap="round" />
+        <Glove x={253} y={268} r={6} />
         <Face x={282} y={212} s={0.74} />
         <Shoe x={270} y={309} w={12.5} flip />
         <Shoe x={295} y={309} w={12.5} />
       </g>
+      </g>
+      </a>
     </svg>
   );
 }

@@ -19,6 +19,7 @@ import { HowItWorks } from "@/components/HowItWorks";
 import { ScrollAnimation } from "@/components/animations/ScrollAnimation";
 import { FeaturesSection } from "@/components/FeaturesSection";
 import { ImpactSection } from "@/components/ImpactSection";
+import { ScrapBecomesSection } from "@/components/ScrapBecomesSection";
 import { MaterialCategorySticker } from "@/components/illustrations/EcoIllustrations";
 import { HappyScrapArtwork } from "@/components/illustrations/HappyScrapArtwork";
 import { publicEnv } from "@/lib/env";
@@ -75,6 +76,18 @@ export default async function Home() {
   const plasticRate = plastic
     ? t("marketRates.rate", { min: plastic.pricePerKgMin, max: plastic.pricePerKgMax })
     : null;
+
+  // "We also collect" under the characters: everything on the live price list the three characters don't
+  // already stand for. Metal sub-materials (aluminium, copper, brass...) plus the glass and electronics groups.
+  const alsoCollected = groupTiles(marketPrices).flatMap(({ category, tiles }) => {
+    if (category === "METAL") {
+      return tiles
+        .filter((x) => x.key !== x.category)
+        .map((x) => ({ category, name: tileName(x, (c) => tSell(`items.${c}`), bn) }));
+    }
+    if (category === "PAPER" || category === "PLASTIC" || category === "OTHER") return [];
+    return [{ category, name: tiles.length > 1 ? tSell(`groups.${category}`) : tileName(tiles[0], (c) => tSell(`items.${c}`), bn) }];
+  });
 
   return (
     <>
@@ -148,6 +161,11 @@ export default async function Home() {
                 <div aria-hidden className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-full max-h-[460px] aspect-square rounded-full bg-gradient-to-br from-primary-100/80 via-primary-50/70 to-white/0" />
                 <HappyScrapArtwork
                   label={t("hero.visualAlt")}
+                  links={{
+                    bottle: `${t("becomes.items.bottle.name")}: ${t("becomes.title")}`,
+                    box: `${t("becomes.items.box.name")}: ${t("becomes.title")}`,
+                    tin: `${t("becomes.items.tin.name")}: ${t("becomes.title")}`,
+                  }}
                   className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-[96%] max-h-[440px] w-auto aspect-square"
                 />
               </div>
@@ -185,6 +203,9 @@ export default async function Home() {
       </section>
       {/* HOW IT WORKS */}
         <HowItWorks />
+
+        {/* WHAT YOUR SCRAP BECOMES: the hero's characters return with one true line each about why recycling matters */}
+        <ScrapBecomesSection alsoCollected={alsoCollected} />
 
         {/* INDICATIVE SCRAP CATEGORIES & MARKET RATES (hidden when prices can't load).
             One screen below the 73px sticky nav on every size (content centred); phones get a compact 2-column grid. */}
