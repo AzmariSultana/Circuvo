@@ -1107,18 +1107,8 @@
         "weighedAtDoor": "Weighed in front of you",
         "paidYourWay": "Cash or mobile banking"
       },
-      "mascotAlt": "Circuvo mascot",
-      "floatingConfirmed": {
-        "label": "Pickup confirmed",
-        "value": "Collector arriving in 25 mins"
-      },
-      "floatingEarned": {
-        "label": "You earned",
-        "value": "৳320 · 14.5 kg"
-      },
-      "floatingBottle": {
-        "alt": "Plastic bottle"
-      }
+      "visualAlt": "Smiling cardboard box, tin can and plastic bottle on a weighing scale, with taka coins popping out",
+      "liveRate": "Today's rate"
     },
     "finalCta": {
       "heading": "Ready to sell your scrap?",

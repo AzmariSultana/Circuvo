@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { Button } from "@/components/Button";
 import { SiteNavBar } from "@/components/SiteNavBar";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -9,7 +10,7 @@ import {
   ShieldCheck,
   Scale,
   Banknote,
-  CheckCircle2,
+  ArrowRight,
   Building2,
   Landmark,
   ChevronRight,
@@ -19,6 +20,7 @@ import { ScrollAnimation } from "@/components/animations/ScrollAnimation";
 import { FeaturesSection } from "@/components/FeaturesSection";
 import { ImpactSection } from "@/components/ImpactSection";
 import { MaterialCategorySticker } from "@/components/illustrations/EcoIllustrations";
+import { HappyScrapArtwork } from "@/components/illustrations/HappyScrapArtwork";
 import { publicEnv } from "@/lib/env";
 import { parseLandingStats, type LandingStats } from "@/lib/landingStats";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -80,7 +82,7 @@ export default async function Home() {
       <main className="flex flex-col">
         {/* HERO SECTION */}
         {/* Fills exactly one screen below the 73px sticky nav (svh, so phone toolbars don't cause a scroll).
-            The text keeps its size; the mascot visual shrinks or grows to use whatever height is left. */}
+            The text keeps its size; the hero visual shrinks or grows to use whatever height is left. */}
         <section id="home" className="relative bg-primary-50/40 min-h-[calc(100svh-73px)] flex flex-col overflow-hidden border-b border-neutral-200">
           <ScrollAnimation type="fade-up" triggerOnMount={true} className="flex flex-1 flex-col">
             <PageContainer className="relative z-10 flex flex-1 flex-col lg:grid lg:grid-cols-[1.1fr_1fr] lg:gap-10 lg:items-center px-6 md:px-12 lg:px-16 py-6 md:py-10 lg:py-8 max-w-7xl mx-auto">
@@ -136,52 +138,47 @@ export default async function Home() {
               </div>
             </div>
 
-            {/* Hero visual: mascot on one soft circle, three cards in the empty corners around it.
-                Cards are positioned against this box (not the mascot) so they never cover the bin. */}
+            {/* Hero visual: cheerful scrap characters on a Circuvo scale, on one soft circle, with one live strip under
+                it: today's real bottle rate from the price list, linking to all prices. No made-up example cards:
+                the picture already shows the weighing and the money. The strip is in normal flow under the picture,
+                so it sits just below the scale at every size and can never overlap it. */}
             {/* Phones/tablets: takes the height left under the text (flex-1). Desktop: sized from the screen height. */}
-            <div className="relative mx-auto mt-3 lg:mt-0 w-full max-w-[560px] flex-1 min-h-[140px] max-h-[460px] lg:flex-none lg:max-h-none lg:h-[min(520px,calc(100svh-137px))]">
-              <div aria-hidden className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-full max-h-[460px] aspect-square rounded-full bg-gradient-to-br from-primary-100/80 via-primary-50/70 to-white/0" />
-
-              <div className="group absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-[96%] max-h-[440px] aspect-square">
-                <Image
-                  src="/images/circuvo-bin.png"
-                  alt={t("hero.mascotAlt")}
-                  fill
-                  className="object-contain transition-transform duration-700 group-hover:scale-[1.02]"
-                  priority
-                  sizes="(max-width: 640px) 300px, 440px"
+            <div className="relative mx-auto mt-3 lg:mt-0 w-full max-w-[560px] flex-1 min-h-[140px] max-h-[460px] lg:flex-none lg:max-h-none lg:h-[min(520px,calc(100svh-137px))] flex flex-col">
+              <div className="relative min-h-0 flex-1">
+                <div aria-hidden className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-full max-h-[460px] aspect-square rounded-full bg-gradient-to-br from-primary-100/80 via-primary-50/70 to-white/0" />
+                <HappyScrapArtwork
+                  label={t("hero.visualAlt")}
+                  className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-[96%] max-h-[440px] w-auto aspect-square"
                 />
               </div>
 
-              {/* Pickup confirmed: top right, beside the lid */}
-              <HeroCard
-                className="hidden sm:flex top-[9%] right-[2%]"
-                icon={<CheckCircle2 size={18} />}
-                label={t("hero.floatingConfirmed.label")}
-                value={t("hero.floatingConfirmed.value")}
-              />
-
-              {/* Today's PET price: left, below the waving hand (hidden if prices didn't load) */}
+              {/* Today's rate (hidden if prices didn't load, and on short phones) */}
               {plasticRate && (
-                <HeroCard
-                  className="hidden sm:flex top-[50%] left-0"
-                  icon={
-                    <span className="relative block h-8 w-8">
-                      <Image src="/images/plastic-bottle.png" alt={t("hero.floatingBottle.alt")} fill className="object-contain" sizes="32px" />
+                <Link
+                  href="/#pricing"
+                  className="group relative z-20 mx-auto -mt-3 lg:-mt-6 flex w-fit max-w-full shrink-0 items-center gap-2.5 whitespace-nowrap rounded-full bg-white/90 py-1.5 pl-1.5 pr-3.5 ring-1 ring-primary-900/[0.06] backdrop-blur-md shadow-[0_14px_34px_-14px_rgba(13,87,71,0.4)] transition hover:ring-primary-300 max-sm:[@media(max-height:740px)]:hidden"
+                >
+                  <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-sky-100 ring-1 ring-sky-200">
+                    <svg aria-hidden viewBox="0 0 24 24" className="h-6 w-6">
+                      <rect x="9" y="1.5" width="6" height="3.5" rx="1" fill="#2F6FB5" />
+                      <path d="M10 5h4v2.2c2.2 1.1 3.2 2.7 3.2 4.8v8.2c0 1.2-.9 2.1-2.1 2.1H8.9c-1.2 0-2.1-.9-2.1-2.1V12c0-2.1 1-3.7 3.2-4.8Z" fill="#A9D8F2" />
+                      <rect x="6.8" y="12.6" width="10.4" height="4.4" fill="#3E9B6E" />
+                      <path d="M9 9.5v2.2M9 18.5v1.2" stroke="#fff" strokeWidth="1.4" strokeLinecap="round" opacity="0.8" />
+                    </svg>
+                  </span>
+                  <span className="flex items-center gap-1.5 text-[12px] font-semibold text-primary-700">
+                    <span aria-hidden className="relative flex h-2 w-2">
+                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary-500 opacity-60 motion-reduce:hidden" />
+                      <span className="relative inline-flex h-2 w-2 rounded-full bg-primary-500" />
                     </span>
-                  }
-                  label={plasticLabel ?? ""}
-                  value={plasticRate}
-                />
+                    {t("hero.liveRate")}
+                  </span>
+                  <span aria-hidden className="h-4 w-px bg-neutral-200" />
+                  <span className="max-sm:hidden text-[13px] font-medium text-neutral-600">{plasticLabel}</span>
+                  <span className="text-[14px] font-bold tabular-nums tracking-tight text-neutral-900">{plasticRate}</span>
+                  <ArrowRight aria-hidden size={15} className="text-primary-600 transition-transform group-hover:translate-x-0.5" />
+                </Link>
               )}
-
-              {/* You earned: bottom right, beside the feet (also shown on phones) */}
-              <HeroCard
-                className="flex max-sm:[@media(max-height:740px)]:hidden bottom-0 right-0 sm:bottom-[13%] sm:right-[3%]"
-                icon={<span className="text-[17px] font-bold leading-none">৳</span>}
-                label={t("hero.floatingEarned.label")}
-                value={t("hero.floatingEarned.value")}
-              />
             </div>
           </PageContainer>
         </ScrollAnimation>
@@ -345,29 +342,6 @@ export default async function Home() {
 
       <SiteFooter />
     </>
-  );
-}
-
-/** One style for every floating hero card, so they always match: icon circle, small grey label, bold value. */
-function HeroCard({
-  icon,
-  label,
-  value,
-  className,
-}: {
-  icon: ReactNode;
-  label: string;
-  value: string;
-  className?: string;
-}) {
-  return (
-    <div className={`absolute z-20 items-center gap-3 rounded-2xl border border-neutral-200 bg-white px-4 py-3 shadow-md ${className ?? ""}`}>
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-50 text-primary-700">{icon}</div>
-      <div className="flex flex-col gap-1.5">
-        <span className="text-[12px] font-semibold leading-none text-neutral-500">{label}</span>
-        <span className="whitespace-nowrap text-[15px] font-bold leading-none tabular-nums text-neutral-900">{value}</span>
-      </div>
-    </div>
   );
 }
 
