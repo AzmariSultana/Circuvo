@@ -12,9 +12,12 @@ import { PageContainer } from "@/components/PageContainer";
 import { PageHeader } from "@/components/PageHeader";
 import { CollectorsTab } from "./_components/CollectorsTab";
 import { HouseholdsTab } from "./_components/HouseholdsTab";
+import { DealersPanel } from "../dealers/_components/DealersPanel";
+import { GovernmentTab } from "../settings/_components/GovernmentTab";
 import { PersonDetailPanel } from "./_components/PersonDetailPanel";
 
-type PeopleTab = "collectors" | "households";
+type PeopleTab = "collectors" | "households" | "dealers" | "government";
+const TABS: PeopleTab[] = ["collectors", "households", "dealers", "government"];
 
 function PeopleContent() {
   const t = useTranslations("adminPeople");
@@ -24,7 +27,7 @@ function PeopleContent() {
   const isLargeScreen = useIsLargeScreen();
 
   const rawTab = searchParams.get("tab");
-  const tab: PeopleTab = rawTab === "households" ? "households" : "collectors";
+  const tab: PeopleTab = TABS.includes(rawTab as PeopleTab) ? (rawTab as PeopleTab) : "collectors";
 
   const rawStatus = searchParams.get("status");
   const statusFilter: "ALL" | VerificationStatus =
@@ -52,7 +55,8 @@ function PeopleContent() {
     [pathname, router, searchParams],
   );
 
-  const hasSidePanel = isLargeScreen && Boolean(selectedId);
+  // Only collectors and households open the person panel; dealers and officers have their own cards.
+  const hasSidePanel = isLargeScreen && Boolean(selectedId) && (tab === "collectors" || tab === "households");
   const personKind = tab === "households" ? "household" : "collector";
 
   return (
@@ -64,9 +68,9 @@ function PeopleContent() {
         <div
           role="tablist"
           aria-label={t("title")}
-          className="inline-flex gap-1 rounded-xl border border-[#D4ECE0] bg-white p-1 shadow-sm"
+          className="inline-flex flex-wrap gap-1 rounded-xl border border-[#D4ECE0] bg-white p-1 shadow-sm"
         >
-          {(["collectors", "households"] as PeopleTab[]).map((key) => (
+          {TABS.map((key) => (
             <button
               key={key}
               type="button"
@@ -77,7 +81,7 @@ function PeopleContent() {
                   tab: key === "collectors" ? null : key,
                   id: null,
                   search: null,
-                  status: key === "households" ? null : statusFilter === "ALL" ? null : statusFilter,
+                  status: key !== "collectors" ? null : statusFilter === "ALL" ? null : statusFilter,
                 })
               }
               className={cn(
@@ -109,6 +113,10 @@ function PeopleContent() {
               onSelectPerson={(id) => updateUrlParams({ id: selectedId === id ? null : id })}
               onPersonMutated={() => setDetailRefreshNonce((n) => n + 1)}
             />
+          ) : tab === "dealers" ? (
+            <DealersPanel embedded />
+          ) : tab === "government" ? (
+            <GovernmentTab accountsOnly />
           ) : (
             <HouseholdsTab
               committedSearch={committedSearch}
@@ -122,7 +130,7 @@ function PeopleContent() {
         </div>
 
         {/* Desktop (lg+) sticky Person Detail panel */}
-        {selectedId && isLargeScreen && (
+        {hasSidePanel && selectedId && (
           <aside className="sticky top-6 rounded-xl border border-neutral-200 bg-white overflow-hidden max-h-[calc(100vh-3rem)] overflow-y-auto">
             <PersonDetailPanel
               key={`${personKind}:${selectedId}:${detailRefreshNonce}`}
@@ -136,7 +144,7 @@ function PeopleContent() {
       </div>
 
       {/* Mobile / Tablet (<1024px) Person Detail modal */}
-      {selectedId && !isLargeScreen && (
+      {selectedId && !isLargeScreen && (tab === "collectors" || tab === "households") && (
         <Modal
           isOpen
           onClose={() => updateUrlParams({ id: null })}

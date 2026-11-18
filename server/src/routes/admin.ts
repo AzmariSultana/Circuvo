@@ -1,4 +1,5 @@
 import { Router, type Request, type Response } from "express";
+import { guessCityCorporation } from "../lib/cityCorporation";
 import { invalidateMaterials } from "../lib/materials";
 import { z } from "zod";
 import { prisma } from "../lib/prisma";
@@ -36,6 +37,8 @@ import {
 import {
   adminBanActionSchema,
   adminHouseholdsQuerySchema,
+  adminHouseholdCitySchema,
+  setPersonCityCorporation,
   banOrUnbanHousehold,
   getAdminPersonDetail,
   listAdminHouseholds,
@@ -379,6 +382,7 @@ adminRouter.get(
       sendError(res, 404, "NOT_FOUND", "Collector not found.");
       return;
     }
+    void recordActorAudit(req.user!, { action: "PERSON_VIEW", entityType: "COLLECTOR", entityId: req.params.id });
     sendData(res, 200, detail);
   }),
 );
@@ -481,7 +485,21 @@ adminRouter.patch(
       return;
     }
 
+    // Every approved collector belongs to a city corporation, or city figures stop adding up.
+    let cityToSet: "DNCC" | "DSCC" | null = null;
+    if (action === "APPROVE") {
+      const owner = await prisma.user.findUnique({ where: { id }, select: { cityCorporation: true, formattedAddress: true } });
+      if (!owner?.cityCorporation) {
+        cityToSet = guessCityCorporation(collector.serviceArea) ?? guessCityCorporation(owner?.formattedAddress);
+        if (!cityToSet) {
+          sendError(res, 400, "CITY_CORPORATION_REQUIRED", "Set this collector's city corporation before approving.", { field: "cityCorporation" });
+          return;
+        }
+      }
+    }
+
     const updated = await prisma.$transaction(async (tx) => {
+      if (cityToSet) await tx.user.update({ where: { id }, data: { cityCorporation: cityToSet } });
       const profile = await tx.collectorProfile.update({
         where: { userId: id },
         data: {
@@ -701,7 +719,29 @@ adminRouter.get(
       sendError(res, 404, "NOT_FOUND", "Household not found.");
       return;
     }
+    void recordActorAudit(req.user!, { action: "PERSON_VIEW", entityType: "HOUSEHOLD", entityId: req.params.id });
     sendData(res, 200, detail);
+  }),
+);
+
+adminRouter.patch(
+  "/:kind(households|collectors)/:id/city",
+  requireAuth,
+  requireRole("ADMIN"),
+  requireCsrf,
+  asyncHandler(async (req: Request, res: Response) => {
+    const parsed = adminHouseholdCitySchema.safeParse(req.body);
+    if (!parsed.success) {
+      sendValidationError(res, parsed.error);
+      return;
+    }
+    const role = req.params.kind === "collectors" ? "COLLECTOR" : "USER";
+    const updated = await setPersonCityCorporation(req.user!.id, req.params.id, role, parsed.data.cityCorporation);
+    if (!updated) {
+      sendError(res, 404, "NOT_FOUND", "Person not found.");
+      return;
+    }
+    sendData(res, 200, { user: updated });
   }),
 );
 

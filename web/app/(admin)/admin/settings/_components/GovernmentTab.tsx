@@ -314,7 +314,8 @@ function GovernmentAccountRow({
   );
 }
 
-export function GovernmentTab() {
+/** accountsOnly: just the government officer accounts (People page); Settings shows data sharing too. */
+export function GovernmentTab({ accountsOnly = false }: { accountsOnly?: boolean } = {}) {
   const locale = useLocale();
   const t = useTranslations("adminSettings.government");
   const tErrors = useTranslations("apiErrors");
@@ -435,6 +436,7 @@ export function GovernmentTab() {
 
   return (
     <div className="space-y-8">
+      {!accountsOnly && (
       <section className="rounded-2xl border border-neutral-200 bg-white overflow-hidden shadow-sm">
         <div className="border-b border-neutral-200 bg-neutral-50 p-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
@@ -534,6 +536,7 @@ export function GovernmentTab() {
           )}
         </div>
       </section>
+      )}
 
       <section className="space-y-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

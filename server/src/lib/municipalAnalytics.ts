@@ -10,7 +10,8 @@ import { prisma } from "./prisma";
 export const ANALYTICS_RANGES = ["7d", "30d", "month", "all"] as const;
 export type AnalyticsRange = (typeof ANALYTICS_RANGES)[number];
 
-export const ANALYTICS_CITIES = ["ALL", "DNCC", "DSCC"] as const;
+/** NONE (admin only) = records with no city corporation yet; government officials are always DNCC or DSCC. */
+export const ANALYTICS_CITIES = ["ALL", "DNCC", "DSCC", "NONE"] as const;
 export type AnalyticsCity = (typeof ANALYTICS_CITIES)[number];
 
 export const TREND_WINDOWS = [7, 30, 90] as const;
@@ -371,7 +372,7 @@ async function computeMunicipalTrends(city: AnalyticsCity, trendDays: TrendDays)
       WHERE p.status = 'COMPLETED'
         AND p."completedAt" >= ${startDay}
         AND p."completedAt" < ${endDay}
-        AND (${cityParam}::text IS NULL OR c."cityCorporation"::text = ${cityParam} OR (p."assignedCollectorId" IS NULL AND r."cityCorporation"::text = ${cityParam}))
+        AND (${cityParam}::text IS NULL OR COALESCE(COALESCE(p."cityCorporation", r."cityCorporation", c."cityCorporation")::text, 'NONE') = ${cityParam})
       GROUP BY 1
       ORDER BY 1
     `,
@@ -383,7 +384,7 @@ async function computeMunicipalTrends(city: AnalyticsCity, trendDays: TrendDays)
       LEFT JOIN "User" r ON r.id = p."requesterId"
       WHERE p."createdAt" >= ${startDay}
         AND p."createdAt" < ${endDay}
-        AND (${cityParam}::text IS NULL OR c."cityCorporation"::text = ${cityParam} OR (p."assignedCollectorId" IS NULL AND r."cityCorporation"::text = ${cityParam}))
+        AND (${cityParam}::text IS NULL OR COALESCE(COALESCE(p."cityCorporation", r."cityCorporation", c."cityCorporation")::text, 'NONE') = ${cityParam})
       GROUP BY 1
       ORDER BY 1
     `,
@@ -443,7 +444,7 @@ async function computeMunicipalAnalytics(
       WHERE u.role = 'USER'
         AND u."isBanned" = false
         AND (u.email IS NULL OR u.email NOT LIKE ${DELETED_EMAIL_PATTERN})
-        AND (${cityParam}::text IS NULL OR u."cityCorporation"::text = ${cityParam})
+        AND (${cityParam}::text IS NULL OR COALESCE(u."cityCorporation"::text, 'NONE') = ${cityParam})
     `,
     prisma.$queryRaw<{ requested: number; cancelled: number }[]>`
       SELECT
@@ -460,8 +461,7 @@ async function computeMunicipalAnalytics(
       LEFT JOIN "User" c ON c.id = p."assignedCollectorId"
       LEFT JOIN "User" r ON r.id = p."requesterId"
       WHERE ${cityParam}::text IS NULL
-         OR c."cityCorporation"::text = ${cityParam}
-         OR (p."assignedCollectorId" IS NULL AND r."cityCorporation"::text = ${cityParam})
+         OR COALESCE(COALESCE(p."cityCorporation", r."cityCorporation", c."cityCorporation")::text, 'NONE') = ${cityParam}
     `,
     prisma.$queryRaw<{ inFlight: number; pending: number }[]>`
       SELECT
@@ -471,7 +471,7 @@ async function computeMunicipalAnalytics(
       LEFT JOIN "User" c ON c.id = p."assignedCollectorId"
       LEFT JOIN "User" r ON r.id = p."requesterId"
       WHERE p.status IN ('PENDING', 'ASSIGNED', 'EN_ROUTE', 'ARRIVED', 'VERIFYING_WEIGHTS')
-        AND (${cityParam}::text IS NULL OR c."cityCorporation"::text = ${cityParam} OR (p."assignedCollectorId" IS NULL AND r."cityCorporation"::text = ${cityParam}))
+        AND (${cityParam}::text IS NULL OR COALESCE(COALESCE(p."cityCorporation", r."cityCorporation", c."cityCorporation")::text, 'NONE') = ${cityParam})
     `,
     prisma.$queryRaw<{
       completedCount: number;
@@ -491,7 +491,7 @@ async function computeMunicipalAnalytics(
       WHERE p.status = 'COMPLETED'
         AND p."completedAt" < ${endBoundary}
         AND (${startBoundary}::timestamptz IS NULL OR p."completedAt" >= ${startBoundary})
-        AND (${cityParam}::text IS NULL OR c."cityCorporation"::text = ${cityParam} OR (p."assignedCollectorId" IS NULL AND r."cityCorporation"::text = ${cityParam}))
+        AND (${cityParam}::text IS NULL OR COALESCE(COALESCE(p."cityCorporation", r."cityCorporation", c."cityCorporation")::text, 'NONE') = ${cityParam})
     `,
     prisma.$queryRaw<{ category: string; itemCount: number; totalWeightKg: number }[]>`
       SELECT
@@ -506,7 +506,7 @@ async function computeMunicipalAnalytics(
         AND p."completedAt" < ${endBoundary}
         AND (${startBoundary}::timestamptz IS NULL OR p."completedAt" >= ${startBoundary})
         AND i."exactWeightKg" IS NOT NULL
-        AND (${cityParam}::text IS NULL OR c."cityCorporation"::text = ${cityParam} OR (p."assignedCollectorId" IS NULL AND r."cityCorporation"::text = ${cityParam}))
+        AND (${cityParam}::text IS NULL OR COALESCE(COALESCE(p."cityCorporation", r."cityCorporation", c."cityCorporation")::text, 'NONE') = ${cityParam})
       GROUP BY i.category
       ORDER BY "totalWeightKg" DESC, "itemCount" DESC
     `,
@@ -532,7 +532,7 @@ async function computeMunicipalAnalytics(
           AND TRIM(p."serviceArea") <> ''
           AND (${startBoundary}::timestamptz IS NULL OR p."createdAt" >= ${startBoundary})
           AND p."createdAt" < ${endBoundary}
-          AND (${cityParam}::text IS NULL OR c."cityCorporation"::text = ${cityParam} OR (p."assignedCollectorId" IS NULL AND r."cityCorporation"::text = ${cityParam}))
+          AND (${cityParam}::text IS NULL OR COALESCE(COALESCE(p."cityCorporation", r."cityCorporation", c."cityCorporation")::text, 'NONE') = ${cityParam})
       ),
       item_weights AS (
         SELECT i."pickupRequestId" AS id, COALESCE(SUM(i."exactWeightKg"), 0)::float8 AS kg
@@ -561,7 +561,7 @@ async function computeMunicipalAnalytics(
         AND u."isBanned" = false
         AND cp."verificationStatus" = 'APPROVED'
         AND (u.email IS NULL OR u.email NOT LIKE ${DELETED_EMAIL_PATTERN})
-        AND (${cityParam}::text IS NULL OR u."cityCorporation"::text = ${cityParam})
+        AND (${cityParam}::text IS NULL OR COALESCE(u."cityCorporation"::text, 'NONE') = ${cityParam})
     `,
     prisma.$queryRaw<{ avgRating: number | null; ratingCount: number }[]>`
       SELECT
@@ -572,14 +572,14 @@ async function computeMunicipalAnalytics(
       WHERE c.role = 'COLLECTOR'
         AND (${startBoundary}::timestamptz IS NULL OR rat."createdAt" >= ${startBoundary})
         AND rat."createdAt" < ${endBoundary}
-        AND (${cityParam}::text IS NULL OR c."cityCorporation"::text = ${cityParam})
+        AND (${cityParam}::text IS NULL OR COALESCE(c."cityCorporation"::text, 'NONE') = ${cityParam})
     `,
     prisma.$queryRaw<{ stockKg: number }[]>`
       SELECT COALESCE(SUM(cs."weightKg"), 0)::float8 AS "stockKg"
       FROM "CollectorStock" cs
       JOIN "User" u ON u.id = cs."collectorId"
       WHERE cs."weightKg" > 0.001
-        AND (${cityParam}::text IS NULL OR u."cityCorporation"::text = ${cityParam})
+        AND (${cityParam}::text IS NULL OR COALESCE(u."cityCorporation"::text, 'NONE') = ${cityParam})
     `,
     prisma.$queryRaw<{
       pendingCount: number;
@@ -608,7 +608,7 @@ async function computeMunicipalAnalytics(
         )::int AS "rejectedCount"
       FROM "HandoverRequest" h
       JOIN "User" c ON c.id = h."collectorId"
-      WHERE ${cityParam}::text IS NULL OR c."cityCorporation"::text = ${cityParam}
+      WHERE ${cityParam}::text IS NULL OR COALESCE(c."cityCorporation"::text, 'NONE') = ${cityParam}
     `,
     prisma.$queryRaw<{ currentCount: number; previousCount: number }[]>`
       SELECT
@@ -620,7 +620,7 @@ async function computeMunicipalAnalytics(
       WHERE p.status = 'COMPLETED'
         AND p."completedAt" >= ${windows.priorComparisonStart}
         AND p."completedAt" < ${windows.comparisonEnd}
-        AND (${cityParam}::text IS NULL OR c."cityCorporation"::text = ${cityParam} OR (p."assignedCollectorId" IS NULL AND r."cityCorporation"::text = ${cityParam}))
+        AND (${cityParam}::text IS NULL OR COALESCE(COALESCE(p."cityCorporation", r."cityCorporation", c."cityCorporation")::text, 'NONE') = ${cityParam})
     `,
     prisma.$queryRaw<{ currentKg: number; previousKg: number }[]>`
       SELECT
@@ -634,7 +634,7 @@ async function computeMunicipalAnalytics(
         AND i."exactWeightKg" IS NOT NULL
         AND p."completedAt" >= ${windows.priorComparisonStart}
         AND p."completedAt" < ${windows.comparisonEnd}
-        AND (${cityParam}::text IS NULL OR c."cityCorporation"::text = ${cityParam} OR (p."assignedCollectorId" IS NULL AND r."cityCorporation"::text = ${cityParam}))
+        AND (${cityParam}::text IS NULL OR COALESCE(COALESCE(p."cityCorporation", r."cityCorporation", c."cityCorporation")::text, 'NONE') = ${cityParam})
     `,
     prisma.$queryRaw<{ completedPickups: number; participatingHouseholds: number; totalWasteKg: number; acceptedHandoversKg: number }[]>`
       SELECT
@@ -646,7 +646,7 @@ async function computeMunicipalAnalytics(
           WHERE p.status = 'COMPLETED'
             AND p."completedAt" >= ${windows.monthStart}
             AND p."completedAt" < ${endBoundary}
-            AND (${cityParam}::text IS NULL OR c."cityCorporation"::text = ${cityParam} OR (p."assignedCollectorId" IS NULL AND r."cityCorporation"::text = ${cityParam}))
+            AND (${cityParam}::text IS NULL OR COALESCE(COALESCE(p."cityCorporation", r."cityCorporation", c."cityCorporation")::text, 'NONE') = ${cityParam})
         ) AS "completedPickups",
         (
           SELECT COUNT(DISTINCT p."requesterId")::int
@@ -656,7 +656,7 @@ async function computeMunicipalAnalytics(
           WHERE p.status = 'COMPLETED'
             AND p."completedAt" >= ${windows.monthStart}
             AND p."completedAt" < ${endBoundary}
-            AND (${cityParam}::text IS NULL OR c."cityCorporation"::text = ${cityParam} OR (p."assignedCollectorId" IS NULL AND r."cityCorporation"::text = ${cityParam}))
+            AND (${cityParam}::text IS NULL OR COALESCE(COALESCE(p."cityCorporation", r."cityCorporation", c."cityCorporation")::text, 'NONE') = ${cityParam})
         ) AS "participatingHouseholds",
         (
           SELECT COALESCE(SUM(i."exactWeightKg"), 0)::float8
@@ -668,7 +668,7 @@ async function computeMunicipalAnalytics(
             AND i."exactWeightKg" IS NOT NULL
             AND p."completedAt" >= ${windows.monthStart}
             AND p."completedAt" < ${endBoundary}
-            AND (${cityParam}::text IS NULL OR c."cityCorporation"::text = ${cityParam} OR (p."assignedCollectorId" IS NULL AND r."cityCorporation"::text = ${cityParam}))
+            AND (${cityParam}::text IS NULL OR COALESCE(COALESCE(p."cityCorporation", r."cityCorporation", c."cityCorporation")::text, 'NONE') = ${cityParam})
         ) AS "totalWasteKg",
         (
           SELECT COALESCE(SUM(h."totalWeightKg"), 0)::float8
@@ -677,7 +677,7 @@ async function computeMunicipalAnalytics(
           WHERE h.status = 'ACCEPTED'
             AND h."reviewedAt" >= ${windows.monthStart}
             AND h."reviewedAt" < ${endBoundary}
-            AND (${cityParam}::text IS NULL OR c."cityCorporation"::text = ${cityParam})
+            AND (${cityParam}::text IS NULL OR COALESCE(c."cityCorporation"::text, 'NONE') = ${cityParam})
         ) AS "acceptedHandoversKg"
     `,
     prisma.$queryRaw<{ completedPickups: number; participatingHouseholds: number; totalWasteKg: number; acceptedHandoversKg: number }[]>`
@@ -688,7 +688,7 @@ async function computeMunicipalAnalytics(
           LEFT JOIN "User" c ON c.id = p."assignedCollectorId"
           LEFT JOIN "User" r ON r.id = p."requesterId"
           WHERE p.status = 'COMPLETED'
-            AND (${cityParam}::text IS NULL OR c."cityCorporation"::text = ${cityParam} OR (p."assignedCollectorId" IS NULL AND r."cityCorporation"::text = ${cityParam}))
+            AND (${cityParam}::text IS NULL OR COALESCE(COALESCE(p."cityCorporation", r."cityCorporation", c."cityCorporation")::text, 'NONE') = ${cityParam})
         ) AS "completedPickups",
         (
           SELECT COUNT(DISTINCT p."requesterId")::int
@@ -696,7 +696,7 @@ async function computeMunicipalAnalytics(
           LEFT JOIN "User" c ON c.id = p."assignedCollectorId"
           LEFT JOIN "User" r ON r.id = p."requesterId"
           WHERE p.status = 'COMPLETED'
-            AND (${cityParam}::text IS NULL OR c."cityCorporation"::text = ${cityParam} OR (p."assignedCollectorId" IS NULL AND r."cityCorporation"::text = ${cityParam}))
+            AND (${cityParam}::text IS NULL OR COALESCE(COALESCE(p."cityCorporation", r."cityCorporation", c."cityCorporation")::text, 'NONE') = ${cityParam})
         ) AS "participatingHouseholds",
         (
           SELECT COALESCE(SUM(i."exactWeightKg"), 0)::float8
@@ -706,14 +706,14 @@ async function computeMunicipalAnalytics(
           LEFT JOIN "User" r ON r.id = p."requesterId"
           WHERE p.status = 'COMPLETED'
             AND i."exactWeightKg" IS NOT NULL
-            AND (${cityParam}::text IS NULL OR c."cityCorporation"::text = ${cityParam} OR (p."assignedCollectorId" IS NULL AND r."cityCorporation"::text = ${cityParam}))
+            AND (${cityParam}::text IS NULL OR COALESCE(COALESCE(p."cityCorporation", r."cityCorporation", c."cityCorporation")::text, 'NONE') = ${cityParam})
         ) AS "totalWasteKg",
         (
           SELECT COALESCE(SUM(h."totalWeightKg"), 0)::float8
           FROM "HandoverRequest" h
           JOIN "User" c ON c.id = h."collectorId"
           WHERE h.status = 'ACCEPTED'
-            AND (${cityParam}::text IS NULL OR c."cityCorporation"::text = ${cityParam})
+            AND (${cityParam}::text IS NULL OR COALESCE(c."cityCorporation"::text, 'NONE') = ${cityParam})
         ) AS "acceptedHandoversKg"
     `,
     prisma.$queryRaw<{
@@ -758,7 +758,7 @@ async function computeMunicipalAnalytics(
       FROM "DealerTransaction" dt
       JOIN "User" c ON c.id = dt."collectorId"
       LEFT JOIN "DealerProfile" dp ON dp."userId" = dt."dealerId"
-      WHERE ${cityParam}::text IS NULL OR c."cityCorporation"::text = ${cityParam}
+      WHERE ${cityParam}::text IS NULL OR COALESCE(c."cityCorporation"::text, 'NONE') = ${cityParam}
     `,
     prisma.$queryRaw<{
       approvedTotal: number;
@@ -773,7 +773,7 @@ async function computeMunicipalAnalytics(
       JOIN "User" u ON u.id = dp."userId"
       WHERE u.role = 'DEALER'
         AND u."isBanned" = false
-        AND (${cityParam}::text IS NULL OR u."cityCorporation"::text = ${cityParam} OR u."cityCorporation" IS NULL)
+        AND (${cityParam}::text IS NULL OR COALESCE(u."cityCorporation"::text, 'NONE') = ${cityParam} OR u."cityCorporation" IS NULL)
     `,
     prisma.$queryRaw<{
       activeCount: number;
@@ -787,10 +787,10 @@ async function computeMunicipalAnalytics(
         COALESCE(SUM(gp."targetWeightKg"), 0)::float8 AS "targetKg",
         COALESCE(SUM(gp."collectedWeightKg"), 0)::float8 AS "collectedKg"
       FROM "GovernmentProgram" gp
-      WHERE ${cityParam}::text IS NULL OR gp."cityCorporation"::text = ${cityParam} OR gp."cityCorporation" IS NULL
+      WHERE ${cityParam}::text IS NULL OR COALESCE(gp."cityCorporation"::text, 'NONE') = ${cityParam} OR gp."cityCorporation" IS NULL
     `,
     prisma.handoverRequest.findMany({
-      where: cityParam ? { collector: { cityCorporation: cityParam as "DNCC" | "DSCC" } } : {},
+      where: cityParam ? { collector: { cityCorporation: cityParam === "NONE" ? null : (cityParam as "DNCC" | "DSCC") } } : {},
       orderBy: { createdAt: "desc" },
       take: 10,
       include: {
@@ -804,7 +804,7 @@ async function computeMunicipalAnalytics(
       },
     }),
     prisma.dealerTransaction.findMany({
-      where: cityParam ? { collector: { cityCorporation: cityParam as "DNCC" | "DSCC" } } : {},
+      where: cityParam ? { collector: { cityCorporation: cityParam === "NONE" ? null : (cityParam as "DNCC" | "DSCC") } } : {},
       orderBy: { createdAt: "desc" },
       take: 10,
       include: {

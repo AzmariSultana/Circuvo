@@ -110,6 +110,9 @@ function SellPageContent() {
   const [place, setPlace] = React.useState<PickedLocation | null>(null);
   const [phone, setPhone] = React.useState("");
   const [needsPhone, setNeedsPhone] = React.useState(false);
+  // Asked once: which city corporation the household is in (government reports use it). Optional.
+  const [needsCity, setNeedsCity] = React.useState(false);
+  const [city, setCity] = React.useState<"DNCC" | "DSCC" | "UNSURE" | null>(null);
   const [sellable, setSellable] = React.useState<Set<string> | null>(null);
   const [prices, setPrices] = React.useState<MarketPrice[]>([]);
   const [preferredState, setPreferredState] = React.useState<{
@@ -154,6 +157,7 @@ function SellPageContent() {
           setPlace(saved);
         }
         setNeedsPhone(!p.phone);
+        setNeedsCity(!p.cityCorporation);
       })
       .catch(() => setNeedsPhone(!user?.phone));
     getMarketPrices()
@@ -280,6 +284,7 @@ function SellPageContent() {
         latitude: place.latitude,
         longitude: place.longitude,
         photoUrls: photos,
+        ...(city === "DNCC" || city === "DSCC" ? { cityCorporation: city } : {}),
         ...(sendPreferred ? { preferredCollectorIds: [sendPreferred.id] } : {}),
       });
       setSubmittedToPreferredName(sendPreferred ? sendPreferred.fullName : null);
@@ -681,6 +686,31 @@ function SellPageContent() {
                   <LocationPicker value={place} onChange={setPlace} />
                 )}
               </section>
+
+              {needsCity && (
+                <section className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
+                  <fieldset className="flex flex-col gap-2">
+                    <legend className="font-heading text-h4 font-semibold text-neutral-900">{t("city.title")}</legend>
+                    <span className="text-caption text-neutral-600">{t("city.hint")}</span>
+                    <div className="mt-1 grid grid-cols-1 gap-2 sm:grid-cols-3">
+                      {(["DNCC", "DSCC", "UNSURE"] as const).map((c) => (
+                        <button
+                          key={c}
+                          type="button"
+                          aria-pressed={city === c}
+                          onClick={() => setCity(c)}
+                          className={cn(
+                            "min-h-[52px] rounded-xl border-2 px-3 text-body-sm font-semibold transition-colors",
+                            city === c ? "border-primary-700 bg-primary-700 text-white" : "border-neutral-200 bg-white text-neutral-900 hover:border-primary-300",
+                          )}
+                        >
+                          {t(`city.${c}`)}
+                        </button>
+                      ))}
+                    </div>
+                  </fieldset>
+                </section>
+              )}
 
               {needsPhone && (
                 <section className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">

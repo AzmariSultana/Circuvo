@@ -101,6 +101,7 @@ export interface PickupReminder {
 
 export interface CreatePickupInput {
   items: { category: WasteCategory; materialKey?: string; quantity?: number; quantityUnit?: string }[];
+  cityCorporation?: "DNCC" | "DSCC";
   pickupDate: string;
   placeId: string;
   formattedAddress: string;

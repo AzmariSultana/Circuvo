@@ -24,6 +24,7 @@ export interface UserProfile {
   latitude: number | null;
   longitude: number | null;
   placeId: string | null;
+  cityCorporation?: "DNCC" | "DSCC" | null;
   avatarUrl: string | null;
   collectorProfile: CollectorProfile | null;
 }
@@ -39,6 +40,7 @@ export interface UpdateProfileInput {
   formattedAddress?: string;
   latitude?: number;
   longitude?: number;
+  cityCorporation?: "DNCC" | "DSCC" | null;
 }
 
 export const updateMyProfile = (input: UpdateProfileInput) =>

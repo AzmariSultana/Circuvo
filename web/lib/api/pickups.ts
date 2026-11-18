@@ -258,6 +258,8 @@ export function ratePickup(pickupRequestId: string, score: number, comment?: str
 
 export interface CreatePickupRequestInput {
   items: { category: WasteCategory; materialKey?: string; quantity?: number; quantityUnit?: string; exactWeightKg?: number }[];
+  /** DNCC / DSCC when the household chose one; the server otherwise uses the address or their saved one. */
+  cityCorporation?: "DNCC" | "DSCC";
   pickupDate: string;
   placeId?: string;
   /** Typed address (house, road, area, landmark) + the GPS/map pin. */

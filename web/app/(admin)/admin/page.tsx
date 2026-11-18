@@ -47,7 +47,7 @@ import { useRequireRole } from "@/lib/auth/AuthContext";
 import { cn } from "@/lib/utils";
 
 const RANGES: OverviewRange[] = ["today", "7d", "30d"];
-const CITIES: OverviewCity[] = ["ALL", "DNCC", "DSCC"];
+const CITIES: OverviewCity[] = ["ALL", "DNCC", "DSCC", "NONE"];
 const KNOWN_SCRAP_CATEGORIES = new Set([
   "PLASTIC",
   "PAPER",

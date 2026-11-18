@@ -75,7 +75,8 @@ export function banCollector(
 }
 
 export type OverviewRange = "today" | "7d" | "30d";
-export type OverviewCity = "ALL" | "DNCC" | "DSCC";
+/** NONE = no city corporation recorded yet; ALL always equals DNCC + DSCC + NONE. */
+export type OverviewCity = "ALL" | "DNCC" | "DSCC" | "NONE";
 
 export interface PeriodDelta {
   value: number;
@@ -925,6 +926,8 @@ export interface AdminPersonDetail {
     avatarUrl: string | null;
     formattedAddress: string | null;
     cityCorporation: string | null;
+    /** Last time they opened the app (newest session). */
+    lastActiveAt?: string | null;
     isBanned: boolean;
     bannedAt: string | null;
     isEmailVerified: boolean;
@@ -1038,18 +1041,33 @@ export function getAdminHouseholds(params?: {
   limit?: number;
   search?: string;
   isBanned?: boolean;
+  city?: "DNCC" | "DSCC" | "NONE";
 }): Promise<PaginatedResult<AdminHouseholdItem>> {
   const qs = new URLSearchParams();
   if (params?.cursor) qs.set("cursor", params.cursor);
   if (params?.limit) qs.set("limit", String(params.limit));
   if (params?.search) qs.set("search", params.search);
   if (params?.isBanned !== undefined) qs.set("isBanned", String(params.isBanned));
+  if (params?.city) qs.set("city", params.city);
   const query = qs.toString();
   return authFetch<PaginatedResult<AdminHouseholdItem>>(`/admin/households${query ? `?${query}` : ""}`);
 }
 
 export function getAdminHouseholdDetail(id: string): Promise<AdminPersonDetail> {
   return authFetch<AdminPersonDetail>(`/admin/households/${encodeURIComponent(id)}`);
+}
+
+/** Correct which city corporation a household or collector is in (recorded in the audit log). */
+export function setAdminPersonCity(
+  kind: "households" | "collectors",
+  id: string,
+  cityCorporation: "DNCC" | "DSCC" | null,
+): Promise<{ user: { id: string; cityCorporation: string | null } }> {
+  return authFetch(`/admin/${kind}/${encodeURIComponent(id)}/city`, {
+    method: "PATCH",
+    body: JSON.stringify({ cityCorporation }),
+    headers: { "x-csrf-token": readCsrfToken() },
+  });
 }
 
 export function getAdminCollectorDetail(id: string): Promise<AdminPersonDetail> {

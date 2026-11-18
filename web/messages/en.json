@@ -707,7 +707,7 @@
     "MISSING_CATEGORY_RATE": "Enter a rate per kg for every item in this request.",
     "COLLECTOR_NOT_VERIFIED": "Your collector account must be verified first.",
     "COLLECTOR_SERVICE_AREA_MISSING": "Set your service area in your collector profile first.",
-    "CITY_CORPORATION_REQUIRED": "Your city corporation must be assigned before sending offers.",
+    "CITY_CORPORATION_REQUIRED": "Set this collector's city corporation first (from Inspect), then approve.",
     "COLLECTOR_PROFILE_NOT_FOUND": "Complete your collector profile first.",
     "COLLECTOR_PHONE_REQUIRED": "Collectors must keep a phone number on file.",
     "LOCATION_ADDRESS_REQUIRED": "Mark your home on the map and write your address.",
@@ -779,7 +779,10 @@
     "COLLECTOR_DETAILS_DISABLED": "Collector details sharing is currently disabled by the platform administrator.",
     "HANDOVERS_DISABLED": "Collector handover access is currently disabled by the platform administrator.",
     "REPORTS_SHARING_DISABLED": "Municipal report exports are currently disabled by the platform administrator.",
-    "NO_CITY_ASSIGNED": "This government account has no city corporation assigned. Ask the Circuvo admin to fix it."
+    "NO_CITY_ASSIGNED": "This government account has no city corporation assigned. Ask the Circuvo admin to fix it.",
+    "FAMILY_NAME_FIXED": "Main category names are fixed so every screen matches. Add a sub-type instead.",
+    "PRICE_REQUIRED": "Set today's price before switching it on.",
+    "MATERIAL_EXISTS": "A type with this name already exists."
   },
   "collectorShell": {
     "loading": "Loading...",
@@ -1703,7 +1706,8 @@
       "label": "City",
       "ALL": "All",
       "DNCC": "DNCC",
-      "DSCC": "DSCC"
+      "DSCC": "DSCC",
+      "NONE": "City corporation not set"
     },
     "delta": {
       "vsPrevPercent": "{sign}{delta} ({sign}{percent}%) vs prev",
@@ -2627,6 +2631,13 @@
       "GLASS": "Glass",
       "ELECTRONIC": "Electronics",
       "OTHER": "Other"
+    },
+    "city": {
+      "title": "Which city corporation is your area in?",
+      "hint": "We ask once; you can change it later in your profile. It's fine if you don't know.",
+      "DNCC": "Dhaka North (DNCC)",
+      "DSCC": "Dhaka South (DSCC)",
+      "UNSURE": "Elsewhere / not sure"
     }
   },
   "mySales": {
@@ -2931,7 +2942,8 @@
       "pastDateIncomplete": "Past date incomplete",
       "dateFrom": "Scheduled from",
       "dateTo": "Scheduled to",
-      "invalidDateRange": "Start date cannot be after end date."
+      "invalidDateRange": "Start date cannot be after end date.",
+      "cityNone": "City corporation not set"
     },
     "table": {
       "order": "Order",
@@ -3058,7 +3070,9 @@
     "loading": "Loading people directory...",
     "tabs": {
       "collectors": "Collectors",
-      "households": "Households"
+      "households": "Households",
+      "dealers": "Dealers & recyclers",
+      "government": "Government officers"
     },
     "households": {
       "searchPlaceholder": "Search household by name, phone, or email",
@@ -3181,7 +3195,30 @@
       "WASTE_REVIEW_DISMISS": "AI waste review dismissed",
       "HANDOVER_ACCEPT": "Handover accepted",
       "HANDOVER_REJECT": "Handover rejected",
-      "DATA_SHARING_UPDATE": "Government data sharing policy updated"
+      "DATA_SHARING_UPDATE": "Government data sharing policy updated",
+      "DEALER_APPROVE": "Dealer approved",
+      "DEALER_REJECT": "Dealer rejected",
+      "SUPPORT_THREAD_RESOLVE": "Support thread resolved",
+      "SUPPORT_THREAD_REOPEN": "Support thread reopened",
+      "HANDOVER_STATUS_CHANGE": "Handover status changed",
+      "PROGRAM_CREATE": "Programme created",
+      "PROGRAM_UPDATE": "Programme updated",
+      "FACILITY_CREATE": "Facility added",
+      "FACILITY_UPDATE": "Facility updated",
+      "PARTNER_CREATE": "Partner added",
+      "PARTNER_UPDATE": "Partner updated",
+      "REPORT_EXPORT": "Report exported",
+      "DEALER_OFFER_CREATE": "Dealer purchase offer",
+      "DEALER_TRANSACTION_ACCEPT": "Dealer sale accepted",
+      "DEALER_TRANSACTION_REJECT": "Dealer sale rejected",
+      "DEALER_PROFILE_UPDATE": "Dealer profile updated",
+      "DEALER_INVENTORY_ADJUST": "Dealer stock adjusted",
+      "CATEGORY_SETTINGS_UPDATE": "Material settings updated",
+      "PRICE_UPDATE": "Price updated",
+      "PLATFORM_FEES_UPDATE": "Platform fees updated",
+      "INBOUND_REQUEST_UPDATE": "Contact request updated",
+      "PERSON_VIEW": "Personal details viewed",
+      "PERSON_CITY_UPDATE": "City corporation changed"
     }
   },
   "adminInbox": {
@@ -4117,7 +4154,8 @@
       "statusAll": "All statuses",
       "clear": "Clear filters",
       "refresh": "Refresh",
-      "retry": "Try again"
+      "retry": "Try again",
+      "cityNone": "City corporation not set"
     },
     "statuses": {
       "PENDING": "Pending",
@@ -4188,7 +4226,8 @@
     "cities": {
       "ALL": "All Dhaka (DNCC + DSCC)",
       "DNCC": "Dhaka North (DNCC)",
-      "DSCC": "Dhaka South (DSCC)"
+      "DSCC": "Dhaka South (DSCC)",
+      "NONE": "City corporation not set"
     },
     "ranges": {
       "7d": "Last 7 days",

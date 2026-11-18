@@ -1,4 +1,5 @@
 import { getMaterials, resolveItemMaterials } from "../lib/materials";
+import { guessCityCorporation } from "../lib/cityCorporation";
 import { Router } from "express";
 import { getSellableCategories } from "../lib/catalog";
 import { OfferStatus, PickupStatus, Prisma, VerificationStatus, WasteAnalysisReviewStatus } from "@prisma/client";
@@ -66,7 +67,7 @@ pickupsRouter.post(
       sendValidationError(res, parsed.error);
       return;
     }
-    const { items, pickupDate, placeId, formattedAddress, latitude, longitude, serviceArea, preferredCollectorIds, wasteAnalysisId, photoUrls, wasteDescription } = parsed.data;
+    const { items, pickupDate, placeId, formattedAddress, latitude, longitude, serviceArea, cityCorporation: chosenCity, preferredCollectorIds, wasteAnalysisId, photoUrls, wasteDescription } = parsed.data;
 
     const openCount = await prisma.pickupRequest.count({
       where: { requesterId: req.user!.id, status: { in: [PickupStatus.PENDING, PickupStatus.ASSIGNED, PickupStatus.EN_ROUTE, PickupStatus.ARRIVED, PickupStatus.VERIFYING_WEIGHTS] } },
@@ -126,6 +127,13 @@ pickupsRouter.post(
     const generalArea = deriveGeneralArea(resolvedAddress.formattedAddress, serviceArea);
 
     const { minKg, maxKg } = estimateTotalKg(items);
+    // Household's choice, else what this address says, else their saved one (an unclear address).
+    const requester = await prisma.user.findUnique({ where: { id: req.user!.id }, select: { cityCorporation: true } });
+    const cityCorporation = chosenCity ?? guessCityCorporation(resolvedAddress.formattedAddress) ?? requester?.cityCorporation ?? null;
+    // Remember it for their profile: an explicit choice always, a guess only when nothing is saved yet.
+    if (cityCorporation && (chosenCity || !requester?.cityCorporation) && cityCorporation !== requester?.cityCorporation) {
+      await prisma.user.update({ where: { id: req.user!.id }, data: { cityCorporation } });
+    }
 
     const pickup = await prisma.pickupRequest.create({
       data: {
@@ -139,6 +147,7 @@ pickupsRouter.post(
         latitude: resolvedAddress.latitude,
         longitude: resolvedAddress.longitude,
         serviceArea: generalArea,
+        cityCorporation,
         preferredCollectors: preferredCollectorIds
           ? { connect: preferredCollectorIds.map((id) => ({ id })) }
           : undefined,

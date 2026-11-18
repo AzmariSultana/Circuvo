@@ -1,5 +1,6 @@
 "use client";
 
+import { useL } from "@/lib/useL";
 import { useMaterialName } from "@/lib/materials";
 import * as React from "react";
 import Image from "next/image";
@@ -9,6 +10,7 @@ import { useLocale, useTranslations } from "next-intl";
 import {
   getAdminCollectorDetail,
   getAdminHouseholdDetail,
+  setAdminPersonCity,
   type AdminPersonDetail,
 } from "@/lib/api/admin";
 import { resolveAvatarUrl } from "@/lib/api/users";
@@ -114,6 +116,19 @@ export function PersonDetailPanel({
   }>({ data: null, error: null });
 
   const [activeTab, setActiveTab] = React.useState<DetailSubTab>("pickups");
+  const L = useL();
+  const [savingCity, setSavingCity] = React.useState(false);
+  const changeCity = async (city: "DNCC" | "DSCC" | null) => {
+    setSavingCity(true);
+    try {
+      const { user } = await setAdminPersonCity(kind === "household" ? "households" : "collectors", personId, city);
+      setFetchState((s) => (s.data ? { ...s, data: { ...s.data, person: { ...s.data.person, cityCorporation: user.cityCorporation } } } : s));
+    } catch (err) {
+      setFetchState((s) => ({ ...s, error: resolveApiError(err, tErrors, tFields, t("loadFailed")) }));
+    } finally {
+      setSavingCity(false);
+    }
+  };
   const [previewPhotoUrl, setPreviewPhotoUrl] = React.useState<string | null>(null);
 
   React.useEffect(() => {
@@ -256,6 +271,9 @@ export function PersonDetailPanel({
               )}
               <div className="flex flex-wrap gap-x-3 gap-y-1 text-caption text-neutral-600 mt-1">
                 <span>{t("joinedOn", { date: formatAdminDate(person.createdAt, locale) })}</span>
+                <span>
+                  {L("শেষ সক্রিয়", "Last active")}: {person.lastActiveAt ? formatAdminDateTime(person.lastActiveAt, locale) : L("জানা নেই", "Unknown")}
+                </span>
                 {person.bannedAt && (
                   <span className="text-error-700">
                     {t("bannedOn", { date: formatAdminDate(person.bannedAt, locale) })}
@@ -277,22 +295,30 @@ export function PersonDetailPanel({
           )}
         </div>
 
-        {(person.formattedAddress || person.cityCorporation) && (
-          <dl className="grid grid-cols-1 gap-1 text-caption">
-            {person.cityCorporation && (
-              <div className="flex items-center gap-2">
-                <dt className="text-neutral-600 font-semibold">{t("city")}:</dt>
-                <dd className="text-neutral-900">{person.cityCorporation}</dd>
-              </div>
-            )}
-            {person.formattedAddress && (
-              <div>
-                <dt className="text-neutral-600 font-semibold inline mr-1">{t("address")}:</dt>
-                <dd className="text-neutral-800 inline break-words">{person.formattedAddress}</dd>
-              </div>
-            )}
-          </dl>
-        )}
+        <dl className="grid grid-cols-1 gap-1 text-caption">
+          <div className="flex flex-wrap items-center gap-2">
+            <dt className="text-neutral-600 font-semibold">{t("city")}:</dt>
+            <dd>
+              <select
+                aria-label={t("city")}
+                value={person.cityCorporation ?? ""}
+                disabled={savingCity}
+                onChange={(e) => void changeCity((e.target.value || null) as "DNCC" | "DSCC" | null)}
+                className="min-h-[36px] rounded-lg border border-neutral-300 bg-white px-2 text-caption text-neutral-900"
+              >
+                <option value="">{L("জানা নেই", "Not set")}</option>
+                <option value="DNCC">{L("ঢাকা উত্তর (DNCC)", "Dhaka North (DNCC)")}</option>
+                <option value="DSCC">{L("ঢাকা দক্ষিণ (DSCC)", "Dhaka South (DSCC)")}</option>
+              </select>
+            </dd>
+          </div>
+          {person.formattedAddress && (
+            <div>
+              <dt className="text-neutral-600 font-semibold inline mr-1">{t("address")}:</dt>
+              <dd className="text-neutral-800 inline break-words">{person.formattedAddress}</dd>
+            </div>
+          )}
+        </dl>
       </div>
 
       {/* Stats Grid */}

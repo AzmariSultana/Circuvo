@@ -200,6 +200,7 @@ export function AdminHandoversView({
     { value: "ALL", label: t("filters.cityAll") },
     { value: "DNCC", label: t("filters.cityDncc") },
     { value: "DSCC", label: t("filters.cityDscc") },
+    { value: "NONE", label: t("filters.cityNone") },
   ];
 
   const statusOptions = [

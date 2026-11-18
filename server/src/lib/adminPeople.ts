@@ -17,6 +17,8 @@ export const adminHouseholdsQuerySchema = paginationQuerySchema.extend({
   limit: z.coerce.number().min(1).max(100).default(30),
   search: z.string().trim().max(200).optional(),
   isBanned: z.enum(["true", "false"]).transform((v) => v === "true").optional(),
+  /** NONE = households that haven't said which city corporation they are in. */
+  city: z.enum(["DNCC", "DSCC", "NONE"]).optional(),
 });
 export type AdminHouseholdsQuery = z.infer<typeof adminHouseholdsQuerySchema>;
 
@@ -55,6 +57,7 @@ export async function listAdminHouseholds(query: AdminHouseholdsQuery) {
     role: Role.USER,
     OR: [{ email: null }, { email: { not: { endsWith: DELETED_EMAIL_SUFFIX } } }],
     ...(query.isBanned !== undefined ? { isBanned: query.isBanned } : {}),
+    ...(query.city ? { cityCorporation: query.city === "NONE" ? null : query.city } : {}),
     ...(searchFilter ?? {}),
   };
 
@@ -360,8 +363,12 @@ export async function getAdminPersonDetail(expectedRole: "USER" | "COLLECTOR", i
     if (group.status === PickupStatus.CANCELLED) cancelledPickups = group._count;
   }
 
+  // Refresh tokens rotate on every app open, so the newest one is when they were last active.
+  const lastSession = await prisma.refreshToken.findFirst({ where: { userId: id }, orderBy: { createdAt: "desc" }, select: { createdAt: true } });
+
   return {
     person: {
+      lastActiveAt: lastSession?.createdAt ?? null,
       id: user.id,
       role: user.role,
       email: user.email,
@@ -510,4 +517,23 @@ export async function banOrUnbanHousehold(
       bannedAt: updated.bannedAt,
     },
   };
+}
+
+export const adminHouseholdCitySchema = z.object({ cityCorporation: z.enum(["DNCC", "DSCC"]).nullable() });
+
+/** Admin corrects which city corporation a household or collector is in (city figures use it). */
+export async function setPersonCityCorporation(adminId: string, id: string, role: "USER" | "COLLECTOR", cityCorporation: "DNCC" | "DSCC" | null) {
+  const user = await prisma.user.findFirst({ where: { id, role }, select: { cityCorporation: true } });
+  if (!user) return null;
+  const updated = await prisma.user.update({ where: { id }, data: { cityCorporation }, select: { id: true, cityCorporation: true } });
+  await recordAdminAudit(prisma, {
+    adminId,
+    actorRole: "ADMIN",
+    action: "PERSON_CITY_UPDATE",
+    entityType: role === "COLLECTOR" ? "COLLECTOR" : "HOUSEHOLD",
+    entityId: id,
+    metadata: { from: user.cityCorporation, to: cityCorporation },
+  }).catch(() => undefined);
+  void invalidateAdminOverviewCache();
+  return updated;
 }

@@ -232,6 +232,8 @@ model PickupRequest {
   placeId                 String
   isExclusiveToPreferred  Boolean                  @default(false)
   serviceArea             String?
+  /// City corporation of the pickup address (household's choice, else guessed from the address). Government figures use this.
+  cityCorporation         CityCorporation?
   photoUrls               String[]                 @default([])
   wasteDescription        String?
   wasteAnalysisId         String?                  @unique
@@ -269,6 +271,7 @@ model PickupRequest {
   @@index([requesterId, status, createdAt])
   @@index([requesterId, createdAt])
   @@index([serviceArea, status])
+  @@index([cityCorporation, status, createdAt])
   @@index([createdAt])
   @@index([status, createdAt])
   @@index([status, updatedAt])

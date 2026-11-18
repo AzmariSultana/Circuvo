@@ -265,6 +265,7 @@ function AdminPickupsLedgerView({
     { value: "ALL", label: t("filters.cityAll") },
     { value: "DNCC", label: t("filters.cityDncc") },
     { value: "DSCC", label: t("filters.cityDscc") },
+    { value: "NONE", label: t("filters.cityNone") },
   ];
 
   const attentionOptions = [
@@ -733,7 +734,7 @@ function AdminPickupsContent() {
 
   const rawCity = searchParams.get("city");
   const cityFilter: OverviewCity =
-    rawCity === "DNCC" || rawCity === "DSCC" ? rawCity : "ALL";
+    rawCity === "DNCC" || rawCity === "DSCC" || rawCity === "NONE" ? rawCity : "ALL";
 
   const rawStatus = searchParams.get("status") ?? "";
   const handoverStatusFilter: HandoverStatusFilter = HANDOVER_STATUSES.includes(

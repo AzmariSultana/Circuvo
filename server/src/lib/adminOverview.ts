@@ -9,7 +9,8 @@ import { prisma } from "./prisma";
 export const OVERVIEW_RANGES = ["today", "7d", "30d"] as const;
 export type OverviewRange = (typeof OVERVIEW_RANGES)[number];
 
-export const OVERVIEW_CITIES = ["ALL", "DNCC", "DSCC"] as const;
+/** NONE = records with no city corporation yet, so ALL always equals DNCC + DSCC + NONE. */
+export const OVERVIEW_CITIES = ["ALL", "DNCC", "DSCC", "NONE"] as const;
 export type OverviewCity = (typeof OVERVIEW_CITIES)[number];
 
 export const adminOverviewQuerySchema = z.object({
@@ -337,6 +338,7 @@ async function computeAdminOverview(range: OverviewRange, city: OverviewCity): P
       WHERE u.role = 'USER'
         AND u."isBanned" = false
         AND (u.email IS NULL OR u.email NOT LIKE ${DELETED_EMAIL_PATTERN})
+        AND (${cityParam}::text IS NULL OR COALESCE(u."cityCorporation"::text, 'NONE') = ${cityParam})
     `,
     prisma.$queryRaw<{
       approvedTotal: number;
@@ -362,7 +364,7 @@ async function computeAdminOverview(range: OverviewRange, city: OverviewCity): P
       WHERE u.role = 'COLLECTOR'
         AND u."isBanned" = false
         AND (u.email IS NULL OR u.email NOT LIKE ${DELETED_EMAIL_PATTERN})
-        AND (${cityParam}::text IS NULL OR u."cityCorporation"::text = ${cityParam})
+        AND (${cityParam}::text IS NULL OR COALESCE(u."cityCorporation"::text, 'NONE') = ${cityParam})
     `,
     prisma.$queryRaw<{ reqCurrent: number; reqPrev: number }[]>`
       SELECT
@@ -372,7 +374,7 @@ async function computeAdminOverview(range: OverviewRange, city: OverviewCity): P
       LEFT JOIN "User" c ON c.id = p."assignedCollectorId"
       LEFT JOIN "User" r ON r.id = p."requesterId"
       WHERE p."createdAt" >= ${previousStart} AND p."createdAt" < ${currentEnd}
-        AND (${cityParam}::text IS NULL OR c."cityCorporation"::text = ${cityParam} OR (p."assignedCollectorId" IS NULL AND r."cityCorporation"::text = ${cityParam}))
+        AND (${cityParam}::text IS NULL OR COALESCE(COALESCE(p."cityCorporation", r."cityCorporation", c."cityCorporation")::text, 'NONE') = ${cityParam})
     `,
     prisma.$queryRaw<{
       compCurrent: number;
@@ -391,7 +393,7 @@ async function computeAdminOverview(range: OverviewRange, city: OverviewCity): P
       LEFT JOIN "User" c ON c.id = p."assignedCollectorId"
       WHERE p.status = 'COMPLETED'
         AND p."completedAt" >= ${previousStart} AND p."completedAt" < ${currentEnd}
-        AND (${cityParam}::text IS NULL OR c."cityCorporation"::text = ${cityParam})
+        AND (${cityParam}::text IS NULL OR COALESCE(c."cityCorporation"::text, 'NONE') = ${cityParam})
     `,
     prisma.$queryRaw<{ cancCurrent: number; cancPrev: number }[]>`
       SELECT
@@ -402,7 +404,7 @@ async function computeAdminOverview(range: OverviewRange, city: OverviewCity): P
       LEFT JOIN "User" r ON r.id = p."requesterId"
       WHERE p.status = 'CANCELLED'
         AND p."updatedAt" >= ${previousStart} AND p."updatedAt" < ${currentEnd}
-        AND (${cityParam}::text IS NULL OR c."cityCorporation"::text = ${cityParam} OR (p."assignedCollectorId" IS NULL AND r."cityCorporation"::text = ${cityParam}))
+        AND (${cityParam}::text IS NULL OR COALESCE(COALESCE(p."cityCorporation", r."cityCorporation", c."cityCorporation")::text, 'NONE') = ${cityParam})
     `,
     prisma.$queryRaw<{ count: number }[]>`
       SELECT COUNT(*)::int AS count
@@ -422,7 +424,7 @@ async function computeAdminOverview(range: OverviewRange, city: OverviewCity): P
       LEFT JOIN "User" r ON r.id = p."requesterId"
       WHERE p.status IN ('PENDING', 'ASSIGNED', 'EN_ROUTE', 'ARRIVED', 'VERIFYING_WEIGHTS')
         AND p."timeSlotStart" < ${todayStart}
-        AND (${cityParam}::text IS NULL OR c."cityCorporation"::text = ${cityParam} OR (p."assignedCollectorId" IS NULL AND r."cityCorporation"::text = ${cityParam}))
+        AND (${cityParam}::text IS NULL OR COALESCE(COALESCE(p."cityCorporation", r."cityCorporation", c."cityCorporation")::text, 'NONE') = ${cityParam})
     `,
     prisma.$queryRaw<{ category: string; kgCurrent: number; kgPrev: number }[]>`
       SELECT
@@ -435,7 +437,7 @@ async function computeAdminOverview(range: OverviewRange, city: OverviewCity): P
       WHERE p.status = 'COMPLETED'
         AND p."completedAt" >= ${previousStart} AND p."completedAt" < ${currentEnd}
         AND i."exactWeightKg" IS NOT NULL
-        AND (${cityParam}::text IS NULL OR c."cityCorporation"::text = ${cityParam})
+        AND (${cityParam}::text IS NULL OR COALESCE(c."cityCorporation"::text, 'NONE') = ${cityParam})
       GROUP BY i.category
     `,
     prisma.$queryRaw<{
@@ -471,9 +473,10 @@ async function computeAdminOverview(range: OverviewRange, city: OverviewCity): P
         )::int AS "cashCount"
       FROM "Payment" pay
       JOIN "User" payer ON payer.id = pay."payerId"
+      LEFT JOIN "PickupRequest" pk ON pk.id = pay."pickupId"
       WHERE pay.status = 'COMPLETED'
         AND pay."updatedAt" >= ${previousStart} AND pay."updatedAt" < ${currentEnd}
-        AND (${cityParam}::text IS NULL OR payer."cityCorporation"::text = ${cityParam})
+        AND (${cityParam}::text IS NULL OR COALESCE(COALESCE(pk."cityCorporation", payer."cityCorporation")::text, 'NONE') = ${cityParam})
     `,
     prisma.$queryRaw<{
       pendingCount: number;
@@ -486,8 +489,9 @@ async function computeAdminOverview(range: OverviewRange, city: OverviewCity): P
         COUNT(*) FILTER (WHERE pay."cashDisputedAt" IS NOT NULL)::int AS "openCashDisputes"
       FROM "Payment" pay
       JOIN "User" payer ON payer.id = pay."payerId"
+      LEFT JOIN "PickupRequest" pk ON pk.id = pay."pickupId"
       WHERE pay.status IN ('PENDING', 'FAILED', 'CANCELLED')
-        AND (${cityParam}::text IS NULL OR payer."cityCorporation"::text = ${cityParam})
+        AND (${cityParam}::text IS NULL OR COALESCE(COALESCE(pk."cityCorporation", payer."cityCorporation")::text, 'NONE') = ${cityParam})
     `,
     prisma.$queryRaw<{ disputesCurrent: number; disputesPrev: number }[]>`
       SELECT
@@ -495,8 +499,9 @@ async function computeAdminOverview(range: OverviewRange, city: OverviewCity): P
         COUNT(*) FILTER (WHERE pay."cashDisputedAt" >= ${previousStart} AND pay."cashDisputedAt" < ${previousEnd})::int AS "disputesPrev"
       FROM "Payment" pay
       JOIN "User" payer ON payer.id = pay."payerId"
+      LEFT JOIN "PickupRequest" pk ON pk.id = pay."pickupId"
       WHERE pay."cashDisputedAt" >= ${previousStart} AND pay."cashDisputedAt" < ${currentEnd}
-        AND (${cityParam}::text IS NULL OR payer."cityCorporation"::text = ${cityParam})
+        AND (${cityParam}::text IS NULL OR COALESCE(COALESCE(pk."cityCorporation", payer."cityCorporation")::text, 'NONE') = ${cityParam})
     `,
     prisma.$queryRaw<{
       avgCurrent: number | null;
@@ -512,7 +517,7 @@ async function computeAdminOverview(range: OverviewRange, city: OverviewCity): P
       FROM "Rating" r
       JOIN "User" c ON c.id = r."collectorId"
       WHERE r."createdAt" >= ${previousStart} AND r."createdAt" < ${currentEnd}
-        AND (${cityParam}::text IS NULL OR c."cityCorporation"::text = ${cityParam})
+        AND (${cityParam}::text IS NULL OR COALESCE(c."cityCorporation"::text, 'NONE') = ${cityParam})
     `,
     prisma.$queryRaw<{ overallAvg: number | null; overallCount: number }[]>`
       SELECT
@@ -523,7 +528,7 @@ async function computeAdminOverview(range: OverviewRange, city: OverviewCity): P
       WHERE cp."totalRatings" > 0
         AND cp."averageRating" IS NOT NULL
         AND u."isBanned" = false
-        AND (${cityParam}::text IS NULL OR u."cityCorporation"::text = ${cityParam})
+        AND (${cityParam}::text IS NULL OR COALESCE(u."cityCorporation"::text, 'NONE') = ${cityParam})
     `,
     prisma.$queryRaw<{ openCount: number }[]>`
       SELECT COUNT(*)::int AS "openCount"
@@ -532,7 +537,7 @@ async function computeAdminOverview(range: OverviewRange, city: OverviewCity): P
       LEFT JOIN "User" pc ON pc.id = p."assignedCollectorId"
       LEFT JOIN "User" au ON au.id = comp."againstUserId"
       WHERE comp.status IN ('OPEN', 'IN_REVIEW')
-        AND (${cityParam}::text IS NULL OR pc."cityCorporation"::text = ${cityParam} OR au."cityCorporation"::text = ${cityParam})
+        AND (${cityParam}::text IS NULL OR COALESCE(p."cityCorporation"::text, pc."cityCorporation"::text, au."cityCorporation"::text, 'NONE') = ${cityParam})
     `,
     prisma.$queryRaw<{ filedCurrent: number; filedPrev: number }[]>`
       SELECT
@@ -543,7 +548,7 @@ async function computeAdminOverview(range: OverviewRange, city: OverviewCity): P
       LEFT JOIN "User" pc ON pc.id = p."assignedCollectorId"
       LEFT JOIN "User" au ON au.id = comp."againstUserId"
       WHERE comp."createdAt" >= ${previousStart} AND comp."createdAt" < ${currentEnd}
-        AND (${cityParam}::text IS NULL OR pc."cityCorporation"::text = ${cityParam} OR au."cityCorporation"::text = ${cityParam})
+        AND (${cityParam}::text IS NULL OR COALESCE(p."cityCorporation"::text, pc."cityCorporation"::text, au."cityCorporation"::text, 'NONE') = ${cityParam})
     `,
     prisma.$queryRaw<{
       scansCurrent: number;
@@ -552,17 +557,20 @@ async function computeAdminOverview(range: OverviewRange, city: OverviewCity): P
       scansThisMonth: number;
     }[]>`
       SELECT
-        COUNT(*) FILTER (WHERE "createdAt" >= ${currentStart} AND "createdAt" < ${currentEnd})::int AS "scansCurrent",
-        COUNT(*) FILTER (WHERE "createdAt" >= ${previousStart} AND "createdAt" < ${previousEnd})::int AS "scansPrev",
-        COUNT(*) FILTER (WHERE "createdAt" >= ${todayStart} AND "createdAt" < ${tomorrowStart})::int AS "scansToday",
-        COUNT(*) FILTER (WHERE "createdAt" >= ${monthStart} AND "createdAt" < ${tomorrowStart})::int AS "scansThisMonth"
-      FROM "WasteAnalysisReport"
-      WHERE "createdAt" >= ${aiFloor} AND "createdAt" < ${currentEnd}
+        COUNT(*) FILTER (WHERE w."createdAt" >= ${currentStart} AND w."createdAt" < ${currentEnd})::int AS "scansCurrent",
+        COUNT(*) FILTER (WHERE w."createdAt" >= ${previousStart} AND w."createdAt" < ${previousEnd})::int AS "scansPrev",
+        COUNT(*) FILTER (WHERE w."createdAt" >= ${todayStart} AND w."createdAt" < ${tomorrowStart})::int AS "scansToday",
+        COUNT(*) FILTER (WHERE w."createdAt" >= ${monthStart} AND w."createdAt" < ${tomorrowStart})::int AS "scansThisMonth"
+      FROM "WasteAnalysisReport" w
+      JOIN "User" wu ON wu.id = w."requesterId"
+      WHERE w."createdAt" >= ${aiFloor} AND w."createdAt" < ${currentEnd}
+        AND (${cityParam}::text IS NULL OR COALESCE(wu."cityCorporation"::text, 'NONE') = ${cityParam})
     `,
     prisma.wasteAnalysisReport.count({
       where: {
         needsAdminReview: true,
         reviewStatus: WasteAnalysisReviewStatus.PENDING,
+        ...(cityParam ? { requester: { cityCorporation: cityParam === "NONE" ? null : (cityParam as "DNCC" | "DSCC") } } : {}),
       },
     }),
     prisma.$queryRaw<{
@@ -619,7 +627,7 @@ async function computeAdminOverview(range: OverviewRange, city: OverviewCity): P
       LEFT JOIN "User" c ON c.id = p."assignedCollectorId"
       LEFT JOIN "User" r ON r.id = p."requesterId"
       WHERE p.status IN ('PENDING', 'ASSIGNED', 'EN_ROUTE', 'ARRIVED', 'VERIFYING_WEIGHTS')
-        AND (${cityParam}::text IS NULL OR c."cityCorporation"::text = ${cityParam} OR (p."assignedCollectorId" IS NULL AND r."cityCorporation"::text = ${cityParam}))
+        AND (${cityParam}::text IS NULL OR COALESCE(COALESCE(p."cityCorporation", r."cityCorporation", c."cityCorporation")::text, 'NONE') = ${cityParam})
     `,
     prisma.$queryRaw<{ totalKg: number; collectorsWithStock: number }[]>`
       SELECT
@@ -629,7 +637,7 @@ async function computeAdminOverview(range: OverviewRange, city: OverviewCity): P
       JOIN "User" u ON u.id = cs."collectorId"
       WHERE cs."weightKg" > 0
         AND u."isBanned" = false
-        AND (${cityParam}::text IS NULL OR u."cityCorporation"::text = ${cityParam})
+        AND (${cityParam}::text IS NULL OR COALESCE(u."cityCorporation"::text, 'NONE') = ${cityParam})
     `,
     prisma.$queryRaw<{ pendingCount: number; pendingKg: number }[]>`
       SELECT
@@ -638,7 +646,7 @@ async function computeAdminOverview(range: OverviewRange, city: OverviewCity): P
       FROM "HandoverRequest" h
       JOIN "User" u ON u.id = h."collectorId"
       WHERE h.status IN ${OPEN_HANDOVER_SQL}
-        AND (${cityParam}::text IS NULL OR u."cityCorporation"::text = ${cityParam})
+        AND (${cityParam}::text IS NULL OR COALESCE(u."cityCorporation"::text, 'NONE') = ${cityParam})
     `,
     prisma.$queryRaw<{ kgCurrent: number; kgPrev: number }[]>`
       SELECT
@@ -649,7 +657,7 @@ async function computeAdminOverview(range: OverviewRange, city: OverviewCity): P
       WHERE h.status = 'ACCEPTED'
         AND COALESCE(h."reviewedAt", h."createdAt") >= ${previousStart}
         AND COALESCE(h."reviewedAt", h."createdAt") < ${currentEnd}
-        AND (${cityParam}::text IS NULL OR u."cityCorporation"::text = ${cityParam})
+        AND (${cityParam}::text IS NULL OR COALESCE(u."cityCorporation"::text, 'NONE') = ${cityParam})
     `,
     prisma.$queryRaw<{
       approvedTotal: number;
@@ -679,13 +687,13 @@ async function computeAdminOverview(range: OverviewRange, city: OverviewCity): P
       WHERE u.role = 'DEALER'
         AND u."isBanned" = false
         AND (u.email IS NULL OR u.email NOT LIKE ${DELETED_EMAIL_PATTERN})
-        AND (${cityParam}::text IS NULL OR u."cityCorporation"::text = ${cityParam} OR u."cityCorporation" IS NULL)
+        AND (${cityParam}::text IS NULL OR COALESCE(u."cityCorporation"::text, 'NONE') = ${cityParam})
     `,
     prisma.user.count({
       where: {
         role: "GOVERNMENT",
         isBanned: false,
-        ...(cityParam ? { cityCorporation: cityParam as "DNCC" | "DSCC" } : {}),
+        ...(cityParam ? { cityCorporation: cityParam === "NONE" ? null : (cityParam as "DNCC" | "DSCC") } : {}),
       },
     }),
     prisma.$queryRaw<{
@@ -748,7 +756,7 @@ async function computeAdminOverview(range: OverviewRange, city: OverviewCity): P
       FROM "DealerTransaction" dt
       JOIN "User" c ON c.id = dt."collectorId"
       LEFT JOIN "DealerProfile" dp ON dp."userId" = dt."dealerId"
-      WHERE ${cityParam}::text IS NULL OR c."cityCorporation"::text = ${cityParam}
+      WHERE ${cityParam}::text IS NULL OR COALESCE(c."cityCorporation"::text, 'NONE') = ${cityParam}
     `,
     prisma.$queryRaw<{
       activeCount: number;
@@ -762,7 +770,7 @@ async function computeAdminOverview(range: OverviewRange, city: OverviewCity): P
         COALESCE(SUM(gp."targetWeightKg"), 0)::float8 AS "targetKg",
         COALESCE(SUM(gp."collectedWeightKg"), 0)::float8 AS "collectedKg"
       FROM "GovernmentProgram" gp
-      WHERE ${cityParam}::text IS NULL OR gp."cityCorporation"::text = ${cityParam} OR gp."cityCorporation" IS NULL
+      WHERE ${cityParam}::text IS NULL OR COALESCE(gp."cityCorporation"::text, 'NONE') = ${cityParam} OR gp."cityCorporation" IS NULL
     `,
     prisma.$queryRaw<{ date: string; count: number; weightKg: number }[]>`
       SELECT
@@ -775,7 +783,7 @@ async function computeAdminOverview(range: OverviewRange, city: OverviewCity): P
       WHERE p.status = 'COMPLETED'
         AND p."completedAt" >= ${ new Date(tomorrowStart.getTime() - 14 * DAY_MS) }
         AND p."completedAt" < ${tomorrowStart}
-        AND (${cityParam}::text IS NULL OR c."cityCorporation"::text = ${cityParam})
+        AND (${cityParam}::text IS NULL OR COALESCE(c."cityCorporation"::text, 'NONE') = ${cityParam})
       GROUP BY 1
       ORDER BY 1
     `,

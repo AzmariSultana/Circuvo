@@ -1,5 +1,6 @@
 "use client";
 
+import { useL } from "@/lib/useL";
 import * as React from "react";
 import { RefreshCw, Search, Users } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -81,6 +82,9 @@ export function HouseholdsTab({
   const tFields = useTranslations("apiErrorFields");
 
   const [bannedFilter, setBannedFilter] = React.useState<"ALL" | "ACTIVE" | "BANNED">("ALL");
+  const [cityFilter, setCityFilter] = React.useState<"ALL" | "DNCC" | "DSCC" | "NONE">("ALL");
+  const L = useL();
+  const cityName = (c: string | null) => (c === "DNCC" ? L("ঢাকা উত্তর", "Dhaka North") : c === "DSCC" ? L("ঢাকা দক্ষিণ", "Dhaka South") : null);
   const [successMsg, setSuccessMsg] = React.useState<string | null>(null);
   const [actionError, setActionError] = React.useState<string | null>(null);
   const [banTarget, setBanTarget] = React.useState<BanReasonTarget | null>(null);
@@ -92,8 +96,9 @@ export function HouseholdsTab({
         limit: 30,
         search: committedSearch || undefined,
         isBanned: bannedFilter === "ALL" ? undefined : bannedFilter === "BANNED",
+        city: cityFilter === "ALL" ? undefined : cityFilter,
       }),
-    [bannedFilter, committedSearch],
+    [bannedFilter, cityFilter, committedSearch],
   );
 
   const {
@@ -170,6 +175,19 @@ export function HouseholdsTab({
           active={bannedFilter !== "ALL"}
         />
 
+        <FilterPillSelect
+          label={L("সিটি কর্পোরেশন", "City corporation")}
+          value={cityFilter}
+          options={[
+            { value: "ALL", label: L("সব", "All") },
+            { value: "DNCC", label: L("ঢাকা উত্তর", "Dhaka North") },
+            { value: "DSCC", label: L("ঢাকা দক্ষিণ", "Dhaka South") },
+            { value: "NONE", label: L("জানা নেই", "Not set") },
+          ]}
+          onChange={(v) => setCityFilter(v as typeof cityFilter)}
+          active={cityFilter !== "ALL"}
+        />
+
         <Button
           variant="secondary"
           className="min-h-[48px] bg-white gap-2"
@@ -234,7 +252,7 @@ export function HouseholdsTab({
                           {h.phone || h.email}
                         </p>
                         {h.cityCorporation && (
-                          <p className="text-caption text-neutral-500">{h.cityCorporation}</p>
+                          <p className="text-caption text-neutral-500">{cityName(h.cityCorporation)}</p>
                         )}
                       </div>
                     </div>
@@ -372,7 +390,7 @@ export function HouseholdsTab({
                         {!hasSidePanel && (
                           <td className="px-4 py-3 align-middle max-w-[160px]">
                             <div className="text-neutral-900 font-medium truncate">
-                              {h.cityCorporation || "-"}
+                              {cityName(h.cityCorporation) ?? L("জানা নেই", "Not set")}
                             </div>
                             {h.formattedAddress && (
                               <div className="text-caption text-neutral-600 truncate">

@@ -1,6 +1,6 @@
 import { materialKeySchema } from "../lib/materials";
 import { z } from "zod";
-import { MaterialGrade, PickupStatus, PickupStopReason, WasteCategory } from "@prisma/client";
+import { MaterialGrade, PickupStatus, PickupStopReason, WasteCategory, CityCorporation } from "@prisma/client";
 import { startOfTodayInDhaka } from "../lib/dhakaTime";
 import { env } from "../lib/env";
 import { normalizeHandoverCode } from "../lib/doorSafety";
@@ -61,6 +61,8 @@ export const createPickupRequestSchema = z
     latitude: z.number().min(-90).max(90),
     longitude: z.number().min(-180).max(180),
     serviceArea: z.string().trim().max(120).optional(),
+    /** The household's choice; when absent the saved one or a guess from the address is used. */
+    cityCorporation: z.nativeEnum(CityCorporation).optional(),
     preferredCollectorIds: z
       .array(z.string().cuid())
       .min(1, "Select at least one collector")
