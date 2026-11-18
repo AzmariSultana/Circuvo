@@ -76,7 +76,7 @@ Every check that creates a pickup notifies real collectors near the address. Can
 
 **Check which job you're on.** The collector's **Today** tab always puts a job that is already under way in the top card (on the way, arrived, or waiting for weight confirmation). A newly accepted job then appears under **Up next**. Before tapping **Start trip**, check the household name and address at the top of the job.
 
-## 4. Results — 26 Oct 2026
+## 4. Results, 26 Oct 2026
 
 | Check | Android | iPhone |
 |---|---|---|
@@ -86,7 +86,7 @@ Every check that creates a pickup notifies real collectors near the address. Can
 | Camera upload | ✅ | ✅ |
 | GPS address | ✅ | ✅ |
 | Live updates | ✅ | ✅ |
-| Collector location sharing | — | ✅ |
+| Collector location sharing |, | ✅ |
 
 Not yet tested on a device:
 

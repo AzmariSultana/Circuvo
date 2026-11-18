@@ -34,7 +34,7 @@ export function useJobHistory(enabled = true) {
 }
 
 /**
- * A single job, read from the open board or the assigned list — collectors can't
+ * A single job, read from the open board or the assigned list, collectors can't
  * fetch an unassigned pickup by id, so both lists are the source of truth.
  */
 export function useJob(pickupId: string) {

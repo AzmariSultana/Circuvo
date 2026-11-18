@@ -30,8 +30,8 @@ const photoUpload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: MAX_PHOTO_BYTES },
   fileFilter: (_req, file, cb) => {
-    // Phones are inconsistent about the mimetype they report for HEIC/HEIF —
-    // some send "application/octet-stream" or nothing at all — so fall back
+    // Phones are inconsistent about the mimetype they report for HEIC/HEIF,
+    // some send "application/octet-stream" or nothing at all, so fall back
     // to the file extension rather than rejecting outright.
     if (ALLOWED_PHOTO_MIMETYPES.has(file.mimetype)) {
       cb(null, true);
@@ -147,7 +147,7 @@ mobileUploadsRouter.get(
   })
 );
 
-// Submit photos from mobile device — rate-limited to prevent upload spam
+// Submit photos from mobile device, rate-limited to prevent upload spam
 mobileUploadsRouter.post(
   "/session/:token/submit",
   uploadRateLimiter,

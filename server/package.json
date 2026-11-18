@@ -13,7 +13,9 @@
     "lint": "eslint src",
     "typecheck": "tsc --noEmit",
     "generate": "prisma generate",
-    "test": "tsx --test \"src/**/*.test.ts\""
+    "test": "tsx --test \"src/**/*.test.ts\"",
+    "admin:reset-password": "tsx src/scripts/resetAdminPassword.ts",
+    "backfill:city-corporation": "tsx src/scripts/backfillCityCorporation.ts"
   },
   "dependencies": {
     "@prisma/client": "^5.16.0",

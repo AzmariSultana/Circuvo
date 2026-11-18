@@ -3,6 +3,7 @@
 import { useL } from "@/lib/useL";
 
 import * as React from "react";
+import { useTranslations } from "next-intl";
 import { ShieldAlert, Clock } from "lucide-react";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { RecyclingHeroArtwork } from "@/components/illustrations/EcoIllustrations";
@@ -10,6 +11,28 @@ import { getAdminGlobalAuditLogs, type AdminAuditLogEntry } from "@/lib/api/admi
 
 export default function AdminAuditLogsPage() {
   const L = useL();
+  const tAudit = useTranslations("adminAudit");
+  const entityLabel = (e: string) =>
+    ({
+      PICKUP: L("পিকআপ", "Pickup"),
+      COLLECTOR: L("কালেক্টর", "Collector"),
+      DEALER: L("ডিলার", "Dealer"),
+      HOUSEHOLD: L("পরিবার", "Household"),
+      COMPLAINT: L("অভিযোগ", "Complaint"),
+      PAYMENT: L("পেমেন্ট", "Payment"),
+      WASTE_REVIEW: L("ছবি যাচাই", "Photo review"),
+      HANDOVER: L("হস্তান্তর", "Handover"),
+      SUPPORT_THREAD: L("সহায়তা", "Support"),
+      SETTINGS: L("সেটিংস", "Settings"),
+      DEALER_TRANSACTION: L("ডিলার বিক্রি", "Dealer sale"),
+      PROGRAM: L("কার্যক্রম", "Programme"),
+      FACILITY: L("গ্রহণকেন্দ্র", "Facility"),
+      PARTNER: L("অংশীদার", "Partner"),
+      REPORT: L("রিপোর্ট", "Report"),
+      CATEGORY: L("জিনিসের ধরন", "Material"),
+      PRICE: L("দাম", "Price"),
+      INBOUND_REQUEST: L("যোগাযোগ অনুরোধ", "Contact request"),
+    })[e] ?? e;
   const [logs, setLogs] = React.useState<AdminAuditLogEntry[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
@@ -68,10 +91,10 @@ export default function AdminAuditLogsPage() {
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="rounded-md bg-primary-50 px-3 py-1 font-data text-caption font-bold text-primary-800 border border-primary-200">
-                      {entry.action}
+                      {tAudit.has(`actions.${entry.action}`) ? tAudit(`actions.${entry.action}`) : entry.action}
                     </span>
                     <span className="text-body-sm font-semibold text-neutral-900">
-                      {entry.entityType} · <code className="font-data text-caption">{entry.entityId.slice(0, 10)}</code>
+                      {entityLabel(entry.entityType)} · <code className="font-data text-caption">{entry.entityId.slice(0, 10)}</code>
                     </span>
                   </div>
                   {entry.reason && (

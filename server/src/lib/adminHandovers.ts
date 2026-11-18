@@ -1,4 +1,4 @@
-import { HandoverStatus, Prisma, type WasteCategory } from "@prisma/client";
+import { HandoverStatus, Prisma } from "@prisma/client";
 import { OPEN_HANDOVER_SQL, OPEN_HANDOVER_STATUSES, isOpenHandover } from "./handoverStatus";
 import { z } from "zod";
 import { recordAdminAudit } from "./adminAudit";
@@ -50,7 +50,7 @@ export async function getCityHandoverSummary(cityParam: string | null): Promise<
       COUNT(*) FILTER (WHERE h.status = 'REJECTED')::int AS "rejectedCount"
     FROM "HandoverRequest" h
     JOIN "User" c ON c.id = h."collectorId"
-    WHERE ${cityParam}::text IS NULL OR c."cityCorporation"::text = ${cityParam}
+    WHERE ${cityParam}::text IS NULL OR COALESCE(c."cityCorporation"::text, 'NONE') = ${cityParam}
   `;
 
   const row = rows[0];
@@ -66,7 +66,7 @@ export async function getCityHandoverSummary(cityParam: string | null): Promise<
 export async function listAdminHandovers(query: AdminHandoversQuery) {
   const andClauses: Prisma.HandoverRequestWhereInput[] = [];
   if (query.city !== "ALL") {
-    andClauses.push({ collector: { cityCorporation: query.city } });
+    andClauses.push({ collector: { cityCorporation: query.city === "NONE" ? null : query.city } });
   }
   if (query.status !== "ALL") {
     andClauses.push({ status: query.status as HandoverStatus });
@@ -176,7 +176,7 @@ export async function reviewHandoverAsAdmin(input: {
       });
       if (count === 0) return null;
 
-      const materials = (existing.materials as { material: WasteCategory; weightKg: number }[]) ?? [];
+      const materials = (existing.materials as { material: string; weightKg: number }[]) ?? [];
       await removeFromStock(
         tx,
         existing.collectorId,

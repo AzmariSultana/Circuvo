@@ -242,7 +242,7 @@ function VerifyModal({ tx, onClose, onDone }: { tx: DealerTransactionItem; onClo
           </Field>
           <Field label={L("গ্রেড", "Grade")}>
             <Select value={r.grade} onChange={(e) => setRows((rs) => rs.map((x, j) => (j === i ? { ...x, grade: e.target.value as MaterialGrade | "" } : x)))}>
-              <option value="">—</option>
+              <option value="">-</option>
               <option value="A">{L("A · পরিষ্কার ও আলাদা", "A · clean & sorted")}</option>
               <option value="B">{L("B · সাধারণ", "B · normal")}</option>
               <option value="C">{L("C · ময়লা/মিশ্র", "C · dirty/mixed")}</option>

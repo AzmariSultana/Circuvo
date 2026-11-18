@@ -18,7 +18,7 @@ export function useRewardsHistory() {
 }
 
 /**
- * Lifetime-points thresholds per tier. Mirrors server/src/lib/rewards.ts —
+ * Lifetime-points thresholds per tier. Mirrors server/src/lib/rewards.ts,
  * update both together.
  */
 export const MEMBERSHIP_TIERS: { level: MembershipLevel; minPoints: number }[] = [

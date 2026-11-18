@@ -17,7 +17,7 @@ export default async function ForCollectorsPage() {
           body: (
             <Bullets
               items={[
-                L("আপনার এলাকার পিকআপের অনুরোধ — কোন জিনিস, আনুমানিক কত, কখন।", "Pickup requests in your area — what, roughly how much, and when."),
+                L("আপনার এলাকার পিকআপের অনুরোধ, কোন জিনিস, আনুমানিক কত, কখন।", "Pickup requests in your area, what, roughly how much, and when."),
                 L("নিজের দর দিয়ে প্রস্তাব; পরিবার রাজি হলে কাজ আপনার।", "Offer your own rate; the job is yours when the household accepts."),
                 L("একসাথে কয়েকটি পিকআপের পথ সাজানো।", "Plan a route for several pickups together."),
                 L("মালের হিসাব এবং যাচাইকৃত ডিলারের কাছে বিক্রি।", "Track your stock and sell to verified dealers."),
@@ -32,7 +32,7 @@ export default async function ForCollectorsPage() {
             <Bullets
               items={[
                 L("মোবাইল নম্বর দিয়ে কালেক্টর অ্যাকাউন্ট খুলুন।", "Sign up as a collector with your mobile number."),
-                L("জাতীয় পরিচয়পত্র ও গাড়ির তথ্য দিন — Circuvo যাচাই করবে।", "Add your national ID and vehicle details — Circuvo verifies them."),
+                L("জাতীয় পরিচয়পত্র ও গাড়ির তথ্য দিন, Circuvo যাচাই করবে।", "Add your national ID and vehicle details, Circuvo verifies them."),
                 L("যাচাইয়ের পর কাজ নেওয়া শুরু করুন। রিকশা-ভ্যান, সাইকেল বা পায়ে হেঁটেও চলবে।", "Start taking jobs once verified. Rickshaw-van, bicycle or on foot all work."),
               ]}
             />

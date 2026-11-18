@@ -100,10 +100,13 @@ export function canPerformAdminPickupAction(params: {
 
 function buildCityFilter(city: OverviewCity): Prisma.PickupRequestWhereInput | null {
   if (city === "ALL") return null;
+  if (city === "NONE") return { cityCorporation: null, requester: { cityCorporation: null }, OR: [{ assignedCollectorId: null }, { assignedCollector: { cityCorporation: null } }] };
   return {
+    // The pickup's own city corporation; older pickups without one fall back to the household's, then the collector's.
     OR: [
-      { assignedCollector: { cityCorporation: city } },
-      { assignedCollectorId: null, requester: { cityCorporation: city } },
+      { cityCorporation: city },
+      { cityCorporation: null, requester: { cityCorporation: city } },
+      { cityCorporation: null, requester: { cityCorporation: null }, assignedCollector: { cityCorporation: city } },
     ],
   };
 }
@@ -245,6 +248,7 @@ export async function listAdminPickups(query: AdminPickupsQuery) {
         select: {
           id: true,
           category: true,
+          materialKey: true,
           quantity: true,
           quantityUnit: true,
           exactWeightKg: true,
@@ -380,6 +384,7 @@ export async function getAdminPickupDetail(id: string) {
           select: {
             id: true,
             category: true,
+            materialKey: true,
             quantity: true,
             quantityUnit: true,
             exactWeightKg: true,

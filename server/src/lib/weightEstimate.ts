@@ -2,6 +2,8 @@ import type { WasteCategory } from "@prisma/client";
 
 export interface EstimableItem {
   category: WasteCategory;
+  /** Rates are keyed by material (falls back to the family for old rows). */
+  materialKey?: string | null;
   exactWeightKg?: number | null;
   quantity?: number | null;
   quantityUnit?: string | null;
@@ -45,20 +47,20 @@ export function estimateTotalKg(items: EstimableItem[]): { minKg: number; maxKg:
  * to the taka. Computed on the server so a collector can't advertise a
  * headline total that doesn't match their per-kg rates.
  */
-export function estimateOfferTotal(items: EstimableItem[], ratesPerKg: Partial<Record<WasteCategory, number>>): number {
+export function estimateOfferTotal(items: EstimableItem[], ratesPerKg: Record<string, number>): number {
   const total = items.reduce((sum, item) => {
     const { min, max } = estimateItemKg(item);
-    return sum + ((min + max) / 2) * (ratesPerKg[item.category] ?? 0);
+    return sum + ((min + max) / 2) * (ratesPerKg[item.materialKey || item.category] ?? 0);
   }, 0);
   return Math.round(total);
 }
 
 /** Low–high value of an offer for the household (each item's own kg range × its rate). */
-export function estimateOfferRange(items: EstimableItem[], ratesPerKg: Partial<Record<WasteCategory, number>>): { min: number; max: number } {
+export function estimateOfferRange(items: EstimableItem[], ratesPerKg: Record<string, number>): { min: number; max: number } {
   return items.reduce(
     (acc, item) => {
       const { min, max } = estimateItemKg(item);
-      const rate = ratesPerKg[item.category] ?? 0;
+      const rate = ratesPerKg[item.materialKey || item.category] ?? 0;
       return { min: Math.round(acc.min + min * rate), max: Math.round(acc.max + max * rate) };
     },
     { min: 0, max: 0 },

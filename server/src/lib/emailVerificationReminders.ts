@@ -5,11 +5,11 @@ import { runWithLock } from "./schedulerLock";
 
 const REMINDER_INTERVAL_MS = 24 * 60 * 60 * 1000;
 const LOCK_KEY = "lock:scheduler:email-verification-reminder";
-const LOCK_TTL_MS = 10 * 60 * 1000; // 10 minutes — well under the hourly sweep interval
+const LOCK_TTL_MS = 10 * 60 * 1000; // 10 minutes, well under the hourly sweep interval
 
 /**
  * Nudges users who signed up with a password (not OAuth) and still haven't
- * verified their email 24h after signup — and every 24h after that, until
+ * verified their email 24h after signup, and every 24h after that, until
  * they do. These are in-app notifications only, not more email, so there's
  * no deliverability/spam cost to repeating them indefinitely.
  */

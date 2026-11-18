@@ -7,7 +7,7 @@ import { useT } from "@/i18n/I18nProvider";
 import { useTheme } from "@/theme/ThemeProvider";
 import { iconStroke, space } from "@/theme/tokens";
 
-/** True once an admin has approved this collector — the server rejects job actions before that. */
+/** True once an admin has approved this collector, the server rejects job actions before that. */
 export function useIsVerifiedCollector(): boolean | undefined {
   const { data } = useProfile();
   if (!data) return undefined;

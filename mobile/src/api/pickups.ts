@@ -23,6 +23,8 @@ export type PickupStopReason =
 export interface PickupItem {
   id: string;
   category: WasteCategory;
+  /** Material key: offer rates and weights are keyed by this ("METAL" or "METAL_COPPER"). */
+  materialKey?: string;
   quantity?: number;
   quantityUnit?: string;
   exactWeightKg: number | null;
@@ -98,7 +100,8 @@ export interface PickupReminder {
 }
 
 export interface CreatePickupInput {
-  items: { category: WasteCategory; quantity?: number; quantityUnit?: string }[];
+  items: { category: WasteCategory; materialKey?: string; quantity?: number; quantityUnit?: string }[];
+  cityCorporation?: "DNCC" | "DSCC";
   pickupDate: string;
   placeId: string;
   formattedAddress: string;

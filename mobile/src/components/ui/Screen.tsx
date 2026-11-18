@@ -10,7 +10,7 @@ export interface ScreenProps {
   children: ReactNode;
   /** Scrollable content (default). Pass false when the screen owns a FlatList. */
   scroll?: boolean;
-  /** Rendered pinned to the bottom, above the safe area — for primary CTAs. */
+  /** Rendered pinned to the bottom, above the safe area, for primary CTAs. */
   footer?: ReactNode;
   refreshing?: boolean;
   onRefresh?: () => void;

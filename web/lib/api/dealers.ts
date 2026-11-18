@@ -28,7 +28,7 @@ export interface DealerDirectoryItem {
 }
 
 export interface DealerTransactionMaterial {
-  material: WasteCategory;
+  material: string;
   weightKg: number;
   pricePerKg: number;
   subtotalBdt: number;
@@ -115,7 +115,7 @@ export interface CollectorSupplyItem {
   averageRating: number | null;
   isAvailable: boolean;
   totalWeightKg: number;
-  materials: { material: WasteCategory; weightKg: number }[];
+  materials: { material: string; weightKg: number }[];
 }
 
 export function getDealersDirectory(category?: string): Promise<{ dealers: DealerDirectoryItem[] }> {
@@ -156,7 +156,7 @@ export function createDealerSaleTransaction(input: {
   dealerId: string;
   paymentMethod?: "CASH" | "MOBILE_BANKING" | "CARD";
   notes?: string;
-  items: { material: WasteCategory; weightKg: number; pricePerKg?: number }[];
+  items: { material: string; weightKg: number; pricePerKg?: number }[];
 }): Promise<{ transaction: DealerTransactionItem }> {
   return authFetch<{ transaction: DealerTransactionItem }>("/dealers/transactions", {
     method: "POST",

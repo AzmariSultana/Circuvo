@@ -38,6 +38,8 @@ export function toPickupSummary(pickup: any, currentCollectorIdOrOptions?: strin
     items: pickup.items?.map((item: any) => ({
       id: item.id,
       category: item.category,
+      materialKey: item.materialKey ?? item.category,
+      grade: item.grade ?? null,
       exactWeightKg: item.exactWeightKg,
       quantity: item.quantity,
       quantityUnit: item.quantityUnit,

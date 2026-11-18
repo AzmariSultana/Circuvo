@@ -1,5 +1,6 @@
 "use client";
 
+import { itemKey, useMaterialName } from "@/lib/materials";
 import * as React from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
@@ -188,12 +189,9 @@ function AdminPickupsLedgerView({
       ? tStatus(status as Parameters<typeof tStatus>[0])
       : status;
 
+  const materialName = useMaterialName();
   const formatItemsSummary = (items: AdminPickupListItem["items"]) => {
-    const names = items.map((item) =>
-      KNOWN_CATEGORIES.has(item.category)
-        ? tWaste(`${item.category}.label` as Parameters<typeof tWaste>[0])
-        : item.category,
-    );
+    const names = items.map((item) => materialName(itemKey(item)));
     return Array.from(new Set(names)).join(", ");
   };
 
@@ -267,6 +265,7 @@ function AdminPickupsLedgerView({
     { value: "ALL", label: t("filters.cityAll") },
     { value: "DNCC", label: t("filters.cityDncc") },
     { value: "DSCC", label: t("filters.cityDscc") },
+    { value: "NONE", label: t("filters.cityNone") },
   ];
 
   const attentionOptions = [
@@ -735,7 +734,7 @@ function AdminPickupsContent() {
 
   const rawCity = searchParams.get("city");
   const cityFilter: OverviewCity =
-    rawCity === "DNCC" || rawCity === "DSCC" ? rawCity : "ALL";
+    rawCity === "DNCC" || rawCity === "DSCC" || rawCity === "NONE" ? rawCity : "ALL";
 
   const rawStatus = searchParams.get("status") ?? "";
   const handoverStatusFilter: HandoverStatusFilter = HANDOVER_STATUSES.includes(

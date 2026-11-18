@@ -1,5 +1,6 @@
 "use client";
 
+import { useMaterialName } from "@/lib/materials";
 import * as React from "react";
 import Link from "next/link";
 import {
@@ -141,10 +142,7 @@ export function AdminHandoversView({
 
   const formatNum = (value: number, decimals = 0) => formatAdminNumber(value, locale, decimals);
 
-  const formatMaterialName = (material: string) => {
-    const upper = material.toUpperCase();
-    return isWasteCategory(upper) ? tWaste(`${upper}.label`) : material;
-  };
+  const formatMaterialName = useMaterialName();
 
   const formatVehicleType = (vehicleType: string | null | undefined) => {
     if (!vehicleType) return null;
@@ -202,6 +200,7 @@ export function AdminHandoversView({
     { value: "ALL", label: t("filters.cityAll") },
     { value: "DNCC", label: t("filters.cityDncc") },
     { value: "DSCC", label: t("filters.cityDscc") },
+    { value: "NONE", label: t("filters.cityNone") },
   ];
 
   const statusOptions = [

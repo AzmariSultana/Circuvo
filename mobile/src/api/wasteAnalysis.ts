@@ -8,6 +8,8 @@ export interface WasteAnalysisReport {
   photoUrls: string[];
   description: string | null;
   suggestedCategory: WasteCategory | null;
+  /** { detectedMaterials: string[] }: every sellable material the AI saw. */
+  visionLabels?: unknown;
   objectType: string | null;
   visualCondition: string | null;
   visibleDamage: string | null;

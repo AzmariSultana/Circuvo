@@ -41,7 +41,7 @@ export function InboundForm({ kind }: { kind: InboundKind }) {
   if (state === "sent") {
     return (
       <p role="status" className="rounded-xl bg-primary-50 p-5 text-[17px] text-primary-900">
-        {L("ধন্যবাদ! আপনার বার্তা পেয়েছি। আমরা শীঘ্রই যোগাযোগ করব।", "Thank you — we received your message and will get back to you soon.")}
+        {L("ধন্যবাদ! আপনার বার্তা পেয়েছি। আমরা শীঘ্রই যোগাযোগ করব।", "Thank you, we received your message and will get back to you soon.")}
       </p>
     );
   }
@@ -85,7 +85,7 @@ export function InboundForm({ kind }: { kind: InboundKind }) {
           <input className={field} type="email" value={v.email} onChange={set("email")} maxLength={200} autoComplete="email" />
         </label>
       </div>
-      <p className="-mt-2 text-[14px] text-neutral-500">{L("মোবাইল অথবা ইমেইল — অন্তত একটি দিন।", "Give a mobile number or an email — at least one.")}</p>
+      <p className="-mt-2 text-[14px] text-neutral-500">{L("মোবাইল অথবা ইমেইল, অন্তত একটি দিন।", "Give a mobile number or an email, at least one.")}</p>
       <label className="flex flex-col gap-1.5">
         <span className="text-[15px] font-semibold">{L("বার্তা", "Message")}</span>
         <textarea className={field} rows={5} value={v.message} onChange={set("message")} maxLength={2000} />

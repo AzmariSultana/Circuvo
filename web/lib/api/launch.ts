@@ -26,10 +26,41 @@ export interface CategorySetting {
   updatedAt: string | null;
 }
 
+export interface ScrapMaterial {
+  /** "PAPER" (family default) or "PAPER_CARTON". Offer rates and weights are keyed by this. */
+  key: string;
+  family: WasteCategory;
+  nameBn: string;
+  nameEn: string;
+  examplesBn: string | null;
+  examplesEn: string | null;
+  pricePerKgMin: number | null;
+  pricePerKgMax: number | null;
+  isActive: boolean;
+  sortOrder: number;
+  updatedAt?: string;
+}
+
 export interface CatalogResponse {
   categories: CategorySetting[];
   prices: { category: WasteCategory; pricePerKgMin: number; pricePerKgMax: number }[];
+  materials: ScrapMaterial[];
 }
+
+/** Collectors' real per-kg offers for a kind over the last 30 days. */
+export interface CollectorRateStats {
+  offers: number;
+  p25: number;
+  median: number;
+  p75: number;
+}
+export const getAdminMaterials = () =>
+  authFetch<{ materials: (ScrapMaterial & { updatedById?: string | null })[]; collectorRates: Record<string, CollectorRateStats> }>("/admin/catalog/materials");
+export type MaterialInput = Pick<ScrapMaterial, "nameBn" | "nameEn" | "examplesBn" | "examplesEn" | "pricePerKgMin" | "pricePerKgMax" | "isActive" | "sortOrder">;
+export const createAdminMaterial = (input: MaterialInput & { family: WasteCategory }) =>
+  send<{ material: ScrapMaterial }>("/admin/catalog/materials", "POST", input);
+export const updateAdminMaterial = (key: string, input: Partial<MaterialInput>) =>
+  send<{ material: ScrapMaterial }>(`/admin/catalog/materials/${key}`, "PATCH", input);
 
 export const getCatalog = () => authFetch<CatalogResponse>("/catalog");
 
@@ -110,12 +141,12 @@ export const makeDealerOffer = (input: {
   collectorId: string;
   paymentMethod?: "CASH" | "MOBILE_BANKING";
   notes?: string;
-  items: { material: WasteCategory; weightKg: number; pricePerKg: number; grade?: MaterialGrade }[];
+  items: { material: string; weightKg: number; pricePerKg: number; grade?: MaterialGrade }[];
 }) => send<{ transaction: { id: string } }>("/dealers/offers", "POST", input);
 
 export const verifyDealerDelivery = (
   id: string,
-  input: { receivedMaterials?: { material: WasteCategory; weightKg: number; grade?: MaterialGrade }[]; paid?: boolean },
+  input: { receivedMaterials?: { material: string; weightKg: number; grade?: MaterialGrade }[]; paid?: boolean },
 ) => send<{ transaction: { id: string } }>(`/dealers/transactions/${id}/accept`, "POST", input);
 
 export const agreeDealerOffer = (id: string) => send<{ transaction: { id: string } }>(`/dealers/transactions/${id}/agree`, "POST");
@@ -124,14 +155,14 @@ export const declineDealerOffer = (id: string, reason?: string) =>
 
 export interface DealerInventoryItem {
   id: string;
-  material: WasteCategory;
+  material: string;
   weightKg: number;
   acquisitionCostBdt: number;
   storageLocation: string | null;
   updatedAt: string;
 }
 export const getDealerInventory = () => authFetch<{ inventory: DealerInventoryItem[] }>("/dealers/inventory");
-export const adjustDealerInventory = (material: WasteCategory, input: { weightKg: number; storageLocation?: string | null; reason: string }) =>
+export const adjustDealerInventory = (material: string, input: { weightKg: number; storageLocation?: string | null; reason: string }) =>
   send<{ item: DealerInventoryItem }>(`/dealers/inventory/${material}`, "PATCH", input);
 
 export interface DealerSupplier {
@@ -150,7 +181,7 @@ export const getDealerSuppliers = () => authFetch<{ suppliers: DealerSupplier[] 
 
 export interface DealerReports {
   months: { month: string; kg: number; bdt: number; purchases: number; activeSuppliers: number }[];
-  materials: { material: WasteCategory; kg: number; bdt: number }[];
+  materials: { material: string; kg: number; bdt: number }[];
 }
 export const getDealerReports = () => authFetch<DealerReports>("/dealers/reports");
 
@@ -254,9 +285,9 @@ export interface GovHandoverDetail {
   id: string;
   status: HandoverStatus;
   totalWeightKg: number;
-  materials: { material: WasteCategory; weightKg: number }[];
+  materials: { material: string; weightKg: number }[];
   receivedWeightKg: number | null;
-  receivedMaterials: { material: WasteCategory; weightKg: number }[] | null;
+  receivedMaterials: { material: string; weightKg: number }[] | null;
   discrepancyNote: string | null;
   receivingOfficerName: string | null;
   documentUrls: string[] | null;
@@ -275,7 +306,7 @@ export const moveGovHandover = (
 ) => send<{ handover: unknown }>(`/handovers/${id}/status`, "PATCH", input);
 export const verifyGovHandover = (
   id: string,
-  input: { receivedMaterials?: { material: WasteCategory; weightKg: number }[]; discrepancyNote?: string; receivingOfficerName?: string; documentUrls?: string[] },
+  input: { receivedMaterials?: { material: string; weightKg: number }[]; discrepancyNote?: string; receivingOfficerName?: string; documentUrls?: string[] },
 ) => send<{ handover: unknown }>(`/handovers/${id}/accept`, "POST", input);
 
 export const logGovReportExport = (input: { format: "CSV" | "PDF"; range: string; category?: WasteCategory }) =>

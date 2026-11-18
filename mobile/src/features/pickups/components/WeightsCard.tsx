@@ -9,11 +9,12 @@ import type { PickupErrorPayload } from "@/lib/socket";
 import { space } from "@/theme/tokens";
 
 import { respondToWeights, usePickupRoom } from "../hooks";
-import { categoryLabel } from "../meta";
+import { useItemLabel } from "@/features/catalog/hooks";
 
 /** Shown while VERIFYING_WEIGHTS: the household confirms or disputes the collector's scale readings. */
 export function WeightsCard({ pickup }: { pickup: PickupDetail }) {
   const t = useT();
+  const itemLabel = useItemLabel();
   const format = useFormat();
   const [pending, setPending] = useState<"accept" | "reject" | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -45,8 +46,8 @@ export function WeightsCard({ pickup }: { pickup: PickupDetail }) {
         {pickup.items.map((item) => (
           <LedgerRow
             key={item.id}
-            label={categoryLabel(item.category, t)}
-            value={item.exactWeightKg != null ? format.kg(item.exactWeightKg) : "—"}
+            label={itemLabel(item)}
+            value={item.exactWeightKg != null ? format.kg(item.exactWeightKg) : "-"}
           />
         ))}
         <Rule spacing={space.sm} />

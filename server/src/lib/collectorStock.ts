@@ -1,4 +1,4 @@
-import { HandoverStatus, type CityCorporation, type Prisma, type WasteCategory } from "@prisma/client";
+import { HandoverStatus, type CityCorporation, type Prisma } from "@prisma/client";
 import { OPEN_HANDOVER_STATUSES } from "./handoverStatus";
 import { prisma } from "./prisma";
 
@@ -10,18 +10,19 @@ type Tx = Prisma.TransactionClient;
  * Scrap Dealer / Recycler (Pathway A) or Government Handover (Pathway B)
  * accepts a transfer.
  */
-export async function addToStock(tx: Tx, collectorId: string, items: { category: WasteCategory; kg: number }[]) {
-  for (const { category, kg } of items) {
+/** material = material key ("METAL" or "METAL_COPPER"), so sub-types keep their own price downstream. */
+export async function addToStock(tx: Tx, collectorId: string, items: { material: string; kg: number }[]) {
+  for (const { material, kg } of items) {
     if (!(kg > 0)) continue;
     await tx.collectorStock.upsert({
-      where: { collectorId_material: { collectorId, material: category } },
-      create: { collectorId, material: category, weightKg: kg },
+      where: { collectorId_material: { collectorId, material } },
+      create: { collectorId, material, weightKg: kg },
       update: { weightKg: { increment: kg } },
     });
   }
 }
 
-export async function removeFromStock(tx: Tx, collectorId: string, items: { material: WasteCategory; weightKg: number }[]) {
+export async function removeFromStock(tx: Tx, collectorId: string, items: { material: string; weightKg: number }[]) {
   for (const { material, weightKg } of items) {
     await tx.collectorStock.updateMany({
       where: { collectorId, material },
@@ -41,7 +42,7 @@ export async function getCollectorStock(collectorId: string) {
 }
 
 export interface CollectorStockCommitmentSummary {
-  stock: { id: string; material: WasteCategory; weightKg: number; availableKg: number; committedKg: number }[];
+  stock: { id: string; material: string; weightKg: number; availableKg: number; committedKg: number }[];
   totalPhysicalKg: number;
   totalAvailableKg: number;
   pendingHandoverKg: number;
@@ -69,12 +70,12 @@ export async function getCollectorStockWithCommitments(
     }),
   ]);
 
-  const committedByMaterial = new Map<WasteCategory, number>();
+  const committedByMaterial = new Map<string, number>();
   const addCommitted = (rawMaterials: unknown) => {
     if (!Array.isArray(rawMaterials)) return;
     for (const entry of rawMaterials) {
       if (entry && typeof entry === "object" && "material" in entry && "weightKg" in entry) {
-        const mat = (entry as { material: WasteCategory }).material;
+        const mat = (entry as { material: string }).material;
         const w = Number((entry as { weightKg: unknown }).weightKg) || 0;
         if (w > 0) {
           committedByMaterial.set(mat, (committedByMaterial.get(mat) ?? 0) + w);

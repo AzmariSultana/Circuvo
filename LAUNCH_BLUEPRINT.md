@@ -1,12 +1,12 @@
-# CIRCUVO — Comprehensive Startup, Architecture & Commercialization Blueprint
-**Turning Waste into Worth — Smart Scrap Collection, Commercial Recycling & Municipal Waste-Flow Platform for Bangladesh**
+# CIRCUVO, Comprehensive Startup, Architecture & Commercialization Blueprint
+**Turning Waste into Worth, Smart Scrap Collection, Commercial Recycling & Municipal Waste-Flow Platform for Bangladesh**
 
 > [!IMPORTANT]
 > This blueprint fulfills all **15 Deliverables (§20)** and the **10-Part Strategic & Technical Framework (§21)** specified in [master_prompt.md](file:///Users/bmrauf/Github/Circuvo/master_prompt.md), directly mapped to the production codebase in [`web/`](file:///Users/bmrauf/Github/Circuvo/web) and [`server/`](file:///Users/bmrauf/Github/Circuvo/server).
 
 ---
 
-## Deliverable 1 — Startup Research Report (Bangladesh Market & Regulatory Context)
+## Deliverable 1, Startup Research Report (Bangladesh Market & Regulatory Context)
 
 ### 1.1 Refined Startup Concept
 **Circuvo** is a multi-stakeholder circular-economy marketplace and municipal traceability platform designed for urban Bangladesh (starting in Dhaka North `DNCC` and Dhaka South `DSCC`). Rather than attempting to replace Bangladesh's existing informal *ভাঙারি* (*Bhangari* / *Feriwala*) ecosystem with expensive company-owned fleets, Circuvo **digitizes and connects the existing value chain**:
@@ -19,7 +19,7 @@
 ### 1.2 Bangladesh Solid Waste & Recyclable Scrap Market Data (Verified Context vs. Estimates)
 - **Urban Waste Generation (Verified Context):** Urban Bangladesh generates approximately **25,000–30,000 metric tons/day** of solid waste, with Dhaka alone generating **6,500–7,000+ metric tons/day** across DNCC and DSCC (*Source: JICA / DNCC-DSCC Clean Dhaka Master Plan & Department of Environment reports*).
 - **Composition & Recyclable Fraction:** While 65%–75% of municipal solid waste in Bangladesh is organic, approximately **12%–18% by weight** (and a much higher share by economic value) consists of dry recyclables: paper, corrugated cardboard, PET/HDPE/PP plastics, ferrous/non-ferrous metals, glass, and e-waste.
-- **Informal Sector Dominance:** Over **80% of post-consumer recycling in Dhaka** is handled by the informal sector—comprising an estimated 100,000+ waste pickers (*Tokai*), itinerant doorstep buyers (*Feriwalas*), neighborhood *Bhangari* aggregators, wholesale dealers in hubs like Tejgaon, Postogola, Lalbagh, and Islambagh, and downstream pelletizers/re-rolling mills.
+- **Informal Sector Dominance:** Over **80% of post-consumer recycling in Dhaka** is handled by the informal sector, comprising an estimated 100,000+ waste pickers (*Tokai*), itinerant doorstep buyers (*Feriwalas*), neighborhood *Bhangari* aggregators, wholesale dealers in hubs like Tejgaon, Postogola, Lalbagh, and Islambagh, and downstream pelletizers/re-rolling mills.
 - **Indicative Dhaka Doorstep vs. Wholesale Scrap Price Spreads (Observed Market Ranges, Subject to Fluctuation):**
 
 | Material Category | Typical Household Doorstep Rate (BDT/kg) | Typical Wholesale *Bhangari* / Dealer Buying Rate (BDT/kg) | Gross Collector Spread |
@@ -38,7 +38,7 @@
 
 ---
 
-## Deliverable 2 — Critical Problem & Opportunity Analysis (Weaknesses & Practical Solutions)
+## Deliverable 2, Critical Problem & Opportunity Analysis (Weaknesses & Practical Solutions)
 
 Per Instruction #1 of `master_prompt.md`, we do not blindly accept naive "Uber for Scrap" assumptions. Below are the **core structural weaknesses** of digital scrap startups in Bangladesh and how Circuvo solves them in code and operations:
 
@@ -53,7 +53,7 @@ Per Instruction #1 of `master_prompt.md`, we do not blindly accept naive "Uber f
 
 ---
 
-## Deliverable 3 — Competitor Analysis (Bangladesh Market)
+## Deliverable 3, Competitor Analysis (Bangladesh Market)
 
 | Platform / Entity | Business Model | Target Segments | Geography | Strengths | Weaknesses / Gaps | Circuvo's Differentiation |
 |---|---|---|---|---|---|---|
@@ -64,7 +64,7 @@ Per Instruction #1 of `master_prompt.md`, we do not blindly accept naive "Uber f
 
 ---
 
-## Deliverable 4 — Unique Value Proposition (UVP)
+## Deliverable 4, Unique Value Proposition (UVP)
 
 1. **Collector-First Asset-Light Network:** Empowers existing tricycle-van and bicycle *Feriwalas* with Bangla-first job batching (`/collector/jobs`, `/collector/route`) and live availability toggles rather than burdening the startup with vehicle CAPEX.
 2. **Transparent Bidding & Verified Weighing:** Households see indicative market rates (`MarketPrice`), compare collector per-kg bids (`PickupOffer`), and verify doorstep weights with scale photo proof and a 4-digit handover PIN.
@@ -73,7 +73,7 @@ Per Instruction #1 of `master_prompt.md`, we do not blindly accept naive "Uber f
 
 ---
 
-## Deliverable 5 — Business Model Canvas (BMC)
+## Deliverable 5, Business Model Canvas (BMC)
 
 | BMC Building Block | Circuvo Specification |
 |---|---|
@@ -89,7 +89,7 @@ Per Instruction #1 of `master_prompt.md`, we do not blindly accept naive "Uber f
 
 ---
 
-## Deliverable 6 — Stakeholder & Workflow Documentation
+## Deliverable 6, Stakeholder & Workflow Documentation
 
 ```mermaid
 flowchart TD
@@ -115,14 +115,14 @@ flowchart TD
 
 ---
 
-## Deliverable 7 — Product Requirements Document (PRD)
+## Deliverable 7, Product Requirements Document (PRD)
 
 ### 7.1 Functional Requirements (Implemented in Codebase)
 - **FR-1 (Multi-Role Auth & Session Isolation):** Support `USER` (Household), `COLLECTOR`, `DEALER`, `GOVERNMENT`, and `ADMIN` roles with per-portal `httpOnly` cookie namespaces (`web/lib/portal.ts`, `server/src/lib/cookies.ts`).
 - **FR-2 (Household Scrap Listing & Bidding):** Allow households to select categories, enter estimated weights, pick a date/time window, pin their address on OpenStreetMap, compare collector per-kg offers, and track live status (`/dashboard/sell`, `/dashboard/pickups`).
 - **FR-3 (Collector Availability, Route Planning & Stock):** Allow collectors to toggle online/offline availability (`CollectorProfile.isAvailable`), view grouped route stops (`/collector/route`), record verified weights, and manage accumulated `CollectorStock` (`/collector/stock`).
-- **FR-4 (Pathway A — Commercial Dealer Marketplace):** Allow dealers to manage accepted materials and per-kg buying rates (`/dealer/profile`), browse live collector stock (`/dealer/supply`), and verify/accept incoming collector sales (`/dealer/transactions`, `/collector/buyers`).
-- **FR-5 (Pathway B — Government Portal & Programs):** Provide jurisdiction-scoped (`DNCC` / `DSCC`) dashboards (`/government`), ward hotspot maps (`/government/hotspots`), authorized collection programs (`/government/programs`), and handover verification (`/government/handovers`), gated by Admin data-sharing toggles (`GovernmentDataSharingSettings`).
+- **FR-4 (Pathway A, Commercial Dealer Marketplace):** Allow dealers to manage accepted materials and per-kg buying rates (`/dealer/profile`), browse live collector stock (`/dealer/supply`), and verify/accept incoming collector sales (`/dealer/transactions`, `/collector/buyers`).
+- **FR-5 (Pathway B, Government Portal & Programs):** Provide jurisdiction-scoped (`DNCC` / `DSCC`) dashboards (`/government`), ward hotspot maps (`/government/hotspots`), authorized collection programs (`/government/programs`), and handover verification (`/government/handovers`), gated by Admin data-sharing toggles (`GovernmentDataSharingSettings`).
 - **FR-6 (Admin Governance & Audit Trail):** Provide centralized verification for collectors (`/admin/people`) and dealers (`/admin/dealers`), dispute/complaint queues (`/admin/inbox`), indicative market pricing (`/admin/settings`), and immutable audit logging (`/admin/audit-logs`).
 
 ### 7.2 Non-Functional Requirements
@@ -132,7 +132,7 @@ flowchart TD
 
 ---
 
-## Deliverable 8 — Technical Architecture
+## Deliverable 8, Technical Architecture
 
 ```mermaid
 flowchart LR
@@ -165,7 +165,7 @@ flowchart LR
 
 ---
 
-## Deliverable 9 — Database Schema & Entity-Relationship Diagram
+## Deliverable 9, Database Schema & Entity-Relationship Diagram
 
 Implemented in [`server/prisma/schema.prisma`](file:///Users/bmrauf/Github/Circuvo/server/prisma/schema.prisma) and migrations in [`server/prisma/migrations/`](file:///Users/bmrauf/Github/Circuvo/server/prisma/migrations):
 
@@ -187,43 +187,43 @@ erDiagram
 
 ---
 
-## Deliverable 10 — UI/UX Structure & Sitemap
+## Deliverable 10, UI/UX Structure & Sitemap
 
 Designed around a unified **Forest Green (`#147D64`, `#0D5747`), Mint (`#E8F5EF`, `#F2FAF6`), and Warm Off-White (`#F8FAF9`)** visual language with feathered atmospheric illustrations (`RecyclingHeroArtwork`, `CollectorLogisticsArtwork`), custom 3D-style vector material stickers (`MaterialCategorySticker`), and layered eco-hills (`ImpactHillsArtwork`):
 
 - **Public Website (`/`)**: Hero with live transaction badges, 4-Step How It Works, Illustrated Scrap Categories & Indicative Prices, 4-Stakeholder Ecosystem Cards, Impact & Sustainability sections, and Role-based Signup (`/signup?role=USER|COLLECTOR|DEALER`).
 - **Household Portal (`/dashboard`)**:
-  - `/dashboard` — Atmospheric Hero Stage, 4 Horizontal KPI Capsules, Scrap Selling Activity Chart, Illustrated Material Categories, Soft-Mint Active Pickup Spotlight, Recycling Impact Card, and Botanical Referral Promo.
-  - `/dashboard/sell` — Step-by-step Scrap Listing & Pickup Request wizard.
-  - `/dashboard/pickups` — Active & past pickups, collector bids, 4-digit handover code, weight verification.
-  - `/dashboard/money` — Payout ledger, cash confirmation, and Green Points rewards.
-  - `/dashboard/impact` — Dedicated environmental impact & material breakdown dashboard.
-  - `/dashboard/referrals` — Referral code sharing & bonus tracking.
+  - `/dashboard`, Atmospheric Hero Stage, 4 Horizontal KPI Capsules, Scrap Selling Activity Chart, Illustrated Material Categories, Soft-Mint Active Pickup Spotlight, Recycling Impact Card, and Botanical Referral Promo.
+  - `/dashboard/sell`, Step-by-step Scrap Listing & Pickup Request wizard.
+  - `/dashboard/pickups`, Active & past pickups, collector bids, 4-digit handover code, weight verification.
+  - `/dashboard/money`, Payout ledger, cash confirmation, and Green Points rewards.
+  - `/dashboard/impact`, Dedicated environmental impact & material breakdown dashboard.
+  - `/dashboard/referrals`, Referral code sharing & bonus tracking.
 - **Collector Portal (`/collector`)**:
-  - `/collector` — Availability toggle, Logistics Hero Stage, 4 KPI Capsules, Next Pickup Spotlight, Illustrated Materials Collected list, and Customer Reviews.
-  - `/collector/jobs` — Nearby available pickup requests & per-kg bidding.
-  - `/collector/route` — Grouped neighborhood route stops & map navigation.
-  - `/collector/stock` — Accumulated inventory & Pathway B municipal handover submission.
-  - `/collector/buyers` — Pathway A verified Scrap Dealers directory, buying rate comparison, and commercial sale submission.
-  - `/collector/payment-history` — Household payouts & collection ledger.
+  - `/collector`, Availability toggle, Logistics Hero Stage, 4 KPI Capsules, Next Pickup Spotlight, Illustrated Materials Collected list, and Customer Reviews.
+  - `/collector/jobs`, Nearby available pickup requests & per-kg bidding.
+  - `/collector/route`, Grouped neighborhood route stops & map navigation.
+  - `/collector/stock`, Accumulated inventory & Pathway B municipal handover submission.
+  - `/collector/buyers`, Pathway A verified Scrap Dealers directory, buying rate comparison, and commercial sale submission.
+  - `/collector/payment-history`, Household payouts & collection ledger.
 - **Dealer / Recycler Portal (`/dealer`)**:
-  - `/dealer` — Recycler Hero Stage, 4 KPI Capsules, 6-Month Purchase Trend Area Chart, Incoming Collector Sales verification queue, Buying Rates card, and Collector Supply snapshot.
-  - `/dealer/supply` — Filterable directory of live collector stock across Dhaka.
-  - `/dealer/transactions` — Complete commercial purchase & weight verification ledger.
-  - `/dealer/profile` — Business verification details & per-kg buying rate editor.
+  - `/dealer`, Recycler Hero Stage, 4 KPI Capsules, 6-Month Purchase Trend Area Chart, Incoming Collector Sales verification queue, Buying Rates card, and Collector Supply snapshot.
+  - `/dealer/supply`, Filterable directory of live collector stock across Dhaka.
+  - `/dealer/transactions`, Complete commercial purchase & weight verification ledger.
+  - `/dealer/profile`, Business verification details & per-kg buying rate editor.
 - **Government Portal (`/government`)**:
-  - `/government` — Jurisdiction-scoped (`DNCC`/`DSCC`) overview KPIs, Collection Trend chart, Insights, Top Material Streams, and Authorized Collection Programs.
-  - `/government/programs` — Create & monitor municipal recovery programs and view authorized downstream facilities.
+  - `/government`, Jurisdiction-scoped (`DNCC`/`DSCC`) overview KPIs, Collection Trend chart, Insights, Top Material Streams, and Authorized Collection Programs.
+  - `/government/programs`, Create & monitor municipal recovery programs and view authorized downstream facilities.
   - `/government/categories`, `/government/hotspots`, `/government/collectors`, `/government/handovers`, `/government/reports`, `/government/settings`.
 - **Admin Portal (`/admin`)**:
-  - `/admin` — Platform overview KPIs, Needs Attention SLA queue, Operations/People/Scrap/Money/Quality ledgers.
-  - `/admin/dealers` — Dealer trade-license review & approval queue.
-  - `/admin/audit-logs` — Immutable administrative audit trail.
+  - `/admin`, Platform overview KPIs, Needs Attention SLA queue, Operations/People/Scrap/Money/Quality ledgers.
+  - `/admin/dealers`, Dealer trade-license review & approval queue.
+  - `/admin/audit-logs`, Immutable administrative audit trail.
   - `/admin/pickups`, `/admin/people`, `/admin/inbox`, `/admin/money`, `/admin/analytics`, `/admin/settings`.
 
 ---
 
-## Deliverable 11 — Financial Feasibility & Unit Economics (BDT Projections)
+## Deliverable 11, Financial Feasibility & Unit Economics (BDT Projections)
 
 > [!WARNING]
 > **Assumption vs. Fact Disclosure:** All financial figures below are **planning models and unit-economic projections** based on Dhaka scrap price spreads and lean cloud hosting costs. They must be validated during the 90-day pilot.
@@ -265,7 +265,7 @@ Designed around a unified **Forest Green (`#147D64`, `#0D5747`), Mint (`#E8F5EF`
 
 ---
 
-## Deliverable 12 — Government Integration Plan
+## Deliverable 12, Government Integration Plan
 
 ### 12.1 Legal Mandates & Institutional Boundaries in Bangladesh
 1. **City Corporations (`DNCC`, `DSCC`) & Pourashavas:** Mandated under the *Local Government (City Corporation) Act, 2009* and the *Solid Waste Management Rules, 2021* to oversee source segregation, secondary transfer stations (STS), and ward-level waste collection contractors.
@@ -279,7 +279,7 @@ Designed around a unified **Forest Green (`#147D64`, `#0D5747`), Mint (`#E8F5EF`
 
 ---
 
-## Deliverable 13 — MVP Development Roadmap
+## Deliverable 13, MVP Development Roadmap
 
 | Milestone | Scope | Codebase Status |
 |---|---|---|
@@ -290,19 +290,19 @@ Designed around a unified **Forest Green (`#147D64`, `#0D5747`), Mint (`#E8F5EF`
 
 ---
 
-## Deliverable 14 — Go-to-Market Strategy & 90-Day Pilot Validation Plan
+## Deliverable 14, Go-to-Market Strategy & 90-Day Pilot Validation Plan
 
 ### 14.1 Geographic Beachhead: Mirpur (DNCC) & Dhanmondi (DSCC)
 - **Why Mirpur & Dhanmondi:** High density of middle-class apartment buildings (strong paper, cardboard, and PET generation) located within 3–5 km of established wholesale *Bhangari* clusters in Mirpur-10/11, Gabtoli, and Hazaribagh/Lalbagh.
 
 ### 14.2 90-Day Validation Schedule
-- **Phase 1 — Field Discovery & Baseline Interviews (Days 1–15):**
+- **Phase 1, Field Discovery & Baseline Interviews (Days 1–15):**
   - Interview 30 households, 10 tricycle-van *Feriwalas*, 5 neighborhood *Bhangari* shop owners, and 2 wholesale recyclers to benchmark daily collector earnings, waiting times, and per-kg spreads.
-- **Phase 2 — Assisted Manual & Seeded Onboarding (Days 16–30):**
+- **Phase 2, Assisted Manual & Seeded Onboarding (Days 16–30):**
   - Onboard 10 verified *Feriwalas* and 5 *Bhangari* dealers onto Circuvo; complete the first 30 doorstep pickups in 2 adjacent wards to measure actual travel time and weighing accuracy.
-- **Phase 3 — Full Digital Workflow & Route Batching (Days 31–60):**
+- **Phase 3, Full Digital Workflow & Route Batching (Days 31–60):**
   - Onboard 15–20 apartment building welfare associations (RWAs) for scheduled "Weekend Recycling Days" so collectors pick up from 5–8 flats in a single stop.
-- **Phase 4 — Density Expansion & Unit-Economic Audit (Days 61–90):**
+- **Phase 4, Density Expansion & Unit-Economic Audit (Days 61–90):**
   - Scale to 150–200 completed pickups; test a 2.5%–3% dealer transaction fee on Pathway A bulk sales (`DealerTransaction`) and measure collector 30-day retention.
 
 ### 14.3 Critical Assumptions Requiring Real-World Validation
@@ -313,9 +313,9 @@ Designed around a unified **Forest Green (`#147D64`, `#0D5747`), Mint (`#E8F5EF`
 
 ---
 
-## Deliverable 15 — Pitch Deck Outline (12-Slide Investor & Partner Structure)
+## Deliverable 15, Pitch Deck Outline (12-Slide Investor & Partner Structure)
 
-1. **Title & Vision:** *CIRCUVO — Turning Waste into Worth.* Digitizing Bangladesh's Circular Economy Supply Chain.
+1. **Title & Vision:** *CIRCUVO, Turning Waste into Worth.* Digitizing Bangladesh's Circular Economy Supply Chain.
 2. **The Problem:** 7,000+ tons/day of waste in Dhaka; households struggle with inconvenient, opaque scrap selling while *Feriwalas* waste 50%+ of their day roaming streets for supply.
 3. **Why Previous Approaches Stalled:** Asset-heavy collection vans burn cash; call-center apps lack collector density and downstream wholesale buyer integration.
 4. **The Circuvo Solution:** A 5-stakeholder mobile-first platform connecting Households, *Feriwalas*, Wholesale Scrap Dealers, and Municipal Authorities.

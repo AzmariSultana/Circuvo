@@ -3,6 +3,7 @@ import { recordActorAudit } from "../lib/adminAudit";
 import { OPEN_HANDOVER_STATUSES, canMoveHandover, isOpenHandover } from "../lib/handoverStatus";
 import { z } from "zod";
 import { prisma } from "../lib/prisma";
+import { materialKeySchema } from "../lib/materials";
 import { asyncHandler } from "../lib/asyncHandler";
 import { requireAuth, requireGovernmentCity } from "../lib/rbac";
 import { requireRole } from "../lib/rbac";
@@ -13,7 +14,7 @@ import { getCityHandoverSummary } from "../lib/adminHandovers";
 import { paginateResults, paginationArgs, paginationQuerySchema } from "../lib/pagination";
 import { sendValidationError } from "../lib/validationError";
 import { createNotification } from "../lib/notifications";
-import { HandoverStatus, Prisma, WasteCategory } from "@prisma/client";
+import { HandoverStatus, Prisma } from "@prisma/client";
 import {
   getCollectorStockWithCommitments,
   recordVerifiedTransferTowardPrograms,
@@ -305,7 +306,7 @@ handoversRouter.post(
       sendValidationError(res, parsedBody.error);
       return;
     }
-    const offered = ((handover.materials as { material: WasteCategory; weightKg: number }[]) ?? []).filter(
+    const offered = ((handover.materials as { material: string; weightKg: number }[]) ?? []).filter(
       (m) => m && typeof m.weightKg === "number",
     );
     // The receiving officer's scale wins, capped at what was declared (never more than offered).
@@ -315,7 +316,7 @@ handoversRouter.post(
             const o = offered.find((m) => m.material === r.material);
             return o ? { material: r.material, weightKg: Math.round(Math.min(r.weightKg, o.weightKg) * 100) / 100 } : null;
           })
-          .filter((m): m is { material: WasteCategory; weightKg: number } => m !== null && m.weightKg > 0)
+          .filter((m): m is { material: string; weightKg: number } => m !== null && m.weightKg > 0)
       : offered;
     const receivedWeightKg = Math.round(received.reduce((a, m) => a + m.weightKg, 0) * 100) / 100;
 
@@ -460,7 +461,7 @@ handoversRouter.post(
 
 const verifyReceiptSchema = z.object({
   receivedMaterials: z
-    .array(z.object({ material: z.nativeEnum(WasteCategory), weightKg: z.number().min(0).max(100000) }))
+    .array(z.object({ material: materialKeySchema, weightKg: z.number().min(0).max(100000) }))
     .max(10)
     .optional(),
   discrepancyNote: z.string().trim().max(500).optional(),

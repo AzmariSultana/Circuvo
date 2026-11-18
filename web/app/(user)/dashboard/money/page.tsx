@@ -109,7 +109,7 @@ export default function MoneyPage() {
           <div className="min-w-0 flex-1">
             <span className="block text-body-sm font-semibold text-neutral-600 truncate">{t("summary.earned")}</span>
             <p className="mt-1 font-data text-data-xl font-extrabold tabular-nums text-neutral-900 leading-none">
-              {earnedTotal === null ? "—" : `৳${nf.format(earnedTotal)}`}
+              {earnedTotal === null ? "-" : `৳${nf.format(earnedTotal)}`}
             </p>
           </div>
         </div>
@@ -142,7 +142,7 @@ export default function MoneyPage() {
                 hasPending ? "text-warning-700" : "text-neutral-900",
               )}
             >
-              {pendingTotal === null ? "—" : `৳${nf.format(pendingTotal)}`}
+              {pendingTotal === null ? "-" : `৳${nf.format(pendingTotal)}`}
             </p>
           </div>
         </div>
@@ -154,7 +154,7 @@ export default function MoneyPage() {
           <div className="min-w-0 flex-1">
             <span className="block text-body-sm font-semibold text-neutral-600 truncate">{t("summary.points")}</span>
             <p className="mt-1 font-data text-data-xl font-extrabold tabular-nums text-neutral-900 leading-none">
-              {rewards ? nf.format(rewards.greenPointsBalance) : "—"}
+              {rewards ? nf.format(rewards.greenPointsBalance) : "-"}
             </p>
           </div>
         </div>
@@ -169,7 +169,7 @@ export default function MoneyPage() {
               <BotanicalSproutSticker className="h-6 w-7 shrink-0" />
             </div>
             <p className="mt-1 font-heading text-h2 font-extrabold text-neutral-900 leading-none">
-              {rewards ? tHome(`tiers.${rewards.membershipLevel}`) : "—"}
+              {rewards ? tHome(`tiers.${rewards.membershipLevel}`) : "-"}
             </p>
           </div>
         </div>

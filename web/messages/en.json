@@ -213,19 +213,19 @@
       "label": "Plastic"
     },
     "PAPER": {
-      "label": "Paper"
+      "label": "Paper & newspaper"
     },
     "ORGANIC": {
-      "label": "Organic"
+      "label": "Organic waste"
     },
     "GLASS": {
-      "label": "Glass"
+      "label": "Glass bottles & jars"
     },
     "METAL": {
-      "label": "Metal"
+      "label": "Iron, tin & metal"
     },
     "ELECTRONIC": {
-      "label": "E-waste"
+      "label": "Old electronics"
     },
     "MIXED": {
       "label": "Mixed"
@@ -664,12 +664,12 @@
     "nidNumber": "NID number",
     "cityCorporation": "City corporation",
     "categories": {
-      "PAPER": "Paper",
+      "PAPER": "Paper & newspaper",
       "PLASTIC": "Plastic",
-      "METAL": "Metal",
-      "GLASS": "Glass",
-      "ELECTRONIC": "E-waste",
-      "ORGANIC": "Organic",
+      "METAL": "Iron, tin & metal",
+      "GLASS": "Glass bottles & jars",
+      "ELECTRONIC": "Old electronics",
+      "ORGANIC": "Organic waste",
       "MIXED": "Mixed",
       "OTHER": "Other"
     }
@@ -707,7 +707,7 @@
     "MISSING_CATEGORY_RATE": "Enter a rate per kg for every item in this request.",
     "COLLECTOR_NOT_VERIFIED": "Your collector account must be verified first.",
     "COLLECTOR_SERVICE_AREA_MISSING": "Set your service area in your collector profile first.",
-    "CITY_CORPORATION_REQUIRED": "Your city corporation must be assigned before sending offers.",
+    "CITY_CORPORATION_REQUIRED": "Set this collector's city corporation first (from Inspect), then approve.",
     "COLLECTOR_PROFILE_NOT_FOUND": "Complete your collector profile first.",
     "COLLECTOR_PHONE_REQUIRED": "Collectors must keep a phone number on file.",
     "LOCATION_ADDRESS_REQUIRED": "Mark your home on the map and write your address.",
@@ -779,7 +779,10 @@
     "COLLECTOR_DETAILS_DISABLED": "Collector details sharing is currently disabled by the platform administrator.",
     "HANDOVERS_DISABLED": "Collector handover access is currently disabled by the platform administrator.",
     "REPORTS_SHARING_DISABLED": "Municipal report exports are currently disabled by the platform administrator.",
-    "NO_CITY_ASSIGNED": "This government account has no city corporation assigned. Ask the Circuvo admin to fix it."
+    "NO_CITY_ASSIGNED": "This government account has no city corporation assigned. Ask the Circuvo admin to fix it.",
+    "FAMILY_NAME_FIXED": "Main category names are fixed so every screen matches. Add a sub-type instead.",
+    "PRICE_REQUIRED": "Set today's price before switching it on.",
+    "MATERIAL_EXISTS": "A type with this name already exists."
   },
   "collectorShell": {
     "loading": "Loading...",
@@ -1114,8 +1117,7 @@
         "value": "৳320 · 14.5 kg"
       },
       "floatingBottle": {
-        "alt": "Plastic bottle",
-        "label": "PET plastic"
+        "alt": "Plastic bottle"
       }
     },
     "finalCta": {
@@ -1143,32 +1145,6 @@
       "title": "Scrap categories & indicative prices",
       "subtitle": "Sell your sorted household recyclables at transparent, market-linked rates across Dhaka.",
       "footnote": "* Prices are indicative and may vary by location, material quality and the collector's offer.",
-      "items": {
-        "PAPER": {
-          "name": "Paper & newspapers",
-          "examples": "Newspapers, books, magazines, office paper"
-        },
-        "PLASTIC": {
-          "name": "Plastics (PET / HDPE)",
-          "examples": "Water bottles, containers, packaging, jugs"
-        },
-        "METAL": {
-          "name": "Metals (iron / aluminium)",
-          "examples": "Pipes, cans, utensils, wires, scrap metal"
-        },
-        "ELECTRONIC": {
-          "name": "Electronics (e-waste)",
-          "examples": "Old phones, cables, small appliances, circuit boards"
-        },
-        "GLASS": {
-          "name": "Glass bottles & jars",
-          "examples": "Drink bottles, jars, unbroken glassware"
-        },
-        "OTHER": {
-          "name": "Other recyclables",
-          "examples": "Mixed recyclable items the collector will sort"
-        }
-      },
       "rate": "৳{min, number} – {max, number} / kg",
       "updated": "Rates last updated {date}",
       "range": "৳{min, number}–{max, number}",
@@ -1282,8 +1258,8 @@
       "detected": "We see",
       "detectedValue": "Plastic bottles, newspapers",
       "category": "Categories",
-      "categoryValue": "Plastic · Paper",
-      "estimatedValue": "Plastic, today"
+      "categoryValue": "Plastic · Paper & newspaper",
+      "estimatedValue": "Plastic bottles, today"
     },
     "vision": {
       "title": "Not sure what to sell? Snap a photo",
@@ -1722,7 +1698,8 @@
       "label": "City",
       "ALL": "All",
       "DNCC": "DNCC",
-      "DSCC": "DSCC"
+      "DSCC": "DSCC",
+      "NONE": "City corporation not set"
     },
     "delta": {
       "vsPrevPercent": "{sign}{delta} ({sign}{percent}%) vs prev",
@@ -1786,11 +1763,11 @@
         "empty": "No weighed collections in this period.",
         "categories": {
           "PLASTIC": "Plastic",
-          "PAPER": "Paper",
-          "METAL": "Metal",
-          "ELECTRONIC": "Electronics",
-          "GLASS": "Glass",
-          "ORGANIC": "Organic",
+          "PAPER": "Paper & newspaper",
+          "METAL": "Iron, tin & metal",
+          "ELECTRONIC": "Old electronics",
+          "GLASS": "Glass bottles & jars",
+          "ORGANIC": "Organic waste",
           "MIXED": "Mixed",
           "OTHER": "Other"
         }
@@ -1967,11 +1944,11 @@
     },
     "categories": {
       "PLASTIC": "Plastic",
-      "PAPER": "Paper",
-      "GLASS": "Glass",
-      "METAL": "Metal",
-      "ELECTRONIC": "Electronics",
-      "ORGANIC": "Organic",
+      "PAPER": "Paper & newspaper",
+      "GLASS": "Glass bottles & jars",
+      "METAL": "Iron, tin & metal",
+      "ELECTRONIC": "Old electronics",
+      "ORGANIC": "Organic waste",
       "OTHER": "Other"
     }
   },
@@ -2198,15 +2175,15 @@
     "hero": {
       "badge": "Our Story",
       "headline": "Creating a <highlight>Sustainable</highlight> Tomorrow",
-      "description": "Circuvo is building a smarter way to recycle — using AI to identify waste, understand its value, connect people with collectors, and turn everyday recycling into measurable environmental impact."
+      "description": "Circuvo is building a smarter way to recycle, using AI to identify waste, understand its value, connect people with collectors, and turn everyday recycling into measurable environmental impact."
     },
     "mission": {
       "title": "Our Mission",
-      "description": "To create a culture where waste is no longer seen as something to discard, but as a resource worth recovering — inspiring individuals and communities to make more responsible choices for a cleaner future."
+      "description": "To create a culture where waste is no longer seen as something to discard, but as a resource worth recovering, inspiring individuals and communities to make more responsible choices for a cleaner future."
     },
     "vision": {
       "title": "Our Vision",
-      "description": "A future where every piece of recoverable waste finds its way back into the cycle of value — creating cleaner communities, stronger recycling systems, and a world where nothing useful is wasted."
+      "description": "A future where every piece of recoverable waste finds its way back into the cycle of value, creating cleaner communities, stronger recycling systems, and a world where nothing useful is wasted."
     },
     "goals": {
       "title": "Environmental & Community Goals",
@@ -2512,7 +2489,7 @@
     "pinHelpEmpty": "Or tap on the map where your home is.",
     "pinHelpSet": "Is the pin on your home? If not, tap the right spot.",
     "addressLabel": "Your address",
-    "addressPlaceholder": "House no., road, area — and a landmark (e.g. near Bashundhara City)",
+    "addressPlaceholder": "House no., road, area, and a landmark (e.g. near Bashundhara City)",
     "addressHint": "The collector will use this to find your door."
   },
   "sell": {
@@ -2523,10 +2500,10 @@
     "title2": "When and where?",
     "title3": "Check and send",
     "items": {
-      "PAPER": "Paper / newspaper",
-      "PLASTIC": "Plastic bottles",
-      "METAL": "Iron / tin / metal",
-      "GLASS": "Glass bottles",
+      "PAPER": "Paper & newspaper",
+      "PLASTIC": "Plastic",
+      "METAL": "Iron, tin & metal",
+      "GLASS": "Glass bottles & jars",
       "ELECTRONIC": "Old electronics",
       "OTHER": "Other"
     },
@@ -2611,7 +2588,8 @@
     "ai": {
       "looking": "Looking at your photo…",
       "picked": "From your photo we ticked “{item}”. Change it if it's wrong.",
-      "none": "Couldn't tell from the photo — please tap what you're selling."
+      "none": "Couldn't tell from the photo, please tap what you're selling.",
+      "failed": "Couldn't check the photo right now, please tap what you're selling."
     },
     "subtitle": "Choose what you are recycling, pick a convenient time window, and let local collectors send offers.",
     "stepLabels": {
@@ -2628,6 +2606,24 @@
       "notSelectedYet": "Not selected yet",
       "address": "Pickup address",
       "photosHint": "Optional photos help collectors send faster and more accurate offers."
+    },
+    "kinds": "{count} kinds",
+    "whichKind": "{item}: which kind?",
+    "whichKindHint": "Pick everything you have. Prices differ by kind.",
+    "groups": {
+      "PAPER": "Paper",
+      "PLASTIC": "Plastic",
+      "METAL": "Metal",
+      "GLASS": "Glass",
+      "ELECTRONIC": "Electronics",
+      "OTHER": "Other"
+    },
+    "city": {
+      "title": "Which city corporation is your area in?",
+      "hint": "We ask once; you can change it later in your profile. It's fine if you don't know.",
+      "DNCC": "Dhaka North (DNCC)",
+      "DSCC": "Dhaka South (DSCC)",
+      "UNSURE": "Elsewhere / not sure"
     }
   },
   "mySales": {
@@ -2666,8 +2662,8 @@
     "sell": "Sell scrap",
     "todo": {
       "title": "Needs you",
-      "chooseOffer": "Collectors sent prices — choose one",
-      "checkWeights": "Collector weighed your scrap — check and confirm",
+      "chooseOffer": "Collectors sent prices, choose one",
+      "checkWeights": "Collector weighed your scrap, check and confirm",
       "confirmCash": "Did you get ৳{amount, number} in cash? Please confirm"
     },
     "ongoing": "In progress",
@@ -2676,7 +2672,7 @@
     "points": "Points",
     "status": {
       "PENDING": "Waiting for collectors' prices",
-      "ASSIGNED": "Collector chosen — coming on the set day",
+      "ASSIGNED": "Collector chosen, coming on the set day",
       "EN_ROUTE": "Collector is on the way",
       "ARRIVED": "Collector has arrived",
       "VERIFYING_WEIGHTS": "Check the weights",
@@ -2755,7 +2751,7 @@
     "steps": {
       "label": "Progress",
       "now": "now",
-      "PENDING": "Request sent — waiting for collectors' prices",
+      "PENDING": "Request sent, waiting for collectors' prices",
       "ASSIGNED": "Collector chosen",
       "EN_ROUTE": "Collector is on the way",
       "ARRIVED": "Collector has arrived",
@@ -2763,7 +2759,7 @@
     },
     "offers": {
       "loading": "Loading prices…",
-      "none": "No prices yet. Collectors near you have been told — we'll let you know when one sends a price.",
+      "none": "No prices yet. Collectors near you have been told, we'll let you know when one sends a price.",
       "title": "{count, plural, one {# collector sent a price} other {# collectors sent prices}}",
       "best": "Best price",
       "ratings": "{count, plural, one {# rating} other {# ratings}}",
@@ -2848,7 +2844,7 @@
     "liveTrackingTitle": "Live Collector Tracking"
   },
   "receiptV2": {
-    "title": "Receipt — scrap sold",
+    "title": "Receipt, scrap sold",
     "loading": "Loading receipt…",
     "loadError": "Couldn't load this receipt. Please try again.",
     "household": "Sold by (household)",
@@ -2932,7 +2928,8 @@
       "pastDateIncomplete": "Past date incomplete",
       "dateFrom": "Scheduled from",
       "dateTo": "Scheduled to",
-      "invalidDateRange": "Start date cannot be after end date."
+      "invalidDateRange": "Start date cannot be after end date.",
+      "cityNone": "City corporation not set"
     },
     "table": {
       "order": "Order",
@@ -3059,7 +3056,9 @@
     "loading": "Loading people directory...",
     "tabs": {
       "collectors": "Collectors",
-      "households": "Households"
+      "households": "Households",
+      "dealers": "Dealers & recyclers",
+      "government": "Government officers"
     },
     "households": {
       "searchPlaceholder": "Search household by name, phone, or email",
@@ -3182,7 +3181,30 @@
       "WASTE_REVIEW_DISMISS": "AI waste review dismissed",
       "HANDOVER_ACCEPT": "Handover accepted",
       "HANDOVER_REJECT": "Handover rejected",
-      "DATA_SHARING_UPDATE": "Government data sharing policy updated"
+      "DATA_SHARING_UPDATE": "Government data sharing policy updated",
+      "DEALER_APPROVE": "Dealer approved",
+      "DEALER_REJECT": "Dealer rejected",
+      "SUPPORT_THREAD_RESOLVE": "Support thread resolved",
+      "SUPPORT_THREAD_REOPEN": "Support thread reopened",
+      "HANDOVER_STATUS_CHANGE": "Handover status changed",
+      "PROGRAM_CREATE": "Programme created",
+      "PROGRAM_UPDATE": "Programme updated",
+      "FACILITY_CREATE": "Facility added",
+      "FACILITY_UPDATE": "Facility updated",
+      "PARTNER_CREATE": "Partner added",
+      "PARTNER_UPDATE": "Partner updated",
+      "REPORT_EXPORT": "Report exported",
+      "DEALER_OFFER_CREATE": "Dealer purchase offer",
+      "DEALER_TRANSACTION_ACCEPT": "Dealer sale accepted",
+      "DEALER_TRANSACTION_REJECT": "Dealer sale rejected",
+      "DEALER_PROFILE_UPDATE": "Dealer profile updated",
+      "DEALER_INVENTORY_ADJUST": "Dealer stock adjusted",
+      "CATEGORY_SETTINGS_UPDATE": "Material settings updated",
+      "PRICE_UPDATE": "Price updated",
+      "PLATFORM_FEES_UPDATE": "Platform fees updated",
+      "INBOUND_REQUEST_UPDATE": "Contact request updated",
+      "PERSON_VIEW": "Personal details viewed",
+      "PERSON_CITY_UPDATE": "City corporation changed"
     }
   },
   "adminInbox": {
@@ -4118,7 +4140,8 @@
       "statusAll": "All statuses",
       "clear": "Clear filters",
       "refresh": "Refresh",
-      "retry": "Try again"
+      "retry": "Try again",
+      "cityNone": "City corporation not set"
     },
     "statuses": {
       "PENDING": "Pending",
@@ -4189,7 +4212,8 @@
     "cities": {
       "ALL": "All Dhaka (DNCC + DSCC)",
       "DNCC": "Dhaka North (DNCC)",
-      "DSCC": "Dhaka South (DSCC)"
+      "DSCC": "Dhaka South (DSCC)",
+      "NONE": "City corporation not set"
     },
     "ranges": {
       "7d": "Last 7 days",
@@ -4420,7 +4444,7 @@
   },
   "forcePasswordChange": {
     "title": "Set a new password",
-    "description": "For security, set your own password before using this account. This is a one-time step — remember it, as this account has no self-service reset.",
+    "description": "For security, set your own password before using this account. This is a one-time step, remember it, as this account has no self-service reset.",
     "fields": {
       "currentPassword": "Current (temporary) password",
       "newPassword": "New password",

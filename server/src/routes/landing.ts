@@ -21,7 +21,7 @@ landingRouter.get("/stats", publicRateLimiter, async (_req, res) => {
   }
 });
 
-// Today's scrap prices per kg (set by admin) — shown while selling so
+// Today's scrap prices per kg (set by admin), shown while selling so
 // households know what's fair. Public and cached: it changes rarely.
 landingRouter.get("/market-prices", publicRateLimiter, async (_req, res) => {
   try {

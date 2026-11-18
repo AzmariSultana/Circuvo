@@ -1,5 +1,6 @@
 "use client";
 
+import { useMaterialName } from "@/lib/materials";
 import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -55,7 +56,7 @@ import {
 } from "@/components/illustrations/EcoIllustrations";
 import { formatAdminDate, formatAdminDateTime, formatAdminNumber } from "../_lib/format";
 
-const CITIES: OverviewCity[] = ["ALL", "DNCC", "DSCC"];
+const CITIES: OverviewCity[] = ["ALL", "DNCC", "DSCC", "NONE"];
 const RANGES: AnalyticsRange[] = ["7d", "30d", "month", "all"];
 const TREND_WINDOWS: TrendDays[] = [7, 30, 90];
 const CATEGORY_PALETTE = ["#7E22CE", "#00734D", "#2563EB", "#D97706", "#0D9488", "#64748B", "#DB2777", "#4F46E5"];
@@ -123,7 +124,7 @@ function AdminAnalyticsContent() {
   const tFields = useTranslations("apiErrorFields");
 
   const rawCity = searchParams.get("city");
-  const city: OverviewCity = rawCity === "DNCC" || rawCity === "DSCC" ? rawCity : "ALL";
+  const city: OverviewCity = rawCity === "DNCC" || rawCity === "DSCC" || rawCity === "NONE" ? rawCity : "ALL";
 
   const rawRange = searchParams.get("range");
   const range: AnalyticsRange = RANGES.includes(rawRange as AnalyticsRange)
@@ -233,10 +234,7 @@ function AdminAnalyticsContent() {
     [locale],
   );
 
-  const formatCategoryName = React.useCallback(
-    (cat: string) => (isWasteCategory(cat) ? tWaste(`${cat}.label`) : cat),
-    [tWaste],
-  );
+  const formatCategoryName = useMaterialName();
 
   const formatTrendAxisDate = React.useCallback(
     (val: string) => {

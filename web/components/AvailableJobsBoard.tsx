@@ -1,5 +1,8 @@
 "use client";
 
+import { formatItemAmount } from "@/lib/estimate";
+import { itemKey, useItemLabel, useMaterials } from "@/lib/materials";
+
 import * as React from "react";
 import Link from "next/link";
 import { ClipboardX, Minus, Plus, ShieldAlert } from "lucide-react";
@@ -46,6 +49,8 @@ export function AvailableJobsBoard() {
     (category: string) => (isWasteCategory(category) ? tWaste(`${category}.label`) : category),
     [tWaste],
   );
+  const itemLabel = useItemLabel(categoryLabel);
+  const materials = useMaterials();
 
   const [loadState, setLoadState] = React.useState<LoadState>("loading");
   const [loadError, setLoadError] = React.useState<string | null>(null);
@@ -146,18 +151,18 @@ export function AvailableJobsBoard() {
       itemsWithoutExactWeight > 0 ? (job.estimatedMaxKg ?? 0) / itemsWithoutExactWeight : 0;
 
     for (const item of job.items) {
-      const raw = normalizeDigits(bids[item.category] ?? "");
+      const raw = normalizeDigits(bids[itemKey(item)] ?? "");
       const num = Number(raw);
       if (!raw.trim() || !Number.isFinite(num) || num <= 0 || !Number.isInteger(num)) {
         setBidErrors((prev) => ({
           ...prev,
           [pickupId]: {
-            message: t("validBidError", { category: categoryLabel(item.category) }),
+            message: t("validBidError", { category: itemLabel(item) }),
           },
         }));
         return;
       }
-      bidAmountsPerKg[item.category] = num;
+      bidAmountsPerKg[itemKey(item)] = num;
       totalEstimatedBid +=
         num * (typeof item.exactWeightKg === "number" ? item.exactWeightKg : perItemEstimateKg);
     }
@@ -296,7 +301,7 @@ export function AvailableJobsBoard() {
             let estMin = 0;
             let estMax = 0;
             for (const item of job.items) {
-              const num = Number(normalizeDigits(jobBids[item.category] ?? ""));
+              const num = Number(normalizeDigits(jobBids[itemKey(item)] ?? ""));
               if (!Number.isFinite(num) || num <= 0 || !Number.isInteger(num)) {
                 allValid = false;
                 break;
@@ -325,12 +330,7 @@ export function AvailableJobsBoard() {
                     items: job.items.map((item) => ({
                       id: item.id,
                       category: item.category,
-                      quantityLabel:
-                        typeof item.exactWeightKg === "number"
-                          ? `${item.exactWeightKg} kg`
-                          : item.quantity && item.quantityUnit
-                            ? `${item.quantity} ${item.quantityUnit}`
-                            : t("toBeWeighedAtPickup"),
+                      quantityLabel: formatItemAmount(item, locale === "bn") ?? t("toBeWeighedAtPickup"),
                     })),
                     photoUrls: job.photoUrls,
                     wasteDescription: job.wasteDescription,
@@ -386,19 +386,21 @@ export function AvailableJobsBoard() {
 
                     <div className="flex flex-col gap-4">
                       {job.items.map((item) => {
-                        const guide = marketPrices[item.category];
+                        // Sub-materials (e.g. copper) have their own price; otherwise the family's.
+                        const own = materials.find((m) => m.key === itemKey(item) && m.pricePerKgMin != null && m.pricePerKgMax != null);
+                        const guide = own ? { ...marketPrices[item.category], pricePerKgMin: own.pricePerKgMin!, pricePerKgMax: own.pricePerKgMax! } : marketPrices[item.category];
                         const presets = guide ? buildRatePresets(guide) : [];
-                        const currentVal = jobBids[item.category] ?? "";
+                        const currentVal = jobBids[itemKey(item)] ?? "";
                         const parsedCurrent = Number(normalizeDigits(currentVal));
 
                         return (
                           <div
-                            key={item.category}
+                            key={itemKey(item)}
                             className="flex flex-col gap-3 rounded-xl border border-neutral-200 bg-neutral-50/70 p-4"
                           >
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <span className="text-body font-semibold text-neutral-900">
-                                {categoryLabel(item.category)}
+                                {itemLabel(item)}
                               </span>
                               {guide && (
                                 <span className="text-caption font-medium text-neutral-600">
@@ -420,7 +422,7 @@ export function AvailableJobsBoard() {
                                     <button
                                       key={preset}
                                       type="button"
-                                      onClick={() => setBidForItem(job.id, item.category, String(preset))}
+                                      onClick={() => setBidForItem(job.id, itemKey(item), String(preset))}
                                       className={cn(
                                         "min-h-[48px] rounded-xl border px-4 font-data text-body-sm font-semibold tabular-nums transition-colors",
                                         selected
@@ -440,9 +442,9 @@ export function AvailableJobsBoard() {
                               <button
                                 type="button"
                                 aria-label={t("placeBid.decreaseRate", {
-                                  category: categoryLabel(item.category),
+                                  category: itemLabel(item),
                                 })}
-                                onClick={() => stepBidForItem(job.id, item.category, -1, guide)}
+                                onClick={() => stepBidForItem(job.id, itemKey(item), -1, guide)}
                                 className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-neutral-300 bg-white text-neutral-800 transition-colors hover:bg-neutral-100"
                               >
                                 <Minus className="h-5 w-5" aria-hidden="true" />
@@ -453,13 +455,13 @@ export function AvailableJobsBoard() {
                                   type="text"
                                   inputMode="numeric"
                                   aria-label={t("placeBid.bidLabel", {
-                                    category: categoryLabel(item.category),
+                                    category: itemLabel(item),
                                   })}
                                   placeholder={t("placeBid.bidPlaceholder")}
                                   value={currentVal}
                                   onChange={(event) => {
                                     const sanitized = normalizeDigits(event.target.value).replace(/\D/g, "");
-                                    setBidForItem(job.id, item.category, sanitized);
+                                    setBidForItem(job.id, itemKey(item), sanitized);
                                   }}
                                   className="min-h-[48px] w-full rounded-xl border border-neutral-300 bg-white px-4 text-center font-data text-h4 font-bold tabular-nums text-neutral-900 placeholder:text-neutral-400 focus:border-role-collector-500 focus:outline-none"
                                 />
@@ -468,9 +470,9 @@ export function AvailableJobsBoard() {
                               <button
                                 type="button"
                                 aria-label={t("placeBid.increaseRate", {
-                                  category: categoryLabel(item.category),
+                                  category: itemLabel(item),
                                 })}
-                                onClick={() => stepBidForItem(job.id, item.category, 1, guide)}
+                                onClick={() => stepBidForItem(job.id, itemKey(item), 1, guide)}
                                 className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-neutral-300 bg-white text-neutral-800 transition-colors hover:bg-neutral-100"
                               >
                                 <Plus className="h-5 w-5" aria-hidden="true" />

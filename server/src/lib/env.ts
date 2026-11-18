@@ -31,7 +31,7 @@ const envSchema = z.object({
   GOOGLE_CLIENT_SECRET: z.string().optional().default(""),
   GOOGLE_CALLBACK_URL: z.string().optional().default(""),
 
-  // --- Gemini (Waste Analysis, optional — feature disabled if blank) ---
+  // --- Gemini (Waste Analysis, optional, feature disabled if blank) ---
   GEMINI_API_KEY: z.string().transform(s => s.replace(/^["']|["']$/g, '').trim()).optional().default(""),
   GEMINI_MODEL: z.string().optional().default("gemini-3.6-flash"),
 
@@ -56,7 +56,7 @@ const envSchema = z.object({
   ADMIN_PASSWORD: z.string().min(8, "admin password must be at least 8 characters"),
 
   // --- Redis (scheduler leader-election locking + Socket.IO cross-instance
-  // fanout, optional — single-instance/no-locking behavior if blank) ---
+  // fanout, optional, single-instance/no-locking behavior if blank) ---
   REDIS_URL: z.string().optional().default(""),
 
   // --- Edge / network ---
@@ -125,7 +125,7 @@ function parseEnv(source: NodeJS.ProcessEnv = process.env): Env {
       .map((issue) => `  - ${issue.path.join(".") || "(root)"}: ${issue.message}`)
       .join("\n");
     throw new Error(
-      `Invalid environment configuration — refusing to start.\n${issues}\n\n` +
+      `Invalid environment configuration, refusing to start.\n${issues}\n\n` +
         "Check server/.env against server/server.env.example and fix the values above.",
     );
   }

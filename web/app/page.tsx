@@ -22,10 +22,13 @@ import { MaterialCategorySticker } from "@/components/illustrations/EcoIllustrat
 import { publicEnv } from "@/lib/env";
 import { parseLandingStats, type LandingStats } from "@/lib/landingStats";
 import { getLocale, getTranslations } from "next-intl/server";
+import { groupPrice, groupTiles, sellTiles, tileExamples, tileName, type SellTile } from "@/lib/sellTiles";
 
 export default async function Home() {
   const t = await getTranslations("home");
   const locale = await getLocale();
+  const tSell = await getTranslations("sell");
+  const bn = locale === "bn";
   // No auto-redirect: a browser can be signed in to several portals at once
   // (household, collector, admin, government), so the landing page always
   // renders and the nav's dashboard link goes to the portal last used.
@@ -42,11 +45,11 @@ export default async function Home() {
     // Ignore fetch errors, will fallback on client or DEFAULT_STATS
   }
 
-  // Today's indicative prices come from the same table admins edit (and the sell flow uses).
-  let marketPrices: { category: string; pricePerKgMin: number; pricePerKgMax: number; updatedAt?: string }[] = [];
+  // Same list, names and prices as the sell page and household home (lib/sellTiles), one card per material group.
+  let marketPrices: SellTile[] = [];
   try {
-    const res = await fetch(`${publicEnv.NEXT_PUBLIC_API_URL}/landing/market-prices`, { next: { revalidate: 600 } });
-    if (res.ok) marketPrices = ((await res.json()).data?.prices ?? []).filter((p: { category: string }) => p.category !== "ORGANIC");
+    const res = await fetch(`${publicEnv.NEXT_PUBLIC_API_URL}/catalog`, { next: { revalidate: 300 } });
+    if (res.ok) marketPrices = sellTiles((await res.json()).data);
   } catch {
     // Section hides itself when prices are unavailable.
   }
@@ -63,8 +66,9 @@ export default async function Home() {
         timeZone: "Asia/Dhaka",
       }).format(lastPriceUpdate)
     : null;
-  // The hero and Vision AI mockups show the real plastic rate, so they never disagree with the price grid.
-  const plastic = marketPrices.find((p) => p.category === "PLASTIC");
+  // The hero and Vision AI mockups show the real bottle rate (PET when that kind is on sale), so they match the grid.
+  const plastic = marketPrices.find((p) => p.key === "PLASTIC_PET") ?? marketPrices.find((p) => p.key === "PLASTIC");
+  const plasticLabel = plastic ? tileName(plastic, (c) => tSell(`items.${c}`), bn) : null;
   const plasticRate = plastic
     ? t("marketRates.rate", { min: plastic.pricePerKgMin, max: plastic.pricePerKgMax })
     : null;
@@ -165,7 +169,7 @@ export default async function Home() {
                       <Image src="/images/plastic-bottle.png" alt={t("hero.floatingBottle.alt")} fill className="object-contain" sizes="32px" />
                     </span>
                   }
-                  label={t("hero.floatingBottle.label")}
+                  label={plasticLabel ?? ""}
                   value={plasticRate}
                 />
               )}
@@ -205,7 +209,10 @@ export default async function Home() {
             </div>
 
             <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-4 lg:gap-3">
-              {marketPrices.map(({ category, pricePerKgMin, pricePerKgMax }) => (
+              {groupTiles(marketPrices).map(({ category, tiles }) => {
+                const many = tiles.length > 1;
+                const range = groupPrice(tiles)!;
+                return (
                 <div
                   key={category}
                   className="group flex flex-col rounded-2xl border border-neutral-200/80 bg-white p-2.5 sm:p-5 lg:p-4 shadow-[0_2px_10px_-4px_rgba(13,87,71,0.08)] transition-all hover:-translate-y-0.5 hover:border-primary-200 hover:shadow-[0_12px_28px_-12px_rgba(13,87,71,0.25)]"
@@ -216,10 +223,10 @@ export default async function Home() {
                     </div>
                     <div className="min-w-0">
                       <h3 className="font-heading text-[13.5px] sm:text-[16px] font-bold text-neutral-900 leading-snug">
-                        {t(`marketRates.items.${category}.name`)}
+                        {many ? tSell(`groups.${category}`) : tileName(tiles[0], (c) => tSell(`items.${c}`), bn)}
                       </h3>
                       <p className="max-sm:hidden text-[13px] text-neutral-600 mt-1">
-                        {t(`marketRates.items.${category}.examples`)}
+                        {many ? tiles.map((x) => tileName(x, (c) => tSell(`items.${c}`), bn)).join(", ") : tileExamples(tiles[0], bn)}
                       </p>
                     </div>
                   </div>
@@ -227,13 +234,14 @@ export default async function Home() {
                   <div className="mt-auto pt-2 sm:pt-4">
                     <div className="flex items-baseline gap-0.5 whitespace-nowrap border-t border-neutral-100 pt-1.5 sm:pt-3">
                       <span className="text-[15px] sm:text-[17px] font-semibold tabular-nums text-primary-800">
-                        {t("marketRates.range", { min: pricePerKgMin, max: pricePerKgMax })}
+                        {t("marketRates.range", { min: range.min, max: range.max })}
                       </span>
                       <span className="text-[13px] sm:text-[14px] font-medium text-primary-800/60">{t("marketRates.perKg")}</span>
                     </div>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
 
             <div className="mt-3 sm:mt-6 lg:mt-5 flex flex-col items-center gap-3">

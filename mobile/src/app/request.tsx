@@ -1,4 +1,5 @@
 import { Image } from "expo-image";
+import { useProfile } from "@/features/profile/hooks";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { BadgeCheck, ScanSearch, X } from "lucide-react-native";
 import { useState, type ReactNode } from "react";
@@ -7,11 +8,12 @@ import { StyleSheet, View } from "react-native";
 import type { UploadFile } from "@/api/client";
 import type { CreatePickupInput, WasteCategory } from "@/api/pickups";
 import { uploadWastePhotos } from "@/api/uploads";
-import { Button, Card, ErrorState, Field, IconButton, Screen, Stamp, Text } from "@/components/ui";
+import { Button, Card, ErrorState, Field, IconButton, Screen, Segmented, Stamp, Text } from "@/components/ui";
 import { MAX_PREFERRED, preferredCollectors, usePreferredCollectors } from "@/features/collectors/selection";
 import { useCreatePickup } from "@/features/pickups/hooks";
 import { AddressPicker, type PickupAddress } from "@/features/pickups/request/AddressPicker";
 import { CategoryPicker, type CategorySelection } from "@/features/pickups/request/CategoryPicker";
+import { aiPicks, useSellTiles } from "@/features/catalog/hooks";
 import { DatePicker, toPickupDate } from "@/features/pickups/request/DatePicker";
 import { MAX_PHOTOS, PhotoPicker } from "@/features/pickups/request/PhotoPicker";
 import { useScan } from "@/features/scan/hooks";
@@ -57,17 +59,22 @@ export default function RequestPickup() {
   const [notes, setNotes] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
+  // Asked once, only while the profile has none; government reports group pickups by it.
+  const profile = useProfile();
+  const [city, setCity] = useState<"DNCC" | "DSCC" | "UNSURE">("UNSURE");
 
+  const tiles = useSellTiles();
   // Prefill once from a Vision AI scan: its category, and its already-uploaded photos.
   const [prefilledFrom, setPrefilledFrom] = useState<string | null>(null);
   if (scan.data && prefilledFrom !== scan.data.id) {
     setPrefilledFrom(scan.data.id);
-    if (scan.data.suggestedCategory) setCategories({ [scan.data.suggestedCategory]: "" });
+    const picks = aiPicks(scan.data, tiles.map((x) => x.key));
+    if (picks.length > 0) setCategories(Object.fromEntries(picks.map((k) => [k, ""])));
     if (scan.data.objectType) setNotes(scan.data.objectType);
   }
   const scanPhotos = scan.data?.photoUrls.slice(0, MAX_PHOTOS) ?? [];
 
-  const selected = Object.keys(categories) as WasteCategory[];
+  const selected = Object.keys(categories);
   const missing = [
     selected.length === 0 && t.request.missingCategory,
     photos.length + scanPhotos.length === 0 && t.request.missingPhoto,
@@ -82,15 +89,18 @@ export default function RequestPickup() {
     try {
       const uploaded = photos.length > 0 ? await uploadWastePhotos(photos) : [];
       const input: CreatePickupInput = {
-        items: selected.map((category) => {
-          const kg = Number(categories[category]);
-          return kg > 0 ? { category, quantity: kg, quantityUnit: "kg" } : { category };
+        items: selected.map((key) => {
+          const category = tiles.find((x) => x.key === key)?.category ?? (key.split("_")[0] as WasteCategory);
+          const item = key === category ? { category } : { category, materialKey: key };
+          const kg = Number(categories[key]);
+          return kg > 0 ? { ...item, quantity: kg, quantityUnit: "kg" } : item;
         }),
         pickupDate: toPickupDate(day),
         ...address,
         photoUrls: [...scanPhotos, ...uploaded],
         wasteDescription: notes.trim() || undefined,
         wasteAnalysisId: scan.data?.id,
+        ...(city !== "UNSURE" ? { cityCorporation: city } : {}),
         preferredCollectorIds: preferred.length > 0 ? preferred.map((c) => c.id) : undefined,
       };
       const { pickup } = await create.mutateAsync(input);
@@ -183,6 +193,20 @@ export default function RequestPickup() {
 
         <Section number="03" title={t.request.address}>
           <AddressPicker onChange={setAddress} onError={setError} />
+          {profile.data && !profile.data.cityCorporation && (
+            <View style={{ gap: space.xs }}>
+              <Text variant="smallStrong">{t.request.cityTitle}</Text>
+              <Segmented
+                options={[
+                  { value: "DNCC", label: t.request.cityDNCC },
+                  { value: "DSCC", label: t.request.cityDSCC },
+                  { value: "UNSURE", label: t.request.cityUnsure },
+                ]}
+                value={city}
+                onChange={setCity}
+              />
+            </View>
+          )}
         </Section>
 
         <Section number="04" title={t.request.day}>

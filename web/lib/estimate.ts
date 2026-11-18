@@ -4,6 +4,7 @@
  */
 interface EstimableItem {
   category: string;
+  materialKey?: string | null;
   exactWeightKg?: number | null;
   quantity?: number | null;
   quantityUnit?: string | null;
@@ -41,9 +42,33 @@ export function expectedTaka(items: EstimableItem[], ratesPerKg: Record<string, 
   return items.reduce(
     (acc, item) => {
       const { min, max } = itemKgRange(item);
-      const rate = ratesPerKg[item.category] ?? 0;
+      const rate = ratesPerKg[item.materialKey || item.category] ?? 0;
       return { min: acc.min + min * rate, max: acc.max + max * rate };
     },
     { min: 0, max: 0 },
   );
+}
+
+const UNIT_NAMES: Record<string, { bn: string; en: string }> = {
+  kg: { bn: "কেজি", en: "kg" },
+  bags: { bn: "বস্তা", en: "bags" },
+  boxes: { bn: "বাক্স", en: "boxes" },
+  pieces: { bn: "টি", en: "pieces" },
+};
+
+/**
+ * One way to show an item's amount on every screen (household, collector, admin):
+ * the weighed kg, else what the household chose with its kg estimate ("3 বস্তা (প্রায় 9-24 কেজি)"),
+ * else null for "to be weighed".
+ */
+export function formatItemAmount(item: EstimableItem, bn: boolean): string | null {
+  const nf = new Intl.NumberFormat(bn ? "bn-BD" : "en-BD", { maximumFractionDigits: 1 });
+  const kg = bn ? "কেজি" : "kg";
+  if (item.exactWeightKg) return `${nf.format(item.exactWeightKg)} ${kg}`;
+  if (!item.quantity || !item.quantityUnit) return null;
+  const unit = UNIT_NAMES[item.quantityUnit]?.[bn ? "bn" : "en"] ?? item.quantityUnit;
+  if (item.quantityUnit === "kg") return `${nf.format(item.quantity)} ${kg}`;
+  const { min, max } = itemKgRange(item);
+  const about = max > 0 ? ` (${bn ? "প্রায়" : "about"} ${nf.format(min)}-${nf.format(max)} ${kg})` : "";
+  return `${nf.format(item.quantity)} ${unit}${about}`;
 }

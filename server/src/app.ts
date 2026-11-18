@@ -50,7 +50,7 @@ export function createApp() {
 
   app.use(helmetMiddleware);
   app.use(requestLogger);
-  // Mobile upload endpoints are opened by phones via QR code — any origin is valid.
+  // Mobile upload endpoints are opened by phones via QR code, any origin is valid.
   // Apply open CORS to these before the restrictive global CORS middleware.
   app.use("/api/v1/mobile-uploads/session", cors({ origin: true, credentials: false }));
 
@@ -127,7 +127,7 @@ export function createApp() {
   app.use("/api/v1/admin/catalog", adminCatalogRouter);
   app.use("/api/v1/inbound", inboundRouter);
 
-  // 404 fallback — kept last so it never shadows a real route.
+  // 404 fallback, kept last so it never shadows a real route.
   app.use((_req, res) => {
     sendError(res, 404, "NOT_FOUND", "Resource not found.");
   });

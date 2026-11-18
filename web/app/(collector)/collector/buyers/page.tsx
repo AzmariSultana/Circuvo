@@ -3,6 +3,7 @@
 import { useL } from "@/lib/useL";
 import { agreeDealerOffer, declineDealerOffer } from "@/lib/api/launch";
 import { errorText, useFormat, useMaterialLabel } from "@/components/staff/StaffUI";
+import { dealerRate, useMaterials } from "@/lib/materials";
 import * as React from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
@@ -43,6 +44,8 @@ export default function CollectorScrapBuyersPage() {
   const locale = useLocale();
   const L = (bn: string, en: string) => (locale === "bn" ? bn : en);
   const fmt = useFormat();
+  const matName = useMaterialLabel();
+  const materials = useMaterials();
   const [dealers, setDealers] = React.useState<DealerDirectoryItem[]>([]);
   const [stock, setStock] = React.useState<StockItem[]>([]);
   const [transactions, setTransactions] = React.useState<DealerTransactionItem[]>([]);
@@ -102,7 +105,7 @@ export default function CollectorScrapBuyersPage() {
       .map(([material, weightKg]) => ({
         material: material as WasteCategory,
         weightKg: Number(weightKg),
-        pricePerKg: selectedDealer.buyingRates[material] ?? 20,
+        pricePerKg: dealerRate(selectedDealer.buyingRates, material, materials),
       }));
 
     if (items.length === 0) {
@@ -207,7 +210,7 @@ export default function CollectorScrapBuyersPage() {
             <form onSubmit={(e) => void handleSubmitSale(e)} className="space-y-4">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {stock.map((item) => {
-                  const rate = selectedDealer.buyingRates[item.material] ?? 20;
+                  const rate = dealerRate(selectedDealer.buyingRates, item.material, materials);
                   const maxSellable = item.availableKg ?? item.weightKg;
                   const val = selectedWeights[item.material] ?? 0;
                   return (
@@ -215,7 +218,7 @@ export default function CollectorScrapBuyersPage() {
                       <div className="flex items-center justify-between mb-2">
                         <span className="inline-flex items-center gap-2 font-heading text-body-sm font-bold text-neutral-900">
                           <MaterialCategorySticker category={item.material} className="h-6 w-6 shrink-0" />
-                          <span>{item.material}</span>
+                          <span>{matName(item.material)}</span>
                         </span>
                         <span className="rounded-full bg-primary-50 px-2.5 py-1 font-data text-caption font-bold text-primary-700 border border-[#C6E7D7]">
                           ৳{rate}/kg
@@ -435,7 +438,7 @@ export default function CollectorScrapBuyersPage() {
                   </div>
                   <p className="text-body-sm text-neutral-600 mt-1">
                     {Array.isArray(tx.materials)
-                      ? tx.materials.map((m) => `${m.material}: ${m.weightKg} kg (৳${m.pricePerKg}/kg)`).join(" · ")
+                      ? tx.materials.map((m) => `${matName(m.material)} ${fmt.kg(m.weightKg)} × ৳${fmt.num(m.pricePerKg)}`).join(" · ")
                       : ""}
                   </p>
                 </div>

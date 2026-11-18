@@ -1,5 +1,6 @@
 import { StyleSheet, View } from "react-native";
 
+import { useItemLabel } from "@/features/catalog/hooks";
 import type { PickupSummary } from "@/api/pickups";
 import { Card, Stamp, Text, type StampTone } from "@/components/ui";
 import { useT } from "@/i18n/I18nProvider";
@@ -20,13 +21,14 @@ interface PickupRowProps {
 export function PickupRow({ pickup, onPress, stamp }: PickupRowProps) {
   const { colors } = useTheme();
   const t = useT();
+  const itemLabel = useItemLabel();
   const format = useFormat();
   const date = new Date(pickup.pickupDate);
   const day = format.datePart(date, "day");
   const month = format.datePart(date, "month");
   const status = stamp ?? pickupStatus(pickup.status, t);
   const weight = describeWeight(pickup.items, pickup.estimatedMinKg, pickup.estimatedMaxKg, t);
-  const categories = summarizeCategories(pickup.items, t);
+  const categories = summarizeCategories(pickup.items, itemLabel);
 
   return (
     <Card

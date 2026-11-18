@@ -14,7 +14,7 @@ export interface ButtonProps extends Omit<PressableProps, "children" | "style"> 
   variant?: Variant;
   icon?: LucideIcon;
   loading?: boolean;
-  /** Fire a light haptic on press — use for commit actions. */
+  /** Fire a light haptic on press, use for commit actions. */
   haptic?: boolean;
   fullWidth?: boolean;
   /** Where a button that isn't full width sits in its column. */

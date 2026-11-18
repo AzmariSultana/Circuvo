@@ -2,7 +2,8 @@
 
 import * as React from "react";
 import { X } from "lucide-react";
-import { useLocale, useTranslations } from "next-intl";
+import { useLocale } from "next-intl";
+import { useMaterialName } from "@/lib/materials";
 import { cn } from "@/lib/utils";
 
 /** Small building blocks shared by the dealer, government and admin pages added for launch. */
@@ -122,10 +123,9 @@ export function Empty({ children }: { children: React.ReactNode }) {
   return <p className="rounded-xl border border-dashed border-neutral-300 p-6 text-center text-[15px] text-neutral-600">{children}</p>;
 }
 
-/** Material label in the current language ("প্লাস্টিক" / "Plastic"). */
+/** Material label in the current language, for a family ("METAL") or a sub-type key ("METAL_COPPER"). */
 export function useMaterialLabel() {
-  const t = useTranslations("wasteCategories");
-  return (category: string) => (t.has(`${category}.label`) ? t(`${category}.label`) : category);
+  return useMaterialName();
 }
 
 /** Number / taka / kg / date formatters in the current language. */
@@ -138,7 +138,7 @@ export function useFormat() {
       num: (n: number) => nf.format(n),
       taka: (n: number) => `৳${nf.format(Math.round(n))}`,
       kg: (n: number) => `${nf.format(Math.round(n * 100) / 100)} ${bn ? "কেজি" : "kg"}`,
-      date: (iso: string | null | undefined) => (iso ? df.format(new Date(iso)) : "—"),
+      date: (iso: string | null | undefined) => (iso ? df.format(new Date(iso)) : "-"),
       month: (ym: string) =>
         new Intl.DateTimeFormat(bn ? "bn-BD" : "en-BD", { month: "short", year: "2-digit", timeZone: "UTC" }).format(new Date(`${ym}-01T00:00:00Z`)),
     };

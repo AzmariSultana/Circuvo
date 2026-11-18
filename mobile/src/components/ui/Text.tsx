@@ -18,7 +18,7 @@ const BENGALI_LINE_HEIGHT = 1.18;
 /**
  * Android sizes a label to its measured width and then rounds that down to whole
  * pixels; when the text needs a fraction more, the last word (or the last letter of
- * a single word) moves to a second line that's cut off — "সাইন আউট" showed as
+ * a single word) moves to a second line that's cut off, "সাইন আউট" showed as
  * "সাইন", "ইমেইল" as "ইমেই". A trailing hair space adds a pixel or two of slack to
  * the measurement and is never drawn, since trailing spaces don't take up line width.
  */

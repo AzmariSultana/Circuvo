@@ -7,7 +7,7 @@ import { StyleSheet, View } from "react-native";
 import type { UploadFile } from "@/api/client";
 import type { UpdateProfileInput, UserProfile } from "@/api/users";
 import { Avatar } from "@/components/Avatar";
-import { Button, Card, ErrorState, Field, LedgerRow, LoadingState, Screen, Stamp, Text } from "@/components/ui";
+import { Button, Card, ErrorState, Field, LedgerRow, LoadingState, Screen, Segmented, Stamp, Text } from "@/components/ui";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { useProfile, useUpdateProfile } from "@/features/profile/hooks";
 import { AddressPicker, type PickupAddress } from "@/features/pickups/request/AddressPicker";
@@ -86,6 +86,13 @@ function ProfileDetails({ profile, saved, onEdit }: { profile: UserProfile; save
           value={<Stamp label={verified ? t.account.verified : t.account.unverified} tone={verified ? "success" : "warning"} />}
         />
         {!isCollector && <LedgerRow label={t.account.address} value={profile.formattedAddress ?? t.account.notSet} mono={false} />}
+        {!isCollector && (
+          <LedgerRow
+            label={t.request.cityLabel}
+            value={profile.cityCorporation === "DNCC" ? t.request.cityDNCC : profile.cityCorporation === "DSCC" ? t.request.cityDSCC : t.account.notSet}
+            mono={false}
+          />
+        )}
         {user && <LedgerRow label={t.account.memberSince} value={format.date(user.createdAt)} />}
       </Card>
 
@@ -104,6 +111,7 @@ function ProfileForm({ profile, onDone }: { profile: UserProfile; onDone: (saved
   const [email, setEmail] = useState(profile.email);
   const [avatar, setAvatar] = useState<UploadFile | null>(null);
   const [address, setAddress] = useState<PickupAddress | null>(null);
+  const [city, setCity] = useState<"DNCC" | "DSCC" | "NONE">(profile.cityCorporation ?? "NONE");
   const [error, setError] = useState<string | null>(null);
   const onAddress = useCallback((next: PickupAddress | null) => setAddress(next), []);
 
@@ -121,6 +129,7 @@ function ProfileForm({ profile, onDone }: { profile: UserProfile; onDone: (saved
     ...(phoneValue !== (profile.phone ?? "") && { phone: phoneValue === "" ? null : phoneValue }),
     ...(emailValue !== profile.email && { email: emailValue }),
     ...(address && address.placeId !== profile.placeId && address),
+    ...(city !== (profile.cityCorporation ?? "NONE") && { cityCorporation: city === "NONE" ? null : city }),
   };
   const dirty = Object.keys(changes).length > 0 || avatar !== null;
   const valid = !nameError && !phoneError && !emailError;
@@ -198,6 +207,16 @@ function ProfileForm({ profile, onDone }: { profile: UserProfile; onDone: (saved
             {t.profile.addressHint}
           </Text>
           <AddressPicker onChange={onAddress} onError={setError} />
+          <Text variant="smallStrong">{t.request.cityTitle}</Text>
+          <Segmented
+            options={[
+              { value: "DNCC", label: t.request.cityDNCC },
+              { value: "DSCC", label: t.request.cityDSCC },
+              { value: "NONE", label: t.request.cityUnsure },
+            ]}
+            value={city}
+            onChange={setCity}
+          />
         </View>
       )}
 

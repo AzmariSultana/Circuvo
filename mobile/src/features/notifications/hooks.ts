@@ -37,7 +37,7 @@ export function useMarkAllRead() {
 
 /**
  * Mount once per signed-in area: every server notification refreshes the inbox,
- * and — since most notifications are about a pickup — the pickup and job caches.
+ * and, since most notifications are about a pickup, the pickup and job caches.
  */
 export function useLiveNotifications(): void {
   const queryClient = useQueryClient();

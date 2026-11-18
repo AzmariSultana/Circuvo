@@ -25,7 +25,7 @@ async function ensureAdminUser() {
   const existing = await prisma.user.findUnique({ where: { email }, select: { role: true } });
   if (existing) {
     if (existing.role !== "ADMIN") {
-      logger.error({ email }, "ADMIN_EMAIL belongs to a non-admin account — not promoting it. Use a different ADMIN_EMAIL.");
+      logger.error({ email }, "ADMIN_EMAIL belongs to a non-admin account, not promoting it. Use a different ADMIN_EMAIL.");
     }
     return;
   }

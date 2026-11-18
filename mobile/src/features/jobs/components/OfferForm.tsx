@@ -1,9 +1,9 @@
 import { useState } from "react";
+import { itemKgRange } from "@/features/pickups/amount";
 import { StyleSheet, TextInput, View } from "react-native";
 
 import type { PickupSummary } from "@/api/pickups";
 import { Button, Card, ErrorState, Field, LedgerRow, Rule, Text } from "@/components/ui";
-import { categoryLabel } from "@/features/pickups/meta";
 import { useT } from "@/i18n/I18nProvider";
 import { errorMessage } from "@/lib/errors";
 import { formatBdt } from "@/lib/format";
@@ -11,32 +11,30 @@ import { useTheme } from "@/theme/ThemeProvider";
 import { fonts, radius, space } from "@/theme/tokens";
 
 import { useSubmitOffer } from "../hooks";
+import { itemKey, useItemLabel } from "@/features/catalog/hooks";
 
-/**
- * Estimated kg per item: the household's own kg figure where given, otherwise an
- * even share of their overall estimate. Only used to preview the offer total.
- */
+/** Estimated kg per item: the middle of its range, the same figure the server uses for the offer total. */
 function estimatedKg(job: PickupSummary): Record<string, number> {
-  const overall =
-    job.estimatedMinKg != null && job.estimatedMaxKg != null ? (job.estimatedMinKg + job.estimatedMaxKg) / 2 : 0;
-  const unknown = job.items.filter((item) => !(item.quantityUnit === "kg" && item.quantity));
-  const share = unknown.length > 0 ? overall / unknown.length : 0;
   return Object.fromEntries(
-    job.items.map((item) => [item.category, item.quantityUnit === "kg" && item.quantity ? item.quantity : share]),
+    job.items.map((item) => {
+      const { min, max } = itemKgRange(item);
+      return [itemKey(item), (min + max) / 2];
+    }),
   );
 }
 
 export function OfferForm({ job, onSubmitted }: { job: PickupSummary; onSubmitted: () => void }) {
   const { colors } = useTheme();
   const t = useT();
+  const itemLabel = useItemLabel();
   const submit = useSubmitOffer();
   const [rates, setRates] = useState<Record<string, string>>({});
   const [message, setMessage] = useState("");
 
   const kg = estimatedKg(job);
-  const parsed = Object.fromEntries(job.items.map((item) => [item.category, Number(rates[item.category] || 0)]));
-  const total = job.items.reduce((sum, item) => sum + parsed[item.category] * kg[item.category], 0);
-  const complete = job.items.every((item) => rates[item.category] && parsed[item.category] >= 0);
+  const parsed = Object.fromEntries(job.items.map((item) => [itemKey(item), Number(rates[itemKey(item)] || 0)]));
+  const total = job.items.reduce((sum, item) => sum + parsed[itemKey(item)] * kg[itemKey(item)], 0);
+  const complete = job.items.every((item) => rates[itemKey(item)] && parsed[itemKey(item)] >= 0);
 
   return (
     <Card style={styles.card}>
@@ -50,10 +48,10 @@ export function OfferForm({ job, onSubmitted }: { job: PickupSummary; onSubmitte
       {job.items.map((item) => (
         <View key={item.id} style={[styles.rateRow, { borderColor: colors.ruleStrong }]}>
           <View style={styles.rateLabel}>
-            <Text variant="bodyStrong">{categoryLabel(item.category, t)}</Text>
-            {kg[item.category] > 0 && (
+            <Text variant="bodyStrong">{itemLabel(item)}</Text>
+            {kg[itemKey(item)] > 0 && (
               <Text variant="small" tone="faint">
-                ~{t.common.kg(String(Number(kg[item.category].toFixed(1))))}
+                ~{t.common.kg(String(Number(kg[itemKey(item)].toFixed(1))))}
               </Text>
             )}
           </View>
@@ -61,12 +59,12 @@ export function OfferForm({ job, onSubmitted }: { job: PickupSummary; onSubmitte
             ৳
           </Text>
           <TextInput
-            value={rates[item.category] ?? ""}
-            onChangeText={(text) => setRates((r) => ({ ...r, [item.category]: text.replace(/[^0-9.]/g, "") }))}
+            value={rates[itemKey(item)] ?? ""}
+            onChangeText={(text) => setRates((r) => ({ ...r, [itemKey(item)]: text.replace(/[^0-9.]/g, "") }))}
             keyboardType="decimal-pad"
             placeholder="0"
             placeholderTextColor={colors.inkFaint}
-            accessibilityLabel={t.jobs.ratePerKg(categoryLabel(item.category, t))}
+            accessibilityLabel={t.jobs.ratePerKg(itemLabel(item))}
             style={[styles.rateInput, { color: colors.ink }]}
           />
           <Text variant="data" tone="muted">

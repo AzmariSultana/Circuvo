@@ -1,5 +1,6 @@
+import { materialKeySchema } from "../lib/materials";
 import { z } from "zod";
-import { MaterialGrade, PickupStatus, PickupStopReason, WasteCategory } from "@prisma/client";
+import { MaterialGrade, PickupStatus, PickupStopReason, WasteCategory, CityCorporation } from "@prisma/client";
 import { startOfTodayInDhaka } from "../lib/dhakaTime";
 import { env } from "../lib/env";
 import { normalizeHandoverCode } from "../lib/doorSafety";
@@ -7,6 +8,8 @@ import { normalizeHandoverCode } from "../lib/doorSafety";
 const pickupRequestItemSchema = z
   .object({
     category: z.nativeEnum(WasteCategory, { error: (issue) => (issue.input === undefined ? "category is required" : undefined) }),
+    /** Sub-material within the family ("METAL_COPPER"); omitted = the family default. */
+    materialKey: materialKeySchema.optional(),
     quantity: z.number().positive().max(10_000).optional(),
     quantityUnit: z.enum(["kg", "bags", "boxes", "pieces"]).optional(),
     exactWeightKg: z.number().positive().max(1000).optional(),
@@ -16,8 +19,9 @@ const pickupRequestItemSchema = z
 const itemsSchema = z
   .array(pickupRequestItemSchema, { error: (issue) => (issue.input === undefined ? "items is required" : undefined) })
   .min(1, "Select at least one item")
-  .refine((items) => new Set(items.map((item) => item.category)).size === items.length, {
-    message: "Duplicate categories are not allowed — each category can appear at most once per request",
+  .max(20, "Too many items in one request")
+  .refine((items) => new Set(items.map((item) => item.materialKey ?? item.category)).size === items.length, {
+    message: "Each material can appear only once per request",
   });
 
 const isoDateTimeSchema = z.string().datetime({ message: "must be an ISO 8601 datetime string" });
@@ -38,7 +42,7 @@ function rejectPastPickupDate(data: { pickupDate: string }, ctx: z.RefinementCtx
   }
 }
 
-// Only images we uploaded ourselves (Cloudinary, our cloud) — never arbitrary
+// Only images we uploaded ourselves (Cloudinary, our cloud), never arbitrary
 // URLs, which would let anyone plant tracking pixels or hostile links in other
 // users' screens.
 const ownPhotoUrl = z
@@ -57,6 +61,8 @@ export const createPickupRequestSchema = z
     latitude: z.number().min(-90).max(90),
     longitude: z.number().min(-180).max(180),
     serviceArea: z.string().trim().max(120).optional(),
+    /** The household's choice; when absent the saved one or a guess from the address is used. */
+    cityCorporation: z.nativeEnum(CityCorporation).optional(),
     preferredCollectorIds: z
       .array(z.string().cuid())
       .min(1, "Select at least one collector")
@@ -117,9 +123,10 @@ export const submitWeightsSchema = z.object({
   pickupRequestId: pickupIdSchema,
   // Household pickups, not industrial loads: 1 t per category is a generous
   // ceiling that still stops a typo (or abuse) inflating payment and points.
-  weights: z.partialRecord(z.nativeEnum(WasteCategory), z.number().positive().max(MAX_WEIGHT_PER_CATEGORY_KG)),
-  scalePhotos: z.partialRecord(z.nativeEnum(WasteCategory), z.string().trim().max(500)).optional(),
-  grades: z.partialRecord(z.nativeEnum(WasteCategory), z.nativeEnum(MaterialGrade)).optional(),
+  // Keyed by item material key; the handler checks they match the pickup's items exactly.
+  weights: z.record(materialKeySchema, z.number().positive().max(MAX_WEIGHT_PER_CATEGORY_KG)),
+  scalePhotos: z.record(materialKeySchema, z.string().trim().max(500)).optional(),
+  grades: z.record(materialKeySchema, z.nativeEnum(MaterialGrade)).optional(),
 });
 export type SubmitWeightsInput = z.infer<typeof submitWeightsSchema>;
 
@@ -141,7 +148,7 @@ export type AcceptWeightsInput = z.infer<typeof acceptWeightsSchema>;
 
 export const rejectWeightsSchema = z.object({
   pickupRequestId: pickupIdSchema,
-  /** What the household says is wrong — passed to the collector, and to admin if it repeats. */
+  /** What the household says is wrong, passed to the collector, and to admin if it repeats. */
   reason: z.string().trim().max(300).optional(),
 });
 export type RejectWeightsInput = z.infer<typeof rejectWeightsSchema>;

@@ -64,7 +64,7 @@ async function runReminderSweep() {
         select: { requesterId: true, completedAt: true },
         orderBy: { completedAt: "asc" },
       }),
-      // Only reminders inside the quiet window matter — not the user's whole history.
+      // Only reminders inside the quiet window matter, not the user's whole history.
       prisma.notification.findMany({
         where: { userId: { in: userIds }, type: NotificationType.REMINDER, createdAt: { gte: reminderWindowStart } },
         select: { userId: true },

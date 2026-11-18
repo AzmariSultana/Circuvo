@@ -58,14 +58,14 @@ export default function AdminFinancePage() {
     <PageContainer className="flex max-w-5xl flex-col gap-5 py-6 lg:py-8">
       <PageHeader
         title={L("আর্থিক হিসাব", "Finance")}
-        subtitle={L("প্ল্যাটফর্ম ফি ও শেষ ৬ মাসের লেনদেন। ফি শুধু হিসাবে রেকর্ড হয় — কারো টাকা থেকে স্বয়ংক্রিয়ভাবে কাটা হয় না।", "Platform fees and the last 6 months of transactions. Fees are recorded for accounting — nothing is deducted automatically.")}
+        subtitle={L("প্ল্যাটফর্ম ফি ও শেষ ৬ মাসের লেনদেন। ফি শুধু হিসাবে রেকর্ড হয়, কারো টাকা থেকে স্বয়ংক্রিয়ভাবে কাটা হয় না।", "Platform fees and the last 6 months of transactions. Fees are recorded for accounting, nothing is deducted automatically.")}
         className="mb-0"
       />
       {error && <ErrorBanner>{error}</ErrorBanner>}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <Stat label={L("পরিবারকে পরিশোধ", "Paid to households")} value={data ? f.taka(data.totals.householdPaid) : "—"} />
-        <Stat label={L("ডিলারের সাথে বেচাকেনা", "Dealer trade")} value={data ? f.taka(data.totals.dealerTraded) : "—"} />
-        <Stat label={L("প্ল্যাটফর্ম আয় (রেকর্ড)", "Platform revenue (recorded)")} value={data ? f.taka(data.totals.platformRevenue) : "—"} />
+        <Stat label={L("পরিবারকে পরিশোধ", "Paid to households")} value={data ? f.taka(data.totals.householdPaid) : "-"} />
+        <Stat label={L("ডিলারের সাথে বেচাকেনা", "Dealer trade")} value={data ? f.taka(data.totals.dealerTraded) : "-"} />
+        <Stat label={L("প্ল্যাটফর্ম আয় (রেকর্ড)", "Platform revenue (recorded)")} value={data ? f.taka(data.totals.platformRevenue) : "-"} />
       </div>
       <Panel title={L("প্ল্যাটফর্ম ফি", "Platform fees")}>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
@@ -79,7 +79,7 @@ export default function AdminFinancePage() {
         </div>
         {saved && <p role="status" className="mt-3 text-[14px] text-primary-800">{L("সংরক্ষিত। নতুন লেনদেনে এই হার প্রযোজ্য।", "Saved. New transactions use these rates.")}</p>}
         <p className="mt-3 text-[13px] text-neutral-500">
-          {L("ফি বেশি হলে কালেক্টররা প্ল্যাটফর্ম ছেড়ে যেতে পারেন — পাইলটে কম রাখুন।", "High fees can push collectors off the platform — keep them low during the pilot.")}
+          {L("ফি বেশি হলে কালেক্টররা প্ল্যাটফর্ম ছেড়ে যেতে পারেন, পাইলটে কম রাখুন।", "High fees can push collectors off the platform, keep them low during the pilot.")}
         </p>
       </Panel>
       <Panel title={L("মাসিক হিসাব", "Monthly breakdown")}>

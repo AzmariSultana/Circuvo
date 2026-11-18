@@ -25,7 +25,7 @@ export interface AuthUser {
   accountType: AccountType | null;
   isEmailVerified: boolean;
   hasPassword: boolean;
-  /** Cloudinary public_id or absolute URL — resolve with `resolveImageUrl`. */
+  /** Cloudinary public_id or absolute URL, resolve with `resolveImageUrl`. */
   avatarUrl: string | null;
   cityCorporation?: "DNCC" | "DSCC" | null;
   mustChangePassword?: boolean;

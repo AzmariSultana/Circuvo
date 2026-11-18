@@ -1,4 +1,5 @@
 import { router } from "expo-router";
+import { useItemLabel } from "@/features/catalog/hooks";
 import { Banknote, History as HistoryIcon, ReceiptText } from "lucide-react-native";
 import { useState } from "react";
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View } from "react-native";
@@ -82,6 +83,7 @@ export default function CollectionHistory() {
 
 function HistoryRow({ job }: { job: PickupSummary }) {
   const t = useT();
+  const itemLabel = useItemLabel();
   const format = useFormat();
   const [paying, setPaying] = useState(false);
   const owed = amountOwed(job);
@@ -94,7 +96,7 @@ function HistoryRow({ job }: { job: PickupSummary }) {
         </Text>
         <Stamp label={job.hasPayment ? t.payments.paid : t.payments.unpaid} tone={job.hasPayment ? "success" : "warning"} />
       </View>
-      <LedgerRow label={summarizeCategories(job.items, t)} value={describeWeight(job.items, job.estimatedMinKg, job.estimatedMaxKg, t) ?? "—"} />
+      <LedgerRow label={summarizeCategories(job.items, itemLabel)} value={describeWeight(job.items, job.estimatedMinKg, job.estimatedMaxKg, t) ?? "-"} />
       <LedgerRow label={t.history.collected} value={format.date(job.updatedAt)} />
       {owed > 0 && !paying && <LedgerRow label={job.hasPayment ? t.payments.paid : t.payments.owed} value={formatBdt(Math.round(owed * 100) / 100)} />}
       {!job.hasPayment && job.cashAwaitingConfirmation && <Text variant="small" tone="faint">{t.payments.cashReported}</Text>}

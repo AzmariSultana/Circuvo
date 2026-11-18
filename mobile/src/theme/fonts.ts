@@ -8,7 +8,7 @@ import {
 } from "@expo-google-fonts/noto-sans-bengali";
 import { PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold } from "@expo-google-fonts/plus-jakarta-sans";
 
-/** Every family referenced by `fonts` and `bengaliFonts` in tokens.ts — keep them in sync. */
+/** Every family referenced by `fonts` and `bengaliFonts` in tokens.ts, keep them in sync. */
 export const fontAssets = {
   PlusJakartaSans_600SemiBold,
   PlusJakartaSans_700Bold,

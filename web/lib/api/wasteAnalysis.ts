@@ -1,4 +1,4 @@
-// Client-side API for /api/v1/waste-analysis/* — a standalone feature
+// Client-side API for /api/v1/waste-analysis/*, a standalone feature
 // (see server/src/routes/wasteAnalysis.ts): a user uploads a photo, the
 // backend classifies it via Gemini and returns the result.
 // Reuses auth.ts's authFetch/readCsrfToken/AuthApiError, same pattern as
@@ -16,6 +16,8 @@ export interface WasteAnalysisReport {
   description: string | null;
   
   suggestedCategory: WasteCategory | null;
+  /** { detectedMaterials: string[] }: every sellable material the AI saw. */
+  visionLabels?: unknown;
   objectType: string | null;
   visualCondition: string | null;
   visibleDamage: string | null;
@@ -48,7 +50,7 @@ export interface WasteAnalysisReport {
 }
 
 /**
- * POST /api/v1/waste-analysis — uploads photos for classification.
+ * POST /api/v1/waste-analysis, uploads photos for classification.
  * `multipart/form-data` with files under the `photos` field name.
  */
 export function scanWastePhotos(

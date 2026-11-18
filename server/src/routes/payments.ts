@@ -291,7 +291,7 @@ async function redirectBack(res: Response, tranId: string | undefined, status: "
     const payment = await prisma.payment.findUnique({ where: { id: tranId }, select: { payer: { select: { role: true } } } });
     if (payment?.payer.role === "COLLECTOR") basePath = "/collector/payment-history";
   }
-  // 303 turns the gateway's POST into a GET on our app — no inline HTML/JS needed.
+  // 303 turns the gateway's POST into a GET on our app, no inline HTML/JS needed.
   res.redirect(303, `${env.APP_URL}${basePath}?status=${status}`);
 }
 
@@ -313,7 +313,7 @@ router.post(
 
 /**
  * Fail/cancel carry no proof, so they can only move a still-PENDING online
- * attempt to FAILED/CANCELLED — never touch a completed or cash payment.
+ * attempt to FAILED/CANCELLED, never touch a completed or cash payment.
  * A spoofed call just means the collector clicks "pay" again.
  */
 function failOrCancel(status: "FAILED" | "CANCELLED", label: "fail" | "cancel") {

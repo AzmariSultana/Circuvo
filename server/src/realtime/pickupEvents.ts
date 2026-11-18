@@ -1,4 +1,4 @@
-import { PickupStatus, WasteCategory } from "@prisma/client";
+import { PickupStatus } from "@prisma/client";
 import type { PickupRequest, PickupTrackingEvent } from "@prisma/client";
 import { prisma } from "../lib/prisma";
 import { logger } from "../lib/logger";
@@ -402,8 +402,8 @@ async function handleSubmitWeights(socket: Socket, payload: unknown, ack?: Socke
 
   // Weights drive the payment and the household's Green Points, so only the
   // categories on this request are accepted, and every one must be weighed.
-  const requestItems = await prisma.pickupRequestItem.findMany({ where: { pickupRequestId }, select: { category: true } });
-  const expected = new Set<string>(requestItems.map((i) => i.category));
+  const requestItems = await prisma.pickupRequestItem.findMany({ where: { pickupRequestId }, select: { materialKey: true } });
+  const expected = new Set<string>(requestItems.map((i) => i.materialKey));
   const submitted = Object.keys(weights);
   if (submitted.some((c) => !expected.has(c)) || submitted.length !== expected.size) {
     emitPickupError(
@@ -447,10 +447,10 @@ async function handleSubmitWeights(socket: Socket, payload: unknown, ack?: Socke
     if (count === 0) return { kind: "conflict" as const };
 
     const pickup = await tx.pickupRequest.findUniqueOrThrow({ where: { id: pickupRequestId } });
-    for (const [category, exactWeightKg] of Object.entries(weights)) {
+    for (const [materialKey, exactWeightKg] of Object.entries(weights)) {
       await tx.pickupRequestItem.updateMany({
-        where: { pickupRequestId, category: category as WasteCategory },
-        data: { exactWeightKg, ...(grades?.[category as WasteCategory] ? { grade: grades[category as WasteCategory] } : {}) },
+        where: { pickupRequestId, materialKey },
+        data: { exactWeightKg, ...(grades?.[materialKey] ? { grade: grades[materialKey] } : {}) },
       });
     }
     await tx.weightRecord.upsert({
@@ -602,7 +602,7 @@ async function handleRejectWeights(socket: Socket, payload: unknown, ack?: Socke
     const now = new Date();
     const pickup = await tx.pickupRequest.findUniqueOrThrow({
       where: { id: pickupRequestId },
-      include: { items: { select: { category: true, exactWeightKg: true, quantity: true, quantityUnit: true } } },
+      include: { items: { select: { category: true, materialKey: true, exactWeightKg: true, quantity: true, quantityUnit: true } } },
     });
     const tracking = await tx.pickupTrackingEvent.create({ data: { pickupRequestId, status: PickupStatus.ARRIVED } });
 

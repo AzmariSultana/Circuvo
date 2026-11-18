@@ -62,6 +62,8 @@ interface PickupRequestItem {
   exactWeightKg: number | null;
   /** Set by the collector when weighing: A clean/sorted, B normal, C dirty/mixed. */
   grade?: "A" | "B" | "C" | null;
+  /** Material key ("METAL" or "METAL_COPPER"): offer rates, weights and photos are keyed by this. */
+  materialKey?: string;
 }
 
 export interface PickupRequestSummary {
@@ -255,7 +257,9 @@ export function ratePickup(pickupRequestId: string, score: number, comment?: str
 }
 
 export interface CreatePickupRequestInput {
-  items: { category: WasteCategory; quantity?: number; quantityUnit?: string; exactWeightKg?: number }[];
+  items: { category: WasteCategory; materialKey?: string; quantity?: number; quantityUnit?: string; exactWeightKg?: number }[];
+  /** DNCC / DSCC when the household chose one; the server otherwise uses the address or their saved one. */
+  cityCorporation?: "DNCC" | "DSCC";
   pickupDate: string;
   placeId?: string;
   /** Typed address (house, road, area, landmark) + the GPS/map pin. */

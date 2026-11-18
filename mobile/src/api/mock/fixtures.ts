@@ -162,7 +162,7 @@ export const pickups: PickupSummary[] = [
     pickupDate: iso(0),
     estimatedMinKg: 4,
     estimatedMaxKg: 6,
-    wasteDescription: "Old fan and some cans. Call before coming up — 3rd floor.",
+    wasteDescription: "Old fan and some cans. Call before coming up, 3rd floor.",
   }),
   pickup({
     id: "pk-done",
@@ -248,9 +248,9 @@ export const rewardsBalance: RewardsBalance = {
 };
 
 export const pointsHistory: PointsTransaction[] = [
-  { id: "tx-1", pickupRequestId: "pk-done", points: 155, category: "PICKUP", type: "EARNED", description: "Pickup completed — 15.5 kg recycled", createdAt: iso(-9, 15) },
+  { id: "tx-1", pickupRequestId: "pk-done", points: 155, category: "PICKUP", type: "EARNED", description: "Pickup completed, 15.5 kg recycled", createdAt: iso(-9, 15) },
   { id: "tx-2", pickupRequestId: null, points: 300, category: "OTHER", type: "REDEEMED", description: "Discount coupon claimed", createdAt: iso(-30) },
-  { id: "tx-3", pickupRequestId: null, points: 100, category: "REFERRAL", type: "EARNED", description: "Referral bonus — Sadia joined", createdAt: iso(-45) },
+  { id: "tx-3", pickupRequestId: null, points: 100, category: "REFERRAL", type: "EARNED", description: "Referral bonus, Sadia joined", createdAt: iso(-45) },
   { id: "tx-4", pickupRequestId: null, points: 50, category: "BONUS", type: "EARNED", description: "Welcome bonus", createdAt: iso(-120) },
 ];
 

@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import type { Dictionary } from "@/i18n/en";
 
-/** Client-side mirrors of server/src/routes/auth.schemas.ts — same rules, messages in the active language. */
+/** Client-side mirrors of server/src/routes/auth.schemas.ts, same rules, messages in the active language. */
 
 function fields(t: Dictionary) {
   return {

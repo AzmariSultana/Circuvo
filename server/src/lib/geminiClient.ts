@@ -37,16 +37,18 @@ export interface AnalyzeWasteWithGeminiInput {
   description: string | null;
   images: GeminiImageInput[];
   categories: WasteCategory[];
+  /** Sellable materials ("METAL", "METAL_COPPER" ...) the AI may name; empty = families only. */
+  materials?: { key: string; nameEn: string }[];
   language: AnalysisLanguage;
 }
 
 function languageInstruction(language: AnalysisLanguage): string {
   if (language === "bn") {
     return [
-      "Write every free-text field (visualCondition, visibleDamage, aiSummary, dynamicQuestions, recyclabilityReason, preparationTip, reviewReason, estimatedValueBasis, environmentalImpactStatement) in natural, everyday Bengali (Bangla), the way a Bangladeshi recycling app would phrase it for a general audience — not stiff, overly literary, or word-for-word translated English.",
+      "Write every free-text field (visualCondition, visibleDamage, aiSummary, dynamicQuestions, recyclabilityReason, preparationTip, reviewReason, estimatedValueBasis, environmentalImpactStatement) in natural, everyday Bengali (Bangla), the way a Bangladeshi recycling app would phrase it for a general audience, not stiff, overly literary, or word-for-word translated English.",
       "Use standard Arabic numerals (0-9) for any numbers, not Bengali numeral glyphs.",
-      "Exception 1: objectType must always be written entirely in English (e.g. 'Icy Pro Metal Water Bottle'), never in Bengali and never a mix of English and Bengali words — this is a product name, not a sentence to translate.",
-      "Exception 2: suggestedCategory and recyclabilityLevel are machine-read fields — always return them as exactly one of the given English enum values, never translated.",
+      "Exception 1: objectType must always be written entirely in English (e.g. 'Icy Pro Metal Water Bottle'), never in Bengali and never a mix of English and Bengali words, this is a product name, not a sentence to translate.",
+      "Exception 2: suggestedCategory and recyclabilityLevel are machine-read fields, always return them as exactly one of the given English enum values, never translated.",
     ].join(" ");
   }
   return "Write every text field in clear, concise English.";
@@ -54,6 +56,8 @@ function languageInstruction(language: AnalysisLanguage): string {
 
 export interface GeminiWasteAnalysis {
   suggestedCategory: WasteCategory | null;
+  /** Every sellable material seen in the photos, most important first (material keys from the input list). */
+  detectedMaterials: string[];
   objectType: string;
   visualCondition: string;
   visibleDamage: string;
@@ -69,6 +73,7 @@ export interface GeminiWasteAnalysis {
 
 const geminiResponseSchema = z.object({
   suggestedCategory: z.string(),
+  detectedMaterials: z.array(z.string()).optional(),
   objectType: z.string(),
   visualCondition: z.string(),
   visibleDamage: z.string(),
@@ -91,10 +96,17 @@ function buildPrompt(input: AnalyzeWasteWithGeminiInput): string {
     "",
     `Predefined waste categories: ${input.categories.join(", ")}.`,
     "",
+    ...(input.materials?.length
+      ? [
+          `Sellable materials (key: name): ${input.materials.map((m) => `${m.key}: ${m.nameEn}`).join("; ")}.`,
+          "detectedMaterials: list the key of EVERY sellable material clearly visible across the photo(s), most valuable or most plentiful first (a pile with newspapers, bottles and cans gives three keys). Prefer the specific key (e.g. METAL_COPPER) over the family key (METAL) only when you are sure of the specific material; otherwise use the family key. Use [] if the photo shows no real scrap: a person, an animal, or anything that is not a real photo of the user's own items (a drawing, illustration, 3D render, stock or advert image, or a screenshot of a shop or social media post).",
+          "",
+        ]
+      : []),
     `User-provided description: ${input.description?.trim() || "(none provided)"}`,
     "",
     "Determine:",
-    "1. suggestedCategory: Which single predefined category it best fits, judged by the item's dominant/primary material. Almost every real-world object is technically made of more than one material (a chair has metal, foam, and fabric) — that alone is NOT a reason to avoid picking a category. Use OTHER for genuinely mixed-material items where no single material dominates. Only respond \"UNCERTAIN\" if you cannot tell what the item even is.",
+    "1. suggestedCategory: Which single predefined category it best fits, judged by the item's dominant/primary material. Almost every real-world object is technically made of more than one material (a chair has metal, foam, and fabric), that alone is NOT a reason to avoid picking a category. Use OTHER for genuinely mixed-material items where no single material dominates. Only respond \"UNCERTAIN\" if you cannot tell what the item even is.",
     "2. objectType: A precise, highly specific human-readable name of the exact object (e.g., 'Deodorant Spray Bottle' instead of just 'Aerosol Spray Bottle', 'Apple iPhone 12' instead of just 'Smartphone'). Do not be overly generic. Always in English, regardless of what language the other fields are written in.",
     "3. visualCondition: Its condition based ONLY on what is visible (e.g., 'New/almost new', 'Used', 'Heavily used', 'Damaged', 'Severely damaged', 'Unclear').",
     "4. visibleDamage: Describe any visible damage (e.g., 'Cracked screen', 'Rust', 'None visible', 'Unable to determine').",
@@ -104,7 +116,7 @@ function buildPrompt(input: AnalyzeWasteWithGeminiInput): string {
     "8. recyclabilityLevel: 'Highly Recyclable', 'Recyclable', 'Partially Recyclable', 'Difficult to Recycle', 'Not Currently Recyclable', or 'Unknown'.",
     "9. recyclabilityReason: A short explanation for the chosen recyclability level.",
     "10. preparationTip: A short actionable tip on how the user should prepare this item for recycling/disposal.",
-    "11. needsReview: Whether this submission needs human (admin) review. Set to true if the item appears to be a living animal, a person, a landscape, or otherwise completely unrelated to waste/recycling, OR if confidence is low (<0.5).",
+    "11. needsReview: Whether this submission needs human (admin) review. Set to true if the item appears to be a living animal, a person, a landscape, or otherwise completely unrelated to waste/recycling; OR if it is not a real photo of items in front of the user (a drawing, illustration, cartoon, 3D render, stock or advert image, or a screenshot of a shop, social media post or website); OR if confidence is low (<0.5).",
     "12. reviewReason: If needsReview is true, explain why; otherwise null.",
     "",
     languageInstruction(input.language),
@@ -114,44 +126,107 @@ function buildPrompt(input: AnalyzeWasteWithGeminiInput): string {
   return lines.join("\n");
 }
 
-async function fetchWithModelFallback(
-  payload: any,
-  loggerContext: string
-): Promise<Response> {
-  const modelsToTry = [...new Set([
-    env.GEMINI_MODEL,
+export const GEMINI_DEADLINE_MS = 30_000;
+const GEMINI_ATTEMPT_MS = 12_000;
+/** Start the next model if the current one hasn't answered by then (Gemini often stalls under load). */
+const GEMINI_HEDGE_MS = 4_000;
+
+export function geminiModelOrder(primary: string | undefined): string[] {
+  return [...new Set([
+    primary,
+    // Steady 3-6s on photos when the newer models are overloaded (measured 2026-11-18), so it goes second.
+    "gemini-2.5-flash",
     "gemini-3.7-flash",
     "gemini-3.6-flash",
     "gemini-3.5-flash",
     "gemini-flash-latest",
-    "gemini-2.5-flash",
-  ])].filter(Boolean);
-  
-  let response: Response | undefined;
-  const errors: any[] = [];
+  ])].filter((m): m is string => Boolean(m));
+}
 
-  for (const model of modelsToTry) {
-    response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${env.GEMINI_API_KEY}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      }
-    );
+/** 2.5 models think by default; triage doesn't need it and it roughly halves their latency. */
+type GeminiPayload = { generationConfig?: Record<string, unknown> } & Record<string, unknown>;
 
-    if (response.ok) {
-      return response;
+function payloadFor(model: string, payload: GeminiPayload): GeminiPayload {
+  if (!model.startsWith("gemini-2.5")) return payload;
+  return { ...payload, generationConfig: { ...payload.generationConfig, thinkingConfig: { thinkingBudget: 0 } } };
+}
+
+/**
+ * Hedged requests: try the first model; if it fails, or hasn't answered within GEMINI_HEDGE_MS,
+ * start the next one too. The first good answer wins and the rest are aborted. At most two
+ * run at once, and the whole chain gives up after GEMINI_DEADLINE_MS.
+ */
+async function fetchWithModelFallback(payload: GeminiPayload, loggerContext: string): Promise<Response> {
+  const models = geminiModelOrder(env.GEMINI_MODEL);
+  const errors: Record<string, unknown>[] = [];
+  const deadline = Date.now() + GEMINI_DEADLINE_MS;
+  const controllers = new Set<AbortController>();
+
+  const attempt = async (model: string): Promise<Response> => {
+    const ctrl = new AbortController();
+    controllers.add(ctrl);
+    const timer = setTimeout(() => ctrl.abort(), Math.max(0, Math.min(deadline - Date.now(), GEMINI_ATTEMPT_MS)));
+    try {
+      const response = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${env.GEMINI_API_KEY}`,
+        { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payloadFor(model, payload)), signal: ctrl.signal },
+      );
+      if (response.ok) return response;
+      const body = await response.text();
+      errors.push({ model, status: response.status, body: body.slice(0, 300) });
+      throw new Error(`${model} ${response.status}`);
+    } catch (err) {
+      if (!errors.some((e) => e.model === model)) errors.push({ model, error: err instanceof Error ? err.name : String(err) });
+      logger.warn({ model, err: err instanceof Error ? err.message : err }, `${loggerContext}: ${model} failed`);
+      throw err;
+    } finally {
+      clearTimeout(timer);
+      controllers.delete(ctrl);
     }
-    
-    const status = response.status;
-    const body = await response.text();
-    errors.push({ model, status, body });
-    logger.warn({ status, body, model }, `${loggerContext}: request failed for ${model}, trying next...`);
-  }
+  };
 
-  logger.error({ errors }, `${loggerContext}: all models failed`);
-  throw new GeminiApiError(`${loggerContext}: all models failed`, { errors });
+  try {
+    return await new Promise<Response>((resolve, reject) => {
+      let next = 0;
+      let running = 0;
+      let settled = false;
+      let hedgeTimer: ReturnType<typeof setTimeout> | undefined;
+      const launch = () => {
+        clearTimeout(hedgeTimer);
+        if (settled) return;
+        if (next >= models.length || deadline - Date.now() < 2000) {
+          if (running === 0) {
+            settled = true;
+            reject(new Error("exhausted"));
+          }
+          return;
+        }
+        const model = models[next++];
+        running++;
+        attempt(model).then(
+          (res) => {
+            running--;
+            if (settled) return void res.body?.cancel();
+            settled = true;
+            clearTimeout(hedgeTimer);
+            resolve(res);
+          },
+          () => {
+            running--;
+            launch();
+          },
+        );
+        // Still waiting after the hedge delay with only one in flight: start the backup alongside.
+        hedgeTimer = setTimeout(() => running < 2 && launch(), GEMINI_HEDGE_MS);
+      };
+      launch();
+    });
+  } catch {
+    logger.error({ errors }, `${loggerContext}: all models failed`);
+    throw new GeminiApiError(`${loggerContext}: all models failed`, { errors });
+  } finally {
+    for (const c of controllers) c.abort();
+  }
 }
 
 export async function analyzeWasteWithGemini(
@@ -175,6 +250,9 @@ export async function analyzeWasteWithGemini(
           type: "OBJECT",
           properties: {
             suggestedCategory: { type: "STRING", enum: [...input.categories, "UNCERTAIN"] },
+            ...(input.materials?.length
+              ? { detectedMaterials: { type: "ARRAY", items: { type: "STRING", enum: input.materials.map((m) => m.key) } } }
+              : {}),
             objectType: { type: "STRING" },
             visualCondition: { type: "STRING" },
             visibleDamage: { type: "STRING" },
@@ -219,8 +297,10 @@ export async function analyzeWasteWithGemini(
       ? (parsed.data.suggestedCategory as WasteCategory)
       : null;
 
+  const allowed = new Set(input.materials?.map((m) => m.key) ?? []);
   return {
     suggestedCategory,
+    detectedMaterials: [...new Set((parsed.data.detectedMaterials ?? []).filter((k) => allowed.has(k)))].slice(0, 6),
     objectType: parsed.data.objectType,
     visualCondition: parsed.data.visualCondition,
     visibleDamage: parsed.data.visibleDamage,
@@ -257,7 +337,7 @@ const valueEstimationSchema = z.object({
 
 function valueEstimationLanguageInstruction(language: AnalysisLanguage): string {
   if (language === "bn") {
-    return "Write estimatedValueBasis and environmentalImpactStatement in natural, everyday Bengali (Bangla), the way a Bangladeshi recycling app would phrase it for a general audience — not stiff or word-for-word translated English. Keep brand names and model names/numbers in their original Latin script, and use standard Arabic numerals (0-9), not Bengali numeral glyphs.";
+    return "Write estimatedValueBasis and environmentalImpactStatement in natural, everyday Bengali (Bangla), the way a Bangladeshi recycling app would phrase it for a general audience, not stiff or word-for-word translated English. Keep brand names and model names/numbers in their original Latin script, and use standard Arabic numerals (0-9), not Bengali numeral glyphs.";
   }
   return "Write estimatedValueBasis and environmentalImpactStatement in clear, concise English.";
 }
@@ -295,7 +375,7 @@ export async function estimateWasteValueWithGemini(
     JSON.stringify(userAnswers, null, 2),
     "",
     "Determine:",
-    "1. estimatedScrapValue: The strict scrap material value in BDT (number), calculated as the estimated raw weight of the item multiplied by a per-kg price you choose from within the category's LIVE MARKET PRICES min-max range — pick nearer the max end for clean/well-sorted material and nearer the min end for mixed/contaminated/lower-quality material. Use null if impossible to estimate.",
+    "1. estimatedScrapValue: The strict scrap material value in BDT (number), calculated as the estimated raw weight of the item multiplied by a per-kg price you choose from within the category's LIVE MARKET PRICES min-max range, pick nearer the max end for clean/well-sorted material and nearer the min end for mixed/contaminated/lower-quality material. Use null if impossible to estimate.",
     "2. estimatedValueMin: The lowest estimated SECOND-HAND RESALE value in BDT (number). If the item is a functional/repairable electronic device or valuable item, DO NOT use the raw scrap price. Use your internal knowledge to estimate its real refurbished/resale value! If it's completely destroyed, this can equal the scrap value.",
     "3. estimatedValueMax: The highest estimated SECOND-HAND RESALE value in BDT (number). Use null if not applicable.",
     "4. estimatedValueBasis: A short string explaining what information this price range is based on (e.g. 'Priced as a refurbished item based on visual working condition, rather than raw scrap weight').",

@@ -5,6 +5,7 @@ import { ErrorBanner } from "@/components/ErrorBanner";
 import { Badge, Field, Panel, PrimaryButton, SecondaryButton, TextInput, errorText, useFormat, useMaterialLabel } from "@/components/staff/StaffUI";
 import { getAdminCategories, updateAdminCategory, type CategorySetting, type GradeGuide, type MaterialGrade } from "@/lib/api/launch";
 import { useL } from "@/lib/useL";
+import { MaterialsPanel } from "./MaterialsPanel";
 
 const GRADES: MaterialGrade[] = ["A", "B", "C"];
 
@@ -43,6 +44,7 @@ export function CategoriesTab() {
 
   return (
     <div className="flex flex-col gap-4">
+      <MaterialsPanel />
       {error && <ErrorBanner>{error}</ErrorBanner>}
       <Panel title={L("জিনিসের ধরন ও গ্রেড", "Materials & grading")}>
         <p className="mb-4 text-[14px] text-neutral-600">

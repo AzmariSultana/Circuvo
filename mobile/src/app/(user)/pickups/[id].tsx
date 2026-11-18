@@ -1,4 +1,6 @@
 import { Image } from "expo-image";
+import { formatItemAmount } from "@/features/pickups/amount";
+import { useItemLabel } from "@/features/catalog/hooks";
 import { router, useLocalSearchParams } from "expo-router";
 import { HandCoins } from "lucide-react-native";
 import { useState } from "react";
@@ -19,8 +21,8 @@ import {
   usePickupRoom,
   useRatePickup,
 } from "@/features/pickups/hooks";
-import { categoryLabel, describeWeight, pickupStatus, summarizeCategories } from "@/features/pickups/meta";
-import { useT } from "@/i18n/I18nProvider";
+import { describeWeight, pickupStatus, summarizeCategories } from "@/features/pickups/meta";
+import { useI18n, useT } from "@/i18n/I18nProvider";
 import { useFormat } from "@/i18n/useFormat";
 import { confirm } from "@/lib/confirm";
 import { errorMessage } from "@/lib/errors";
@@ -30,6 +32,7 @@ import { radius, space } from "@/theme/tokens";
 
 export default function PickupDetailScreen() {
   const t = useT();
+  const itemLabel = useItemLabel();
   const format = useFormat();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data: pickup, isPending, error, refetch, isRefetching } = usePickup(id);
@@ -52,13 +55,13 @@ export default function PickupDetailScreen() {
     <Screen edges={[]} refreshing={isRefetching} onRefresh={() => void refetch()}>
       <View style={styles.title}>
         <Stamp label={status.label} tone={status.tone} />
-        <Text variant="h1">{summarizeCategories(pickup.items, t, 3)}</Text>
+        <Text variant="h1">{summarizeCategories(pickup.items, itemLabel, 3)}</Text>
         <Text tone="muted">{format.shortDate(pickup.pickupDate)}</Text>
       </View>
 
       {stop && pickup.stoppedAt && (
         <ErrorState
-          message={t.pickups.paused(`${t.stopReasons[stop.reason]}${stop.customReason ? ` — ${stop.customReason}` : ""}`)}
+          message={t.pickups.paused(`${t.stopReasons[stop.reason]}${stop.customReason ? `, ${stop.customReason}` : ""}`)}
         />
       )}
 
@@ -168,6 +171,8 @@ function RateSection({ pickupId }: { pickupId: string }) {
 }
 
 function DetailsSection({ pickup }: { pickup: PickupDetail }) {
+  const itemLabel = useItemLabel();
+  const { locale } = useI18n();
   const t = useT();
   const { colors } = useTheme();
   const format = useFormat();
@@ -184,16 +189,8 @@ function DetailsSection({ pickup }: { pickup: PickupDetail }) {
         {pickup.items.map((item) => (
           <LedgerRow
             key={item.id}
-            label={categoryLabel(item.category, t)}
-            value={
-              item.exactWeightKg != null
-                ? format.kg(item.exactWeightKg)
-                : item.quantity
-                  ? item.quantityUnit === "kg"
-                    ? format.kg(item.quantity)
-                    : `${item.quantity} ${item.quantityUnit ?? ""}`.trim()
-                  : "—"
-            }
+            label={itemLabel(item)}
+            value={formatItemAmount(item, locale === "bn") ?? "-"}
           />
         ))}
         {weight && <LedgerRow label={t.pickups.weight} value={weight} />}

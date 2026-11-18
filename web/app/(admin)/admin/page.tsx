@@ -47,7 +47,7 @@ import { useRequireRole } from "@/lib/auth/AuthContext";
 import { cn } from "@/lib/utils";
 
 const RANGES: OverviewRange[] = ["today", "7d", "30d"];
-const CITIES: OverviewCity[] = ["ALL", "DNCC", "DSCC"];
+const CITIES: OverviewCity[] = ["ALL", "DNCC", "DSCC", "NONE"];
 const KNOWN_SCRAP_CATEGORIES = new Set([
   "PLASTIC",
   "PAPER",
@@ -546,7 +546,7 @@ export default function AdminOverviewPage() {
                   {formatNum(overview.operations.inFlightPickups.total)}
                 </p>
                 <span className="mt-1 block text-[11px] text-neutral-500">
-                  {formatNum(overview.operations.collectorStock.totalKg, 1)} ${L("কেজি", "kg")} in collector stock
+                  {formatNum(overview.operations.collectorStock.totalKg, 1)} {L("কেজি কালেক্টরদের কাছে মজুদ", "kg in collector stock")}
                 </span>
               </div>
             </div>
@@ -563,7 +563,7 @@ export default function AdminOverviewPage() {
                   {formatNum(overview.pickups.completed.value)}
                 </p>
                 <span className="mt-1 block text-[11px] text-primary-700 font-semibold">
-                  {formatNum(overview.scrap.totalKg.value, 1)} ${L("কেজি", "kg")} recovered
+                  {formatNum(overview.scrap.totalKg.value, 1)} {L("কেজি সংগ্রহ হয়েছে", "kg recovered")}
                 </span>
               </div>
             </div>
@@ -701,7 +701,7 @@ export default function AdminOverviewPage() {
                     </p>
                   </div>
                   <span className="font-data text-h4 font-extrabold text-primary-800">
-                    {formatNum(overview.operations.dealerTransactions?.verifiedRecycledKg ?? 0, 1)} ${L("কেজি", "kg")}
+                    {formatNum(overview.operations.dealerTransactions?.verifiedRecycledKg ?? 0, 1)} {L("কেজি", "kg")}
                   </span>
                 </div>
 
@@ -715,7 +715,7 @@ export default function AdminOverviewPage() {
                     </p>
                   </div>
                   <span className="font-data text-h4 font-extrabold text-neutral-900">
-                    {formatNum(overview.operations.dealerTransactions?.aggregatedTradedKg ?? 0, 1)} ${L("কেজি", "kg")}
+                    {formatNum(overview.operations.dealerTransactions?.aggregatedTradedKg ?? 0, 1)} {L("কেজি", "kg")}
                   </span>
                 </div>
 
@@ -729,7 +729,7 @@ export default function AdminOverviewPage() {
                     </p>
                   </div>
                   <span className="font-data text-h4 font-extrabold text-neutral-900">
-                    {formatNum(overview.operations.handovers.acceptedKgInPeriod.value, 1)} ${L("কেজি", "kg")}
+                    {formatNum(overview.operations.handovers.acceptedKgInPeriod.value, 1)} {L("কেজি", "kg")}
                   </span>
                 </div>
 
@@ -748,7 +748,7 @@ export default function AdminOverviewPage() {
                   </div>
                   <span className="font-data text-body-sm font-bold text-[#6D28D9]">
                     {formatNum(overview.operations.governmentPrograms?.totalCollectedKg ?? 0, 1)} /{" "}
-                    {formatNum(overview.operations.governmentPrograms?.totalTargetKg ?? 0, 0)} ${L("কেজি", "kg")}
+                    {formatNum(overview.operations.governmentPrograms?.totalTargetKg ?? 0, 0)} {L("কেজি", "kg")}
                   </span>
                 </div>
               </div>
@@ -1063,7 +1063,7 @@ export default function AdminOverviewPage() {
                               </div>
                             </td>
                             <td className="py-2.5 px-3 text-right font-data tabular-nums font-bold text-[#147D64]">
-                              {formatNum(row.kg, 1)} ${L("কেজি", "kg")}
+                              {formatNum(row.kg, 1)} {L("কেজি", "kg")}
                             </td>
                             <td className="py-2.5 pl-3 text-right font-data tabular-nums text-neutral-700">
                               <div className="inline-flex items-center gap-2">

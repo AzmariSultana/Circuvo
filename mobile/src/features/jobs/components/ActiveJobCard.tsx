@@ -6,7 +6,7 @@ import type { PickupSummary } from "@/api/pickups";
 import { Button, Card, ErrorState, Stamp, Text } from "@/components/ui";
 import { ChatButton } from "@/features/chat/ChatButton";
 import { usePickupRoom } from "@/features/pickups/hooks";
-import { categoryLabel, describeWeight, pickupStatus, summarizeCategories } from "@/features/pickups/meta";
+import { describeWeight, pickupStatus, summarizeCategories } from "@/features/pickups/meta";
 import { useT } from "@/i18n/I18nProvider";
 import { useFormat } from "@/i18n/useFormat";
 import { openDirections } from "@/lib/geo";
@@ -19,11 +19,13 @@ import { useLocationBroadcast } from "../useLocationBroadcast";
 
 import { JobStepper } from "./JobStepper";
 import { StopJobSheet } from "./StopJobSheet";
+import { itemKey, useItemLabel } from "@/features/catalog/hooks";
 
 /** The collector's current job: one big next action per stage, sized for outdoor use. */
 export function ActiveJobCard({ job }: { job: PickupSummary }) {
   const { colors, accent } = useTheme();
   const t = useT();
+  const itemLabel = useItemLabel();
   const format = useFormat();
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
@@ -53,8 +55,8 @@ export function ActiveJobCard({ job }: { job: PickupSummary }) {
     action();
   }
 
-  const parsedWeights = Object.fromEntries(job.items.map((item) => [item.category, Number(weights[item.category])]));
-  const weightsValid = job.items.every((item) => parsedWeights[item.category] > 0);
+  const parsedWeights = Object.fromEntries(job.items.map((item) => [itemKey(item), Number(weights[itemKey(item)])]));
+  const weightsValid = job.items.every((item) => parsedWeights[itemKey(item)] > 0);
 
   if (stopping) return <StopJobSheet pickupId={job.id} onDone={() => setStopping(false)} />;
 
@@ -73,7 +75,7 @@ export function ActiveJobCard({ job }: { job: PickupSummary }) {
       <JobStepper status={job.status} />
 
       <View style={[styles.slip, { borderColor: colors.rule }]}>
-        <Text variant="smallStrong">{summarizeCategories(job.items, t, 4)}</Text>
+        <Text variant="smallStrong">{summarizeCategories(job.items, itemLabel, 4)}</Text>
         <Text variant="data" tone="muted">
           {[format.shortDate(job.pickupDate), weight].filter(Boolean).join(" · ")}
         </Text>
@@ -103,15 +105,15 @@ export function ActiveJobCard({ job }: { job: PickupSummary }) {
           {job.items.map((item) => (
             <View key={item.id} style={[styles.weightRow, { borderColor: colors.ruleStrong }]}>
               <Text variant="bodyStrong" style={styles.weightLabel}>
-                {categoryLabel(item.category, t)}
+                {itemLabel(item)}
               </Text>
               <TextInput
-                value={weights[item.category] ?? ""}
-                onChangeText={(text) => setWeights((w) => ({ ...w, [item.category]: text.replace(/[^0-9.]/g, "") }))}
+                value={weights[itemKey(item)] ?? ""}
+                onChangeText={(text) => setWeights((w) => ({ ...w, [itemKey(item)]: text.replace(/[^0-9.]/g, "") }))}
                 keyboardType="decimal-pad"
                 placeholder="0.0"
                 placeholderTextColor={colors.inkFaint}
-                accessibilityLabel={t.collector.weightLabel(categoryLabel(item.category, t))}
+                accessibilityLabel={t.collector.weightLabel(itemLabel(item))}
                 style={[styles.weightInput, { color: colors.ink }]}
               />
               <Text variant="data" tone="muted">

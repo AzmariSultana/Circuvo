@@ -1,5 +1,6 @@
 "use client";
 
+import { useMaterialName } from "@/lib/materials";
 import { useL } from "@/lib/useL";
 
 import * as React from "react";
@@ -297,7 +298,7 @@ function GovernmentDashboardContent() {
     [intlLocale],
   );
 
-  const formatCategoryName = (cat: string) => (isWasteCategory(cat) ? tWaste(`${cat}.label`) : cat);
+  const formatCategoryName = useMaterialName();
 
   const formatTrendAxisDate = (val: string) => {
     const parsed = /^\d{4}-\d{2}-\d{2}$/.test(val) ? new Date(`${val}T00:00:00+06:00`) : new Date(val);
@@ -577,7 +578,7 @@ function GovernmentDashboardContent() {
                   </div>
                   <div className="text-right">
                     <p className="font-data text-h4 font-extrabold text-primary-800">
-                      {nf1.format(overview.verifiedRecycledKg ?? 0)} ${L("কেজি", "kg")}
+                      {nf1.format(overview.verifiedRecycledKg ?? 0)} {L("কেজি", "kg")}
                     </p>
                     <p className="text-[11px] text-neutral-500">
                       {nf.format(overview.approvedRecyclersCount ?? 0)} approved recyclers
@@ -601,7 +602,7 @@ function GovernmentDashboardContent() {
                   </div>
                   <div className="text-right">
                     <p className="font-data text-h4 font-extrabold text-neutral-900">
-                      {nf1.format(overview.aggregatedTradedKg ?? 0)} ${L("কেজি", "kg")}
+                      {nf1.format(overview.aggregatedTradedKg ?? 0)} {L("কেজি", "kg")}
                     </p>
                     <p className="text-[11px] text-neutral-500">
                       {nf.format(overview.approvedScrapDealersCount ?? 0)} scrap dealers (pre-recycling)
@@ -625,7 +626,7 @@ function GovernmentDashboardContent() {
                   </div>
                   <div className="text-right">
                     <p className="font-data text-h4 font-extrabold text-neutral-900">
-                      {nf1.format(overview.acceptedHandoversKg ?? 0)} ${L("কেজি", "kg")}
+                      {nf1.format(overview.acceptedHandoversKg ?? 0)} {L("কেজি", "kg")}
                     </p>
                     <p className="text-[11px] text-neutral-500">
                       {nf.format(overview.pendingHandoversCount ?? 0)} pending ({nf1.format(overview.pendingHandoversKg ?? 0)} kg)
@@ -937,7 +938,7 @@ function GovernmentDashboardContent() {
                                   {nf.format(spot.completedRequests)}
                                 </td>
                                 <td className="py-2 pl-2 text-right font-data tabular-nums font-bold text-primary-800">
-                                  {spot.recoveredKg !== null ? `${nf1.format(spot.recoveredKg)} ${L("কেজি", "kg")}` : "—"}
+                                  {spot.recoveredKg !== null ? `${nf1.format(spot.recoveredKg)} ${L("কেজি", "kg")}` : "-"}
                                 </td>
                               </tr>
                             ))}
@@ -1039,7 +1040,7 @@ function GovernmentDashboardContent() {
                             <div className="flex items-center justify-between text-caption font-semibold text-neutral-700 mb-1.5">
                               <span className="font-data">
                                 {L("সংগৃহীত:", "Collected:")} <strong>{nf1.format(prog.collectedWeightKg)} kg</strong> of{" "}
-                                {nf1.format(prog.targetWeightKg)} ${L("কেজি", "kg")} target
+                                {L("লক্ষ্য", "Target")} {nf1.format(prog.targetWeightKg)} {L("কেজি", "kg")}
                               </span>
                               <span className="font-data font-bold text-primary-700">{pct}%</span>
                             </div>
@@ -1153,7 +1154,7 @@ function GovernmentDashboardContent() {
                               </span>
                             </td>
                             <td className="py-3 px-4 text-right font-data tabular-nums font-bold text-neutral-900">
-                              {nf1.format(tr.totalWeightKg)} ${L("কেজি", "kg")}
+                              {nf1.format(tr.totalWeightKg)} {L("কেজি", "kg")}
                             </td>
                             <td className="py-3 px-4 text-caption text-neutral-600">{dateFormatted}</td>
                             <td className="py-3 px-4 text-right">

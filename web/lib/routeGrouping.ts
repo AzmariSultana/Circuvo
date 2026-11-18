@@ -2,7 +2,7 @@ import type { SuggestedRouteStop } from "@/lib/api/routes";
 import type { PickupRequestSummary } from "@/lib/api/pickups";
 
 export interface GroupedRouteStop {
-  /** Stable key for React lists — the first pickup's id. */
+  /** Stable key for React lists, the first pickup's id. */
   key: string;
   /** Display sequence, renumbered after grouping (1-indexed). */
   sequence: number;
@@ -28,7 +28,7 @@ export function groupHasSingleDate(group: GroupedRouteStop): boolean {
 
 /**
  * Collapses consecutive stops for the same household into a single visual
- * stop — it's one physical visit, even though each pickup request keeps its
+ * stop, it's one physical visit, even though each pickup request keeps its
  * own offer, weight record and payment underneath, and even if the requests
  * were originally scheduled on different dates (e.g. one is a backlog pickup
  * carried over alongside today's). Only merges ADJACENT stops: the route
@@ -81,7 +81,7 @@ export interface RouteMapWaypoint {
 }
 
 /**
- * One pin per physical location, for the map only — separate from the list's
+ * One pin per physical location, for the map only, separate from the list's
  * household+date grouping. Two stops for the same household within ~120m
  * (e.g. the household's saved address geocoding slightly differently between
  * two requests) collapse into one pin; proximity alone never merges pins

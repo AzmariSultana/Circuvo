@@ -1,5 +1,8 @@
 "use client";
 
+import { formatItemAmount } from "@/lib/estimate";
+import { itemKey, useItemLabel } from "@/lib/materials";
+
 import { useL } from "@/lib/useL";
 import * as React from "react";
 import Image from "next/image";
@@ -389,6 +392,7 @@ function ActiveJobCard({
     (category: string) => (isWasteCategory(category) ? tWaste(`${category}.label`) : category),
     [tWaste],
   );
+  const itemLabel = useItemLabel(categoryLabel);
   const PICKUP_STATUS_LABEL = usePickupStatusLabel();
   const STOP_REASON_LABEL = usePickupStopReasonLabel();
 
@@ -431,7 +435,7 @@ function ActiveJobCard({
     const initial: Record<string, string> = {};
     for (const item of job.items) {
       if (typeof item.exactWeightKg === "number" && item.exactWeightKg > 0) {
-        initial[item.category] = String(item.exactWeightKg);
+        initial[itemKey(item)] = String(item.exactWeightKg);
       }
     }
     return initial;
@@ -441,9 +445,9 @@ function ActiveJobCard({
     if (!job.bidAmountsPerKg) return 0;
     let total = 0;
     for (const item of job.items) {
-      const rate = job.bidAmountsPerKg[item.category] ?? 0;
+      const rate = job.bidAmountsPerKg[itemKey(item)] ?? 0;
       if (rate <= 0) continue;
-      const entered = Number(normalizeDigits(exactWeights[item.category] ?? ""));
+      const entered = Number(normalizeDigits(exactWeights[itemKey(item)] ?? ""));
       const kg = Number.isFinite(entered) && entered > 0 ? entered : (item.exactWeightKg ?? 0);
       if (kg > 0) total += kg * rate;
     }
@@ -688,7 +692,7 @@ function ActiveJobCard({
             }
             const verifiedTotal = pickup.bidAmountsPerKg
               ? pickup.items.reduce(
-                  (sum, it) => sum + (it.exactWeightKg ?? 0) * (pickup.bidAmountsPerKg?.[it.category] ?? 0),
+                  (sum, it) => sum + (it.exactWeightKg ?? 0) * (pickup.bidAmountsPerKg?.[itemKey(it)] ?? 0),
                   0,
                 )
               : 0;
@@ -807,19 +811,19 @@ function ActiveJobCard({
     const weights: Record<string, number> = {};
     const verifiedScalePhotos: Record<string, string> = {};
     for (const item of job.items) {
-      const raw = normalizeDigits(exactWeights[item.category] ?? "");
+      const raw = normalizeDigits(exactWeights[itemKey(item)] ?? "");
       const num = Number(raw);
       if (!raw.trim() || !Number.isFinite(num) || num <= 0) {
-        setStatusError(t("enterValidWeight", { category: categoryLabel(item.category) }));
+        setStatusError(t("enterValidWeight", { category: itemLabel(item) }));
         return;
       }
-      const scalePhotoUrl = scalePhotos[item.category];
+      const scalePhotoUrl = scalePhotos[itemKey(item)];
       if (!scalePhotoUrl) {
-        setStatusError(t("scalePhotoRequired", { category: categoryLabel(item.category) }));
+        setStatusError(t("scalePhotoRequired", { category: itemLabel(item) }));
         return;
       }
-      weights[item.category] = num;
-      verifiedScalePhotos[item.category] = scalePhotoUrl;
+      weights[itemKey(item)] = num;
+      verifiedScalePhotos[itemKey(item)] = scalePhotoUrl;
     }
     setStatusError(null);
     setSubmittingWeights(true);
@@ -927,7 +931,7 @@ function ActiveJobCard({
                   <div className="mt-1 flex flex-wrap items-center gap-2 text-caption text-neutral-600">
                     <span className="font-data font-semibold text-neutral-800">{orderNumber(job.id)}</span>
                     <span>·</span>
-                    <span>{job.items.map((i) => categoryLabel(i.category)).join(" · ")}</span>
+                    <span>{job.items.map((i) => itemLabel(i)).join(" · ")}</span>
                     {formatEstimatedWeightRange(job.estimatedMinKg, job.estimatedMaxKg, job.items, { locale }) && (
                       <>
                         <span>·</span>
@@ -1097,7 +1101,7 @@ function ActiveJobCard({
                     className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-2 py-0.5 text-caption font-bold text-neutral-900"
                   >
                     <MaterialCategorySticker category={i.category} className="h-5 w-6" />
-                    <span>{categoryLabel(i.category)}</span>
+                    <span>{itemLabel(i)}</span>
                   </span>
                 ))}
               </div>
@@ -1358,19 +1362,15 @@ function ActiveJobCard({
 
                     <div className="flex flex-col gap-3">
                       {job.items.map((item) => {
-                        const quantityLabel = item.exactWeightKg
-                          ? `${item.exactWeightKg} kg`
-                          : item.quantity && item.quantityUnit
-                            ? `${item.quantity} ${item.quantityUnit}`
-                            : t("pending");
-                        const agreedRate = job.bidAmountsPerKg?.[item.category];
-                        const scalePhotoUrl = scalePhotos[item.category];
-                        const isUploadingThis = uploadingCategory === item.category;
-                        const fileInputId = `scale-photo-${job.id}-${item.category}`;
+                        const quantityLabel = formatItemAmount(item, locale === "bn") ?? t("pending");
+                        const agreedRate = job.bidAmountsPerKg?.[itemKey(item)];
+                        const scalePhotoUrl = scalePhotos[itemKey(item)];
+                        const isUploadingThis = uploadingCategory === itemKey(item);
+                        const fileInputId = `scale-photo-${job.id}-${itemKey(item)}`;
 
                         return (
                           <div
-                            key={item.category}
+                            key={itemKey(item)}
                             className="flex flex-col gap-4 rounded-2xl border border-neutral-200 bg-neutral-50/70 p-4"
                           >
                             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -1378,7 +1378,7 @@ function ActiveJobCard({
                                 <MaterialCategorySticker category={item.category} className="h-10 w-12 shrink-0" />
                                 <div>
                                   <p className="text-body font-bold text-neutral-900">
-                                    {categoryLabel(item.category)}
+                                    {itemLabel(item)}
                                   </p>
                                   <p className="mt-0.5 text-caption font-medium text-neutral-600">
                                     {quantityLabel}
@@ -1397,14 +1397,14 @@ function ActiveJobCard({
                                   comfortable
                                   disabled={weightsLocked}
                                   className="bg-white text-right font-data text-h4 font-bold"
-                                  value={exactWeights[item.category] ?? ""}
+                                  value={exactWeights[itemKey(item)] ?? ""}
                                   onChange={(e) => {
                                     const cleaned = normalizeDigits(e.target.value)
                                       .replace(/[^0-9.]/g, "")
                                       .replace(/(\..*)\./g, "$1");
                                     setExactWeights((prev) => ({
                                       ...prev,
-                                      [item.category]: cleaned,
+                                      [itemKey(item)]: cleaned,
                                     }));
                                   }}
                                   icon={<span className="font-bold text-neutral-500">kg</span>}
@@ -1420,12 +1420,12 @@ function ActiveJobCard({
                                   key={g}
                                   type="button"
                                   role="radio"
-                                  aria-checked={grades[item.category] === g}
+                                  aria-checked={grades[itemKey(item)] === g}
                                   disabled={weightsLocked}
-                                  onClick={() => setGrades((prev) => ({ ...prev, [item.category]: g }))}
+                                  onClick={() => setGrades((prev) => ({ ...prev, [itemKey(item)]: g }))}
                                   className={cn(
                                     "min-h-[40px] rounded-lg border px-3 text-caption font-semibold",
-                                    grades[item.category] === g ? "border-role-collector-500 bg-role-collector-50 text-role-collector-700" : "border-neutral-300 bg-white text-neutral-700",
+                                    grades[itemKey(item)] === g ? "border-role-collector-500 bg-role-collector-50 text-role-collector-700" : "border-neutral-300 bg-white text-neutral-700",
                                   )}
                                 >
                                   {g === "A" ? L("A · পরিষ্কার", "A · clean") : g === "B" ? L("B · সাধারণ", "B · normal") : L("C · ময়লা/মিশ্র", "C · dirty/mixed")}
@@ -1444,7 +1444,7 @@ function ActiveJobCard({
                                     >
                                       <Image
                                         src={resolvePhotoUrl(scalePhotoUrl)}
-                                        alt={t("scalePhotoAlt", { category: categoryLabel(item.category) })}
+                                        alt={t("scalePhotoAlt", { category: itemLabel(item) })}
                                         width={48}
                                         height={48}
                                         unoptimized
@@ -1490,7 +1490,7 @@ function ActiveJobCard({
                                 onChange={(event) => {
                                   const file = event.target.files?.[0];
                                   event.target.value = "";
-                                  void handleScalePhotoUpload(item.category, file);
+                                  void handleScalePhotoUpload(itemKey(item), file);
                                 }}
                               />
                             </div>

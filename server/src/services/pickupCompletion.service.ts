@@ -1,3 +1,4 @@
+import { itemKey } from "../lib/materials";
 import { PaymentMethod, PaymentStatus, PickupStatus } from "@prisma/client";
 import type { PickupRequest, PickupTrackingEvent } from "@prisma/client";
 import { prisma } from "../lib/prisma";
@@ -38,14 +39,14 @@ export type CompletePickupWeightsResult =
 
 /** Computes total payable BDT (rounded to the paisa) from verified weights and accepted per-kg bid. */
 export function computeVerifiedPickupPayableAmount(
-  items: ReadonlyArray<{ category: string; exactWeightKg: number | null }>,
+  items: ReadonlyArray<{ category: string; materialKey?: string | null; exactWeightKg: number | null }>,
   bidAmountsPerKg: Record<string, number> | null | undefined,
 ): number {
   if (!bidAmountsPerKg) return 0;
   let total = 0;
   for (const item of items) {
     const kg = item.exactWeightKg ?? 0;
-    const rate = bidAmountsPerKg[item.category] ?? 0;
+    const rate = bidAmountsPerKg[itemKey(item)] ?? 0;
     if (kg > 0 && rate > 0) {
       total += kg * rate;
     }
@@ -118,7 +119,7 @@ export async function completePickupWithWeights(
     const [items, acceptedOffer] = await Promise.all([
       tx.pickupRequestItem.findMany({
         where: { pickupRequestId },
-        select: { category: true, exactWeightKg: true },
+        select: { category: true, materialKey: true, exactWeightKg: true },
       }),
       tx.offer.findFirst({
         where: { pickupRequestId, status: "ACCEPTED" },
@@ -135,7 +136,7 @@ export async function completePickupWithWeights(
       await addToStock(
         tx,
         pickup.assignedCollectorId,
-        items.map((item) => ({ category: item.category, kg: item.exactWeightKg ?? 0 })),
+        items.map((item) => ({ material: itemKey(item), kg: item.exactWeightKg ?? 0 })),
       );
 
       if (amount > 0) {

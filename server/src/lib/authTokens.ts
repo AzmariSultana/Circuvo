@@ -76,7 +76,7 @@ export async function rotateRefreshToken(rawToken: string): Promise<TokenPair> {
   if (existing.revokedAt) {
     // Two tabs (or app + widget) refreshing at the same instant both present
     // the same token; the loser arrives a moment after the winner rotated it.
-    // That is not theft — let it through within a short grace window.
+    // That is not theft, let it through within a short grace window.
     const isConcurrentRefresh =
       existing.replacedByTokenId !== null && Date.now() - existing.revokedAt.getTime() < REFRESH_REUSE_GRACE_MS;
     if (isConcurrentRefresh) {

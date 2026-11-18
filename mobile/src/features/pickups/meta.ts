@@ -30,7 +30,7 @@ export function pickupStatus(status: PickupStatus, t: Dictionary): { label: stri
   return { label: t.pickupStatus[status], tone: PICKUP_STATUS_TONE[status] };
 }
 
-/** Statuses where the pickup is still in motion — shown under "Active". */
+/** Statuses where the pickup is still in motion, shown under "Active". */
 export const ACTIVE_STATUSES: PickupStatus[] = ["PENDING", "ASSIGNED", "EN_ROUTE", "ARRIVED", "VERIFYING_WEIGHTS"];
 
 /** Ordered progress steps for the timeline; labels come from `t.progress`. */
@@ -52,19 +52,18 @@ export function categoryLabel(category: string, t: Dictionary): string {
 }
 
 /** "Plastic, Paper +2" */
-export function summarizeCategories(items: PickupItem[], t: Dictionary, max = 2): string {
-  const labels = items.map((item) => categoryLabel(item.category, t));
+/** label: useItemLabel() so sub-types show their own name ("তামা"). */
+export function summarizeCategories(items: PickupItem[], label: (item: PickupItem) => string, max = 2): string {
+  const labels = items.map(label);
   if (labels.length <= max) return labels.join(", ");
   return `${labels.slice(0, max).join(", ")} +${labels.length - max}`;
 }
 
-/** Measured kg when weighed, otherwise the household's estimate. Mirrors web formatEstimatedWeightRange. */
+/** Measured kg when weighed, otherwise the server's estimate over all items (bags included). */
 export function describeWeight(items: PickupItem[], minKg: number | null, maxKg: number | null, t: Dictionary): string | null {
   const kg = (value: number) => t.common.kg(String(Number(value.toFixed(1))));
   const measured = items.filter((item) => item.exactWeightKg != null);
   if (measured.length > 0) return kg(measured.reduce((sum, item) => sum + (item.exactWeightKg ?? 0), 0));
-  const estimate = items.reduce((sum, item) => (item.quantityUnit === "kg" && item.quantity ? sum + item.quantity : sum), 0);
-  if (estimate > 0) return `~${kg(estimate)}`;
   if (minKg != null && maxKg != null && (minKg > 0 || maxKg > 0)) {
     return minKg === maxKg ? `~${kg(minKg)}` : t.common.kg(`${minKg}–${maxKg}`);
   }

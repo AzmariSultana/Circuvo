@@ -1,6 +1,6 @@
 import type { Dictionary } from "./en";
 
-/** বাংলা — key terms follow web/messages/bn.json so both apps use the same words. */
+/** বাংলা, key terms follow web/messages/bn.json so both apps use the same words. */
 const bn: Dictionary = {
   common: {
     appName: "সার্কুভো",
@@ -78,11 +78,11 @@ const bn: Dictionary = {
 
   categories: {
     PLASTIC: { label: "প্লাস্টিক", hint: "বোতল, পাত্র" },
-    PAPER: { label: "কাগজ", hint: "কার্ডবোর্ড, খবরের কাগজ" },
-    METAL: { label: "ধাতু", hint: "ক্যান, ভাঙারি" },
-    GLASS: { label: "কাচ", hint: "বোতল, বয়াম" },
-    ELECTRONIC: { label: "ই-বর্জ্য", hint: "তার, যন্ত্রপাতি" },
-    ORGANIC: { label: "জৈব", hint: "খাবার, বাগানের বর্জ্য" },
+    PAPER: { label: "কাগজ / পত্রিকা", hint: "কার্ডবোর্ড, খবরের কাগজ" },
+    METAL: { label: "লোহা / টিন / ধাতু", hint: "ক্যান, ভাঙারি" },
+    GLASS: { label: "কাঁচের বোতল ও বয়াম", hint: "বোতল, বয়াম" },
+    ELECTRONIC: { label: "পুরনো ইলেকট্রনিক্স", hint: "তার, যন্ত্রপাতি" },
+    ORGANIC: { label: "জৈব বর্জ্য", hint: "খাবার, বাগানের বর্জ্য" },
     MIXED: { label: "মিশ্র", hint: "পরে বাছাই হবে" },
     OTHER: { label: "অন্যান্য", hint: "অন্য যেকোনো কিছু" },
   },
@@ -244,7 +244,7 @@ const bn: Dictionary = {
     label: "গ্রিন পয়েন্ট",
     summary: (points, tier) => `${points} গ্রিন পয়েন্ট, ${tier} স্তর`,
     toNext: (points, tier) => `${tier} স্তরে যেতে আজীবন অর্জনে আরও ${points} পয়েন্ট লাগবে`,
-    topTier: "সর্বোচ্চ স্তরে পৌঁছেছেন — প্লাটিনাম উপহার আনলক হয়েছে",
+    topTier: "সর্বোচ্চ স্তরে পৌঁছেছেন, প্লাটিনাম উপহার আনলক হয়েছে",
   },
 
   rewards: {
@@ -310,8 +310,17 @@ const bn: Dictionary = {
     scanPrompt: "নিশ্চিত নন এটা কী?",
     scanPromptBody: "ধরন ও আনুমানিক দাম জানতে ভিশন এআই দিয়ে স্ক্যান করুন।",
     materials: "উপকরণ",
-    materialsHint: "যা যা আছে সব বেছে নিন। ওজন ঐচ্ছিক — সংগ্রাহক পাল্লায় মেপে নেবেন।",
+    materialsHint: "যা যা আছে সব বেছে নিন। ওজন ঐচ্ছিক, সংগ্রাহক পাল্লায় মেপে নেবেন।",
     estimatedKg: (category) => `${category}, আনুমানিক কেজি`,
+    groups: { PAPER: "কাগজ", PLASTIC: "প্লাস্টিক", METAL: "ধাতু", GLASS: "কাঁচ", ELECTRONIC: "ইলেকট্রনিক্স", ORGANIC: "জৈব", MIXED: "মিশ্র", OTHER: "অন্যান্য" },
+    kinds: (n) => `${n}টি ধরন, বেছে নিতে ট্যাপ করুন`,
+    whichKind: (group) => `${group}: কোন ধরনের?`,
+    whichKindHint: "যা যা আছে সব বেছে নিন। দাম ধরন অনুযায়ী আলাদা।",
+    cityTitle: "আপনার এলাকা কোন সিটি কর্পোরেশনে? (ইচ্ছা হলে)",
+    cityDNCC: "ঢাকা উত্তর",
+    cityDSCC: "ঢাকা দক্ষিণ",
+    cityUnsure: "জানি না",
+    cityLabel: "সিটি কর্পোরেশন",
     photos: "ছবি",
     photosHint: (max) => `সর্বোচ্চ ${max}টি। পরিষ্কার ছবিতে ভালো অফার পাওয়া যায়।`,
     fromScan: "আপনার ভিশন এআই স্ক্যান থেকে",
@@ -319,10 +328,10 @@ const bn: Dictionary = {
     address: "পিকআপের ঠিকানা",
     day: "পিকআপের দিন",
     notes: "নোট",
-    notesHint: "ঐচ্ছিক — গেটের কোড, তলা, কল করার ভালো সময়।",
+    notesHint: "ঐচ্ছিক, গেটের কোড, তলা, কল করার ভালো সময়।",
     notesLabel: "সংগ্রাহকের জন্য নোট",
     preferred: "পছন্দের সংগ্রাহক",
-    preferredHint: (max) => `ঐচ্ছিক — আপনার বিশ্বস্ত সর্বোচ্চ ${max} জন সংগ্রাহককে পিকআপটি আগে দেখান। নইলে কাছের সবাই দেখতে পাবেন।`,
+    preferredHint: (max) => `ঐচ্ছিক, আপনার বিশ্বস্ত সর্বোচ্চ ${max} জন সংগ্রাহককে পিকআপটি আগে দেখান। নইলে কাছের সবাই দেখতে পাবেন।`,
     chooseCollectors: "সংগ্রাহক বেছে নিন",
     changeCollectors: "সংগ্রাহক পরিবর্তন করুন",
     missing: (items) => `চালিয়ে যেতে ${items} যোগ করুন`,
@@ -362,7 +371,7 @@ const bn: Dictionary = {
     intro: "একটি জিনিস বা স্তূপের ছবি তুলুন। আমরা উপকরণটি শনাক্ত করব, কীভাবে প্রস্তুত করবেন তা জানাব এবং ভাঙারি হিসেবে এর দাম অনুমান করব।",
     describe: "আর কিছু জানানোর আছে? (ঐচ্ছিক)",
     describePlaceholder: "যেমন পুরোনো ল্যাপটপ, চালু হয় না",
-    analysing: "ছবি বিশ্লেষণ হচ্ছে — কয়েক সেকেন্ড লাগবে।",
+    analysing: "ছবি বিশ্লেষণ হচ্ছে, কয়েক সেকেন্ড লাগবে।",
     analyse: "বিশ্লেষণ করুন",
     questionsIntro: "সঠিক দাম জানাতে এগুলোর উত্তর দিন।",
     estimate: "আনুমানিক দাম দেখুন",
@@ -412,7 +421,7 @@ const bn: Dictionary = {
     copied: "কপি হয়েছে",
     share: "শেয়ার",
     shareMessage: (code, link) =>
-      `সার্কুভোতে যোগ দিন — বাড়ি থেকেই রিসাইকেলযোগ্য জিনিস বিক্রি করুন। আমার কোড ${code} ব্যবহার করলে 50 গ্রিন পয়েন্ট পাবেন: ${link}`,
+      `সার্কুভোতে যোগ দিন, বাড়ি থেকেই রিসাইকেলযোগ্য জিনিস বিক্রি করুন। আমার কোড ${code} ব্যবহার করলে 50 গ্রিন পয়েন্ট পাবেন: ${link}`,
     invited: "আমন্ত্রিত বন্ধু",
     successful: "সফল রেফারেল",
     earned: "অর্জিত পয়েন্ট",
@@ -425,7 +434,7 @@ const bn: Dictionary = {
     yourInvites: "আপনার আমন্ত্রণ",
     joined: (date, status) => `${date}-এ যোগ দিয়েছেন · ${status}`,
     emptyTitle: "এখনো কেউ নেই",
-    emptyBody: "আপনার কোড শেয়ার করুন — যাঁরা যোগ দেবেন তাঁরা এখানে দেখাবেন।",
+    emptyBody: "আপনার কোড শেয়ার করুন, যাঁরা যোগ দেবেন তাঁরা এখানে দেখাবেন।",
   },
 
   payments: {
@@ -439,7 +448,7 @@ const bn: Dictionary = {
       CARD: "কার্ড",
       MOBILE_BANKING: "মোবাইল ব্যাংকিং",
       SSLCOMMERZ: "অনলাইন",
-      NOT_SELECTED: "—",
+      NOT_SELECTED: "-",
     },
     emptyTitle: "এখনো কোনো পেমেন্ট নেই",
     emptyCollector: "আপনার সংগ্রহের ইতিহাস থেকে গ্রাহকদের টাকা দিন।",
@@ -460,7 +469,7 @@ const bn: Dictionary = {
     confirmPrompt: "আপনার কালেক্টর বলছেন তিনি এই টাকা নগদে দিয়েছেন। আপনি কি পেয়েছেন?",
     confirmReceived: "আমি পেয়েছি",
     notReceived: "পাইনি",
-    cashReported: "নগদ পেমেন্ট জানানো হয়েছে — পরিবার নিশ্চিত করার অপেক্ষায়।",
+    cashReported: "নগদ পেমেন্ট জানানো হয়েছে, পরিবার নিশ্চিত করার অপেক্ষায়।",
   },
 
   notifications: {
@@ -511,7 +520,7 @@ const bn: Dictionary = {
     stages: { travel: "যাত্রা", arrive: "পৌঁছানো", weigh: "ওজন", done: "সম্পন্ন" },
     progress: "কাজের অগ্রগতি",
     sharing: "গ্রাহকের সাথে আপনার অবস্থান শেয়ার হচ্ছে",
-    sharingDenied: "লোকেশনের অনুমতি নেই — গ্রাহক আপনাকে আসতে দেখতে পাবেন না",
+    sharingDenied: "লোকেশনের অনুমতি নেই, গ্রাহক আপনাকে আসতে দেখতে পাবেন না",
     sharingStarting: "লোকেশন শেয়ার শুরু হচ্ছে…",
     weighTitle: "প্রতিটি উপকরণ ওজন করুন",
     weightLabel: (category) => `${category}, কেজিতে ওজন`,
@@ -606,11 +615,11 @@ const bn: Dictionary = {
     emptyBody: "সিটি কর্পোরেশনে পাঠানো অনুরোধ এখানে দেখাবে।",
     materials: {
       PLASTIC: "প্লাস্টিক",
-      PAPER: "কাগজ",
-      METAL: "ধাতু",
-      GLASS: "কাচ",
-      ELECTRONIC: "ই-বর্জ্য",
-      ORGANIC: "জৈব",
+      PAPER: "কাগজ / পত্রিকা",
+      METAL: "লোহা / টিন / ধাতু",
+      GLASS: "কাঁচের বোতল ও বয়াম",
+      ELECTRONIC: "পুরনো ইলেকট্রনিক্স",
+      ORGANIC: "জৈব বর্জ্য",
       MIXED: "মিশ্র",
       OTHER: "অন্যান্য",
     },

@@ -1,5 +1,7 @@
 "use client";
 
+import { itemKey, useItemLabel } from "@/lib/materials";
+
 import * as React from "react";
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
@@ -79,7 +81,9 @@ function resolvePhotoUrl(url: string): string {
 
 function useItemName() {
   const tSell = useTranslations("sell");
-  return (category: string) => tSell(`items.${category}`);
+  const label = useItemLabel((c) => tSell(`items.${c}`));
+  // A family key ("PAPER") or an item (shows its material name, e.g. "কার্টন").
+  return (x: string | { category: string; materialKey?: string | null }) => (typeof x === "string" ? tSell(`items.${x}`) : label(x));
 }
 
 function useTaka() {
@@ -108,7 +112,8 @@ export function SaleCard({
   const locale = useLocale();
   const status = pickup.status;
   const hasCollector = WITH_COLLECTOR.includes(status);
-  const itemNames = pickup.items.map((i) => tSell(`items.${i.category}`)).join(", ");
+  const itemName = useItemName();
+  const itemNames = pickup.items.map((i) => itemName(i)).join(", ");
 
   return (
     <article className="overflow-hidden rounded-3xl border border-[#DFECE5] bg-white shadow-sm">
@@ -134,7 +139,7 @@ export function SaleCard({
                 className="inline-flex items-center gap-1.5 rounded-xl border border-[#DFECE5] bg-white/95 px-2.5 py-1 text-body-sm font-bold text-neutral-900 shadow-sm"
               >
                 <MaterialCategorySticker category={item.category} className="h-6 w-7" />
-                <span>{tSell(`items.${item.category}`)}</span>
+                <span>{itemName(item)}</span>
               </span>
             ))}
             {pickup.items.length === 0 && (
@@ -462,10 +467,10 @@ function Offers({ pickup, onAccepted }: { pickup: PickupRequestSummary; onAccept
                   <div key={item.id} className="flex items-center justify-between gap-3">
                     <dt className="flex items-center gap-2 text-neutral-800 font-medium">
                       <MaterialCategorySticker category={item.category} className="h-6 w-7 shrink-0" />
-                      <span>{t("rateFor", { item: itemName(item.category) })}</span>
+                      <span>{t("rateFor", { item: itemName(item) })}</span>
                     </dt>
                     <dd className="font-data font-bold tabular-nums text-[#147D64]">
-                      {t("perKg", { amount: taka(offer.bidAmountsPerKg?.[item.category] ?? 0) })}
+                      {t("perKg", { amount: taka(offer.bidAmountsPerKg?.[itemKey(item)] ?? 0) })}
                     </dd>
                   </div>
                 ))}
@@ -702,10 +707,10 @@ function WithCollector({
                 <div key={item.id} className="flex items-center justify-between gap-3">
                   <dt className="flex items-center gap-2 font-medium text-neutral-800">
                     <MaterialCategorySticker category={item.category} className="h-6 w-7 shrink-0" />
-                    <span>{t("offers.rateFor", { item: itemName(item.category) })}</span>
+                    <span>{t("offers.rateFor", { item: itemName(item) })}</span>
                   </dt>
                   <dd className="font-data font-bold tabular-nums text-[#147D64]">
-                    {t("offers.perKg", { amount: taka(rates[item.category] ?? 0) })}
+                    {t("offers.perKg", { amount: taka(rates[itemKey(item)] ?? 0) })}
                   </dd>
                 </div>
               ))}
@@ -833,7 +838,7 @@ function WeightsCheck({
   }, [previewPhotoUrl]);
 
   const rates = pickup.bidAmountsPerKg ?? {};
-  const total = (items ?? []).reduce((s, i) => s + (i.exactWeightKg ?? 0) * (rates[i.category] ?? 0), 0);
+  const total = (items ?? []).reduce((s, i) => s + (i.exactWeightKg ?? 0) * (rates[itemKey(i)] ?? 0), 0);
   const priorRejections = pickup.weightRejectionCount ?? 0;
   const quickReasons = [
     t("quickReasons.lowReading"),
@@ -934,7 +939,7 @@ function WeightsCheck({
       {error && <ErrorBanner>{error}</ErrorBanner>}
       <ul className="flex flex-col gap-2">
         {items.map((i) => {
-          const rawUrl = scalePhotoUrls[i.category];
+          const rawUrl = scalePhotoUrls[itemKey(i)];
           const scalePhotoSrc = rawUrl ? resolvePhotoUrl(rawUrl) : null;
           return (
             <li key={i.id} className="flex flex-col gap-3 rounded-2xl bg-white p-4 border border-warning-500/25 shadow-xs">
@@ -942,11 +947,11 @@ function WeightsCheck({
                 <span className="flex items-center gap-2.5 text-body-sm font-bold text-neutral-900">
                   <MaterialCategorySticker category={i.category} className="h-8 w-9 shrink-0" />
                   <span>
-                    {t("line", { item: itemName(i.category), kg: i.exactWeightKg ?? 0, rate: taka(rates[i.category] ?? 0) })}
+                    {t("line", { item: itemName(i), kg: i.exactWeightKg ?? 0, rate: taka(rates[itemKey(i)] ?? 0) })}
                   </span>
                 </span>
                 <span className="font-data text-data-base font-extrabold tabular-nums text-[#0F6E52]">
-                  {taka((i.exactWeightKg ?? 0) * (rates[i.category] ?? 0))}
+                  {taka((i.exactWeightKg ?? 0) * (rates[itemKey(i)] ?? 0))}
                 </span>
               </div>
               {scalePhotoSrc && (
@@ -957,7 +962,7 @@ function WeightsCheck({
                 >
                   <Image
                     src={scalePhotoSrc}
-                    alt={t("scalePhotoAlt", { item: itemName(i.category) })}
+                    alt={t("scalePhotoAlt", { item: itemName(i) })}
                     width={56}
                     height={56}
                     unoptimized

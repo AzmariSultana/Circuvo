@@ -53,7 +53,7 @@ export function TrackingCard({ pickup }: { pickup: PickupDetail }) {
 
       {live && (
         <View style={styles.distance} accessibilityLiveRegion="polite">
-          <Text variant="figure">{distance != null ? formatDistance(distance) : "—"}</Text>
+          <Text variant="figure">{distance != null ? formatDistance(distance) : "-"}</Text>
           <Text variant="small" tone="muted">
             {location ? t.pickups.away(format.relative(location.updatedAt)) : t.pickups.waitingLocation}
           </Text>

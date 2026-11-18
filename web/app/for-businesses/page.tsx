@@ -11,14 +11,14 @@ export default async function ForBusinessesPage() {
   return (
     <InfoPage
       title={L("ডিলার ও রিসাইক্লিং ব্যবসার জন্য", "For dealers and recycling businesses")}
-      intro={L("যাচাইকৃত কালেক্টরদের কাছ থেকে বাছাই করা মাল কিনুন — ওজন ও টাকার পরিষ্কার হিসাবসহ।", "Buy sorted scrap from verified collectors, with weights and payments on record.")}
+      intro={L("যাচাইকৃত কালেক্টরদের কাছ থেকে বাছাই করা মাল কিনুন, ওজন ও টাকার পরিষ্কার হিসাবসহ।", "Buy sorted scrap from verified collectors, with weights and payments on record.")}
       sections={[
         {
           heading: L("আপনি যা পাবেন", "What you get"),
           body: (
             <Bullets
               items={[
-                L("কেজিপ্রতি কেনার দর প্রকাশ — কালেক্টররা দেখে আপনার কাছে বিক্রি করেন।", "Publish per-kg buying rates — collectors see them and sell to you."),
+                L("কেজিপ্রতি কেনার দর প্রকাশ, কালেক্টররা দেখে আপনার কাছে বিক্রি করেন।", "Publish per-kg buying rates, collectors see them and sell to you."),
                 L("কালেক্টরদের হাতে থাকা মাল দেখে নিজে কেনার প্রস্তাব।", "See collectors' stock and make your own purchase offers."),
                 L("মাল পৌঁছালে ওজন ও গ্রেড যাচাই, পরিশোধ রেকর্ড।", "Verify weight and grade on delivery and record payment."),
                 L("মজুদ, সরবরাহকারী ও মাসিক রিপোর্ট।", "Inventory, supplier list and monthly reports."),

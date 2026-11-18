@@ -7,7 +7,7 @@ import type { PickupStatus } from "@/api/pickups";
 
 import { env } from "./env";
 
-/** Event names shared with server/src/realtime — same strings as web/lib/socket.ts. */
+/** Event names shared with server/src/realtime, same strings as web/lib/socket.ts. */
 export const SocketEvent = {
   join: "pickup:join",
   locationUpdate: "pickup:location-update",
