@@ -127,7 +127,7 @@ function PhoneMockup({ plasticRate }: { plasticRate: string | null }) {
           <span className="text-[15px] font-semibold tracking-tight text-neutral-900">{t("phone.title")}</span>
         </div>
 
-        <div className="flex flex-col gap-2.5 px-3">
+        <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-hidden px-3">
           {/* photo + AI suggestion */}
           <div className="rounded-2xl bg-white p-3 shadow-[0_1px_2px_rgba(16,24,40,0.06)] ring-1 ring-black/[0.04]">
             <div className="flex items-center gap-3">
@@ -139,23 +139,23 @@ function PhoneMockup({ plasticRate }: { plasticRate: string | null }) {
                   <Sparkles size={11} className="text-primary-600" />
                   {t("phone.suggested")}
                 </div>
-                <div className="mt-1.5 flex gap-1.5">
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
                   <span className="rounded-md bg-primary-50 px-2 py-0.5 text-[11px] font-semibold text-primary-800">{t("phone.chipPlastic")}</span>
-                  <span className="rounded-md bg-primary-50 px-2 py-0.5 text-[11px] font-semibold text-primary-800">{t("phone.chipPaper")}</span>
+                  <span className="rounded-md bg-primary-50 px-2 py-0.5 text-[11px] font-semibold text-primary-800">{t("phone.chipBottle")}</span>
                 </div>
               </div>
             </div>
             {plasticRate && (
-              <div className="mt-3 flex items-center justify-between border-t border-neutral-100 pt-2.5 text-[11.5px]">
-                <span className="text-neutral-500">{t("mockup.estimatedValue")}</span>
-                <span className="font-semibold tabular-nums text-neutral-900">{plasticRate}</span>
+              <div className="mt-3 flex items-center justify-between gap-2 border-t border-neutral-100 pt-2.5 text-[11.5px]">
+                <span className="min-w-0 truncate whitespace-nowrap text-neutral-500">{t("mockup.estimatedValue")}</span>
+                <span className="shrink-0 whitespace-nowrap font-semibold tabular-nums text-neutral-900">{plasticRate}</span>
               </div>
             )}
           </div>
 
           {/* collector on the way */}
           <div className="overflow-hidden rounded-2xl bg-white shadow-[0_1px_2px_rgba(16,24,40,0.06)] ring-1 ring-black/[0.04]">
-            <div className="relative h-[84px] [@media(max-height:700px)]:h-[66px] bg-[#E9EFEC]">
+            <div className="relative h-[84px] [@media(max-height:700px)]:h-[66px] [@media(max-height:620px)]:hidden bg-[#E9EFEC]">
               {/* city blocks + streets */}
               <svg className="absolute inset-0 h-full w-full" viewBox="0 0 200 84" preserveAspectRatio="xMidYMid slice">
                 <g fill="#DDE6E1">
@@ -192,7 +192,7 @@ function PhoneMockup({ plasticRate }: { plasticRate: string | null }) {
         </div>
 
         {/* primary action, pinned above the home indicator like a real app screen */}
-        <div className="mt-auto px-3 pb-6 pt-3 [@media(max-height:700px)]:pb-5 [@media(max-height:700px)]:pt-2">
+        <div className="shrink-0 px-3 pb-6 pt-3 [@media(max-height:700px)]:pb-5 [@media(max-height:700px)]:pt-2">
           <div className="flex h-10 items-center justify-center gap-1.5 rounded-xl bg-primary-700 text-[13px] font-semibold text-white shadow-sm">
             <MapPin size={14} />
             {t("phone.cta")}

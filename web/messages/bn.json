@@ -1264,10 +1264,10 @@
       "collectorInitial": "আ"
     },
     "phone": {
-      "title": "ভাঙারি বিক্রি",
+      "title": "আপনার পিকআপ",
       "suggested": "এআই-এর পরামর্শ",
       "chipPlastic": "প্লাস্টিক",
-      "chipPaper": "কাগজ",
+      "chipBottle": "পানীয়ের বোতল",
       "onTheWay": "কালেক্টর আসছেন",
       "cta": "লাইভ দেখুন"
     }

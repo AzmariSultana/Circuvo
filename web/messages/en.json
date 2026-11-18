@@ -1264,10 +1264,10 @@
       "collectorInitial": "A"
     },
     "phone": {
-      "title": "Sell scrap",
+      "title": "Your pickup",
       "suggested": "AI suggests",
       "chipPlastic": "Plastic",
-      "chipPaper": "Paper",
+      "chipBottle": "Drink bottles",
       "onTheWay": "Collector on the way",
       "cta": "Track live"
     }
