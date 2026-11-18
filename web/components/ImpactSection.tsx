@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { PageContainer } from "@/components/PageContainer";
 import { Recycle, Truck, Banknote, Users, Leaf } from "lucide-react";
 import { parseLandingStats, type LandingStats } from "@/lib/landingStats";
+import { landingType } from "@/components/landingType";
 
 const MIN_PICKUPS_TO_SHOW_STATS = 25;
 
@@ -90,8 +91,8 @@ export function ImpactSection({ initialStats }: { initialStats?: LandingStats | 
             </span>
             {t("badge")}
           </span>
-          <h2 className="font-heading text-2xl md:text-3xl lg:text-4xl font-bold text-neutral-900 mb-2 lg:mb-3 tracking-tight leading-tight">{t("heading.title")}</h2>
-          <p className="font-body text-[15px] lg:text-base text-neutral-600 max-w-xl mx-auto leading-relaxed">{t("heading.description")}</p>
+          <h2 className={`mb-2 lg:mb-3 ${landingType.sectionTitle}`}>{t("heading.title")}</h2>
+          <p className={`max-w-xl mx-auto ${landingType.sectionSubtitle}`}>{t("heading.description")}</p>
         </div>
 
         {showLaunchNote ? (
@@ -99,8 +100,8 @@ export function ImpactSection({ initialStats }: { initialStats?: LandingStats | 
             <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-primary-200 bg-primary-50 text-primary-700">
               <Leaf size={28} />
             </div>
-            <h3 className="font-heading text-lg font-bold text-neutral-900 mb-2">{t("launching.title")}</h3>
-            <p className="font-body text-[15px] text-neutral-600 leading-relaxed">{t("launching.body")}</p>
+            <h3 className={`mb-2 ${landingType.itemTitle}`}>{t("launching.title")}</h3>
+            <p className={landingType.itemBody}>{t("launching.body")}</p>
           </div>
         ) : (
           <div className={`grid gap-px overflow-hidden rounded-3xl border border-primary-100 bg-primary-100/70 shadow-[0_12px_40px_-16px_rgba(13,87,71,0.25)] ${gridCols}`}>
