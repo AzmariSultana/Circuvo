@@ -23,6 +23,7 @@ import { publicEnv } from "@/lib/env";
 import { parseLandingStats, type LandingStats } from "@/lib/landingStats";
 import { getLocale, getTranslations } from "next-intl/server";
 import { groupPrice, groupTiles, sellTiles, tileExamples, tileName, type SellTile } from "@/lib/sellTiles";
+import { landingType } from "@/components/landingType";
 
 export default async function Home() {
   const t = await getTranslations("home");
@@ -195,10 +196,10 @@ export default async function Home() {
           <PageContainer className="px-6 md:px-12 lg:px-16 max-w-7xl mx-auto">
             <div className="text-center max-w-2xl mx-auto mb-3 sm:mb-8 lg:mb-6">
               <SectionBadge className="max-sm:hidden">{t("marketRates.badge")}</SectionBadge>
-              <h2 className="font-heading text-2xl md:text-3xl font-bold text-neutral-900 mb-2">
+              <h2 className={`mb-2 ${landingType.sectionTitle}`}>
                 {t("marketRates.title")}
               </h2>
-              <p className="max-sm:hidden text-neutral-600 text-[15px] lg:[@media(max-height:700px)]:hidden">
+              <p className={`max-sm:hidden lg:[@media(max-height:700px)]:hidden ${landingType.sectionSubtitle}`}>
                 {t("marketRates.subtitle")}
               </p>
               {pricesUpdatedLabel && (
@@ -222,10 +223,10 @@ export default async function Home() {
                       <MaterialCategorySticker category={category as Parameters<typeof MaterialCategorySticker>[0]["category"]} className="h-6 w-7 sm:h-10 sm:w-11" />
                     </div>
                     <div className="min-w-0">
-                      <h3 className="font-heading text-[13.5px] sm:text-[16px] font-bold text-neutral-900 leading-snug">
+                      <h3 className={`max-sm:!text-[13.5px] ${landingType.itemTitle}`}>
                         {many ? tSell(`groups.${category}`) : tileName(tiles[0], (c) => tSell(`items.${c}`), bn)}
                       </h3>
-                      <p className="max-sm:hidden text-[13px] text-neutral-600 mt-1">
+                      <p className={`max-sm:hidden mt-1 ${landingType.itemBody}`}>
                         {many ? tiles.map((x) => tileName(x, (c) => tSell(`items.${c}`), bn)).join(", ") : tileExamples(tiles[0], bn)}
                       </p>
                     </div>
@@ -258,10 +259,10 @@ export default async function Home() {
           <PageContainer className="px-6 md:px-12 lg:px-16 max-w-7xl mx-auto">
             <div className="text-center max-w-2xl mx-auto mb-10">
               <SectionBadge>{t("ecosystem.badge")}</SectionBadge>
-              <h2 className="font-heading text-2xl md:text-3xl font-bold text-neutral-900 mb-3">
+              <h2 className={`mb-3 ${landingType.sectionTitle}`}>
                 {t("ecosystem.title")}
               </h2>
-              <p className="text-neutral-600 text-[15px]">
+              <p className={landingType.sectionSubtitle}>
                 {t("ecosystem.subtitle")}
               </p>
             </div>
@@ -293,7 +294,7 @@ export default async function Home() {
                           {t(`ecosystem.cards.${card.key}.badge`)}
                         </span>
                       </div>
-                      <h3 className="font-heading text-[18px] font-bold text-neutral-900 mb-3">
+                      <h3 className={`mb-3 ${landingType.itemTitle}`}>
                         {t(`ecosystem.cards.${card.key}.title`)}
                       </h3>
                       <ul className="space-y-2 mb-6">
@@ -330,8 +331,8 @@ export default async function Home() {
       <section className="py-16 md:py-20 lg:py-24 bg-neutral-50 border-t border-neutral-200 relative overflow-hidden flex flex-col justify-center">
         <PageContainer className="px-6 md:px-12 lg:px-16 max-w-4xl mx-auto text-center relative z-10">
           <ScrollAnimation type="fade-up">
-            <h2 className="font-heading text-2xl md:text-3xl lg:text-4xl font-bold text-neutral-900 mb-3 tracking-tight leading-tight">{t("finalCta.heading")}</h2>
-            <p className="font-body text-[15px] md:text-base text-neutral-600 max-w-lg mx-auto mb-8 leading-relaxed">
+            <h2 className={`mb-3 ${landingType.sectionTitle}`}>{t("finalCta.heading")}</h2>
+            <p className={`max-w-lg mx-auto mb-8 ${landingType.sectionSubtitle}`}>
               {t("finalCta.description")}
             </p>
             <div className="flex flex-col sm:flex-row justify-center gap-4">

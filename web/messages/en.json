@@ -1211,40 +1211,32 @@
     "dashboard": "Dashboard"
   },
   "howItWorks": {
+    "badge": "How it works",
     "heading": {
-      "title": "How Circuvo Works",
-      "description": "From waste identification to collection, everything happens in a few simple steps."
-    },
-    "stepIndicator": {
-      "step": "STEP",
-      "of": "OF"
+      "title": "How Circuvo works",
+      "description": "Five simple steps, from your door to your pocket."
     },
     "steps": {
       "createRequest": {
-        "title": "Create a Pickup Request",
-        "description": "Pick what you're selling and roughly how much, then choose a day, a time and your address."
+        "title": "Request a pickup",
+        "description": "Choose what you're selling, a time and your address."
       },
       "receiveOffers": {
-        "title": "Receive Offers",
-        "description": "Available collectors review your request and submit offers based on the waste and pickup details."
+        "title": "Collectors send offers",
+        "description": "Verified collectors nearby send you their prices."
       },
       "chooseOffer": {
-        "title": "Choose the Best Offer",
-        "description": "Compare available offers, prices, schedules, and relevant collector information before selecting an offer."
+        "title": "Choose the best offer",
+        "description": "Compare prices and ratings, then pick one."
       },
       "collection": {
-        "title": "Collection & Verification",
-        "description": "The selected collector picks up the waste, verifies the collected weight, and completes the pickup."
+        "title": "Weighed at your door",
+        "description": "The collector weighs everything in front of you."
       },
       "getPaid": {
-        "title": "Get Paid & Track Your Impact",
-        "description": "Receive your payment and track the value and environmental impact generated through your recovered waste."
+        "title": "Get paid",
+        "description": "Cash or mobile banking, plus Green Points for every sale."
       }
-    },
-    "controls": {
-      "previous": "Previous",
-      "continue": "Continue",
-      "getStarted": "Get Started"
     }
   },
   "features": {

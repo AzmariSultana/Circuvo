@@ -5,6 +5,7 @@ import Image from "next/image";
 import { Camera, Check, ShieldCheck, MapPin, Sparkles, Truck, ChevronLeft } from "lucide-react";
 import { PageContainer } from "@/components/PageContainer";
 import { useTranslations } from "next-intl";
+import { landingType } from "@/components/landingType";
 
 /**
  * "Why Circuvo": the two features as clean rows on the left, one realistic phone on the right
@@ -27,12 +28,12 @@ export function FeaturesSection({ plasticRate }: { plasticRate: string | null })
               <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-primary-500" />
               {t("badge")}
             </span>
-            <h2 className="font-heading text-[26px] md:text-4xl font-bold leading-tight tracking-tight text-neutral-900">
+            <h2 className={landingType.sectionTitle}>
               {t.rich("heading.title", {
                 highlight: (chunks) => <span className="text-primary-700">{chunks}</span>,
               })}
             </h2>
-            <p className="mt-3 max-w-lg text-[15px] leading-relaxed text-neutral-600 max-sm:hidden lg:[@media(max-height:700px)]:hidden">
+            <p className={`mt-3 max-w-lg max-sm:hidden lg:[@media(max-height:700px)]:hidden ${landingType.sectionSubtitle}`}>
               {t("heading.description")}
             </p>
 
@@ -80,8 +81,8 @@ function FeatureRow({
         {icon}
       </span>
       <div className="min-w-0">
-        <h3 className="font-heading text-[17px] md:text-[19px] font-bold leading-snug tracking-tight text-neutral-900">{title}</h3>
-        <p className="mt-1.5 text-[14px] leading-relaxed text-neutral-600 max-sm:hidden lg:[@media(max-height:700px)]:hidden">{description}</p>
+        <h3 className={landingType.itemTitle}>{title}</h3>
+        <p className={`mt-1.5 max-sm:hidden lg:[@media(max-height:700px)]:hidden ${landingType.itemBody}`}>{description}</p>
         <ul className="mt-2.5 grid gap-1.5">
           {points.map((p) => (
             <li key={p} className="flex items-start gap-2 text-[14px] text-neutral-700">
