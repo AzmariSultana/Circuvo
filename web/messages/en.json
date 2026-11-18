@@ -2076,9 +2076,10 @@
       "about": "About"
     },
     "hero": {
-      "badge": "Platform Solutions",
-      "headline": "Tools Built for <highlight>Smarter Waste Management</highlight>",
-      "description": "From AI-powered waste identification to collection management and material valuation, Circuvo provides purpose-built tools for every stage of waste handling."
+      "badge": "Solutions",
+      "headline": "One platform for everyone in <highlight>Dhaka's recycling chain</highlight>",
+      "description": "Households sell scrap from their door, collectors find nearby jobs, recyclers source sorted material and city authorities see verified handovers, all on one shared record.",
+      "imageAlt": "A green three-wheeler loaded with sorted paper, sacks and plastic bottles driving to a pickup point in the city"
     },
     "individuals": {
       "title": "For Individuals",
