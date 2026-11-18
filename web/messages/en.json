@@ -1098,36 +1098,14 @@
     },
     "hero": {
       "badge": "Now available in Dhaka",
-      "headline": "Transforming Waste into <highlight>Value</highlight>",
+      "headline": "Sell scrap from your place, <line>at <highlight>today's price</highlight></line>",
       "description": "What you throw away could be worth more than you think.",
       "ctaPrimary": "Request a pickup",
       "ctaSecondary": "Learn how it works",
       "trust": {
-        "verifiedCollectors": "Verified Collectors",
-        "smartTracking": "Smart Tracking",
-        "greenRewards": "Green Rewards"
-      },
-      "card": {
-        "aiVision": {
-          "label": "AI Vision",
-          "value": "Active"
-        },
-        "estimate": {
-          "label": "Estimate",
-          "value": "Live"
-        },
-        "logistics": {
-          "label": "Logistics",
-          "value": "Optimized"
-        },
-        "impact": {
-          "label": "Impact",
-          "value": "Tracked"
-        },
-        "scan": {
-          "name": "Plastic Bottle",
-          "match": "98% Match"
-        }
+        "verifiedCollectors": "Verified collectors",
+        "weighedAtDoor": "Weighed in front of you",
+        "paidYourWay": "Cash or mobile banking"
       },
       "mascotAlt": "Circuvo mascot",
       "floatingConfirmed": {
@@ -1167,7 +1145,10 @@
       "title": "Scrap categories & indicative prices",
       "subtitle": "Sell your sorted household recyclables at transparent, market-linked rates across Dhaka.",
       "footnote": "* Prices are indicative and may vary by location, material quality and the collector's offer.",
-      "rate": "৳{min, number} – {max, number} / kg"
+      "rate": "৳{min, number} – {max, number} / kg",
+      "updated": "Rates last updated {date}",
+      "range": "৳{min, number}–{max, number}",
+      "perKg": "/kg"
     },
     "ecosystem": {
       "badge": "Connected circular economy",
@@ -1241,7 +1222,7 @@
     "steps": {
       "createRequest": {
         "title": "Create a Pickup Request",
-        "description": "Select the waste type, estimated weight, pickup location, and preferred collection date."
+        "description": "Pick what you're selling and roughly how much, then choose a day, a time and your address."
       },
       "receiveOffers": {
         "title": "Receive Offers",
@@ -1267,60 +1248,71 @@
     }
   },
   "features": {
-    "badge": "Powered by Circuvo Vision AI",
+    "badge": "Why Circuvo",
     "heading": {
-      "title": "Technology That <highlight>Understands Waste</highlight>",
-      "description": "Circuvo Vision AI analyzes waste from a simple image, helping turn what you see into useful, actionable information."
+      "title": "Selling made simple, <highlight>and safe</highlight>",
+      "description": "Photo help when you're not sure what to sell, and ID-checked collectors you can follow live."
     },
     "mockup": {
-      "analyzing": "Analyzing Image...",
-      "detected": "Detected",
-      "detectedValue": "Laptop",
-      "category": "Category",
-      "categoryValue": "Old electronics",
-      "condition": "Condition",
-      "conditionValue": "Used",
-      "confidence": "Confidence",
-      "estimatedValue": "Estimated Value",
-      "confidenceValue": "93%",
-      "estimatedValueRange": "৳18,000 - ৳20,000"
+      "analyzing": "Checking your photo...",
+      "detected": "We see",
+      "detectedValue": "Plastic bottles, newspapers",
+      "category": "Categories",
+      "categoryValue": "Plastic · Paper & newspaper",
+      "estimatedValue": "Plastic bottles, today"
     },
     "vision": {
-      "title": "Turn Images into Useful Insights",
-      "description": "Circuvo Vision AI analyzes uploaded waste images to recognize materials and provide relevant information about what they are worth.",
+      "title": "Not sure what to sell? Snap a photo",
+      "description": "The photo is optional. If you're unsure what your scrap counts as, the AI suggests categories and you confirm them before sending.",
       "list": {
-        "identify": "Identify categories of recyclable materials",
-        "estimate": "Get estimated values based on current market data",
-        "prepare": "Understand how identified materials can be prepared for collection"
+        "identify": "Suggests the recyclable categories it sees in your photo",
+        "estimate": "Shows today's per-kg rates for those categories",
+        "prepare": "You stay in control: change or remove anything it suggested"
       }
     },
     "trust": {
       "title": "Verified & Transparent Network",
-      "description": "Every collector in our network undergoes strict verification. Track your pickup in real-time and review collector ratings before accepting offers.",
+      "description": "Every collector is ID-checked before they can take jobs. Follow your pickup live on the map, and see collector ratings before you accept an offer.",
       "list": {
-        "profiles": "Verified collector profiles and ID checks",
-        "tracking": "Real-time GPS tracking of your pickup",
-        "payments": "Secure, dispute-free digital payments"
+        "profiles": "ID-checked collector profiles",
+        "tracking": "Live map tracking of your pickup",
+        "payments": "A digital receipt for every sale"
       }
     },
     "mockup2": {
       "collectorName": "Alif Hossain",
       "verifiedRating": "Verified Collector • 4.9 Rating",
       "arriving": "Arriving in 15 mins",
-      "live": "LIVE",
-      "collectorInitial": "M"
+      "collectorInitial": "A"
+    },
+    "phone": {
+      "title": "Sell scrap",
+      "suggested": "AI suggests",
+      "chipPlastic": "Plastic",
+      "chipPaper": "Paper",
+      "onTheWay": "Collector on the way",
+      "cta": "Track live"
     }
   },
   "impactSection": {
     "stats": {
-      "wasteRecycled": "KG SCRAP COLLECTED",
-      "pickups": "SUCCESSFUL PICKUPS",
-      "partners": "VERIFIED PARTNERS"
+      "wasteRecycled": "Scrap collected",
+      "pickups": "Completed pickups",
+      "paidToHouseholds": "Paid to households",
+      "partners": "Verified partners"
     },
     "heading": {
-      "title": "Circuvo by the Numbers",
-      "description": "Turning everyday activity into measurable progress."
-    }
+      "title": "Our progress in Dhaka so far",
+      "description": "Real numbers from completed pickups, updated every few minutes."
+    },
+    "launching": {
+      "title": "We've just launched in Dhaka",
+      "body": "Live numbers for scrap collected, pickups and money paid to households will appear here once the first neighbourhoods are up and running."
+    },
+    "units": {
+      "kg": "kg"
+    },
+    "badge": "Live numbers"
   },
   "authShell": {
     "headline": "Give Your Waste a <highlight>Second Life.</highlight>",
@@ -2211,7 +2203,7 @@
     },
     "circularEconomy": {
       "title": "The Circular Economy Flow",
-      "subtitle": "\"Keeping valuable materials in use through a more efficient recovery cycle.\"",
+      "subtitle": "Keeping valuable materials in use through a more efficient recovery cycle.",
       "steps": {
         "waste": "Waste",
         "collection": "Collection",
@@ -2227,39 +2219,33 @@
       "sdg8": {
         "badge": "SDG 8",
         "title": "Decent Work & Economic Growth",
-        "description": "Creating more accessible earning opportunities for local collectors through Circuvo's organized collection network.",
-        "metric": "Fair rates and digital payouts for local collectors"
+        "description": "Steady, fairly paid pickup work for local scrap collectors."
       },
       "sdg11": {
         "badge": "SDG 11",
         "title": "Sustainable Cities & Communities",
-        "description": "Helping communities manage recyclable waste through organized collection and recovery.",
-        "metric": "Ward-level waste diversion & Solid Waste Rules 2021 compliance"
+        "description": "Organised doorstep collection that keeps recyclables out of city landfills."
       },
       "sdg12": {
         "badge": "SDG 12",
         "title": "Responsible Consumption & Production",
-        "description": "Helping users recover recyclable materials and make more responsible choices about waste.",
-        "metric": "Household scrap sorted at source and sent straight to recyclers"
+        "description": "Households sort scrap at source, and it goes straight to recyclers."
       },
       "badge": "UN Sustainable Development Goals",
       "sdg13": {
         "badge": "SDG 13",
         "title": "Climate action",
-        "description": "Keeping recyclables out of mixed waste is a first step; we report weighed tonnage only, not unverified carbon savings.",
-        "metric": "Weighed tonnage, no carbon claims"
+        "description": "Every kilogram we collect is weighed and recorded, so our impact is measured, not estimated."
       },
       "sdg14": {
         "badge": "SDG 14",
         "title": "Life below water",
-        "description": "Collecting plastics at home before they reach Dhaka's canals, rivers and the Bay of Bengal.",
-        "metric": "Plastic recovered before it reaches rivers"
+        "description": "Collecting plastic at home helps keep it out of Dhaka's canals and rivers."
       },
       "sdg17": {
         "badge": "SDG 17",
         "title": "Partnerships for the goals",
-        "description": "Households, scrap collectors, recyclers and city corporations on one verifiable record.",
-        "metric": "5 connected portals"
+        "description": "Households, collectors, recyclers and city authorities working from one shared record."
       }
     },
     "footer": {
@@ -4450,7 +4436,9 @@
       "sdg13Title": "Climate Action",
       "sdg13Desc": "Recyclables kept out of mixed waste",
       "sdg14Title": "Life Below Water",
-      "sdg14Desc": "Plastic intercepted before waterways"
+      "sdg14Desc": "Plastic intercepted before waterways",
+      "pickupsUnit": "{count, plural, one {pickup} other {pickups}}",
+      "kgUnit": "kg"
     },
     "loadError": "Couldn't load your recycling impact. Please try again."
   },

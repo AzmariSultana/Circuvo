@@ -46,7 +46,7 @@ pnpm-debug.log*
 
 # Antigravity artifacts/cache (if applicable)
 .gemini/
-package-lock.json
+/mobile/package-lock.json
 /server/node_modules
 # Next.js build output
 .next

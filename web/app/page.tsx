@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Image from "next/image";
 import { Button } from "@/components/Button";
 import { SiteNavBar } from "@/components/SiteNavBar";
@@ -5,10 +6,9 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { PageContainer } from "@/components/PageContainer";
 import {
   Truck,
-  MapPin,
   ShieldCheck,
-  Gift,
-  Leaf,
+  Scale,
+  Banknote,
   CheckCircle2,
   Home as HomeIcon,
   Building2,
@@ -18,38 +18,34 @@ import { HowItWorks } from "@/components/HowItWorks";
 import { ScrollAnimation } from "@/components/animations/ScrollAnimation";
 import { FeaturesSection } from "@/components/FeaturesSection";
 import { ImpactSection } from "@/components/ImpactSection";
-import { SustainabilitySection } from "@/components/SustainabilitySection";
 import { MaterialCategorySticker } from "@/components/illustrations/EcoIllustrations";
 import { publicEnv } from "@/lib/env";
+import { parseLandingStats, type LandingStats } from "@/lib/landingStats";
 import { getLocale, getTranslations } from "next-intl/server";
 import { groupPrice, groupTiles, sellTiles, tileExamples, tileName, type SellTile } from "@/lib/sellTiles";
 
 export default async function Home() {
   const t = await getTranslations("home");
+  const locale = await getLocale();
   const tSell = await getTranslations("sell");
-  const bn = (await getLocale()) === "bn";
+  const bn = locale === "bn";
   // No auto-redirect: a browser can be signed in to several portals at once
   // (household, collector, admin, government), so the landing page always
   // renders and the nav's dashboard link goes to the portal last used.
 
-  let initialStats = null;
+  let initialStats: LandingStats | null = null;
   try {
     const res = await fetch(`${publicEnv.NEXT_PUBLIC_API_URL}/landing/stats`, {
       next: { revalidate: 300 },
     });
     if (res.ok) {
-      const json = await res.json();
-      initialStats = {
-        totalWasteRecycled: typeof json.data?.totalWasteRecycled === 'number' ? json.data.totalWasteRecycled : 0,
-        completedPickups: typeof json.data?.completedPickups === 'number' ? json.data.completedPickups : 0,
-        verifiedCollectors: typeof json.data?.verifiedCollectors === 'number' ? json.data.verifiedCollectors : 0,
-      };
+      initialStats = parseLandingStats((await res.json()).data);
     }
   } catch {
     // Ignore fetch errors, will fallback on client or DEFAULT_STATS
   }
 
-  // Same list, names and prices as the sell page and household home (lib/sellTiles).
+  // Same list, names and prices as the sell page and household home (lib/sellTiles), one card per material group.
   let marketPrices: SellTile[] = [];
   try {
     const res = await fetch(`${publicEnv.NEXT_PUBLIC_API_URL}/catalog`, { next: { revalidate: 300 } });
@@ -57,18 +53,37 @@ export default async function Home() {
   } catch {
     // Section hides itself when prices are unavailable.
   }
-
-  const plastic = marketPrices.find((p) => p.key === "PLASTIC");
+  // "Rates last updated …" = the most recent change to any shown price (absent on older API builds).
+  const lastPriceUpdate = marketPrices.reduce<number>((latest, p) => {
+    const ms = p.updatedAt ? Date.parse(p.updatedAt) : NaN;
+    return Number.isFinite(ms) && ms > latest ? ms : latest;
+  }, 0);
+  const pricesUpdatedLabel = lastPriceUpdate
+    ? new Intl.DateTimeFormat(locale === "bn" ? "bn-BD" : "en-GB", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        timeZone: "Asia/Dhaka",
+      }).format(lastPriceUpdate)
+    : null;
+  // The hero and Vision AI mockups show the real bottle rate (PET when that kind is on sale), so they match the grid.
+  const plastic = marketPrices.find((p) => p.key === "PLASTIC_PET") ?? marketPrices.find((p) => p.key === "PLASTIC");
+  const plasticLabel = plastic ? tileName(plastic, (c) => tSell(`items.${c}`), bn) : null;
+  const plasticRate = plastic
+    ? t("marketRates.rate", { min: plastic.pricePerKgMin, max: plastic.pricePerKgMax })
+    : null;
 
   return (
     <>
       <SiteNavBar />
       <main className="flex flex-col">
         {/* HERO SECTION */}
-        <section id="home" className="relative bg-primary-50/40 pt-16 pb-16 md:pt-24 md:pb-20 lg:pt-32 lg:pb-24 flex flex-col justify-center overflow-hidden border-b border-neutral-200">
-          <ScrollAnimation type="fade-up" triggerOnMount={true}>
-            <PageContainer className="relative z-10 grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-8 items-center px-6 md:px-12 lg:px-16 max-w-7xl mx-auto">
-              <div className="flex flex-col max-w-[540px]">
+        {/* Fills exactly one screen below the 73px sticky nav (svh, so phone toolbars don't cause a scroll).
+            The text keeps its size; the mascot visual shrinks or grows to use whatever height is left. */}
+        <section id="home" className="relative bg-primary-50/40 min-h-[calc(100svh-73px)] flex flex-col overflow-hidden border-b border-neutral-200">
+          <ScrollAnimation type="fade-up" triggerOnMount={true} className="flex flex-1 flex-col">
+            <PageContainer className="relative z-10 flex flex-1 flex-col lg:grid lg:grid-cols-[1.1fr_1fr] lg:gap-10 lg:items-center px-6 md:px-12 lg:px-16 py-6 md:py-10 lg:py-8 max-w-7xl mx-auto">
+              <div className="flex flex-col max-w-[600px]">
               {/* Pill Badge */}
               <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white text-neutral-800 text-body-sm font-semibold mb-3 md:mb-4 w-fit max-w-full border border-neutral-200 shadow-sm">
                 <span className="inline-block h-2 w-2 shrink-0 rounded-full bg-primary-500" aria-hidden />
@@ -76,146 +91,96 @@ export default async function Home() {
               </div>
 
               {/* Headline */}
-              <h1 className="font-heading text-3xl md:text-4xl lg:text-5xl font-extrabold text-neutral-900 mb-6 tracking-tight leading-[1.1] max-w-[560px]">
+              <h1 className="font-heading text-[28px] md:text-4xl lg:text-5xl lg:max-xl:text-4xl font-extrabold text-neutral-900 mb-3 md:mb-5 tracking-tight leading-[1.1] max-w-[600px] text-balance">
                 {t.rich("hero.headline", {
                   highlight: (chunks) => (
                     <span className="text-primary-700 relative inline-block sm:whitespace-nowrap">{chunks}</span>
                   ),
+                  // Optional <line> in the copy starts its own line from small screens up, so the break lands between phrases.
+                  line: (chunks) => <span className="sm:block">{chunks}</span>,
                 })}
               </h1>
 
               {/* Description */}
-              <p className="font-body text-base md:text-lg font-medium text-neutral-600 mb-8 leading-relaxed max-w-[480px]">
+              <p className="font-body text-[15px] md:text-lg font-medium text-neutral-600 mb-5 md:mb-8 leading-relaxed max-w-[520px] text-pretty">
                 {t("hero.description")}
               </p>
 
-              {/* CTA Buttons */}
-              <div className="flex flex-col sm:flex-row gap-3 mb-6">
-                <Button size="lg" href="/signup?role=USER" className="bg-primary-600 hover:bg-primary-700 text-white rounded-[12px] px-8 h-[52px] text-[15px] font-semibold transition-colors border-none shadow-sm">
+              {/* CTA Buttons: side by side even on phones, to save height */}
+              <div className="flex flex-row gap-2.5 sm:gap-3 mb-4 md:mb-6">
+                <Button size="lg" href="/signup?role=USER" className="flex-1 sm:flex-none whitespace-nowrap bg-primary-600 hover:bg-primary-700 text-white min-w-0 rounded-[12px] !px-3 sm:!px-8 h-12 md:h-[52px] !text-[14px] sm:!text-[15px] font-semibold transition-colors border-none shadow-sm">
                   {t("hero.ctaPrimary")}
                 </Button>
-                <Button size="lg" variant="secondary" href="/signup?role=COLLECTOR" className="rounded-[12px] px-8 h-[52px] border border-primary-600/30 text-primary-700 text-[15px] font-semibold transition-colors bg-white hover:bg-primary-50 shadow-none">
+                <Button size="lg" variant="secondary" href="/#how-it-works" className="flex-1 sm:flex-none whitespace-nowrap min-w-0 rounded-[12px] !px-3 sm:!px-8 h-12 md:h-[52px] border border-primary-600/30 text-primary-700 !text-[14px] sm:!text-[15px] font-semibold transition-colors bg-white hover:bg-primary-50 shadow-none">
                   {t("hero.ctaSecondary")}
                 </Button>
               </div>
-              
+
               {/* Trust Badges below CTA */}
-              <div className="flex flex-wrap items-center gap-x-8 gap-y-4 pt-6 border-t border-neutral-200">
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-full bg-primary-50 flex items-center justify-center">
-                    <ShieldCheck className="text-primary-700" size={16} />
+              <div className="flex flex-wrap lg:flex-nowrap items-center gap-x-3 md:gap-x-6 lg:max-xl:gap-x-4 gap-y-2 md:gap-y-3 pt-4 md:pt-6 border-t border-neutral-200">
+                {([
+                  { key: "verifiedCollectors", icon: ShieldCheck },
+                  { key: "weighedAtDoor", icon: Scale },
+                  { key: "paidYourWay", icon: Banknote },
+                ] as const).map(({ key, icon: TrustIcon }, i) => (
+                  <div key={key} className="flex items-center gap-2">
+                    {/* 1024–1279px: the column is too narrow for icons on one line, so a dot separates the badges instead */}
+                    {i > 0 && <span aria-hidden className="hidden lg:max-xl:inline text-primary-600 font-bold -ml-2">·</span>}
+                    <div className="w-7 h-7 md:w-8 md:h-8 lg:max-xl:hidden shrink-0 rounded-full bg-primary-50 flex items-center justify-center">
+                      <TrustIcon className="text-primary-700" size={15} />
+                    </div>
+                    <span className="whitespace-nowrap text-[13px] md:text-body-sm lg:max-xl:text-[13px] font-medium text-neutral-700">{t(`hero.trust.${key}`)}</span>
                   </div>
-                  <span className="text-body-sm font-medium text-neutral-700">{t("hero.trust.verifiedCollectors")}</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-full bg-primary-50 flex items-center justify-center">
-                    <MapPin className="text-primary-700" size={16} />
-                  </div>
-                  <span className="text-body-sm font-medium text-neutral-700">{t("hero.trust.smartTracking")}</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-full bg-primary-50 flex items-center justify-center">
-                    <Gift className="text-primary-700" size={16} />
-                  </div>
-                  <span className="text-body-sm font-medium text-neutral-700">{t("hero.trust.greenRewards")}</span>
-                </div>
+                ))}
               </div>
             </div>
 
-            <div className="relative lg:w-full lg:ml-auto flex items-center justify-center mt-12 lg:mt-0 min-h-[350px] md:min-h-[450px] lg:min-h-[500px] w-full overflow-visible">
-              
-              <div className="relative flex items-center justify-center w-full h-full">
-                
-                {/* Subtle geometric frame around mascot */}
-                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[280px] h-[280px] md:w-[400px] md:h-[400px] pointer-events-none z-0">
-                  <svg className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[110%] h-[110%]" viewBox="0 0 100 100">
-                    <circle cx="50" cy="50" r="48" fill="none" stroke="currentColor" className="text-primary-500/15" strokeWidth="0.5" strokeDasharray="60 40" strokeLinecap="round" />
-                  </svg>
-                  <svg className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[130%] h-[130%]" viewBox="0 0 100 100">
-                    <circle cx="50" cy="50" r="48" fill="none" stroke="currentColor" className="text-primary-500/10" strokeWidth="0.3" strokeDasharray="30 70" strokeLinecap="round" />
-                  </svg>
-                  <div className="absolute top-[20%] right-[25%] text-primary-500/30"><Leaf size={12} className="md:w-4 md:h-4" /></div>
-                  <div className="absolute bottom-[15%] left-[22%] text-primary-500/20"><Leaf size={12} className="md:w-4 md:h-4" /></div>
-                </div>
+            {/* Hero visual: mascot on one soft circle, three cards in the empty corners around it.
+                Cards are positioned against this box (not the mascot) so they never cover the bin. */}
+            {/* Phones/tablets: takes the height left under the text (flex-1). Desktop: sized from the screen height. */}
+            <div className="relative mx-auto mt-3 lg:mt-0 w-full max-w-[560px] flex-1 min-h-[140px] max-h-[460px] lg:flex-none lg:max-h-none lg:h-[min(520px,calc(100svh-137px))]">
+              <div aria-hidden className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-full max-h-[460px] aspect-square rounded-full bg-gradient-to-br from-primary-100/80 via-primary-50/70 to-white/0" />
 
-                {/* Mascot Centerpiece */}
-                <div className="relative w-[220px] h-[220px] md:w-[320px] md:h-[320px] lg:w-[360px] lg:h-[360px] flex items-center justify-center group z-10">
-                  <Image
-                    src="/images/circuvo-bin.png"
-                    alt={t("hero.mascotAlt")}
-                    fill
-                    className="object-contain transition-transform duration-700 group-hover:scale-[1.02]"
-                    priority
-                    sizes="(max-width: 768px) 220px, 360px"
-                  />
-                  
-                  {/* 1. Pickup Confirmed (Top Center) */}
-                  <div className="hidden sm:flex absolute top-[-8%] left-1/2 -translate-x-1/2 bg-white px-4 py-2 rounded-full shadow-sm border border-neutral-200 items-center gap-2 z-20">
-                    <div className="w-7 h-7 rounded-full bg-primary-50 flex items-center justify-center text-primary-600">
-                      <CheckCircle2 size={15} />
-                    </div>
-                    <div className="flex flex-col">
-                      <span className="text-[12px] font-semibold text-neutral-500 leading-none">{t("hero.floatingConfirmed.label")}</span>
-                      <span className="text-[14px] font-bold text-neutral-900 leading-none mt-1 whitespace-nowrap">{t("hero.floatingConfirmed.value")}</span>
-                    </div>
-                  </div>
-
-                  {/* 2. You Earned BDT (Top Right) */}
-                  <div className="hidden sm:flex absolute top-[25%] right-[-15%] bg-white px-4 py-2 rounded-full shadow-sm border border-neutral-200 items-center gap-2 z-20">
-                    <div className="w-7 h-7 rounded-full bg-primary-50 flex items-center justify-center text-primary-700">
-                      <span className="font-bold text-[14px]">৳</span>
-                    </div>
-                    <div className="flex flex-col">
-                      <span className="text-[12px] font-semibold text-neutral-500 leading-none">{t("hero.floatingEarned.label")}</span>
-                      <span className="text-[15px] font-extrabold font-data text-primary-700 leading-none mt-1 whitespace-nowrap">{t("hero.floatingEarned.value")}</span>
-                    </div>
-                  </div>
-
-                  {/* 3. Logistics (Bottom Right) */}
-                  <div className="hidden sm:flex absolute bottom-[10%] right-[-5%] bg-white px-3 py-2 rounded-full shadow-sm border border-neutral-200 items-center gap-2 z-20">
-                    <div className="w-7 h-7 rounded-full bg-info-50 flex items-center justify-center text-info-700">
-                      <Truck size={14} />
-                    </div>
-                    <div className="flex flex-col">
-                      <span className="text-[12px] font-semibold text-neutral-500 leading-none">{t("hero.card.logistics.label")}</span>
-                      <span className="text-[14px] font-semibold text-neutral-900 leading-none mt-1 whitespace-nowrap">{t("hero.card.logistics.value")}</span>
-                    </div>
-                  </div>
-
-                  {/* 4. Impact Tracking (Bottom Left) */}
-                  <div className="hidden sm:flex absolute bottom-[10%] left-[-5%] bg-white px-3 py-2 rounded-full shadow-sm border border-neutral-200 items-center gap-2 z-20">
-                    <div className="w-7 h-7 rounded-full bg-primary-50 flex items-center justify-center text-primary-700">
-                      <Leaf size={14} />
-                    </div>
-                    <div className="flex flex-col">
-                      <span className="text-[12px] font-semibold text-neutral-500 leading-none">{t("hero.card.impact.label")}</span>
-                      <span className="text-[14px] font-semibold text-neutral-900 leading-none mt-1 whitespace-nowrap">{t("hero.card.impact.value")}</span>
-                    </div>
-                  </div>
-
-                  {/* 5. Sorted Material Card (Top Left) */}
-                  <div className="hidden sm:flex absolute top-[25%] left-[-15%] bg-white p-3 rounded-[12px] shadow-md border border-neutral-200 flex-col items-center z-30">
-                     <div className="w-12 h-12 relative mb-1 flex items-center justify-center">
-                        <Image 
-                          src="/images/plastic-bottle.png"
-                          alt={t("hero.floatingBottle.alt")}
-                          fill
-                          className="object-contain"
-                          sizes="48px"
-                        />
-                     </div>
-                     <div className="flex flex-col w-full px-1 text-center">
-                       <span className="text-[13px] font-bold text-neutral-900 leading-tight">{tSell("items.PLASTIC")}</span>
-                       {plastic && (
-                         <span className="text-[12px] font-bold font-data text-primary-600 leading-tight mt-1">
-                           {t("marketRates.rate", { min: plastic.pricePerKgMin, max: plastic.pricePerKgMax })}
-                         </span>
-                       )}
-                     </div>
-                  </div>
-
-                </div>
+              <div className="group absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-[96%] max-h-[440px] aspect-square">
+                <Image
+                  src="/images/circuvo-bin.png"
+                  alt={t("hero.mascotAlt")}
+                  fill
+                  className="object-contain transition-transform duration-700 group-hover:scale-[1.02]"
+                  priority
+                  sizes="(max-width: 640px) 300px, 440px"
+                />
               </div>
+
+              {/* Pickup confirmed: top right, beside the lid */}
+              <HeroCard
+                className="hidden sm:flex top-[9%] right-[2%]"
+                icon={<CheckCircle2 size={18} />}
+                label={t("hero.floatingConfirmed.label")}
+                value={t("hero.floatingConfirmed.value")}
+              />
+
+              {/* Today's PET price: left, below the waving hand (hidden if prices didn't load) */}
+              {plasticRate && (
+                <HeroCard
+                  className="hidden sm:flex top-[50%] left-0"
+                  icon={
+                    <span className="relative block h-8 w-8">
+                      <Image src="/images/plastic-bottle.png" alt={t("hero.floatingBottle.alt")} fill className="object-contain" sizes="32px" />
+                    </span>
+                  }
+                  label={plasticLabel ?? ""}
+                  value={plasticRate}
+                />
+              )}
+
+              {/* You earned: bottom right, beside the feet (also shown on phones) */}
+              <HeroCard
+                className="flex max-sm:[@media(max-height:740px)]:hidden bottom-0 right-0 sm:bottom-[13%] sm:right-[3%]"
+                icon={<span className="text-[17px] font-bold leading-none">৳</span>}
+                label={t("hero.floatingEarned.label")}
+                value={t("hero.floatingEarned.value")}
+              />
             </div>
           </PageContainer>
         </ScrollAnimation>
@@ -223,76 +188,76 @@ export default async function Home() {
       {/* HOW IT WORKS */}
         <HowItWorks />
 
-        {/* INDICATIVE SCRAP CATEGORIES & MARKET RATES */}
-        <section id="pricing" className="py-16 md:py-20 bg-white border-b border-neutral-200">
+        {/* INDICATIVE SCRAP CATEGORIES & MARKET RATES (hidden when prices can't load).
+            One screen below the 73px sticky nav on every size (content centred); phones get a compact 2-column grid. */}
+        {marketPrices.length > 0 && (
+        <section id="pricing" className="min-h-[calc(100svh-73px)] flex flex-col justify-center py-3 sm:py-12 lg:py-6 lg:[@media(max-height:700px)]:py-3 bg-gradient-to-b from-white to-primary-50/50 border-b border-neutral-200 scroll-mt-[73px]">
           <PageContainer className="px-6 md:px-12 lg:px-16 max-w-7xl mx-auto">
-            <div className="text-center max-w-2xl mx-auto mb-10">
-              <span className="inline-block px-3 py-1 rounded-full bg-primary-50 text-primary-700 text-xs font-bold uppercase tracking-wider mb-3">
-                {t("marketRates.badge")}
-              </span>
-              <h2 className="font-heading text-2xl md:text-3xl font-bold text-neutral-900 mb-3">
+            <div className="text-center max-w-2xl mx-auto mb-3 sm:mb-8 lg:mb-6">
+              <SectionBadge className="max-sm:hidden">{t("marketRates.badge")}</SectionBadge>
+              <h2 className="font-heading text-2xl md:text-3xl font-bold text-neutral-900 mb-2">
                 {t("marketRates.title")}
               </h2>
-              <p className="text-neutral-600 text-[15px]">
+              <p className="max-sm:hidden text-neutral-600 text-[15px] lg:[@media(max-height:700px)]:hidden">
                 {t("marketRates.subtitle")}
               </p>
+              {pricesUpdatedLabel && (
+                <p className="mt-1 sm:mt-2 text-[12px] sm:text-[13px] font-medium text-neutral-500">
+                  {t("marketRates.updated", { date: pricesUpdatedLabel })}
+                </p>
+              )}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-4 lg:gap-3">
               {groupTiles(marketPrices).map(({ category, tiles }) => {
                 const many = tiles.length > 1;
                 const range = groupPrice(tiles)!;
                 return (
-                  <div
-                    key={category}
-                    className="rounded-3xl border border-[#DFECE5] bg-gradient-to-br from-[#FFFFFF] via-[#F9FCFA] to-[#EAF7F1] p-4 sm:p-5 flex flex-col gap-3 shadow-[0_4px_18px_-4px_rgba(13,87,71,0.05)] hover:-translate-y-[1px] hover:border-primary-300 transition-all"
-                  >
-                    <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 sm:gap-4">
-                      <div className="flex items-center gap-3 min-w-0 flex-1">
-                        <MaterialCategorySticker category={category as Parameters<typeof MaterialCategorySticker>[0]["category"]} className="h-12 w-14 sm:h-14 sm:w-16 shrink-0" />
-                        <div className="min-w-0">
-                          <h3 className="font-heading text-[16px] font-bold text-neutral-900 leading-snug">
-                            {many ? tSell(`groups.${category}`) : tileName(tiles[0], (c) => tSell(`items.${c}`), bn)}
-                          </h3>
-                          {!many && (
-                            <p className="text-[13px] text-neutral-600 mt-1 line-clamp-2">{tileExamples(tiles[0], bn)}</p>
-                          )}
-                        </div>
-                      </div>
-                      <span className="shrink-0 rounded-full bg-white/90 px-3 py-1 font-data text-[13px] font-extrabold text-[#15803D] border border-[#C6E7D7] shadow-sm">
-                        {t("marketRates.rate", { min: range.min, max: range.max })}
-                      </span>
+                <div
+                  key={category}
+                  className="group flex flex-col rounded-2xl border border-neutral-200/80 bg-white p-2.5 sm:p-5 lg:p-4 shadow-[0_2px_10px_-4px_rgba(13,87,71,0.08)] transition-all hover:-translate-y-0.5 hover:border-primary-200 hover:shadow-[0_12px_28px_-12px_rgba(13,87,71,0.25)]"
+                >
+                  <div className="flex items-start gap-3 sm:gap-4 max-sm:flex-col max-sm:gap-1.5">
+                    <div className="flex h-9 w-9 sm:h-14 sm:w-14 shrink-0 items-center justify-center rounded-lg sm:rounded-xl bg-gradient-to-br from-primary-50 to-primary-100/70 ring-1 ring-primary-100">
+                      <MaterialCategorySticker category={category as Parameters<typeof MaterialCategorySticker>[0]["category"]} className="h-6 w-7 sm:h-10 sm:w-11" />
                     </div>
-                    {many && (
-                      <ul className="flex flex-col gap-1.5 border-t border-[#DFECE5] pt-3">
-                        {tiles.map((tile) => (
-                          <li key={tile.key} className="flex items-center justify-between gap-3 text-[14px]">
-                            <span className="text-neutral-800">{tileName(tile, (c) => tSell(`items.${c}`), bn)}</span>
-                            <span className="font-data font-bold tabular-nums text-[#15803D]">
-                              {t("marketRates.rate", { min: tile.pricePerKgMin, max: tile.pricePerKgMax })}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
+                    <div className="min-w-0">
+                      <h3 className="font-heading text-[13.5px] sm:text-[16px] font-bold text-neutral-900 leading-snug">
+                        {many ? tSell(`groups.${category}`) : tileName(tiles[0], (c) => tSell(`items.${c}`), bn)}
+                      </h3>
+                      <p className="max-sm:hidden text-[13px] text-neutral-600 mt-1">
+                        {many ? tiles.map((x) => tileName(x, (c) => tSell(`items.${c}`), bn)).join(", ") : tileExamples(tiles[0], bn)}
+                      </p>
+                    </div>
                   </div>
+                  {/* Price pinned to the bottom (mt-auto) above a hairline, so every card in a row lines up. */}
+                  <div className="mt-auto pt-2 sm:pt-4">
+                    <div className="flex items-baseline gap-0.5 whitespace-nowrap border-t border-neutral-100 pt-1.5 sm:pt-3">
+                      <span className="text-[15px] sm:text-[17px] font-semibold tabular-nums text-primary-800">
+                        {t("marketRates.range", { min: range.min, max: range.max })}
+                      </span>
+                      <span className="text-[13px] sm:text-[14px] font-medium text-primary-800/60">{t("marketRates.perKg")}</span>
+                    </div>
+                  </div>
+                </div>
                 );
               })}
             </div>
 
-            <p className="text-center text-[13px] text-neutral-500 mt-6">
-              {t("marketRates.footnote")}
-            </p>
+            <div className="mt-3 sm:mt-6 lg:mt-5 flex flex-col items-center gap-3">
+              <p className="text-center text-[12px] sm:text-[13px] text-neutral-500">
+                {t("marketRates.footnote")}
+              </p>
+            </div>
           </PageContainer>
         </section>
+        )}
 
         {/* FOUR STAKEHOLDER ECOSYSTEM CARDS */}
         <section className="py-16 md:py-20 bg-neutral-50 border-b border-neutral-200">
           <PageContainer className="px-6 md:px-12 lg:px-16 max-w-7xl mx-auto">
             <div className="text-center max-w-2xl mx-auto mb-10">
-              <span className="inline-block px-3 py-1 rounded-full bg-primary-50 text-primary-700 text-xs font-bold uppercase tracking-wider mb-3">
-                {t("ecosystem.badge")}
-              </span>
+              <SectionBadge>{t("ecosystem.badge")}</SectionBadge>
               <h2 className="font-heading text-2xl md:text-3xl font-bold text-neutral-900 mb-3">
                 {t("ecosystem.title")}
               </h2>
@@ -354,15 +319,11 @@ export default async function Home() {
           </PageContainer>
         </section>
 
-        <FeaturesSection />
+        <FeaturesSection plasticRate={plasticRate} />
 
         {/* IMPACT STATISTICS */}
-        <div id="impact">
-          <ImpactSection initialStats={initialStats} />
-        </div>
-        
-        {/* SUSTAINABILITY & CIRCULAR IMPACT */}
-        <SustainabilitySection />
+        <ImpactSection initialStats={initialStats} />
+        {/* The SDG / circular-economy section lives on /about: it speaks to partners, not households deciding to sell. */}
       </main>
 
       {/* FINAL CTA SECTION */}
@@ -384,5 +345,38 @@ export default async function Home() {
 
       <SiteFooter />
     </>
+  );
+}
+
+/** One style for every floating hero card, so they always match: icon circle, small grey label, bold value. */
+function HeroCard({
+  icon,
+  label,
+  value,
+  className,
+}: {
+  icon: ReactNode;
+  label: string;
+  value: string;
+  className?: string;
+}) {
+  return (
+    <div className={`absolute z-20 items-center gap-3 rounded-2xl border border-neutral-200 bg-white px-4 py-3 shadow-md ${className ?? ""}`}>
+      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-50 text-primary-700">{icon}</div>
+      <div className="flex flex-col gap-1.5">
+        <span className="text-[12px] font-semibold leading-none text-neutral-500">{label}</span>
+        <span className="whitespace-nowrap text-[15px] font-bold leading-none tabular-nums text-neutral-900">{value}</span>
+      </div>
+    </div>
+  );
+}
+
+/** Small pill above a section heading; same look as the stats section's "Live numbers" badge (without the pulse). */
+function SectionBadge({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return (
+    <span className={`mb-3 inline-flex items-center gap-2 rounded-full border border-primary-200 bg-white/80 px-3 py-1 text-[12px] font-semibold text-primary-800 ${className}`}>
+      <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-primary-500" />
+      {children}
+    </span>
   );
 }

@@ -396,27 +396,30 @@ export default function RecyclingImpactPage() {
           </span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {[
             {
               code: "SDG 11",
               color: "#D97706",
               title: t("sdgs.sdg11Title"),
-              metric: `${nf.format(completedPickups.length)} ${t("kpi.pickupsTitle")}`,
+              value: nf.format(completedPickups.length),
+              unit: t("sdgs.pickupsUnit", { count: completedPickups.length }),
               desc: t("sdgs.sdg11Desc"),
             },
             {
               code: "SDG 12",
               color: "#B45309",
               title: t("sdgs.sdg12Title"),
-              metric: `${nf.format(roundedTotalKg)} kg`,
+              value: nf.format(roundedTotalKg),
+              unit: t("sdgs.kgUnit"),
               desc: t("sdgs.sdg12Desc"),
             },
             {
               code: "SDG 14",
               color: "#0284C7",
               title: t("sdgs.sdg14Title"),
-              metric: `${nf.format(Math.round((categoryTotals["PLASTIC"] ?? 0) * 10) / 10)} kg`,
+              value: nf.format(Math.round((categoryTotals["PLASTIC"] ?? 0) * 10) / 10),
+              unit: t("sdgs.kgUnit"),
               desc: t("sdgs.sdg14Desc"),
             },
           ].map((sdg) => (
@@ -426,13 +429,15 @@ export default function RecyclingImpactPage() {
             >
               <div className="flex items-center justify-between gap-2">
                 <span
-                  className="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-extrabold text-white"
+                  className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-extrabold text-white"
                   style={{ backgroundColor: sdg.color }}
                 >
                   {sdg.code}
                 </span>
-                <span className="font-data text-[16px] font-extrabold text-[#152822] tabular-nums">
-                  {sdg.metric}
+                {/* Number in the data font, short unit in body text, so long labels can't crowd the badge. */}
+                <span className="flex items-baseline gap-1 whitespace-nowrap text-[#152822]">
+                  <span className="font-data text-[16px] font-extrabold tabular-nums">{sdg.value}</span>
+                  <span className="text-[12px] font-semibold text-[#526B62]">{sdg.unit}</span>
                 </span>
               </div>
               <div>

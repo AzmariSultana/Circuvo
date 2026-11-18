@@ -44,6 +44,12 @@ How to run Circuvo in production cheaply and safely: monitoring, backups, testin
 
 Migrations are additive by convention (new tables/columns with defaults). CI warns when a migration contains `DROP TABLE` or `DROP COLUMN`.
 
+**Migrations apply automatically on deploy.** The API's `npm start` runs `server/scripts/migrate-deploy.mjs` first, which runs `prisma migrate deploy` (only pending migrations; about a second when there are none). If a migration fails, the new instance doesn't start and the host keeps serving the previous version, so check the deploy log for `[migrate]` lines.
+
+- Set `DIRECT_URL` to Neon's **non-pooled** connection string (the host without `-pooler`). Migrations need an advisory lock that the pooled URL can't hold; `DATABASE_URL` stays pooled for the app.
+- `SKIP_MIGRATIONS=1` turns the step off, if migrations are ever run another way.
+- The migration history can't be replayed onto an empty database (an August migration re-adds an existing column), so new environments start from `prisma db push` plus `prisma migrate resolve --applied`, not from `migrate deploy` alone.
+
 ## 3. Automated tests and CI
 
 - `npm test` runs web unit tests (`web/lib/*.test.ts`) and server tests (`server/src/**/*.test.ts`) with Node's built-in test runner, no extra dependencies.

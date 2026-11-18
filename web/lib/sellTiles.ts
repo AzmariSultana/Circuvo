@@ -14,6 +14,8 @@ export interface SellTile {
   examplesEn: string | null;
   pricePerKgMin: number;
   pricePerKgMax: number;
+  /** When an admin last changed this kind (for "rates last updated"). */
+  updatedAt?: string;
 }
 
 export function sellTiles(catalog: Pick<CatalogResponse, "materials" | "categories">): SellTile[] {
@@ -29,6 +31,7 @@ export function sellTiles(catalog: Pick<CatalogResponse, "materials" | "categori
       examplesEn: m.examplesEn,
       pricePerKgMin: m.pricePerKgMin!,
       pricePerKgMax: m.pricePerKgMax!,
+      updatedAt: m.updatedAt,
     }));
 }
 
