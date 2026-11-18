@@ -7,6 +7,7 @@ import { PageContainer } from "@/components/PageContainer";
 import { Recycle, Truck, Banknote, Users, Leaf } from "lucide-react";
 import { parseLandingStats, type LandingStats } from "@/lib/landingStats";
 import { landingType } from "@/components/landingType";
+import { DhakaProgressArtwork } from "@/components/illustrations/DhakaProgressArtwork";
 
 const MIN_PICKUPS_TO_SHOW_STATS = 25;
 
@@ -79,9 +80,11 @@ export function ImpactSection({ initialStats }: { initialStats?: LandingStats | 
     // One full screen below the 73px sticky nav (svh, so phone toolbars don't cause a scroll), content centred.
     <section
       id="impact"
-      className="relative min-h-[calc(100svh-73px)] flex flex-col justify-center overflow-hidden py-10 border-t border-neutral-200 bg-gradient-to-b from-primary-50/70 via-neutral-50 to-neutral-50 scroll-mt-[73px]"
+      className="relative min-h-[calc(100svh-73px)] flex flex-col justify-center overflow-hidden pt-10 pb-[max(2.5rem,11vw)] border-t border-neutral-200 bg-gradient-to-b from-primary-50/70 via-neutral-50 to-neutral-50 scroll-mt-[73px]"
     >
       <div aria-hidden className="pointer-events-none absolute left-1/2 top-0 h-[420px] w-[820px] max-w-full -translate-x-1/2 rounded-full bg-primary-100/40 blur-3xl" />
+      {/* Dhaka street along the bottom (the section's bottom padding scales with it so the pins stay clear of the card). */}
+      <DhakaProgressArtwork className="pointer-events-none absolute inset-x-0 bottom-0 h-auto w-full" />
       <PageContainer className="relative px-6 md:px-12 lg:px-16 max-w-6xl mx-auto">
         <div className="text-center mb-8 md:mb-10 lg:mb-12">
           <span className="mb-3 inline-flex items-center gap-2 rounded-full border border-primary-200 bg-white/80 px-3 py-1 text-[12px] font-semibold text-primary-800">
