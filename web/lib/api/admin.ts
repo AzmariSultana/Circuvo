@@ -2,6 +2,7 @@ import { AuthApiError, authFetch, readCsrfToken, refreshSession, type AuthUser }
 import { publicEnv } from "../env";
 import { currentPortal } from "../portal";
 import type { VerificationStatus } from "./users";
+import type { CreatePickupRequestInput } from "./pickups";
 import type { PaginatedResult } from "@/hooks/useCursorPagination";
 
 export interface PublicCollectorProfile {
@@ -663,6 +664,8 @@ export interface AdminPickupListItem {
   updatedAt: string;
   completedAt: string | null;
   stoppedAt: string | null;
+  /** Placed by the call center for a caller. */
+  isPhoneOrder: boolean;
   serviceArea: string | null;
   pickupFormattedAddress: string | null;
   requester: {
@@ -724,6 +727,9 @@ export interface AdminPickupDetail {
   updatedAt: string;
   completedAt: string | null;
   stoppedAt: string | null;
+  /** Set for call-center phone orders: who took the call. */
+  placedByAdminId: string | null;
+  placedBy: { id: string; fullName: string } | null;
   pointsAwardedAt: string | null;
   serviceArea: string | null;
   pickupFormattedAddress: string | null;
@@ -908,6 +914,8 @@ export interface AdminHouseholdItem {
   greenPointsBalance: number;
   totalGreenPoints: number;
   membershipLevel: string;
+  /** False for phone-only households the call center serves. */
+  hasAppAccess: boolean;
   createdAt: string;
   totalPickups: number;
   completedPickups: number;
@@ -934,6 +942,8 @@ export interface AdminPersonDetail {
     greenPointsBalance: number;
     totalGreenPoints: number;
     membershipLevel: string;
+    /** False for phone-only households the call center serves. */
+    hasAppAccess?: boolean;
     createdAt: string;
     collectorProfile: {
       vehicleType: string;
@@ -1480,3 +1490,118 @@ export function getAdminGlobalAuditLogs(limit = 50): Promise<{ logs: AdminAuditL
   return authFetch<{ logs: AdminAuditLogEntry[] }>(`/admin/audit-logs?limit=${limit}`);
 }
 
+
+// --- Call center -------------------------------------------------------------------------------
+
+export type CallCenterReason =
+  | "PHONE_ORDER_CHOOSE_OFFER"
+  | "PHONE_ORDER_CONFIRM_WEIGHTS"
+  | "NO_OFFERS"
+  | "OFFERS_NOT_CHOSEN"
+  | "PICKUP_TIME_PASSED"
+  | "COLLECTOR_STOPPED"
+  | "COLLECTOR_LATE";
+
+export interface CallCenterContact {
+  id: string;
+  fullName: string;
+  phone: string | null;
+}
+
+export interface CallCenterItem {
+  id: string;
+  status: string;
+  createdAt: string;
+  pickupDate: string;
+  isPhoneOrder: boolean;
+  address: string;
+  area: string | null;
+  cityCorporation: "DNCC" | "DSCC" | null;
+  household: CallCenterContact;
+  collector: CallCenterContact | null;
+  items: { key: string; category: string; materialKey: string; quantity: number | null; quantityUnit: string | null; exactWeightKg: number | null }[];
+  pendingOffers: { id: string; createdAt: string; estimatedTotal: number; ratesPerKg: Record<string, number>; collector: CallCenterContact }[];
+  /** What the household is owed at the agreed rates, once weighed. */
+  payableAmount: number | null;
+  reasons: CallCenterReason[];
+}
+
+export function getCallCenterQueue(): Promise<{
+  items: CallCenterItem[];
+  rules: { noOfferAfterMinutes: number; offerUnchosenAfterMinutes: number; lateAfterHours: number };
+}> {
+  return authFetch("/admin/call-center/queue");
+}
+
+export interface NearbyCollector {
+  id: string;
+  fullName: string;
+  phone: string | null;
+  cityCorporation: "DNCC" | "DSCC" | null;
+  vehicleType: string;
+  averageRating: number | null;
+  totalRatings: number;
+  isAvailable: boolean;
+  serviceArea: string;
+  distanceKm: number | null;
+  distanceFrom: "LIVE" | "SERVICE_AREA" | null;
+  withinServiceArea: boolean | null;
+  activeJobs: number;
+  offer: { status: string; estimatedTotal: number; ratesPerKg: Record<string, number> } | null;
+}
+
+export function getNearbyCollectors(pickupId: string): Promise<{ collectors: NearbyCollector[]; radiusKm: number }> {
+  return authFetch(`/admin/call-center/pickups/${encodeURIComponent(pickupId)}/collectors`);
+}
+
+/** Assign at rates agreed on the phone (or the collector's own offer when ratesPerKg is left out). */
+export function assignCollectorByPhone(
+  pickupId: string,
+  input: { collectorId: string; ratesPerKg?: Record<string, number>; note?: string },
+): Promise<{ ok: true; pickupId: string; collectorId: string }> {
+  return authFetch(`/admin/call-center/pickups/${encodeURIComponent(pickupId)}/assign`, {
+    method: "POST",
+    body: JSON.stringify(input),
+    headers: { "x-csrf-token": readCsrfToken() },
+  });
+}
+
+export interface CallerLookup {
+  id: string;
+  fullName: string;
+  phone: string | null;
+  isBanned: boolean;
+  hasAppAccess: boolean;
+  formattedAddress: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  placeId: string | null;
+  cityCorporation: "DNCC" | "DSCC" | null;
+  openPickups: number;
+}
+
+export function lookupCaller(phone: string): Promise<{ caller: CallerLookup | null }> {
+  return authFetch(`/admin/call-center/caller?phone=${encodeURIComponent(phone)}`);
+}
+
+export function createPhoneOrder(input: {
+  phone: string;
+  fullName: string;
+  consent: true;
+  order: Omit<CreatePickupRequestInput, "preferredCollectorIds" | "wasteAnalysisId" | "photoUrls">;
+}): Promise<{ ok: true; pickupId: string; householdId: string; createdAccount: boolean }> {
+  return authFetch("/admin/call-center/orders", {
+    method: "POST",
+    body: JSON.stringify(input),
+    headers: { "x-csrf-token": readCsrfToken() },
+  });
+}
+
+/** The caller confirmed the weights on the phone and was paid in full in cash. */
+export function confirmWeightsForCaller(pickupId: string): Promise<{ ok: true; amount: number }> {
+  return authFetch(`/admin/call-center/pickups/${encodeURIComponent(pickupId)}/confirm-weights`, {
+    method: "POST",
+    body: JSON.stringify({ cashReceived: true }),
+    headers: { "x-csrf-token": readCsrfToken() },
+  });
+}

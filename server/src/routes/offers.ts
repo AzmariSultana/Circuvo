@@ -13,12 +13,10 @@ import { formatOrderNumber } from "../lib/orderCode";
 import { prisma } from "../lib/prisma";
 import { logger } from "../lib/logger";
 import { createNotification } from "../lib/notifications";
-import { attachPickupToActiveRouteIfAny } from "../lib/routeService";
 import { emitToRoom } from "../realtime/emitToRoom";
-import { PICKUP_STATUS_EVENT, PICKUP_OFFER_CREATED_EVENT, JOB_ASSIGNED_EVENT } from "../realtime/pickupEvents";
-import { PICKUP_CLAIMED_EVENT, OPEN_JOBS_ROOM } from "../realtime/events";
-import { getIO, userRoomName } from "../realtime/socket";
+import { PICKUP_OFFER_CREATED_EVENT } from "../realtime/pickupEvents";
 import { submitOfferSchema } from "./offers.schemas";
+import { acceptPendingOffer } from "../services/offerAccept.service";
 
 export const offersRouter = Router();
 
@@ -238,48 +236,7 @@ offersRouter.post(
       return;
     }
 
-    const result = await prisma.$transaction(async (tx) => {
-      const claimed = await tx.pickupRequest.updateMany({
-        where: { id: offer.pickupRequestId, status: PickupStatus.PENDING },
-        data: { status: PickupStatus.ASSIGNED, assignedCollectorId: offer.collectorId },
-      });
-      if (claimed.count === 0) {
-        return null;
-      }
-
-      // Grab the other pending bidders *before* rejecting them, so we know
-      // who to notify that they didn't get this pickup.
-      const otherPendingOffers = await tx.offer.findMany({
-        where: {
-          pickupRequestId: offer.pickupRequestId,
-          id: { not: offer.id },
-          status: OfferStatus.PENDING,
-        },
-        select: { collectorId: true },
-      });
-
-      const acceptedOffer = await tx.offer.update({
-        where: { id: offer.id },
-        data: { status: OfferStatus.ACCEPTED },
-      });
-      await tx.offer.updateMany({
-        where: {
-          pickupRequestId: offer.pickupRequestId,
-          id: { not: offer.id },
-          status: OfferStatus.PENDING,
-        },
-        data: { status: OfferStatus.REJECTED },
-      });
-      await tx.pickupTrackingEvent.create({
-        data: { pickupRequestId: offer.pickupRequestId, status: PickupStatus.ASSIGNED },
-      });
-      const updatedPickup = await tx.pickupRequest.findUniqueOrThrow({
-        where: { id: offer.pickupRequestId },
-      });
-
-      return { offer: acceptedOffer, pickup: updatedPickup, rejectedCollectorIds: otherPendingOffers.map((o: { collectorId: string }) => o.collectorId) };
-    });
-
+    const result = await acceptPendingOffer(offer);
     if (!result) {
       sendError(
         res,
@@ -288,52 +245,6 @@ offersRouter.post(
         "This pickup was already assigned to another collector.",
       );
       return;
-    }
-
-    try {
-      emitToRoom(offer.pickupRequestId, PICKUP_STATUS_EVENT, {
-        pickupRequestId: offer.pickupRequestId,
-        status: result.pickup.status,
-        createdAt: result.pickup.updatedAt,
-      });
-
-      const emitter = getIO().to(userRoomName(offer.collectorId)) as unknown as {
-        emit: (event: string, payload: unknown) => void;
-      };
-      emitter.emit(JOB_ASSIGNED_EVENT, { pickupRequestId: offer.pickupRequestId });
-
-      // Tell every other browsing collector this job is gone, so it doesn't
-      // sit stale on their open-jobs board until a failed bid tells them.
-      (getIO().to(OPEN_JOBS_ROOM) as unknown as { emit: (event: string, payload: unknown) => void }).emit(
-        PICKUP_CLAIMED_EVENT,
-        { pickupRequestId: offer.pickupRequestId },
-      );
-    } catch (err) {
-      logger.debug(
-        { err, pickupRequestId: offer.pickupRequestId },
-        "Skipped real-time broadcast for REST offer accept",
-      );
-    }
-
-    void attachPickupToActiveRouteIfAny(offer.collectorId, offer.pickupRequestId);
-
-    const acceptOrderCode = formatOrderNumber(offer.pickupRequestId);
-    // Notify the collector that their offer was accepted
-    void createNotification({
-      userId: offer.collectorId,
-      type: "PICKUP_STATUS_UPDATE",
-      template: { kind: "OFFER_ACCEPTED", orderCode: acceptOrderCode },
-      relatedPickupRequestId: offer.pickupRequestId,
-    });
-
-    // Notify the other bidders that they didn't get this one
-    for (const collectorId of result.rejectedCollectorIds) {
-      void createNotification({
-        userId: collectorId,
-        type: "GENERIC",
-        template: { kind: "OFFER_NOT_SELECTED", orderCode: acceptOrderCode },
-        relatedPickupRequestId: offer.pickupRequestId,
-      });
     }
 
     sendData(res, 200, {

@@ -81,6 +81,8 @@ export interface PickupRequestSummary {
   handoverCode?: string | null;
   handoverVerified?: boolean;
   handoverVerifiedAt?: string | null;
+  /** Placed by the call center for a caller: no doorstep code, phone the household instead. */
+  placedByCallCenter?: boolean;
   scalePhotoUrls?: Record<string, string> | null;
   preferredCollectorIds: string[];
   isExclusiveToPreferred: boolean;
@@ -190,7 +192,10 @@ export function formatEstimatedWeightRange(
 
   if (hasNonKg) {
     for (const [unit, qty] of Object.entries(unitCounts)) {
-      parts.push(`${nf.format(qty)} ${translateUnit(unit)}`);
+      // English singular for exactly one ("1 bag"); Bangla uses the same word.
+      const EN_ONE: Record<string, string> = { bags: "bag", boxes: "box", pieces: "piece" };
+      const name = !bn && qty === 1 && !opts?.translateUnit ? (EN_ONE[unit] ?? unit) : translateUnit(unit);
+      parts.push(`${nf.format(qty)} ${name}`);
     }
   }
 

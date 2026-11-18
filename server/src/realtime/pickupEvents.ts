@@ -294,7 +294,10 @@ async function handleStatusUpdate(socket: Socket, payload: unknown): Promise<voi
 
   // Any forward move out of ASSIGNED resolves a prior collector-initiated stop;
   // the household's Cancel/Report gate drops once the collector resumes.
-  const needsNewHandoverCode = status === PickupStatus.ARRIVED && !access.pickup.handoverCode;
+  // Phone orders: the caller has no app to show a code, and already knows the collector from the call.
+  const isPhoneOrder = !!access.pickup.placedByAdminId;
+  const needsNewHandoverCode = status === PickupStatus.ARRIVED && !access.pickup.handoverCode && !isPhoneOrder;
+  const autoVerifyArrival = status === PickupStatus.ARRIVED && isPhoneOrder && !access.pickup.handoverVerifiedAt;
   const generatedCode = needsNewHandoverCode ? generateHandoverCode() : null;
 
   const transitioned = await prisma.$transaction(async (tx) => {
@@ -311,6 +314,7 @@ async function handleStatusUpdate(socket: Socket, payload: unknown): Promise<voi
               handoverFailedAttempts: 0,
             }
           : {}),
+        ...(autoVerifyArrival ? { handoverVerifiedAt: new Date() } : {}),
       },
     });
     if (count === 0) return null;
@@ -329,6 +333,7 @@ async function handleStatusUpdate(socket: Socket, payload: unknown): Promise<voi
     pickupRequestId,
     status: updatedPickup.status,
     createdAt: trackingEvent.createdAt,
+    ...(updatedPickup.status === PickupStatus.ARRIVED && updatedPickup.handoverVerifiedAt ? { handoverVerified: true } : {}),
   });
 
   const orderCode = formatOrderNumber(pickupRequestId);

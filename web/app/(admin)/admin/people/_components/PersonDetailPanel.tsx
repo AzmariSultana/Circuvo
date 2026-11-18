@@ -271,6 +271,9 @@ export function PersonDetailPanel({
               )}
               <div className="flex flex-wrap gap-x-3 gap-y-1 text-caption text-neutral-600 mt-1">
                 <span>{t("joinedOn", { date: formatAdminDate(person.createdAt, locale) })}</span>
+                {person.hasAppAccess === false && (
+                  <span className="font-semibold text-info-700">{L("শুধু ফোনে, অ্যাপ নেই", "Phone only, no app")}</span>
+                )}
                 <span>
                   {L("শেষ সক্রিয়", "Last active")}: {person.lastActiveAt ? formatAdminDateTime(person.lastActiveAt, locale) : L("জানা নেই", "Unknown")}
                 </span>

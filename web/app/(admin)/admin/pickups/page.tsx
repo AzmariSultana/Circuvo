@@ -212,7 +212,10 @@ function AdminPickupsLedgerView({
 
   const renderAttentionBadges = (pickup: AdminPickupListItem) => {
     const flags = pickup.attentionFlags;
-    const badges: { key: string; label: string; tone: "warning" | "error" }[] = [];
+    const badges: { key: string; label: string; tone: "warning" | "error" | "info" }[] = [];
+    if (pickup.isPhoneOrder) {
+      badges.push({ key: "phone", label: t("table.phoneOrderBadge"), tone: "info" });
+    }
     if (flags.cashDisputed) {
       badges.push({ key: "cash", label: t("table.cashDisputedBadge"), tone: "error" });
     }
@@ -245,10 +248,12 @@ function AdminPickupsLedgerView({
               "inline-flex items-center gap-1 rounded-md border px-2 py-0 text-caption font-medium",
               b.tone === "error"
                 ? "border-error-500 bg-error-50 text-error-700"
-                : "border-warning-500 bg-warning-50 text-warning-700",
+                : b.tone === "info"
+                  ? "border-info-500 bg-info-50 text-info-700"
+                  : "border-warning-500 bg-warning-50 text-warning-700",
             )}
           >
-            <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
+            {b.tone !== "info" && <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />}
             <span>{b.label}</span>
           </span>
         ))}

@@ -513,6 +513,11 @@ export function PickupDetailPanel({
                 {detail.requester.isBanned && (
                   <StatusPill tone="error">{t("detail.bannedTag")}</StatusPill>
                 )}
+                {detail.placedByAdminId && (
+                  <StatusPill tone="info">
+                    {detail.placedBy ? t("detail.phoneOrderBy", { name: detail.placedBy.fullName }) : t("detail.phoneOrder")}
+                  </StatusPill>
+                )}
               </div>
               <p className="text-body-sm font-semibold text-neutral-900 truncate">
                 {detail.requester.fullName}

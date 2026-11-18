@@ -1,7 +1,7 @@
 "use client";
 
 import { getCatalog, type CatalogResponse } from "@/lib/api/launch";
-import { aiPicks, groupPrice, groupTiles, sellTiles, tileName } from "@/lib/sellTiles";
+import { aiPicks, AMOUNT_QTY, groupPrice, groupTiles, sellTiles, tileName, unitFor, type Amount } from "@/lib/sellTiles";
 import * as React from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -50,9 +50,6 @@ const ITEMS: { category: WasteCategory }[] = [
   { category: "OTHER" },
 ];
 
-type Amount = "SMALL" | "MEDIUM" | "LARGE";
-const AMOUNT_QTY: Record<Amount, number> = { SMALL: 1, MEDIUM: 3, LARGE: 6 };
-const unitFor = (c: WasteCategory) => (c === "ELECTRONIC" ? "pieces" : "bags");
 const kgRange = (c: WasteCategory, qty: number) => (c === "ELECTRONIC" ? [qty * 2, qty * 10] : [qty * 3, qty * 8]);
 
 export default function SellPage() {

@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import { Image } from "expo-image";
 import { StyleSheet, View } from "react-native";
 
 import type { PickupDetail } from "@/api/pickups";
@@ -6,10 +7,11 @@ import { Button, Card, ErrorState, LedgerRow, Rule, Text } from "@/components/ui
 import { useT } from "@/i18n/I18nProvider";
 import { useFormat } from "@/i18n/useFormat";
 import type { PickupErrorPayload } from "@/lib/socket";
-import { space } from "@/theme/tokens";
+import { radius, space } from "@/theme/tokens";
 
 import { respondToWeights, usePickupRoom } from "../hooks";
-import { useItemLabel } from "@/features/catalog/hooks";
+import { itemKey, useItemLabel } from "@/features/catalog/hooks";
+import { resolveImageUrl } from "@/lib/media";
 
 /** Shown while VERIFYING_WEIGHTS: the household confirms or disputes the collector's scale readings. */
 export function WeightsCard({ pickup }: { pickup: PickupDetail }) {
@@ -43,13 +45,22 @@ export function WeightsCard({ pickup }: { pickup: PickupDetail }) {
         </Text>
       </View>
       <View>
-        {pickup.items.map((item) => (
-          <LedgerRow
-            key={item.id}
-            label={itemLabel(item)}
-            value={item.exactWeightKg != null ? format.kg(item.exactWeightKg) : "-"}
-          />
-        ))}
+        {pickup.items.map((item) => {
+          const photo = pickup.scalePhotoUrls?.[itemKey(item)];
+          return (
+            <View key={item.id}>
+              <LedgerRow label={itemLabel(item)} value={item.exactWeightKg != null ? format.kg(item.exactWeightKg) : "-"} />
+              {photo && (
+                <Image
+                  source={resolveImageUrl(photo)}
+                  style={styles.photo}
+                  contentFit="cover"
+                  accessibilityLabel={t.pickups.scalePhoto(itemLabel(item))}
+                />
+              )}
+            </View>
+          );
+        })}
         <Rule spacing={space.sm} />
         <LedgerRow label={t.pickups.total} value={format.kg(total)} />
       </View>
@@ -69,4 +80,5 @@ export function WeightsCard({ pickup }: { pickup: PickupDetail }) {
 const styles = StyleSheet.create({
   card: { gap: space.md },
   heading: { gap: space.xs },
+  photo: { width: "100%", height: 160, borderRadius: radius.md, marginBottom: space.sm },
 });

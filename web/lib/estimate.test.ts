@@ -21,6 +21,8 @@ describe("formatItemAmount", () => {
     assert.equal(formatItemAmount({ category: "PAPER", exactWeightKg: 9.5, quantity: 3, quantityUnit: "bags" }, false), "9.5 kg");
     assert.equal(formatItemAmount({ category: "PAPER", quantity: 3, quantityUnit: "bags" }, false), "3 bags (about 9-24 kg)");
     assert.equal(formatItemAmount({ category: "PAPER", quantity: 1, quantityUnit: "bags" }, true), "১ বস্তা (প্রায় ৩-৮ কেজি)");
+    assert.equal(formatItemAmount({ category: "PAPER", quantity: 1, quantityUnit: "bags" }, false), "1 bag (about 3-8 kg)");
+    assert.equal(formatItemAmount({ category: "ELECTRONIC", quantity: 1, quantityUnit: "pieces" }, false), "1 piece (about 2-10 kg)");
     assert.equal(formatItemAmount({ category: "PAPER" }, true), null);
   });
 });

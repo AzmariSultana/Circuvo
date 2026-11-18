@@ -1,4 +1,15 @@
 import { Router, type Request, type Response } from "express";
+import {
+  assignCollectorByAdmin,
+  callCenterAssignSchema,
+  confirmWeightsForCaller,
+  confirmWeightsForCallerSchema,
+  createPhoneOrder,
+  getCallCenterQueue,
+  getNearbyCollectorsForPickup,
+  lookupCaller,
+  phoneOrderSchema,
+} from "../lib/callCenter";
 import { guessCityCorporation } from "../lib/cityCorporation";
 import { invalidateMaterials } from "../lib/materials";
 import { z } from "zod";
@@ -721,6 +732,108 @@ adminRouter.get(
     }
     void recordActorAudit(req.user!, { action: "PERSON_VIEW", entityType: "HOUSEHOLD", entityId: req.params.id });
     sendData(res, 200, detail);
+  }),
+);
+
+// --- Call center: orders that need a phone call, nearby collectors, manual assignment, phone orders ---
+
+adminRouter.get(
+  "/call-center/queue",
+  requireAuth,
+  requireRole("ADMIN"),
+  asyncHandler(async (_req: Request, res: Response) => {
+    sendData(res, 200, await getCallCenterQueue());
+  }),
+);
+
+adminRouter.get(
+  "/call-center/pickups/:id/collectors",
+  requireAuth,
+  requireRole("ADMIN"),
+  asyncHandler(async (req: Request, res: Response) => {
+    const result = await getNearbyCollectorsForPickup(req.params.id);
+    if (!result) {
+      sendError(res, 404, "NOT_FOUND", "Pickup not found.");
+      return;
+    }
+    sendData(res, 200, result);
+  }),
+);
+
+adminRouter.post(
+  "/call-center/pickups/:id/assign",
+  requireAuth,
+  requireRole("ADMIN"),
+  requireCsrf,
+  asyncHandler(async (req: Request, res: Response) => {
+    const parsed = callCenterAssignSchema.safeParse(req.body);
+    if (!parsed.success) {
+      sendValidationError(res, parsed.error);
+      return;
+    }
+    const result = await assignCollectorByAdmin(req.user!.id, req.params.id, parsed.data);
+    if (!result.ok) {
+      sendError(res, result.status, result.code, result.message, result.params);
+      return;
+    }
+    sendData(res, 200, result);
+  }),
+);
+
+adminRouter.get(
+  "/call-center/caller",
+  requireAuth,
+  requireRole("ADMIN"),
+  asyncHandler(async (req: Request, res: Response) => {
+    const phone = typeof req.query.phone === "string" ? req.query.phone : "";
+    const result = await lookupCaller(phone);
+    if (!result.ok) {
+      sendError(res, result.status, result.code, result.message, result.params);
+      return;
+    }
+    // Looking someone up by number shows their details: record who looked.
+    if (result.caller) void recordActorAudit(req.user!, { action: "PERSON_VIEW", entityType: "HOUSEHOLD", entityId: result.caller.id });
+    sendData(res, 200, result);
+  }),
+);
+
+adminRouter.post(
+  "/call-center/orders",
+  requireAuth,
+  requireRole("ADMIN"),
+  requireCsrf,
+  asyncHandler(async (req: Request, res: Response) => {
+    const parsed = phoneOrderSchema.safeParse(req.body);
+    if (!parsed.success) {
+      sendValidationError(res, parsed.error);
+      return;
+    }
+    const result = await createPhoneOrder(req.user!.id, parsed.data);
+    if (!result.ok) {
+      sendError(res, result.status, result.code, result.message, result.params);
+      return;
+    }
+    sendData(res, 201, result);
+  }),
+);
+
+adminRouter.post(
+  "/call-center/pickups/:id/confirm-weights",
+  requireAuth,
+  requireRole("ADMIN"),
+  requireCsrf,
+  asyncHandler(async (req: Request, res: Response) => {
+    const parsed = confirmWeightsForCallerSchema.safeParse(req.body);
+    if (!parsed.success) {
+      sendValidationError(res, parsed.error);
+      return;
+    }
+    const result = await confirmWeightsForCaller(req.user!.id, req.params.id);
+    if (!result.ok) {
+      sendError(res, result.status, result.code, result.message, result.params);
+      return;
+    }
+    sendData(res, 200, result);
   }),
 );
 

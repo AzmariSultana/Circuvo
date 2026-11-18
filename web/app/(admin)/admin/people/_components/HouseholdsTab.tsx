@@ -254,6 +254,9 @@ export function HouseholdsTab({
                         {h.cityCorporation && (
                           <p className="text-caption text-neutral-500">{cityName(h.cityCorporation)}</p>
                         )}
+                        {!h.hasAppAccess && (
+                          <p className="text-caption font-semibold text-info-700">{L("শুধু ফোনে (কল সেন্টার)", "Phone only (call center)")}</p>
+                        )}
                       </div>
                     </div>
                     <StatusPill tone={h.isBanned ? "error" : "success"}>
@@ -383,6 +386,9 @@ export function HouseholdsTab({
                               <div className="text-caption text-neutral-600 truncate">
                                 {h.phone || h.email}
                               </div>
+                              {!h.hasAppAccess && (
+                                <div className="text-caption font-semibold text-info-700">{L("শুধু ফোনে (কল সেন্টার)", "Phone only (call center)")}</div>
+                              )}
                             </div>
                           </div>
                         </td>

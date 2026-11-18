@@ -83,6 +83,7 @@ export type ServerNotificationTemplate =
   | { kind: "PICKUP_PAUSED_BY_COLLECTOR"; orderCode: string; reason: PickupStopReason; customReason?: string | null }
   | { kind: "NEW_OFFER_RECEIVED"; orderCode: string }
   | { kind: "OFFER_ACCEPTED"; orderCode: string }
+  | { kind: "ADMIN_PICKUP_ASSIGNED"; recipient: "HOUSEHOLD" | "COLLECTOR"; orderCode: string }
   | { kind: "OFFER_NOT_SELECTED"; orderCode: string }
   | { kind: "PAYMENT_RECEIVED"; orderCode: string; amount: number }
   | { kind: "CASH_PAYMENT_CLAIM"; orderCode: string; amount: number }
@@ -321,6 +322,29 @@ export function renderNotificationText(
         : {
             title: `Offer accepted (${code})`,
             message: `Your offer for pickup request ${code} was accepted. You have been assigned this pickup.`,
+          };
+    }
+    case "ADMIN_PICKUP_ASSIGNED": {
+      const code = formatOrderCodeForLocale(template.orderCode, locale);
+      if (template.recipient === "COLLECTOR") {
+        return bn
+          ? {
+              title: `সার্কুভো আপনাকে একটি পিকআপ দিয়েছে (${code})`,
+              message: `ফোনে যে দাম ঠিক হয়েছে সেই দামে ${code} পিকআপটি আপনাকে দেওয়া হয়েছে। চলমান কাজ থেকে খুলুন।`,
+            }
+          : {
+              title: `Circuvo assigned you a pickup (${code})`,
+              message: `Pickup ${code} is yours at the rates agreed on the phone. Open it from your active jobs.`,
+            };
+      }
+      return bn
+        ? {
+            title: `কালেক্টর ঠিক হয়েছে (${code})`,
+            message: `সার্কুভো সাপোর্ট আপনার ${code} পিকআপের জন্য একজন যাচাই করা কালেক্টর ঠিক করে দিয়েছে।`,
+          }
+        : {
+            title: `Collector arranged (${code})`,
+            message: `Circuvo support arranged a verified collector for your pickup ${code}.`,
           };
     }
     case "OFFER_NOT_SELECTED": {

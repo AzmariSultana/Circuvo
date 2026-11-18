@@ -49,11 +49,12 @@ export function expectedTaka(items: EstimableItem[], ratesPerKg: Record<string, 
   );
 }
 
-const UNIT_NAMES: Record<string, { bn: string; en: string }> = {
-  kg: { bn: "কেজি", en: "kg" },
-  bags: { bn: "বস্তা", en: "bags" },
-  boxes: { bn: "বাক্স", en: "boxes" },
-  pieces: { bn: "টি", en: "pieces" },
+// English needs the singular for exactly 1 ("1 bag"); Bangla uses the same word.
+const UNIT_NAMES: Record<string, { bn: string; en: string; enOne: string }> = {
+  kg: { bn: "কেজি", en: "kg", enOne: "kg" },
+  bags: { bn: "বস্তা", en: "bags", enOne: "bag" },
+  boxes: { bn: "বাক্স", en: "boxes", enOne: "box" },
+  pieces: { bn: "টি", en: "pieces", enOne: "piece" },
 };
 
 /**
@@ -66,7 +67,8 @@ export function formatItemAmount(item: EstimableItem, bn: boolean): string | nul
   const kg = bn ? "কেজি" : "kg";
   if (item.exactWeightKg) return `${nf.format(item.exactWeightKg)} ${kg}`;
   if (!item.quantity || !item.quantityUnit) return null;
-  const unit = UNIT_NAMES[item.quantityUnit]?.[bn ? "bn" : "en"] ?? item.quantityUnit;
+  const names = UNIT_NAMES[item.quantityUnit];
+  const unit = names ? (bn ? names.bn : item.quantity === 1 ? names.enOne : names.en) : item.quantityUnit;
   if (item.quantityUnit === "kg") return `${nf.format(item.quantity)} ${kg}`;
   const { min, max } = itemKgRange(item);
   const about = max > 0 ? ` (${bn ? "প্রায়" : "about"} ${nf.format(min)}-${nf.format(max)} ${kg})` : "";

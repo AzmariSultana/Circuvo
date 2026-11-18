@@ -22,6 +22,8 @@ interface LocationPickerProps {
   radiusKm?: number;
   /** Hide the address text box (when only the position matters). */
   hideAddressText?: boolean;
+  /** Someone else's address (call center taking a phone order): no "use my location", wording about the caller. */
+  forCaller?: boolean;
   /** Disable interactions (e.g. while pending admin approval). */
   disabled?: boolean;
   /** Portal accent styling. */
@@ -41,6 +43,7 @@ export function LocationPicker({
   onChange,
   radiusKm,
   hideAddressText,
+  forCaller = false,
   disabled = false,
   accent = "user",
   className,
@@ -76,6 +79,7 @@ export function LocationPicker({
 
   return (
     <div className={cn("flex flex-col gap-3", className)}>
+      {!forCaller && (
       <button
         type="button"
         onClick={() => void locateMe()}
@@ -90,6 +94,7 @@ export function LocationPicker({
         <Icon icon={LocateFixed} size="md" aria-hidden />
         {locating ? t("locating") : position ? t("useMyLocationAgain") : t("useMyLocation")}
       </button>
+      )}
 
       {gpsError && (
         <p role="alert" className="rounded-xl bg-warning-50 p-3 text-[15px] text-warning-700 border border-warning-500/30">
@@ -99,7 +104,7 @@ export function LocationPicker({
 
       <div className="rounded-2xl border border-[#DFECE5] bg-[#F7FCF9] p-3">
         <p className="mb-2 text-body-sm font-medium text-neutral-700">
-          {position ? t("pinHelpSet") : t("pinHelpEmpty")}
+          {forCaller ? (position ? t("caller.pinHelpSet") : t("caller.pinHelpEmpty")) : position ? t("pinHelpSet") : t("pinHelpEmpty")}
         </p>
         <Map
           center={position ?? DHAKA_CENTER}
@@ -113,7 +118,7 @@ export function LocationPicker({
 
       {!hideAddressText && (
         <label className="flex flex-col gap-1.5">
-          <span className="text-[16px] font-semibold text-neutral-900">{t("addressLabel")}</span>
+          <span className="text-[16px] font-semibold text-neutral-900">{forCaller ? t("caller.addressLabel") : t("addressLabel")}</span>
           <textarea
             value={text}
             disabled={disabled}
@@ -131,7 +136,7 @@ export function LocationPicker({
                 : "focus:border-primary-500 focus:ring-primary-200",
             )}
           />
-          <span className="text-[14px] text-neutral-600">{t("addressHint")}</span>
+          <span className="text-[14px] text-neutral-600">{forCaller ? t("caller.addressHint") : t("addressHint")}</span>
         </label>
       )}
     </div>

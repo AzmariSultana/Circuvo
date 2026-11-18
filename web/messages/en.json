@@ -40,7 +40,8 @@
       "ACCOUNT_BANNED": "This account has been banned and can no longer sign in.",
       "RATE_LIMITED": "Too many attempts. Please wait a moment and try again.",
       "VALIDATION_ERROR": "Please check your login details and try again.",
-      "UNKNOWN": "Something went wrong logging you in. Please try again."
+      "UNKNOWN": "Something went wrong logging you in. Please try again.",
+      "PHONE_ORDER_ACCOUNT": "This number already has phone orders with Circuvo. Please call our support line to get app access."
     },
     "orContinueWithEmail": "or continue with email",
     "subtitle": "Welcome back, pick up where you left off.",
@@ -782,7 +783,10 @@
     "NO_CITY_ASSIGNED": "This government account has no city corporation assigned. Ask the Circuvo admin to fix it.",
     "FAMILY_NAME_FIXED": "Main category names are fixed so every screen matches. Add a sub-type instead.",
     "PRICE_REQUIRED": "Set today's price before switching it on.",
-    "MATERIAL_EXISTS": "A type with this name already exists."
+    "MATERIAL_EXISTS": "A type with this name already exists.",
+    "PHONE_ORDER_ACCOUNT": "This number already has phone orders with Circuvo. Please call our support line to get app access.",
+    "NOT_A_PHONE_ORDER": "Only phone orders can be confirmed by the call center.",
+    "PHONE_BELONGS_TO_OTHER_ROLE": "This number belongs to a collector, dealer or staff account, not a household."
   },
   "collectorShell": {
     "loading": "Loading...",
@@ -2445,6 +2449,10 @@
       "FORBIDDEN": "Only the assigned collector can stop this pickup.",
       "NOT_FOUND": "Pickup not found.",
       "UNKNOWN": "Could not stop the pickup. Please try again."
+    },
+    "phoneOrder": {
+      "title": "Phone order.",
+      "body": "This household sold through the Circuvo call center and may not have the app. Call them before you go. No doorstep code is needed. Once you've weighed, the call center phones the household to confirm."
     }
   },
   "pickupStopReason": {
@@ -2490,7 +2498,13 @@
     "pinHelpSet": "Is the pin on your home? If not, tap the right spot.",
     "addressLabel": "Your address",
     "addressPlaceholder": "House no., road, area, and a landmark (e.g. near Bashundhara City)",
-    "addressHint": "The collector will use this to find your door."
+    "addressHint": "The collector will use this to find your door.",
+    "caller": {
+      "pinHelpEmpty": "Tap the map where the caller's home is.",
+      "pinHelpSet": "Is the pin on the caller's home? If not, tap the right spot.",
+      "addressLabel": "Caller's address",
+      "addressHint": "The collector uses this to find the caller's door."
+    }
   },
   "sell": {
     "numberLocale": "en-BD",
@@ -2952,7 +2966,8 @@
       "cashDisputedBadge": "Cash dispute",
       "stoppedBadge": "Stopped",
       "noOfferBadge": "No offer >24h",
-      "pastDateBadge": "Overdue"
+      "pastDateBadge": "Overdue",
+      "phoneOrderBadge": "Phone order"
     },
     "empty": {
       "title": "No pickups match these filters",
@@ -3042,7 +3057,9 @@
       "aiReportSection": "Vision AI check",
       "aiConfidence": "Confidence: {pct}%",
       "auditSection": "Admin audit log",
-      "previewPhotoTitle": "Pickup photo"
+      "previewPhotoTitle": "Pickup photo",
+      "phoneOrder": "Phone order",
+      "phoneOrderBy": "Phone order taken by {name}"
     },
     "views": {
       "label": "Pickups workspace view",

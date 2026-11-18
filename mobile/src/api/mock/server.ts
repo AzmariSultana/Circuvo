@@ -218,6 +218,15 @@ const routes: [string, string, Handler][] = [
     if (index >= 0) db.pickups.splice(index, 1);
     return { success: true };
   }],
+  ["POST", "/pickups/:id/verify-handover", ({ params, body }) => {
+    const pickup = findPickup(params.id);
+    // Demo mode: any 4 digits work, since the demo household never receives a real code.
+    if (!/^\d{4}$/.test(String((body as { code?: string })?.code ?? ""))) {
+      throw new ApiError(400, "HANDOVER_CODE_INVALID", "Enter the 4-digit code the household sees.");
+    }
+    pickup.handoverVerified = true;
+    return { verified: true, handoverVerifiedAt: new Date().toISOString() };
+  }],
   ["POST", "/pickups/:id/stop", ({ params }) => {
     const pickup = findPickup(params.id);
     pickup.stoppedAt = new Date().toISOString();

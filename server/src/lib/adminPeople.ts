@@ -80,6 +80,8 @@ export async function listAdminHouseholds(query: AdminHouseholdsQuery) {
       totalGreenPoints: true,
       membershipLevel: true,
       createdAt: true,
+      passwordHash: true,
+      pinHash: true,
       _count: {
         select: {
           pickupRequestsMade: true,
@@ -127,6 +129,8 @@ export async function listAdminHouseholds(query: AdminHouseholdsQuery) {
     totalGreenPoints: user.totalGreenPoints,
     membershipLevel: user.membershipLevel,
     createdAt: user.createdAt,
+    /** False for phone-only households the call center serves (no password, PIN or email). */
+    hasAppAccess: !!(user.passwordHash || user.pinHash || user.email),
     totalPickups: user._count.pickupRequestsMade,
     completedPickups: completedByUserId.get(user.id) ?? 0,
     totalEarnedBdt: Math.round((earnedByUserId.get(user.id) ?? 0) * 100) / 100,
@@ -156,6 +160,8 @@ export async function getAdminPersonDetail(expectedRole: "USER" | "COLLECTOR", i
       totalGreenPoints: true,
       membershipLevel: true,
       createdAt: true,
+      passwordHash: true,
+      pinHash: true,
       collectorProfile:
         expectedRole === "COLLECTOR"
           ? {
@@ -369,6 +375,7 @@ export async function getAdminPersonDetail(expectedRole: "USER" | "COLLECTOR", i
   return {
     person: {
       lastActiveAt: lastSession?.createdAt ?? null,
+      hasAppAccess: !!(user.passwordHash || user.pinHash || user.email),
       id: user.id,
       role: user.role,
       email: user.email,
