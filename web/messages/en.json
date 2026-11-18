@@ -63,15 +63,15 @@
     "roles": {
       "HOUSEHOLD": {
         "label": "Household",
-        "description": "Schedule pickups for your home"
+        "description": "Sell scrap from home at today's rates"
       },
       "COLLECTOR": {
         "label": "Collector",
-        "description": "Pick up and deliver waste"
+        "description": "Get verified pickup jobs near you"
       },
       "DEALER": {
         "label": "Scrap dealer / recycler",
-        "description": "Buy sorted scrap in bulk from verified collectors"
+        "description": "Buy sorted scrap from verified collectors"
       }
     },
     "errors": {
@@ -1293,7 +1293,7 @@
     "badge": "Live numbers"
   },
   "authShell": {
-    "headline": "Give Your Waste a <highlight>Second Life.</highlight>",
+    "headline": "Give your waste a <highlight>second life</highlight>",
     "paragraph1": "Every piece of recyclable waste has potential. Circuvo makes it easier to turn that potential into value.",
     "paragraph2": "Waste less. Recover more. Start with Circuvo.",
     "footer": "Building a greener future, together."

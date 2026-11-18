@@ -13,7 +13,7 @@ import { isValidPin, normalizeBdPhone, normalizeDigits, normalizePin } from "@/l
 import { OAuthButtons } from "../_components/OAuthButtons";
 import { OrDivider } from "../_components/OrDivider";
 import { cn } from "@/lib/utils";
-import { Home, Truck, Building2, CheckCircle2 } from "lucide-react";
+import { Home, Truck, Building2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 export type SignupRoleChoice = "HOUSEHOLD" | "COLLECTOR" | "DEALER";
@@ -189,7 +189,7 @@ export function SignupForm({ defaultRoleChoice, defaultReferralCode }: SignupFor
       {errorMessage && <ErrorBanner>{errorMessage}</ErrorBanner>}
 
       <div className="flex flex-col gap-1">
-        <div role="radiogroup" aria-label={t("roleGroupLabel")} className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div role="radiogroup" aria-label={t("roleGroupLabel")} className="flex flex-col gap-2.5">
           {roleChoiceCards.map((card) => {
             const isSelected = roleChoice === card.value;
             const IconComponent = card.icon;
@@ -206,38 +206,45 @@ export function SignupForm({ defaultRoleChoice, defaultReferralCode }: SignupFor
                   setErrorMessage(null);
                 }}
                 className={cn(
-                  "relative flex flex-col items-start gap-2 rounded-xl border-2 p-3 text-left transition-all duration-200 ease-in-out overflow-hidden group",
+                  "relative flex items-center gap-3 rounded-xl border-2 px-3.5 py-3 text-left transition-colors duration-200 ease-in-out overflow-hidden group",
                   "focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-primary-500",
                   isSelected
-                    ? "border-primary-500 bg-primary-50/50 shadow-md shadow-primary-500/10 scale-[1.02]"
+                    ? "border-primary-500 bg-primary-50/50 shadow-md shadow-primary-500/10"
                     : "border-neutral-200 bg-white hover:border-primary-300 hover:shadow-sm hover:bg-neutral-50",
                   isSubmitting && "cursor-not-allowed opacity-60",
                 )}
               >
-                <div className="flex items-center justify-between w-full">
-                  <div
-                    className={cn(
-                      "p-1.5 rounded-md transition-colors duration-200",
-                      isSelected
-                        ? "bg-primary-100 text-primary-700"
-                        : "bg-neutral-100 text-neutral-600 group-hover:bg-primary-50 group-hover:text-primary-700",
-                    )}
-                  >
-                    <IconComponent size={18} strokeWidth={2.5} />
-                  </div>
-                  {isSelected && <CheckCircle2 size={18} className="text-primary-700" />}
+                <div
+                  className={cn(
+                    "flex h-10 w-10 shrink-0 items-center justify-center rounded-lg transition-colors duration-200",
+                    isSelected
+                      ? "bg-primary-600 text-white"
+                      : "bg-neutral-100 text-neutral-600 group-hover:bg-primary-50 group-hover:text-primary-700",
+                  )}
+                >
+                  <IconComponent size={19} strokeWidth={2.3} />
                 </div>
-                <div>
+                <div className="min-w-0 flex-1">
                   <span
                     className={cn(
-                      "block text-sm font-bold transition-colors duration-200",
+                      "block text-[15px] font-bold leading-snug transition-colors duration-200",
                       isSelected ? "text-primary-900" : "text-neutral-900",
                     )}
                   >
                     {card.label}
                   </span>
-                  <span className="block text-[14px] text-neutral-600 mt-1">{card.description}</span>
+                  <span className="mt-0.5 block text-[13.5px] leading-snug text-neutral-600">{card.description}</span>
                 </div>
+                {/* radio dot: filled when chosen */}
+                <span
+                  aria-hidden
+                  className={cn(
+                    "flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors",
+                    isSelected ? "border-primary-600" : "border-neutral-300",
+                  )}
+                >
+                  {isSelected && <span className="h-2.5 w-2.5 rounded-full bg-primary-600" />}
+                </span>
               </button>
             );
           })}

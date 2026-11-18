@@ -94,3 +94,50 @@ export function TinBuddy({ className }: { className?: string }) {
   );
 }
 
+
+/** The bottle on the phone, waving: "call us" for the contact page. Same bottle as above. */
+export function BottleCaller({ className }: { className?: string }) {
+  return (
+    <svg viewBox="212 140 156 184" aria-hidden focusable="false" className={className} xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="oc-bottle" x1="0" x2="1" y1="0" y2="0">
+          <stop offset="0" stopColor="#A9D8F2" />
+          <stop offset="0.55" stopColor="#CDEAFA" />
+          <stop offset="1" stopColor="#92C9EA" />
+        </linearGradient>
+      </defs>
+      <ellipse cx="282" cy="312" rx="38" ry="5" fill="#0F6550" opacity="0.15" />
+      {/* phone arm: from behind the right side, up beside the face */}
+      <path d="M306 250 Q330 240 332 214" fill="none" stroke="#7FB9DD" strokeWidth="6" strokeLinecap="round" />
+      {/* waving arm (behind the body) */}
+      <path d="M258 236 Q238 224 234 200" fill="none" stroke="#7FB9DD" strokeWidth="6" strokeLinecap="round" />
+      <Glove x={233} y={196} r={7} />
+      {/* body */}
+      <path
+        d="M272 158 H292 V176 Q292 182 298 186 Q310 194 310 214 V290 Q310 300 304 303 Q296 299 289 303 Q282 299 275 303 Q268 299 260 303 Q254 300 254 290 V214 Q254 194 266 186 Q272 182 272 176 Z"
+        fill="url(#oc-bottle)"
+      />
+      <path d="M306 216 V288" fill="none" stroke="#6FAFD6" strokeWidth="6" strokeLinecap="round" opacity="0.3" />
+      <path d="M254 242 Q282 249 310 242 V274 Q282 281 254 274 Z" fill="#3E9B6E" />
+      <path d="M260 262 Q268 255 276 262 T292 262 T306 260" fill="none" stroke="#BFE8D2" strokeWidth="2.4" strokeLinecap="round" />
+      <path d="M262 200 V236 M262 284 V293" stroke="#fff" strokeWidth="4" strokeLinecap="round" opacity="0.7" />
+      <rect x="268" y="165" width="28" height="5" rx="2.5" fill="#8CC6EA" />
+      <rect x="266" y="146" width="32" height="18" rx="5" fill="#2F6FB5" />
+      <path d="M272 149 V161 M278 149 V161 M284 149 V161 M290 149 V161" stroke="#245A96" strokeWidth="1.6" />
+      <Face x={280} y={214} s={0.74} />
+      {/* phone held up beside the face, with little sound waves */}
+      <g transform="rotate(-8 334 198)">
+        <rect x="324" y="180" width="20" height="34" rx="4" fill="#1F3A33" />
+        <rect x="326.5" y="184" width="15" height="25" rx="2" fill="#5DB585" />
+        <circle cx="334" cy="211" r="1.3" fill="#9FD9BD" />
+      </g>
+      <Glove x={332} y={212} r={7} />
+      <g fill="none" stroke="#147D64" strokeWidth="2.6" strokeLinecap="round">
+        <path d="M351 184 Q356 192 352 201" />
+        <path d="M358 178 Q366 192 359 206" opacity="0.6" />
+      </g>
+      <Shoe x={270} y={309} w={12.5} flip />
+      <Shoe x={295} y={309} w={12.5} />
+    </svg>
+  );
+}

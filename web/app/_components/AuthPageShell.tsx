@@ -21,7 +21,7 @@ export function AuthPageShell({ title, subtitle, banner, children, footerNote }:
   return (
     <main className="min-h-screen w-full flex bg-white">
       {/* Left Column: Branding (Hidden on mobile) */}
-      <div className="hidden lg:flex lg:w-1/2 bg-neutral-900 relative overflow-hidden flex-col justify-between p-12 xl:p-24">
+      <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-[#0B3D31] via-primary-900 to-neutral-900 relative overflow-hidden flex-col justify-between p-12 xl:p-24">
         {/* Abstract Background Effects */}
         <div className="absolute top-0 left-0 -translate-x-1/4 -translate-y-1/4 w-96 h-96 bg-primary-600/30 rounded-full blur-[100px] pointer-events-none" />
         <div className="absolute bottom-0 right-0 translate-x-1/4 translate-y-1/4 w-[500px] h-[500px] bg-emerald-500/20 rounded-full blur-[120px] pointer-events-none" />
@@ -39,21 +39,21 @@ export function AuthPageShell({ title, subtitle, banner, children, footerNote }:
 
         {/* Middle: Value Proposition */}
         <div className="relative z-10 my-auto py-12">
-          <h1 className={`mb-6 ${landingType.pageTitle} !text-white`}>
+          <h1 className={`mb-6 text-balance ${landingType.pageTitle} !text-white`}>
             {t.rich("headline", {
-              highlight: (chunks) => <span className="text-primary-400">{chunks}</span>
+              highlight: (chunks) => <span className="text-primary-300">{chunks}</span>
             })}
           </h1>
-          <p className={`max-w-lg mb-8 ${landingType.pageIntro} !text-neutral-400`}>
+          <p className={`max-w-lg mb-8 text-pretty ${landingType.pageIntro} !text-neutral-300`}>
             {t("paragraph1")}
           </p>
-          <p className={`max-w-lg font-medium ${landingType.pageIntro} !text-white`}>
+          <p className={`max-w-lg border-t border-white/10 pt-6 font-semibold ${landingType.pageIntro} !text-white`}>
             {t("paragraph2")}
           </p>
         </div>
 
         {/* Bottom: Environmental impact or footer */}
-        <div className="relative z-10 flex items-center gap-3 text-neutral-500 text-sm font-medium">
+        <div className="relative z-10 flex items-center gap-3 text-neutral-400 text-sm font-medium">
           <Icon icon={Globe} size="sm" className="text-primary-500" />
           <span>{t("footer")}</span>
         </div>
