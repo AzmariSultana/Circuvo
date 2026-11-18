@@ -2197,40 +2197,47 @@
       "imageAlt": "A household hands a bundle of newspapers to a scrap collector, who weighs a sack of bottles on a hand scale beside his cycle van, at the gate of a Dhaka building"
     },
     "mission": {
-      "title": "Our Mission",
+      "title": "Our mission",
       "description": "To create a culture where waste is no longer seen as something to discard, but as a resource worth recovering, inspiring individuals and communities to make more responsible choices for a cleaner future."
     },
     "vision": {
-      "title": "Our Vision",
+      "title": "Our vision",
       "description": "A future where every piece of recoverable waste finds its way back into the cycle of value, creating cleaner communities, stronger recycling systems, and a world where nothing useful is wasted."
     },
     "goals": {
-      "title": "Environmental & Community Goals",
+      "title": "Our environmental and community goals",
       "subtitle": "Technology is only a tool. Our success is measured by the environmental and community impact we create through a more connected waste recovery system.",
       "carbon": {
         "title": "Honest impact numbers",
         "description": "Circuvo reports what was actually weighed and where it went. We do not publish carbon estimates we cannot verify."
       },
       "collectors": {
-        "title": "Empower Local Collectors",
-        "description": "Circuvo connects households and businesses with local collectors, making collection more organized and helping collectors participate in the recycling network."
+        "title": "Fair work for local collectors",
+        "description": "Collectors get verified pickup jobs near them, a record of what they earn and a fair place in Dhaka's recycling chain."
       },
       "transparency": {
-        "title": "Data Transparency",
-        "description": "Circuvo turns waste activity into measurable data, helping users and partners understand collected materials, their value, and the environmental impact of recovery."
+        "title": "Clear records for everyone",
+        "description": "Every pickup becomes a clear record of what was collected, how much it weighed and what was paid for it, open to the people involved."
       }
     },
     "circularEconomy": {
-      "title": "The Circular Economy Flow",
+      "title": "The circular economy flow",
       "subtitle": "Keeping valuable materials in use through a more efficient recovery cycle.",
       "steps": {
         "waste": "Waste",
         "collection": "Collection",
         "processing": "Processing",
         "recovery": "Recovery",
-        "resourcesReenter": "Resources\nRe-enter"
+        "resourcesReenter": "Back in use"
       },
-      "badge": "Closed-loop traceability"
+      "badge": "Closed-loop traceability",
+      "captions": {
+        "waste": "Sorted at home",
+        "collection": "Picked up and weighed",
+        "processing": "Cleaned and sorted by recyclers",
+        "recovery": "Turned into raw material",
+        "resourcesReenter": "Made into new products"
+      }
     },
     "sdgs": {
       "title": "Our Contribution to the SDGs",

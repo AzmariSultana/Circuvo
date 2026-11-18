@@ -2,9 +2,8 @@ import { SiteNavBar } from "@/components/SiteNavBar";
 import { SiteFooter } from "@/components/SiteFooter";
 import { PageContainer } from "@/components/PageContainer";
 import { SustainabilitySection } from "@/components/SustainabilitySection";
-import { BangladeshMapArtwork } from "@/components/illustrations/EcoIllustrations";
 import { DoorstepWeighingArtwork } from "@/components/illustrations/DoorstepWeighingArtwork";
-import { Leaf, Users, ShieldCheck, Target, Globe } from "lucide-react";
+import { Leaf, Users, ShieldCheck, Target, Eye } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { Metadata } from "next";
 import { landingType } from "@/components/landingType";
@@ -52,37 +51,26 @@ export default function AboutPage() {
         {/* MISSION & VISION */}
         <section className="py-12 md:py-16 bg-[#F8FAF9] border-b border-[#DFECE5]">
           <PageContainer className="px-6 md:px-12 lg:px-16 max-w-7xl mx-auto">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
-              {/* Mission Card */}
-              <div className="rounded-3xl bg-gradient-to-br from-[#FFFFFF] via-[#F7FCF9] to-[#E6F6EE] p-6 md:p-8 shadow-sm border border-[#CBEAD9] transition-all duration-300 group relative overflow-hidden">
-                <div className="relative z-10">
-                  <div className="w-14 h-14 rounded-2xl bg-white text-[#147D64] flex items-center justify-center mb-6 border border-[#CBEAD9] shadow-sm">
-                    <Target size={26} />
+            {/* Mission and vision: one matching pair in the brand style, nothing behind the text. */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 lg:gap-6">
+              {([
+                { key: "mission", icon: Target },
+                { key: "vision", icon: Eye },
+              ] as const).map(({ key, icon: CardIcon }) => (
+                <div
+                  key={key}
+                  className="relative overflow-hidden rounded-3xl bg-white p-6 md:p-8 ring-1 ring-primary-100 shadow-[0_16px_40px_-24px_rgba(13,87,71,0.4)]"
+                >
+                  <div aria-hidden className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-primary-100/60 blur-2xl" />
+                  <div className="relative flex items-center gap-4">
+                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary-600 text-white shadow-[0_8px_18px_-8px_rgba(20,125,100,0.7)]">
+                      <CardIcon size={22} />
+                    </span>
+                    <h2 className={landingType.itemTitle}>{t(`${key}.title`)}</h2>
                   </div>
-                  <h2 className={`mb-3 ${landingType.itemTitle}`}>
-                    {t("mission.title")}
-                  </h2>
-                  <p className={landingType.itemBody}>
-                    {t("mission.description")}
-                  </p>
+                  <p className={`relative mt-4 text-pretty ${landingType.sectionSubtitle}`}>{t(`${key}.description`)}</p>
                 </div>
-              </div>
-
-              {/* Vision Card */}
-              <div className="rounded-3xl bg-gradient-to-br from-[#FFFFFF] via-[#F5F9FF] to-[#EBF3FF] p-6 md:p-8 shadow-sm border border-[#D4E3FC] transition-all duration-300 group relative overflow-hidden">
-                <div className="relative z-10">
-                  <div className="w-14 h-14 rounded-2xl bg-white text-[#2563EB] flex items-center justify-center mb-6 border border-[#D4E3FC] shadow-sm">
-                    <Globe size={26} />
-                  </div>
-                  <h2 className={`mb-3 ${landingType.itemTitle}`}>
-                    {t("vision.title")}
-                  </h2>
-                  <p className={landingType.itemBody}>
-                    {t("vision.description")}
-                  </p>
-                </div>
-                <BangladeshMapArtwork className="pointer-events-none absolute -bottom-4 -right-4 h-36 w-36 opacity-25" />
-              </div>
+              ))}
             </div>
           </PageContainer>
         </section>
@@ -99,42 +87,27 @@ export default function AboutPage() {
               </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="rounded-3xl bg-gradient-to-b from-[#FFFFFF] to-[#F2FAF6] p-6 border border-[#DFECE5] shadow-sm hover:shadow-md transition-all">
-                <div className="w-12 h-12 rounded-2xl bg-white border border-[#CBEAD9] text-[#147D64] flex items-center justify-center mb-5 shadow-sm">
-                  <Leaf size={22} />
+            {/* Same card style as mission and vision above: icon tile beside the title, equal heights. */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5 lg:gap-6">
+              {([
+                { key: "carbon", icon: Leaf },
+                { key: "collectors", icon: Users },
+                { key: "transparency", icon: ShieldCheck },
+              ] as const).map(({ key, icon: GoalIcon }) => (
+                <div
+                  key={key}
+                  className="relative overflow-hidden rounded-3xl bg-white p-6 ring-1 ring-primary-100 shadow-[0_16px_40px_-24px_rgba(13,87,71,0.4)]"
+                >
+                  <div aria-hidden className="pointer-events-none absolute -right-14 -top-14 h-40 w-40 rounded-full bg-primary-100/60 blur-2xl" />
+                  <div className="relative flex items-center gap-3.5">
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary-600 text-white shadow-[0_8px_18px_-8px_rgba(20,125,100,0.7)]">
+                      <GoalIcon size={20} />
+                    </span>
+                    <h3 className={landingType.itemTitle}>{t(`goals.${key}.title`)}</h3>
+                  </div>
+                  <p className={`relative mt-3.5 text-pretty ${landingType.itemBody}`}>{t(`goals.${key}.description`)}</p>
                 </div>
-                <h3 className={`mb-2 ${landingType.itemTitle}`}>
-                  {t("goals.carbon.title")}
-                </h3>
-                <p className={landingType.itemBody}>
-                  {t("goals.carbon.description")}
-                </p>
-              </div>
-
-              <div className="rounded-3xl bg-gradient-to-b from-[#FFFFFF] to-[#F2FAF6] p-6 border border-[#DFECE5] shadow-sm hover:shadow-md transition-all">
-                <div className="w-12 h-12 rounded-2xl bg-white border border-[#CBEAD9] text-[#147D64] flex items-center justify-center mb-5 shadow-sm">
-                  <Users size={22} />
-                </div>
-                <h3 className={`mb-2 ${landingType.itemTitle}`}>
-                  {t("goals.collectors.title")}
-                </h3>
-                <p className={landingType.itemBody}>
-                  {t("goals.collectors.description")}
-                </p>
-              </div>
-
-              <div className="rounded-3xl bg-gradient-to-b from-[#FFFFFF] to-[#F2FAF6] p-6 border border-[#DFECE5] shadow-sm hover:shadow-md transition-all">
-                <div className="w-12 h-12 rounded-2xl bg-white border border-[#CBEAD9] text-[#147D64] flex items-center justify-center mb-5 shadow-sm">
-                  <ShieldCheck size={22} />
-                </div>
-                <h3 className={`mb-2 ${landingType.itemTitle}`}>
-                  {t("goals.transparency.title")}
-                </h3>
-                <p className={landingType.itemBody}>
-                  {t("goals.transparency.description")}
-                </p>
-              </div>
+              ))}
             </div>
           </PageContainer>
         </section>

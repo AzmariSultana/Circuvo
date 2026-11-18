@@ -47,56 +47,44 @@ export function SustainabilitySection() {
               </h3>
             </div>
 
-            <div className="flex flex-col lg:flex-row items-center justify-between gap-4 lg:gap-2 max-w-5xl mx-auto">
-              <div className="flex flex-col items-center text-center max-w-[140px] w-full">
-                <div className="w-14 h-14 rounded-2xl bg-white shadow-sm border border-[#CBEAD9] flex items-center justify-center text-[#147D64] mb-3 relative z-10">
-                  <Trash2 size={24} />
-                </div>
-                <span className="text-[14px] font-bold text-[#152822]">{t("circularEconomy.steps.waste")}</span>
-              </div>
-
-              <ArrowRight className="hidden lg:block text-[#147D64]/50 shrink-0" />
-              <ArrowDown className="block lg:hidden text-[#147D64]/50 my-1 shrink-0" />
-
-              <div className="flex flex-col items-center text-center max-w-[140px] w-full">
-                <div className="w-14 h-14 rounded-2xl bg-white shadow-sm border border-[#CBEAD9] flex items-center justify-center text-[#147D64] mb-3 relative z-10">
-                  <Truck size={24} />
-                </div>
-                <span className="text-[14px] font-bold text-[#152822]">{t("circularEconomy.steps.collection")}</span>
-              </div>
-
-              <ArrowRight className="hidden lg:block text-[#147D64]/50 shrink-0" />
-              <ArrowDown className="block lg:hidden text-[#147D64]/50 my-1 shrink-0" />
-
-              <div className="flex flex-col items-center text-center max-w-[140px] w-full">
-                <div className="w-14 h-14 rounded-2xl bg-white shadow-sm border border-[#CBEAD9] flex items-center justify-center text-[#147D64] mb-3 relative z-10">
-                  <Factory size={24} />
-                </div>
-                <span className="text-[14px] font-bold text-[#152822]">{t("circularEconomy.steps.processing")}</span>
-              </div>
-
-              <ArrowRight className="hidden lg:block text-[#147D64]/50 shrink-0" />
-              <ArrowDown className="block lg:hidden text-[#147D64]/50 my-1 shrink-0" />
-
-              <div className="flex flex-col items-center text-center max-w-[140px] w-full">
-                <div className="w-14 h-14 rounded-2xl bg-white shadow-sm border border-[#CBEAD9] flex items-center justify-center text-[#147D64] mb-3 relative z-10">
-                  <Recycle size={24} />
-                </div>
-                <span className="text-[14px] font-bold text-[#152822]">{t("circularEconomy.steps.recovery")}</span>
-              </div>
-
-              <ArrowRight className="hidden lg:block text-[#147D64]/50 shrink-0" />
-              <ArrowDown className="block lg:hidden text-[#147D64]/50 my-1 shrink-0" />
-
-              <div className="flex flex-col items-center text-center max-w-[140px] w-full">
-                <div className="w-14 h-14 rounded-2xl bg-[#147D64] shadow-md border border-[#147D64] flex items-center justify-center text-white mb-3 relative z-10">
-                  <Leaf size={24} />
-                </div>
-                <span className="text-[14px] font-bold text-[#147D64] leading-tight whitespace-pre-line">
-                  {t("circularEconomy.steps.resourcesReenter")}
-                </span>
-              </div>
-            </div>
+            {/* Five equal steps on one line (a column on phones): same tile size and alignment, the last one filled
+                to show where the loop ends; each has a one-line label and a short caption. */}
+            <ol className="flex flex-col items-center gap-3 lg:flex-row lg:items-start lg:justify-between lg:gap-2 max-w-5xl mx-auto">
+              {([
+                { key: "waste", icon: Trash2 },
+                { key: "collection", icon: Truck },
+                { key: "processing", icon: Factory },
+                { key: "recovery", icon: Recycle },
+                { key: "resourcesReenter", icon: Leaf },
+              ] as const).map(({ key, icon: StepIcon }, i, all) => {
+                const last = i === all.length - 1;
+                return (
+                  <React.Fragment key={key}>
+                    <li className="flex w-full max-w-[220px] flex-col items-center text-center lg:max-w-[150px]">
+                      <span
+                        className={
+                          last
+                            ? "mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-600 text-white shadow-[0_8px_18px_-8px_rgba(20,125,100,0.7)]"
+                            : "mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-primary-700 ring-1 ring-primary-100 shadow-sm"
+                        }
+                      >
+                        <StepIcon size={24} />
+                      </span>
+                      <span className={`text-[15px] font-bold leading-snug ${last ? "text-primary-700" : "text-neutral-900"}`}>
+                        {t(`circularEconomy.steps.${key}`)}
+                      </span>
+                      <span className="mt-1 text-[13px] leading-snug text-neutral-600">{t(`circularEconomy.captions.${key}`)}</span>
+                    </li>
+                    {!last && (
+                      <li aria-hidden className="text-primary-600/50 lg:mt-4">
+                        <ArrowRight className="hidden lg:block" />
+                        <ArrowDown className="lg:hidden" />
+                      </li>
+                    )}
+                  </React.Fragment>
+                );
+              })}
+            </ol>
 
             <p className={`text-center mt-8 max-w-2xl mx-auto border-t border-[#CBEAD9]/70 pt-5 ${landingType.sectionSubtitle}`}>
               {t("circularEconomy.subtitle")}
