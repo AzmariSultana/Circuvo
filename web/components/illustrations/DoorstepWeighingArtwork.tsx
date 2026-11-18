@@ -247,15 +247,20 @@ export function DoorstepWeighingArtwork({ label, className }: { label: string; c
         {/* neck, collar, head */}
         <path d="M713 354 H727 V382 Q720 387 713 382 Z" fill={skin2} />
         <path d="M704 380 L720 400 L736 380 L728 377 L720 388 L712 377 Z" fill="#F7FAFC" stroke="#C5D1DA" strokeWidth="1.5" strokeLinejoin="round" />
-        <ellipse cx="740" cy="341" rx="5" ry="8" fill="#93593A" />
-        <ellipse cx="719" cy="336" rx="24" ry="27" fill={skin2} />
-        <path d="M697 339 Q689 345 697 350 Z" fill={skin2} />
-        <path d="M695 332 Q692 305 720 304 Q746 304 744 334 Q742 341 739 339 Q737 320 720 319 Q705 320 699 334 Z" fill="#1F1A17" />
-        <path d="M697 347 Q699 366 717 367 Q735 366 742 347 L740 340 Q734 355 720 356 Q708 357 701 346 Z" fill="#1F1A17" />
-        <path d="M699 350 Q706 348 713 350" fill="none" stroke="#1F1A17" strokeWidth="2.6" strokeLinecap="round" />
-        <path d="M703 357 Q708 360 713 357" fill="none" stroke="#C98C6B" strokeWidth="2" strokeLinecap="round" />
-        <circle cx="705" cy="334" r="2.4" fill="#1F1A17" />
-        <path d="M700 327 Q706 322 712 325" fill="none" stroke="#1F1A17" strokeWidth="1.8" strokeLinecap="round" />
+        {/* head, three-quarter view facing left: hair with a side hairline, ear, a proper nose,
+            eye and brow set well below the hair, one full trimmed beard with a closed mouth */}
+        <g transform="translate(0 5)">
+          <ellipse cx="719" cy="336" rx="24" ry="27" fill={skin2} />
+          <path d="M696 330 Q694 304 721 303 Q747 304 745 332 L744 344 Q741 346 739 341 Q738 326 728 321 Q716 322 708 317 Q701 322 698 331 Z" fill="#1F1A17" />
+          <path d="M744 338 Q746 362 725 370 Q707 375 699 364 Q695 357 698 352 Q703 350 708 352 Q715 349 721 352 Q732 352 738 338 Z" fill="#1F1A17" />
+          <path d="M699 332 Q685 348 695 354 Q700 356 704 351 Z" fill={skin2} />
+          <path d="M695 354 Q700 356 704 351" fill="none" stroke="#7E4A30" strokeWidth="1.6" strokeLinecap="round" />
+          <ellipse cx="740" cy="343" rx="5.5" ry="8.5" fill={skin2} />
+          <path d="M741 339 Q743 343 740 347" fill="none" stroke="#7E4A30" strokeWidth="1.5" strokeLinecap="round" />
+          <ellipse cx="707.5" cy="358" rx="4.5" ry="2" fill="#7E3F2B" />
+          <circle cx="707" cy="337" r="2.5" fill="#1F1A17" />
+          <path d="M701 330 Q707 327 713 329" fill="none" stroke="#1F1A17" strokeWidth="2" strokeLinecap="round" />
+        </g>
 
         {/* raised arm: sleeve, upper arm out to a bent elbow, forearm up, fist around the scale's ring */}
         <path d="M686 400 L664 354 L636 306" fill="none" stroke={skin2} strokeWidth="12" strokeLinecap="round" strokeLinejoin="round" />
