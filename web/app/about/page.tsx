@@ -1,9 +1,9 @@
-import Image from "next/image";
 import { SiteNavBar } from "@/components/SiteNavBar";
 import { SiteFooter } from "@/components/SiteFooter";
 import { PageContainer } from "@/components/PageContainer";
 import { SustainabilitySection } from "@/components/SustainabilitySection";
 import { BangladeshMapArtwork } from "@/components/illustrations/EcoIllustrations";
+import { DoorstepWeighingArtwork } from "@/components/illustrations/DoorstepWeighingArtwork";
 import { Leaf, Users, ShieldCheck, Target, Globe } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { Metadata } from "next";
@@ -21,8 +21,8 @@ export default function AboutPage() {
     <>
       <SiteNavBar />
       <main className="flex flex-col min-h-screen bg-[#F8FAF9] pb-16">
-        {/* HERO: same layout as the Solutions hero. Text on the left; the recycling illustration on
-            the right, blended into the gradient (multiply) with all four edges faded, no card. */}
+        {/* HERO: same layout as the Solutions hero. Text on the left; on the right, a Dhaka doorstep scene
+            (a household, a bhangari collector weighing scrap, his cycle van), drawn as SVG on a transparent background. */}
         <section className="relative overflow-hidden min-h-[calc(100svh-73px)] flex flex-col justify-center py-8 sm:py-12 bg-gradient-to-br from-white via-[#F2FAF6] to-[#E3F4EB] border-b border-[#DFECE5]">
           <div aria-hidden className="pointer-events-none absolute -right-24 -top-24 h-[420px] w-[420px] rounded-full bg-primary-100/60 blur-3xl" />
           <PageContainer className="relative px-6 md:px-12 lg:px-16 max-w-7xl mx-auto">
@@ -43,15 +43,7 @@ export default function AboutPage() {
               </div>
 
               <div className="relative lg:-mr-8">
-                <Image
-                  src="/images/recycling-hero-banner.png"
-                  alt={t("hero.imageAlt")}
-                  width={1376}
-                  height={768}
-                  priority
-                  sizes="(max-width: 1024px) 100vw, 680px"
-                  className="h-auto w-full mix-blend-multiply [mask-image:linear-gradient(to_right,transparent,black_14%,black_86%,transparent),linear-gradient(to_bottom,transparent,black_16%,black_82%,transparent)] [-webkit-mask-image:linear-gradient(to_right,transparent,black_14%,black_86%,transparent),linear-gradient(to_bottom,transparent,black_16%,black_82%,transparent)] [mask-composite:intersect] [-webkit-mask-composite:source-in]"
-                />
+                <DoorstepWeighingArtwork label={t("hero.imageAlt")} className="h-auto w-full" />
               </div>
             </div>
           </PageContainer>
