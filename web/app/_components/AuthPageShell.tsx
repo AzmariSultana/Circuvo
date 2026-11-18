@@ -5,6 +5,7 @@ import { Leaf, Recycle, Globe, CheckCircle2 } from "lucide-react";
 import { Icon } from "@/components/Icon";
 import { useTranslations } from "next-intl";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { landingType } from "@/components/landingType";
 export interface AuthPageShellProps {
   title: string;
   subtitle: string;
@@ -38,15 +39,15 @@ export function AuthPageShell({ title, subtitle, banner, children, footerNote }:
 
         {/* Middle: Value Proposition */}
         <div className="relative z-10 my-auto py-12">
-          <h1 className="text-4xl xl:text-5xl font-bold text-white leading-[1.15] tracking-tight mb-6">
+          <h1 className={`mb-6 ${landingType.pageTitle} !text-white`}>
             {t.rich("headline", {
               highlight: (chunks) => <span className="text-primary-400">{chunks}</span>
             })}
           </h1>
-          <p className="text-lg text-neutral-400 max-w-lg mb-8">
+          <p className={`max-w-lg mb-8 ${landingType.pageIntro} !text-neutral-400`}>
             {t("paragraph1")}
           </p>
-          <p className="text-lg font-medium text-white max-w-lg">
+          <p className={`max-w-lg font-medium ${landingType.pageIntro} !text-white`}>
             {t("paragraph2")}
           </p>
         </div>
@@ -80,8 +81,8 @@ export function AuthPageShell({ title, subtitle, banner, children, footerNote }:
 
         <div className="w-full max-w-[480px] mx-auto mt-16 lg:mt-auto mb-auto">
           <div className="mb-8">
-            <h2 className="text-3xl font-bold text-neutral-900 tracking-tight">{title}</h2>
-            <p className="mt-2 text-base text-neutral-500">{subtitle}</p>
+            <h2 className={landingType.sectionTitle}>{title}</h2>
+            <p className={`mt-2 ${landingType.sectionSubtitle}`}>{subtitle}</p>
           </div>
 
           {banner && <div className="mb-6">{banner}</div>}

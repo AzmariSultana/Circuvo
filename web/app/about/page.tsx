@@ -6,6 +6,7 @@ import { RecyclingHeroArtwork, BangladeshMapArtwork } from "@/components/illustr
 import { Leaf, Users, ShieldCheck, Target, Globe, Sparkles } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { Metadata } from "next";
+import { landingType } from "@/components/landingType";
 
 export const metadata: Metadata = {
   title: "About",
@@ -28,14 +29,14 @@ export default function AboutPage() {
                   <Sparkles className="h-3.5 w-3.5" />
                   <span>{t("hero.badge")}</span>
                 </div>
-                <h1 className="font-heading text-3xl md:text-4xl lg:text-5xl font-extrabold text-[#152822] mb-4 tracking-tight leading-tight">
+                <h1 className={`mb-4 ${landingType.pageTitle}`}>
                   {t.rich("hero.headline", {
                     highlight: (chunks) => (
                       <span className="text-[#147D64]">{chunks}</span>
                     ),
                   })}
                 </h1>
-                <p className="font-body text-[15px] md:text-lg text-[#526B62] leading-relaxed max-w-2xl">
+                <p className={`max-w-2xl ${landingType.pageIntro}`}>
                   {t("hero.description")}
                 </p>
               </div>
@@ -58,10 +59,10 @@ export default function AboutPage() {
                   <div className="w-14 h-14 rounded-2xl bg-white text-[#147D64] flex items-center justify-center mb-6 border border-[#CBEAD9] shadow-sm">
                     <Target size={26} />
                   </div>
-                  <h2 className="font-heading text-xl md:text-2xl font-bold text-[#152822] mb-3 tracking-tight leading-tight">
+                  <h2 className={`mb-3 ${landingType.itemTitle}`}>
                     {t("mission.title")}
                   </h2>
-                  <p className="font-body text-[15px] text-[#526B62] leading-relaxed">
+                  <p className={landingType.itemBody}>
                     {t("mission.description")}
                   </p>
                 </div>
@@ -73,10 +74,10 @@ export default function AboutPage() {
                   <div className="w-14 h-14 rounded-2xl bg-white text-[#2563EB] flex items-center justify-center mb-6 border border-[#D4E3FC] shadow-sm">
                     <Globe size={26} />
                   </div>
-                  <h2 className="font-heading text-xl md:text-2xl font-bold text-[#152822] mb-3 tracking-tight leading-tight">
+                  <h2 className={`mb-3 ${landingType.itemTitle}`}>
                     {t("vision.title")}
                   </h2>
-                  <p className="font-body text-[15px] text-[#526B62] leading-relaxed">
+                  <p className={landingType.itemBody}>
                     {t("vision.description")}
                   </p>
                 </div>
@@ -90,10 +91,10 @@ export default function AboutPage() {
         <section className="py-12 md:py-16 bg-white relative overflow-hidden border-b border-[#DFECE5]">
           <PageContainer className="px-6 md:px-12 lg:px-16 relative z-10 max-w-7xl mx-auto">
             <div className="text-center mb-10 md:mb-12">
-              <h2 className="font-heading text-2xl md:text-3xl font-bold text-[#152822] mb-3 tracking-tight leading-tight">
+              <h2 className={`mb-3 ${landingType.sectionTitle}`}>
                 {t("goals.title")}
               </h2>
-              <p className="font-body text-[15px] md:text-base text-[#526B62] max-w-2xl mx-auto leading-relaxed">
+              <p className={`max-w-2xl mx-auto ${landingType.sectionSubtitle}`}>
                 {t("goals.subtitle")}
               </p>
             </div>
@@ -103,10 +104,10 @@ export default function AboutPage() {
                 <div className="w-12 h-12 rounded-2xl bg-white border border-[#CBEAD9] text-[#147D64] flex items-center justify-center mb-5 shadow-sm">
                   <Leaf size={22} />
                 </div>
-                <h3 className="font-heading text-lg font-bold text-[#152822] mb-2 tracking-tight">
+                <h3 className={`mb-2 ${landingType.itemTitle}`}>
                   {t("goals.carbon.title")}
                 </h3>
-                <p className="text-sm md:text-[15px] text-[#526B62] leading-relaxed">
+                <p className={landingType.itemBody}>
                   {t("goals.carbon.description")}
                 </p>
               </div>
@@ -115,10 +116,10 @@ export default function AboutPage() {
                 <div className="w-12 h-12 rounded-2xl bg-white border border-[#CBEAD9] text-[#147D64] flex items-center justify-center mb-5 shadow-sm">
                   <Users size={22} />
                 </div>
-                <h3 className="font-heading text-lg font-bold text-[#152822] mb-2 tracking-tight">
+                <h3 className={`mb-2 ${landingType.itemTitle}`}>
                   {t("goals.collectors.title")}
                 </h3>
-                <p className="text-sm md:text-[15px] text-[#526B62] leading-relaxed">
+                <p className={landingType.itemBody}>
                   {t("goals.collectors.description")}
                 </p>
               </div>
@@ -127,10 +128,10 @@ export default function AboutPage() {
                 <div className="w-12 h-12 rounded-2xl bg-white border border-[#CBEAD9] text-[#147D64] flex items-center justify-center mb-5 shadow-sm">
                   <ShieldCheck size={22} />
                 </div>
-                <h3 className="font-heading text-lg font-bold text-[#152822] mb-2 tracking-tight">
+                <h3 className={`mb-2 ${landingType.itemTitle}`}>
                   {t("goals.transparency.title")}
                 </h3>
-                <p className="text-sm md:text-[15px] text-[#526B62] leading-relaxed">
+                <p className={landingType.itemBody}>
                   {t("goals.transparency.description")}
                 </p>
               </div>

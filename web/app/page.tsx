@@ -10,9 +10,9 @@ import {
   Scale,
   Banknote,
   CheckCircle2,
-  Home as HomeIcon,
   Building2,
   Landmark,
+  ChevronRight,
 } from "lucide-react";
 import { HowItWorks } from "@/components/HowItWorks";
 import { ScrollAnimation } from "@/components/animations/ScrollAnimation";
@@ -254,68 +254,55 @@ export default async function Home() {
         </section>
         )}
 
-        {/* FOUR STAKEHOLDER ECOSYSTEM CARDS */}
-        <section className="py-16 md:py-20 bg-neutral-50 border-b border-neutral-200">
-          <PageContainer className="px-6 md:px-12 lg:px-16 max-w-7xl mx-auto">
-            <div className="text-center max-w-2xl mx-auto mb-10">
-              <SectionBadge>{t("ecosystem.badge")}</SectionBadge>
-              <h2 className={`mb-3 ${landingType.sectionTitle}`}>
-                {t("ecosystem.title")}
-              </h2>
-              <p className={landingType.sectionSubtitle}>
-                {t("ecosystem.subtitle")}
-              </p>
-            </div>
+        {/* OTHER AUDIENCES: households are covered by the rest of the page, so this is a compact
+            dark band pointing collectors, recyclers and city authorities to their own portals. */}
+        <section className="py-6 sm:py-14 bg-white border-b border-neutral-200">
+          <PageContainer className="px-6 md:px-12 lg:px-16 max-w-6xl mx-auto">
+            <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary-900 via-primary-800 to-[#0B4A3B] px-4 py-6 sm:px-10 sm:py-10 shadow-[0_24px_60px_-28px_rgba(7,59,46,0.6)]">
+              <div aria-hidden className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-primary-500/20 blur-3xl" />
+              <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle,rgba(255,255,255,0.08)_1px,transparent_1.5px)] [background-size:22px_22px] [mask-image:linear-gradient(to_bottom,black,transparent)]" />
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-              {([
-                { key: "household", icon: HomeIcon, ctaHref: "/signup?role=USER" },
-                { key: "collector", icon: Truck, ctaHref: "/signup?role=COLLECTOR" },
-                { key: "dealer", icon: Building2, ctaHref: "/signup?role=DEALER" },
-                { key: "government", icon: Landmark, ctaHref: "/login" },
-              ] as const).map((card, idx) => {
-                const IconComp = card.icon;
-                const isPrimaryHighlight = idx === 0;
-                return (
-                  <div
-                    key={card.key}
-                    className={
-                      isPrimaryHighlight
-                        ? "rounded-3xl border border-[#BFE4D2] bg-gradient-to-br from-[#E4F4EC] via-[#EEF9F3] to-white p-6 flex flex-col justify-between shadow-[0_8px_24px_-6px_rgba(20,125,100,0.1)]"
-                        : "rounded-3xl border border-[#DFECE5] bg-gradient-to-b from-white via-white to-[#F4FAF7] p-6 flex flex-col justify-between shadow-sm"
-                    }
-                  >
-                    <div>
-                      <div className="flex items-center justify-between gap-2 mb-4">
-                        <div className="w-12 h-12 rounded-2xl bg-white text-primary-700 border border-[#D4ECE0] shadow-sm flex items-center justify-center">
-                          <IconComp size={22} />
-                        </div>
-                        <span className="rounded-full bg-white/90 border border-[#D4ECE0] px-3 py-1 text-[11px] font-bold text-primary-800">
-                          {t(`ecosystem.cards.${card.key}.badge`)}
+              <div className="relative grid gap-5 sm:gap-8 lg:grid-cols-[0.9fr_1.6fr] lg:items-center lg:gap-10">
+                <div>
+                  <h2 className="font-heading text-2xl md:text-3xl font-bold leading-tight tracking-tight text-white">
+                    {t("ecosystem.title")}
+                  </h2>
+                  <p className="mt-3 text-[15px] md:text-base leading-relaxed text-primary-100/85">
+                    {t("ecosystem.subtitle")}
+                  </p>
+                </div>
+
+                <div className="grid gap-2.5 sm:grid-cols-3 sm:gap-3">
+                  {([
+                    { key: "collector", icon: Truck, href: "/signup?role=COLLECTOR" },
+                    { key: "dealer", icon: Building2, href: "/signup?role=DEALER" },
+                    { key: "government", icon: Landmark, href: "/government/login" },
+                  ] as const).map(({ key, icon: AudienceIcon, href }) => (
+                    <a
+                      key={key}
+                      href={href}
+                      className="group flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.06] p-3.5 transition-colors hover:border-white/25 hover:bg-white/[0.1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300 sm:flex-col sm:items-start sm:gap-0 sm:p-5"
+                    >
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-primary-100 ring-1 ring-white/15">
+                        <AudienceIcon size={20} />
+                      </span>
+                      {/* phones: compact row (icon, title, link); from sm up: full card with a one-line description */}
+                      <div className="flex min-w-0 flex-1 flex-col sm:w-full">
+                        <h3 className="font-heading text-[16px] md:text-[17px] lg:text-[18px] font-bold leading-snug tracking-tight text-white sm:mt-4">
+                          {t(`ecosystem.cards.${key}.title`)}
+                        </h3>
+                        <p className="mt-1.5 hidden text-[14px] leading-relaxed text-primary-100/80 sm:block">
+                          {t(`ecosystem.cards.${key}.line`)}
+                        </p>
+                        <span className="mt-0.5 flex items-center gap-1 text-[13.5px] font-semibold text-primary-200 group-hover:text-white sm:mt-auto sm:pt-4 sm:text-[14px]">
+                          {t(`ecosystem.cards.${key}.cta`)}
+                          <ChevronRight size={16} className="transition-transform group-hover:translate-x-0.5" />
                         </span>
                       </div>
-                      <h3 className={`mb-3 ${landingType.itemTitle}`}>
-                        {t(`ecosystem.cards.${card.key}.title`)}
-                      </h3>
-                      <ul className="space-y-2 mb-6">
-                        {(["p1", "p2", "p3", "p4"] as const).map((ptKey) => (
-                          <li key={ptKey} className="flex items-start gap-2 text-[13px] text-neutral-600">
-                            <CheckCircle2 size={15} className="text-primary-600 shrink-0 mt-1" />
-                            <span>{t(`ecosystem.cards.${card.key}.points.${ptKey}`)}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                    <Button
-                      href={card.ctaHref}
-                      variant="secondary"
-                      className="w-full justify-center rounded-xl border border-primary-600/30 bg-white text-primary-700 hover:bg-primary-50 text-[14px] font-semibold"
-                    >
-                      {t(`ecosystem.cards.${card.key}.cta`)}
-                    </Button>
-                  </div>
-                );
-              })}
+                    </a>
+                  ))}
+                </div>
+              </div>
             </div>
           </PageContainer>
         </section>
@@ -327,18 +314,30 @@ export default async function Home() {
         {/* The SDG / circular-economy section lives on /about: it speaks to partners, not households deciding to sell. */}
       </main>
 
-      {/* FINAL CTA SECTION */}
-      <section className="py-16 md:py-20 lg:py-24 bg-neutral-50 border-t border-neutral-200 relative overflow-hidden flex flex-col justify-center">
-        <PageContainer className="px-6 md:px-12 lg:px-16 max-w-4xl mx-auto text-center relative z-10">
+      {/* FINAL CTA: a warm closing card with the mascot, the same main action as the hero,
+          and a second, lighter path for people who want to check prices first. */}
+      <section className="py-12 md:py-16 bg-white border-t border-neutral-200">
+        <PageContainer className="px-6 md:px-12 lg:px-16 max-w-5xl mx-auto">
           <ScrollAnimation type="fade-up">
-            <h2 className={`mb-3 ${landingType.sectionTitle}`}>{t("finalCta.heading")}</h2>
-            <p className={`max-w-lg mx-auto mb-8 ${landingType.sectionSubtitle}`}>
-              {t("finalCta.description")}
-            </p>
-            <div className="flex flex-col sm:flex-row justify-center gap-4">
-              <Button href="/signup" className="bg-primary-700 hover:bg-primary-800 text-white rounded-full px-8 h-[52px]">
-                {t("finalCta.cta")}
-              </Button>
+            <div className="relative overflow-hidden rounded-3xl border border-primary-100 bg-gradient-to-br from-primary-50 via-[#F4FBF7] to-white px-6 py-10 sm:px-12 sm:py-12">
+              <div aria-hidden className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-primary-100/70 blur-3xl" />
+              <div className="relative flex flex-col items-center gap-8 text-center md:flex-row md:text-left">
+                <div className="relative h-28 w-28 shrink-0 sm:h-36 sm:w-36">
+                  <Image src="/images/circuvo-bin.png" alt="" fill sizes="144px" className="object-contain" />
+                </div>
+                <div className="flex-1">
+                  <h2 className={`mb-2 ${landingType.sectionTitle}`}>{t("finalCta.heading")}</h2>
+                  <p className={`max-w-xl ${landingType.sectionSubtitle}`}>{t("finalCta.description")}</p>
+                  <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center md:justify-start">
+                    <Button size="lg" href="/signup?role=USER" className="whitespace-nowrap bg-primary-600 hover:bg-primary-700 text-white rounded-[12px] !px-8 h-[52px] !text-[15px] font-semibold border-none shadow-sm">
+                      {t("finalCta.cta")}
+                    </Button>
+                    <Button size="lg" variant="secondary" href="/#pricing" className="whitespace-nowrap rounded-[12px] !px-8 h-[52px] border border-primary-600/30 text-primary-700 !text-[15px] font-semibold bg-white hover:bg-primary-50 shadow-none">
+                      {t("finalCta.secondary")}
+                    </Button>
+                  </div>
+                </div>
+              </div>
             </div>
           </ScrollAnimation>
         </PageContainer>

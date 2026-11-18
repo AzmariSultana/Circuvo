@@ -1121,9 +1121,10 @@
       }
     },
     "finalCta": {
-      "heading": "Ready to Get Started?",
-      "description": "Take the first step toward making your waste more valuable with Circuvo.",
-      "cta": "Get Started for Free"
+      "heading": "Ready to sell your scrap?",
+      "description": "Book a pickup in a minute. A verified collector comes to your door, weighs everything in front of you and pays you.",
+      "cta": "Request a pickup",
+      "secondary": "See today's prices"
     },
     "footer": {
       "tagline": "Building a cleaner, greener, and smarter Bangladesh.",
@@ -1151,52 +1152,22 @@
       "perKg": "/kg"
     },
     "ecosystem": {
-      "badge": "Connected circular economy",
-      "title": "Built for everyone in the recycling chain",
-      "subtitle": "Connecting households, local collectors, recyclers and city authorities in one verified network.",
+      "title": "Not a household? Circuvo works for you too",
+      "subtitle": "Collectors, recycling businesses and city authorities get their own tools on the same verified network.",
       "cards": {
-        "household": {
-          "badge": "Seller portal",
-          "title": "For households",
-          "points": {
-            "p1": "Schedule doorstep scrap pickups",
-            "p2": "Clear per-kg prices and weighing",
-            "p3": "Get paid in cash or online",
-            "p4": "Earn Green Points and digital receipts"
-          },
-          "cta": "Sell your scrap"
-        },
         "collector": {
-          "badge": "Collector portal",
-          "title": "For scrap collectors",
-          "points": {
-            "p1": "Get verified pickup jobs nearby",
-            "p2": "Plan your daily collection route",
-            "p3": "Sell stock to verified dealers",
-            "p4": "Submit handovers to the city"
-          },
+          "title": "Scrap collectors",
+          "line": "Get verified pickup jobs nearby and plan your daily route.",
           "cta": "Join as collector"
         },
         "dealer": {
-          "badge": "Dealer / recycler portal",
-          "title": "For recycling businesses",
-          "points": {
-            "p1": "Publish live per-kg buying rates",
-            "p2": "Source sorted scrap from collectors",
-            "p3": "Verify weights and issue digital receipts",
-            "p4": "Track stock and supply"
-          },
+          "title": "Recyclers",
+          "line": "Source sorted scrap from collectors at your own per-kg rates.",
           "cta": "Register as dealer"
         },
         "government": {
-          "badge": "Government portal",
-          "title": "For city authorities",
-          "points": {
-            "p1": "Monitor ward-level waste diversion",
-            "p2": "Track authorised collection programmes",
-            "p3": "Verify handover chains",
-            "p4": "Export Solid Waste Rules 2021 reports"
-          },
+          "title": "City authorities",
+          "line": "Track ward-level diversion and verified handovers in one place.",
           "cta": "Municipal login"
         }
       }

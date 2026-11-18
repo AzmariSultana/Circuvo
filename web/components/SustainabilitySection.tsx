@@ -17,6 +17,7 @@ import {
 import { ScrollAnimation } from "@/components/animations/ScrollAnimation";
 import { PageContainer } from "@/components/PageContainer";
 import { useLocale, useTranslations } from "next-intl";
+import { landingType } from "@/components/landingType";
 
 export function SustainabilitySection() {
   const t = useTranslations("about");
@@ -41,7 +42,7 @@ export function SustainabilitySection() {
           <div className="rounded-3xl border border-[#CBEAD9] bg-gradient-to-br from-[#FFFFFF] via-[#F4FBF7] to-[#E2F5EC] p-6 sm:p-8 md:p-10 shadow-sm">
             <div className="text-center max-w-2xl mx-auto mb-8">
               <SoftBadge>{t("circularEconomy.badge")}</SoftBadge>
-              <h3 className="font-heading text-2xl md:text-3xl font-bold text-[#152822]">
+              <h3 className={landingType.sectionTitle}>
                 {t("circularEconomy.title")}
               </h3>
             </div>
@@ -97,7 +98,7 @@ export function SustainabilitySection() {
               </div>
             </div>
 
-            <p className="text-center text-[#526B62] mt-8 max-w-2xl mx-auto text-[14px] md:text-[15px] border-t border-[#CBEAD9]/70 pt-5">
+            <p className={`text-center mt-8 max-w-2xl mx-auto border-t border-[#CBEAD9]/70 pt-5 ${landingType.sectionSubtitle}`}>
               {t("circularEconomy.subtitle")}
             </p>
           </div>
@@ -112,10 +113,10 @@ export function SustainabilitySection() {
       <PageContainer className="relative px-6 md:px-12 lg:px-16 max-w-6xl mx-auto">
         <div className="text-center max-w-3xl mx-auto mb-5 sm:mb-8">
           <SoftBadge>{t("sdgs.badge")}</SoftBadge>
-          <h3 className="font-heading text-2xl md:text-3xl font-bold text-[#152822] mb-2">
+          <h3 className={`mb-2 ${landingType.sectionTitle}`}>
             {t("sdgs.title")}
           </h3>
-          <p className="max-sm:hidden lg:[@media(max-height:700px)]:hidden text-[15px] text-[#526B62]">
+          <p className={`max-sm:hidden lg:[@media(max-height:700px)]:hidden ${landingType.sectionSubtitle}`}>
             {t("sdgs.subtitle")}
           </p>
         </div>
@@ -141,10 +142,10 @@ export function SustainabilitySection() {
                   <IconComp className="h-4 w-4 sm:h-[18px] sm:w-[18px]" />
                 </span>
               </div>
-              <h4 className="font-heading text-[13.5px] sm:text-[16px] font-bold leading-snug text-[#152822]">
+              <h4 className={`max-sm:!text-[13.5px] ${landingType.itemTitle}`}>
                 {t(`sdgs.${key}.title`)}
               </h4>
-              <p className="max-sm:hidden text-[14px] leading-relaxed text-[#526B62]">
+              <p className={`max-sm:hidden ${landingType.itemBody}`}>
                 {t(`sdgs.${key}.description`)}
               </p>
             </div>
