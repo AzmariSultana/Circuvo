@@ -1,9 +1,10 @@
+import Image from "next/image";
 import { SiteNavBar } from "@/components/SiteNavBar";
 import { SiteFooter } from "@/components/SiteFooter";
 import { PageContainer } from "@/components/PageContainer";
 import { SustainabilitySection } from "@/components/SustainabilitySection";
-import { RecyclingHeroArtwork, BangladeshMapArtwork } from "@/components/illustrations/EcoIllustrations";
-import { Leaf, Users, ShieldCheck, Target, Globe, Sparkles } from "lucide-react";
+import { BangladeshMapArtwork } from "@/components/illustrations/EcoIllustrations";
+import { Leaf, Users, ShieldCheck, Target, Globe } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { Metadata } from "next";
 import { landingType } from "@/components/landingType";
@@ -20,30 +21,37 @@ export default function AboutPage() {
     <>
       <SiteNavBar />
       <main className="flex flex-col min-h-screen bg-[#F8FAF9] pb-16">
-        {/* HEADER SECTION */}
-        <section className="relative bg-gradient-to-br from-[#FFFFFF] via-[#EFF9F4] to-[#DCF2E7] py-12 md:py-16 lg:py-20 border-b border-[#DFECE5] overflow-hidden">
-          <PageContainer className="px-6 md:px-12 lg:px-16 max-w-7xl mx-auto">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-              <div className="lg:col-span-7 flex flex-col items-start text-left">
-                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/90 text-[#147D64] text-[13px] font-bold uppercase tracking-wider mb-4 shadow-sm border border-[#B6E2CC]">
-                  <Sparkles className="h-3.5 w-3.5" />
-                  <span>{t("hero.badge")}</span>
-                </div>
-                <h1 className={`mb-4 ${landingType.pageTitle}`}>
+        {/* HERO: same layout as the Solutions hero. Text on the left; the recycling illustration on
+            the right, blended into the gradient (multiply) with all four edges faded, no card. */}
+        <section className="relative overflow-hidden min-h-[calc(100svh-73px)] flex flex-col justify-center py-8 sm:py-12 bg-gradient-to-br from-white via-[#F2FAF6] to-[#E3F4EB] border-b border-[#DFECE5]">
+          <div aria-hidden className="pointer-events-none absolute -right-24 -top-24 h-[420px] w-[420px] rounded-full bg-primary-100/60 blur-3xl" />
+          <PageContainer className="relative px-6 md:px-12 lg:px-16 max-w-7xl mx-auto">
+            <div className="grid grid-cols-1 lg:grid-cols-[1fr_1.05fr] gap-8 lg:gap-14 items-center">
+              <div className="flex flex-col items-start text-left">
+                <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-primary-200 bg-white/80 px-3 py-1 text-[12px] font-semibold text-primary-800">
+                  <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-primary-500" />
+                  {t("hero.badge")}
+                </span>
+                <h1 className={`mb-4 text-balance ${landingType.pageTitle}`}>
                   {t.rich("hero.headline", {
-                    highlight: (chunks) => (
-                      <span className="text-[#147D64]">{chunks}</span>
-                    ),
+                    highlight: (chunks) => <span className="text-primary-700">{chunks}</span>,
                   })}
                 </h1>
-                <p className={`max-w-2xl ${landingType.pageIntro}`}>
+                <p className={`max-w-xl text-pretty ${landingType.pageIntro}`}>
                   {t("hero.description")}
                 </p>
               </div>
-              <div className="lg:col-span-5 flex justify-center lg:justify-end">
-                <div className="rounded-3xl border border-[#CBEAD9] bg-white/85 p-4 shadow-sm">
-                  <RecyclingHeroArtwork className="h-36 w-56 sm:h-44 sm:w-64" />
-                </div>
+
+              <div className="relative lg:-mr-8">
+                <Image
+                  src="/images/recycling-hero-banner.png"
+                  alt={t("hero.imageAlt")}
+                  width={1376}
+                  height={768}
+                  priority
+                  sizes="(max-width: 1024px) 100vw, 680px"
+                  className="h-auto w-full mix-blend-multiply [mask-image:linear-gradient(to_right,transparent,black_14%,black_86%,transparent),linear-gradient(to_bottom,transparent,black_16%,black_82%,transparent)] [-webkit-mask-image:linear-gradient(to_right,transparent,black_14%,black_86%,transparent),linear-gradient(to_bottom,transparent,black_16%,black_82%,transparent)] [mask-composite:intersect] [-webkit-mask-composite:source-in]"
+                />
               </div>
             </div>
           </PageContainer>

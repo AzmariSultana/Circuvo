@@ -2137,9 +2137,10 @@
       "about": "About"
     },
     "hero": {
-      "badge": "Our Story",
-      "headline": "Creating a <highlight>Sustainable</highlight> Tomorrow",
-      "description": "Circuvo is building a smarter way to recycle, using AI to identify waste, understand its value, connect people with collectors, and turn everyday recycling into measurable environmental impact."
+      "badge": "Our story",
+      "headline": "Building a fairer way to <highlight>recycle in Dhaka</highlight>",
+      "description": "Circuvo connects households with verified scrap collectors, recyclers and city authorities, so recyclables are weighed honestly, paid for fairly and tracked from the doorstep to the recycler.",
+      "imageAlt": "Green recycling bin with sorted paper, cans and plastic bottles in front of a city skyline"
     },
     "mission": {
       "title": "Our Mission",
