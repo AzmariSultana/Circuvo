@@ -47,6 +47,10 @@ const securityHeaders = [
 const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  experimental: {
+    // Set by `next upgrade --agent=security` (Next.js 16.4.3 -> 16.4.6 security update).
+    agentUpgrade: "security",
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
