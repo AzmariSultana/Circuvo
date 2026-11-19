@@ -2676,7 +2676,8 @@
       "points": "Available Points",
       "tier": "Membership Tier"
     },
-    "badge": "Cash, online payments & Green Points"
+    "badge": "Cash, online payments & Green Points",
+    "heroVisualAlt": "A smiling plastic bottle, tin can and cardboard box cheer around a wallet of taka notes and coins"
   },
   "home2": {
     "numberLocale": "en-BD",

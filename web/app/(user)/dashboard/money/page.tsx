@@ -6,7 +6,8 @@ import { AlertCircle, Award, Clock, Sparkles, Wallet } from "lucide-react";
 import { HouseholdMain } from "@/components/household/HouseholdMain";
 import { PaymentsSection } from "@/components/household/PaymentsSection";
 import { RewardsSection } from "@/components/household/RewardsSection";
-import { BotanicalSproutSticker, RecyclingHeroArtwork } from "@/components/illustrations/EcoIllustrations";
+import { BotanicalSproutSticker } from "@/components/illustrations/EcoIllustrations";
+import { MoneyWalletArtwork } from "@/components/illustrations/MoneyWalletArtwork";
 import { isAwaitingCashConfirmation, listPaymentsHistory } from "@/lib/api/payments";
 import { getRewardsBalance, type RewardsBalance } from "@/lib/api/rewards";
 import { useAuth } from "@/lib/auth/AuthContext";
@@ -96,7 +97,7 @@ export default function MoneyPage() {
           <p className="mt-1 text-body-sm sm:text-body text-neutral-600">{t("subtitle")}</p>
         </div>
         <div className="relative z-10 hidden lg:block w-[240px] xl:w-[280px] shrink-0">
-          <RecyclingHeroArtwork className="w-full h-auto" />
+          <MoneyWalletArtwork label={t("heroVisualAlt")} className="w-full h-auto" />
         </div>
       </section>
 
