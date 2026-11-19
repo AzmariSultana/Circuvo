@@ -28,9 +28,9 @@ import {
   MaterialCategorySticker,
   PineTreeBadgeIcon,
   RecycleBadgeIcon,
-  RecyclingHeroArtwork,
   SproutBadgeIcon,
 } from "@/components/illustrations/EcoIllustrations";
+import { PortalPickupArtwork } from "@/components/illustrations/PortalPickupArtwork";
 import {
   Bar,
   BarChart,
@@ -355,7 +355,8 @@ export default function HomePage() {
           </div>
 
           <div className="lg:col-span-6 flex items-center justify-center">
-            <RecyclingHeroArtwork className="w-full max-w-[500px] h-[200px] sm:h-[220px]" />
+            {/* The homepage's characters at the doorstep, waving as the collector's van arrives: "your pickup is coming". */}
+            <PortalPickupArtwork label={t("heroVisualAlt")} className="h-auto w-full max-w-[520px]" />
           </div>
         </div>
 

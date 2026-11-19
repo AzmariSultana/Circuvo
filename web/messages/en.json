@@ -2758,7 +2758,8 @@
       "treesEquivalent": "Equivalent trees in waste reduction (est.)"
     },
     "paidCount": "{count, number} paid",
-    "doneCount": "{count, number} done"
+    "doneCount": "{count, number} done",
+    "heroVisualAlt": "A smiling cardboard box, tin can and plastic bottle ride on a collector's cycle van, waving"
   },
   "sale": {
     "order": "Order {number}",

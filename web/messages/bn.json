@@ -2758,7 +2758,8 @@
       "treesEquivalent": "বর্জ্য হ্রাসে সমতুল্য গাছ (প্রাক্কলিত)"
     },
     "paidCount": "{count, number}টি পরিশোধিত",
-    "doneCount": "{count, number}টি সম্পন্ন"
+    "doneCount": "{count, number}টি সম্পন্ন",
+    "heroVisualAlt": "হাসিমুখ কার্ডবোর্ড বাক্স, টিনের কৌটা ও প্লাস্টিকের বোতল কালেক্টরের ভ্যানে চড়ে হাত নাড়ছে"
   },
   "sale": {
     "order": "অর্ডার {number}",

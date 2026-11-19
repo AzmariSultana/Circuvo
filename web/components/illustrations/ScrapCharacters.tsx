@@ -1,5 +1,8 @@
 import { Face, Glove, Shoe } from "@/components/illustrations/HappyScrapArtwork";
 
+/** Optional placement, so a scene can position a character directly (nested SVG). */
+type Place = { className?: string; x?: number; y?: number; width?: number; height?: number };
+
 /**
  * The hero's three scrap characters on their own, for the "What your scrap becomes" section. Same
  * coordinates, faces, gloves and sneakers as the hero artwork, each cropped to its own viewBox. Every
@@ -7,9 +10,9 @@ import { Face, Glove, Shoe } from "@/components/illustrations/HappyScrapArtwork"
  * text next to each one carries the meaning.
  */
 
-export function BoxBuddy({ className }: { className?: string }) {
+export function BoxBuddy({ className, x, y, width, height }: Place) {
   return (
-    <svg viewBox="92 184 146 140" aria-hidden focusable="false" className={className} xmlns="http://www.w3.org/2000/svg">
+    <svg viewBox="92 184 146 140" aria-hidden focusable="false" className={className} x={x} y={y} width={width} height={height} xmlns="http://www.w3.org/2000/svg">
       <defs>
         <linearGradient id="bb-box" x1="0" x2="0" y1="0" y2="1">
           <stop offset="0" stopColor="#DDAA6E" />
@@ -36,9 +39,9 @@ export function BoxBuddy({ className }: { className?: string }) {
   );
 }
 
-export function BottleBuddy({ className }: { className?: string }) {
+export function BottleBuddy({ className, x, y, width, height }: Place) {
   return (
-    <svg viewBox="226 140 124 184" aria-hidden focusable="false" className={className} xmlns="http://www.w3.org/2000/svg">
+    <svg viewBox="226 140 124 184" aria-hidden focusable="false" className={className} x={x} y={y} width={width} height={height} xmlns="http://www.w3.org/2000/svg">
       <defs>
         <linearGradient id="ob-bottle" x1="0" x2="1" y1="0" y2="0">
           <stop offset="0" stopColor="#A9D8F2" />
@@ -69,9 +72,9 @@ export function BottleBuddy({ className }: { className?: string }) {
   );
 }
 
-export function TinBuddy({ className }: { className?: string }) {
+export function TinBuddy({ className, x, y, width, height }: Place) {
   return (
-    <svg viewBox="196 236 88 88" aria-hidden focusable="false" className={className} xmlns="http://www.w3.org/2000/svg">
+    <svg viewBox="196 236 88 88" aria-hidden focusable="false" className={className} x={x} y={y} width={width} height={height} xmlns="http://www.w3.org/2000/svg">
       <defs>
         <linearGradient id="tb-tin" x1="0" x2="1" y1="0" y2="0">
           <stop offset="0" stopColor="#AEB8BE" />
@@ -96,9 +99,9 @@ export function TinBuddy({ className }: { className?: string }) {
 
 
 /** The bottle on the phone, waving: "call us" for the contact page. Same bottle as above. */
-export function BottleCaller({ className }: { className?: string }) {
+export function BottleCaller({ className, x, y, width, height }: Place) {
   return (
-    <svg viewBox="212 140 156 184" aria-hidden focusable="false" className={className} xmlns="http://www.w3.org/2000/svg">
+    <svg viewBox="212 140 156 184" aria-hidden focusable="false" className={className} x={x} y={y} width={width} height={height} xmlns="http://www.w3.org/2000/svg">
       <defs>
         <linearGradient id="oc-bottle" x1="0" x2="1" y1="0" y2="0">
           <stop offset="0" stopColor="#A9D8F2" />
