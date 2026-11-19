@@ -134,9 +134,9 @@ export function InviteSection() {
             <div key={i} className="h-24 rounded-2xl border border-neutral-200 bg-white p-5" />
           ))}
         </div>
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <div className="h-[256px] rounded-2xl border border-neutral-200 bg-white lg:col-span-5" />
-          <div className="h-[256px] rounded-2xl border border-neutral-200 bg-white lg:col-span-7" />
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <div className="h-[256px] rounded-2xl border border-neutral-200 bg-white" />
+          <div className="h-[256px] rounded-2xl border border-neutral-200 bg-white" />
         </div>
       </div>
     );
@@ -264,11 +264,11 @@ export function InviteSection() {
         </div>
       </section>
 
-      {/* 12-Column Split: Milestones (5 cols) & History (7 cols) */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
+      {/* Milestones and history side by side, same height */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-stretch">
         <section
           aria-labelledby="referrals-milestones"
-          className="lg:col-span-5 rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6 shadow-sm"
+          className="flex flex-col rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6 shadow-sm"
         >
           <div className="flex items-center gap-3 mb-4">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-warning-50 text-warning-700 border border-warning-500/30">
@@ -279,51 +279,58 @@ export function InviteSection() {
             </h3>
           </div>
 
-          <div className="flex flex-col divide-y divide-neutral-200 overflow-hidden rounded-xl border border-neutral-200">
+          <ul className="flex flex-col gap-3">
             {milestones.map((m) => {
               const achieved = data.successfulReferrals >= m.count;
               const claimed = data.milestonesClaimed.includes(m.count);
+              const progress = Math.min(100, Math.round((data.successfulReferrals / m.count) * 100));
 
               return (
-                <div key={m.count} className="flex items-center justify-between gap-3 bg-white p-4">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div
-                      className={cn(
-                        "flex h-10 w-10 shrink-0 items-center justify-center rounded-full font-data text-body-sm font-bold",
-                        achieved
-                          ? "bg-primary-100 text-primary-800 border border-primary-200"
-                          : "bg-neutral-100 text-neutral-700",
-                      )}
-                    >
-                      {nf.format(m.count)}
-                    </div>
-                    <p className="text-body-sm font-semibold text-neutral-900">{m.reward}</p>
-                  </div>
-                  <span className="shrink-0 text-caption font-semibold">
-                    {claimed ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-success-50 px-3 py-1 text-success-700">
-                        <Check className="h-3 w-3" />
-                        {t("milestoneClaimed")}
-                      </span>
-                    ) : achieved ? (
-                      <span className="inline-flex items-center rounded-full bg-primary-50 px-3 py-1 text-primary-700">
-                        {t("milestoneAchieved")}
-                      </span>
-                    ) : (
-                      <span className="text-neutral-600">
-                        {t("milestoneMoreToGo", { count: nf.format(m.count - data.successfulReferrals) })}
-                      </span>
+                <li key={m.count} className="flex items-center gap-3 rounded-xl border border-neutral-200 px-4 py-3">
+                  <div
+                    className={cn(
+                      "flex h-10 w-10 shrink-0 items-center justify-center rounded-full font-data text-body-sm font-bold",
+                      achieved ? "bg-primary-100 text-primary-800" : "bg-neutral-100 text-neutral-700",
                     )}
-                  </span>
-                </div>
+                  >
+                    {nf.format(m.count)}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <p className="min-w-0 truncate text-body-sm font-semibold text-neutral-900" title={m.reward}>
+                        {m.reward}
+                      </p>
+                      <span className="shrink-0 text-caption font-semibold">
+                        {claimed ? (
+                          <span className="inline-flex items-center gap-1 text-success-700">
+                            <Check className="h-3 w-3" aria-hidden="true" />
+                            {t("milestoneClaimed")}
+                          </span>
+                        ) : achieved ? (
+                          <span className="text-primary-700">{t("milestoneAchieved")}</span>
+                        ) : (
+                          <span className="text-neutral-500">
+                            {t("milestoneMoreToGo", { count: nf.format(m.count - data.successfulReferrals) })}
+                          </span>
+                        )}
+                      </span>
+                    </div>
+                    <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-neutral-100" aria-hidden="true">
+                      <div
+                        className={cn("h-full rounded-full", achieved ? "bg-success-500" : "bg-primary-500")}
+                        style={{ width: `${Math.max(progress, 2)}%` }}
+                      />
+                    </div>
+                  </div>
+                </li>
               );
             })}
-          </div>
+          </ul>
         </section>
 
         <section
           aria-labelledby="referrals-history"
-          className="lg:col-span-7 rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6 shadow-sm"
+          className="flex flex-col rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6 shadow-sm"
         >
           <div className="flex items-center gap-3 mb-4">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-700 border border-primary-100">
@@ -335,62 +342,13 @@ export function InviteSection() {
           </div>
 
           {data.history.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-neutral-300 bg-neutral-50/70 p-8 text-center text-body-sm text-neutral-600">
+            <div className="flex flex-1 items-center justify-center rounded-xl border border-dashed border-neutral-300 bg-neutral-50/70 p-8 text-center text-body-sm text-neutral-600">
               {t("history.empty")}
             </div>
           ) : (
             <>
-              {/* Desktop Table */}
-              <div className="hidden md:block overflow-x-auto rounded-xl border border-neutral-200">
-                <table className="w-full text-left border-collapse">
-                  <thead>
-                    <tr className="border-b border-neutral-200 bg-neutral-50 text-caption font-semibold uppercase tracking-wide text-neutral-500">
-                      <th className="px-4 py-3">{t("history.columns.friendName")}</th>
-                      <th className="px-4 py-3">{t("history.columns.registrationDate")}</th>
-                      <th className="px-4 py-3">{t("history.columns.firstPickupStatus")}</th>
-                      <th className="px-4 py-3">{t("history.columns.rewardStatus")}</th>
-                      <th className="px-4 py-3 text-right">{t("history.columns.greenPoints")}</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-neutral-200 text-body-sm">
-                    {data.history.map((item) => {
-                      const pickupLabel = item.firstPickupStatusCode
-                        ? t(`history.pickupStatuses.${item.firstPickupStatusCode}`)
-                        : item.firstPickupStatus;
-                      const rewardLabel = item.rewardStatusCode
-                        ? t(`history.rewardStatuses.${item.rewardStatusCode}`)
-                        : item.rewardStatus;
-                      const pointsLabel =
-                        item.greenPointsEarned === "+100"
-                          ? `+${nf.format(100)}`
-                          : item.greenPointsEarned === "0"
-                            ? nf.format(0)
-                            : item.greenPointsEarned;
-                      return (
-                        <tr key={item.id} className="hover:bg-neutral-50/70 transition-colors">
-                          <td className="px-4 py-3 font-semibold text-neutral-900">{item.friendName}</td>
-                          <td className="px-4 py-3 text-neutral-600 whitespace-nowrap">
-                            {formatDate(item.registrationDate)}
-                          </td>
-                          <td className="px-4 py-3 text-neutral-700">{pickupLabel}</td>
-                          <td className="px-4 py-3 text-neutral-700">{rewardLabel}</td>
-                          <td
-                            className={cn(
-                              "px-4 py-3 text-right font-data font-bold tabular-nums whitespace-nowrap",
-                              item.greenPointsEarned !== "0" ? "text-success-700" : "text-neutral-500",
-                            )}
-                          >
-                            {pointsLabel}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-
-              {/* Mobile Stacked Cards */}
-              <ul className="md:hidden flex flex-col divide-y divide-neutral-200 overflow-hidden rounded-xl border border-neutral-200 bg-white">
+              {/* One row per friend: name and date, status chips, points. No sideways scrolling. */}
+              <ul className="flex flex-col gap-3">
                 {data.history.map((item) => {
                   const pickupLabel = item.firstPickupStatusCode
                     ? t(`history.pickupStatuses.${item.firstPickupStatusCode}`)
@@ -404,20 +362,38 @@ export function InviteSection() {
                       : item.greenPointsEarned === "0"
                         ? nf.format(0)
                         : item.greenPointsEarned;
+                  const earned = item.greenPointsEarned !== "0";
                   return (
-                    <li key={item.id} className="flex items-start justify-between gap-3 p-4">
-                      <div className="min-w-0">
-                        <p className="text-body font-semibold text-neutral-900">{item.friendName}</p>
+                    <li key={item.id} className="flex items-center gap-3 rounded-xl border border-neutral-200 px-4 py-3">
+                      <span
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-50 font-heading text-body-sm font-bold text-primary-700"
+                        aria-hidden="true"
+                      >
+                        {item.friendName.trim().charAt(0).toUpperCase()}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-body-sm font-semibold text-neutral-900">{item.friendName}</p>
                         <p className="text-caption text-neutral-500">{formatDate(item.registrationDate)}</p>
-                        <p className="mt-1 text-body-sm text-neutral-700">
-                          {pickupLabel} · {rewardLabel}
-                        </p>
+                        <div className="mt-1.5 flex flex-wrap gap-1.5 text-caption font-medium">
+                          <span className="rounded-full bg-neutral-100 px-2.5 py-0.5 text-neutral-700">
+                            {t("history.firstPickup")}: {pickupLabel}
+                          </span>
+                          <span
+                            className={cn(
+                              "rounded-full px-2.5 py-0.5",
+                              earned ? "bg-success-50 text-success-700" : "bg-neutral-100 text-neutral-700",
+                            )}
+                          >
+                            {rewardLabel}
+                          </span>
+                        </div>
                       </div>
                       <span
                         className={cn(
                           "shrink-0 font-data text-body font-bold tabular-nums",
-                          item.greenPointsEarned !== "0" ? "text-success-700" : "text-neutral-600",
+                          earned ? "text-success-700" : "text-neutral-500",
                         )}
+                        aria-label={`${t("history.columns.greenPoints")}: ${pointsLabel}`}
                       >
                         {pointsLabel}
                       </span>

@@ -355,12 +355,14 @@
         "REWARDED": "Rewarded",
         "PENDING_APPROVAL": "Pending confirmation",
         "WAITING": "Waiting"
-      }
+      },
+      "firstPickup": "First pickup"
     },
     "retry": "Try again",
     "howItWorksTitle": "How the program works",
     "howItWorksDesc": "Friends receive 50 bonus Green Points on signup, and you unlock 100 Green Points automatically once their first verified pickup reaches 5 kg.",
-    "badge": "Community recycling rewards"
+    "badge": "Community recycling rewards",
+    "heroVisualAlt": "A smiling old mobile phone sends an invitation to a newspaper and a glass jar, who wave back"
   },
   "pickupStatus": {
     "PENDING": "Pending",
