@@ -32,6 +32,7 @@ export default async function Home() {
   const t = await getTranslations("home");
   const locale = await getLocale();
   const tSell = await getTranslations("sell");
+  const tCommon = await getTranslations("common");
   const bn = locale === "bn";
   // No auto-redirect: a browser can be signed in to several portals at once
   // (household, collector, admin, government), so the landing page always
@@ -161,6 +162,7 @@ export default async function Home() {
                 <div aria-hidden className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-full max-h-[460px] aspect-square rounded-full bg-gradient-to-br from-primary-100/80 via-primary-50/70 to-white/0" />
                 <HappyScrapArtwork
                   label={t("hero.visualAlt")}
+                  brand={tCommon("circuvo")}
                   links={{
                     bottle: `${t("becomes.items.bottle.name")}: ${t("becomes.title")}`,
                     box: `${t("becomes.items.box.name")}: ${t("becomes.title")}`,

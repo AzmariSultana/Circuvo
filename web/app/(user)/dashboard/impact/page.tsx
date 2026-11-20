@@ -4,17 +4,10 @@ import { itemKg } from "@/lib/estimate";
 import * as React from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
+import { Leaf, Recycle } from "lucide-react";
 import {
-  ArrowRight,
-  Award,
-  BarChart3,
-  Leaf,
-  Recycle,
-  Sparkles,
-} from "lucide-react";
-import {
-  Area,
-  AreaChart,
+  Bar,
+  BarChart,
   CartesianGrid,
   ResponsiveContainer,
   Tooltip as RechartsTooltip,
@@ -23,17 +16,12 @@ import {
 } from "recharts";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { HouseholdMain } from "@/components/household/HouseholdMain";
-import {
-  BotanicalSproutSticker,
-  ImpactHillsArtwork,
-  MaterialCategorySticker,
-  PineTreeBadgeIcon,
-  RecycleBadgeIcon,
-  SproutBadgeIcon,
-} from "@/components/illustrations/EcoIllustrations";
+import { MaterialCategorySticker } from "@/components/illustrations/EcoIllustrations";
+import { ImpactChartArtwork } from "@/components/illustrations/ImpactChartArtwork";
 import { listPickups, type PickupRequestSummary } from "@/lib/api/pickups";
-import { getRewardsBalance, type RewardsBalance } from "@/lib/api/rewards";
 import { resolveApiError } from "@/lib/apiError";
+import { cn } from "@/lib/utils";
+import { portalType } from "@/components/portalType";
 
 export default function RecyclingImpactPage() {
   const locale = useLocale();
@@ -45,13 +33,12 @@ export default function RecyclingImpactPage() {
   const tFields = useTranslations("apiErrorFields");
 
   const [pickups, setPickups] = React.useState<PickupRequestSummary[] | null>(null);
-  const [rewards, setRewards] = React.useState<RewardsBalance | null>(null);
   const [loadError, setLoadError] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     let active = true;
-    Promise.allSettled([listPickups({ limit: 50 }), getRewardsBalance()])
-      .then(([pickupsRes, rewardsRes]) => {
+    Promise.allSettled([listPickups({ limit: 50 })])
+      .then(([pickupsRes]) => {
         if (!active) return;
         if (pickupsRes.status === "fulfilled") {
           setPickups(pickupsRes.value.items);
@@ -64,9 +51,6 @@ export default function RecyclingImpactPage() {
               t("loadError"),
             ),
           );
-        }
-        if (rewardsRes.status === "fulfilled") {
-          setRewards(rewardsRes.value);
         }
       })
       .catch((err: unknown) => {
@@ -103,20 +87,8 @@ export default function RecyclingImpactPage() {
   // 6-month cumulative / monthly trend
   const monthlyTrend = (() => {
     const now = new Date();
-    const monthNames = [
-      "Jan",
-      "Feb",
-      "Mar",
-      "Apr",
-      "May",
-      "Jun",
-      "Jul",
-      "Aug",
-      "Sep",
-      "Oct",
-      "Nov",
-      "Dec",
-    ];
+    // Month names in the page's language (Bangla months in Bangla mode).
+    const monthFmt = new Intl.DateTimeFormat(intlLocale, { month: "short" });
     const points: { label: string; kg: number }[] = [];
     for (let i = 5; i >= 0; i--) {
       const start = new Date(now.getFullYear(), now.getMonth() - i, 1);
@@ -130,7 +102,7 @@ export default function RecyclingImpactPage() {
       }
       const rounded = Math.round(kg * 10) / 10;
       points.push({
-        label: monthNames[start.getMonth()],
+        label: monthFmt.format(start),
         kg: rounded,
       });
     }
@@ -138,160 +110,84 @@ export default function RecyclingImpactPage() {
   })();
 
   const isLoading = pickups === null && !loadError;
+  const plasticKg = Math.round((categoryTotals["PLASTIC"] ?? 0) * 10) / 10;
+
+  // The three headline numbers, all straight from recorded (weighed) pickups.
+  const stats: { label: string; value: string }[] = [
+    { label: t("metrics.totalRecycled"), value: isLoading ? "–" : `${nf.format(roundedTotalKg)} ${t("unitKg")}` },
+    { label: t("kpi.pickupsTitle"), value: isLoading ? "–" : nf.format(completedPickups.length) },
+    { label: t("metrics.plasticSold"), value: isLoading ? "–" : `${nf.format(plasticKg)} ${t("unitKg")}` },
+  ];
 
   return (
     <HouseholdMain>
-      {/* Atmospheric Mint-to-Emerald Hero Stage */}
-      <section className="relative overflow-hidden rounded-3xl border border-[#CBEAD9] bg-gradient-to-br from-[#FFFFFF] via-[#EFF9F4] to-[#DCF2E7] p-5 sm:p-6 lg:p-8 shadow-[0_12px_36px_-8px_rgba(20,125,100,0.08)]">
+      {/* Header, same pattern as the other portal pages */}
+      <header className="relative overflow-hidden rounded-3xl border border-[#CBEAD9] bg-gradient-to-br from-[#FFFFFF] via-[#EFF9F4] to-[#DCF2E7] p-5 sm:p-6 lg:p-7 shadow-[0_12px_36px_-8px_rgba(20,125,100,0.08)] flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div
-          className="pointer-events-none absolute -right-12 -top-12 h-64 w-64 rounded-full bg-[#A7E3C6]/35 blur-3xl"
+          className="pointer-events-none absolute -right-12 -top-12 h-56 w-56 rounded-full bg-[#A7E3C6]/35 blur-3xl"
           aria-hidden="true"
         />
-
-        <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 items-center gap-6">
-          <div className="lg:col-span-7">
-            <span className="inline-flex items-center gap-2 rounded-full bg-white/90 px-3 py-1 text-caption font-semibold text-primary-700 border border-[#C6E7D7] shadow-sm mb-3">
-              <Leaf className="h-4 w-4 text-[#15803D]" aria-hidden="true" />
-              <span>{t("badge")}</span>
-            </span>
-            <h1 className="font-heading text-h1 font-extrabold text-neutral-900 tracking-tight">
-              {t("title")}
-            </h1>
-            <p className="mt-2 max-w-xl text-body-sm sm:text-body text-neutral-600 leading-relaxed">
-              {t("subtitle")}
-            </p>
-
-            <div className="mt-5 flex flex-wrap items-center gap-3">
-              <Link
-                href="/dashboard/sell"
-                className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-primary-700 px-5 text-body-sm font-semibold text-white shadow-sm transition-colors hover:bg-primary-800"
-              >
-                <Recycle className="h-5 w-5" aria-hidden="true" />
-                <span>{t("schedulePickup")}</span>
-              </Link>
-              <Link
-                href="/dashboard/money#rewards"
-                className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-[#C5E3D4] bg-white/90 px-4 text-body-sm font-semibold text-neutral-800 hover:bg-white"
-              >
-                <Sparkles className="h-4 w-4 text-primary-700" aria-hidden="true" />
-                <span>
-                  {rewards
-                    ? t("greenPointsValue", { points: nf.format(rewards.greenPointsBalance) })
-                    : t("greenPointsFallback")}
-                </span>
-              </Link>
-            </div>
-          </div>
-
-          {/* Right: Highlighted Impact Summary Card with Hills & Trees */}
-          <div className="lg:col-span-5">
-            <div className="relative overflow-hidden rounded-3xl border border-white/90 bg-white/95 backdrop-blur-sm shadow-[0_8px_28px_-6px_rgba(13,87,71,0.1)]">
-              <div className="p-5 pb-2">
-                <div className="divide-y divide-neutral-100">
-                  <div className="flex items-center gap-4 py-3">
-                    <RecycleBadgeIcon />
-                    <div>
-                      <p className="font-data text-[22px] font-extrabold text-neutral-900 leading-tight">
-                        {isLoading ? "-" : `${nf.format(roundedTotalKg)} kg`}
-                      </p>
-                      <p className="text-[13px] text-neutral-600 mt-1">
-                        {t("metrics.totalRecycled")}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-4 py-3">
-                    <SproutBadgeIcon />
-                    <div>
-                      <p className="font-data text-[22px] font-extrabold text-neutral-900 leading-tight">
-                        {isLoading ? "-" : nf.format(completedPickups.length)}
-                      </p>
-                      <p className="text-[13px] text-neutral-600 mt-1">
-                        {t("kpi.pickupsTitle")}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-4 py-3">
-                    <PineTreeBadgeIcon />
-                    <div>
-                      <p className="font-data text-[22px] font-extrabold text-neutral-900 leading-tight">
-                        {isLoading ? "-" : nf.format(sortedCategories.length)}
-                      </p>
-                      <p className="text-[13px] text-neutral-600 mt-1">
-                        {t("metrics.materialTypes")}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div className="-mt-6 w-full">
-                <ImpactHillsArtwork />
-              </div>
-            </div>
-          </div>
+        <div className="relative z-10 min-w-0 max-w-2xl">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1 text-caption font-bold text-[#147D64] border border-[#C6E7D7] shadow-sm mb-2">
+            <Leaf className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{t("badge")}</span>
+          </span>
+          <h1 className={portalType.pageTitle}>
+            {t("title")}
+          </h1>
+          <p className={portalType.pageIntro}>{t("subtitle")}</p>
+          <Link
+            href="/dashboard/sell"
+            className="mt-4 inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full bg-[#147D64] px-6 text-body-sm font-bold text-white shadow-sm transition-colors hover:bg-[#0F6550]"
+          >
+            <Recycle className="h-4 w-4" aria-hidden="true" />
+            <span>{t("schedulePickup")}</span>
+          </Link>
         </div>
-
-        <div className="relative z-10 mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="flex items-start gap-4 rounded-2xl border border-[#D8CFF8] bg-gradient-to-br from-[#F0ECFD] to-[#F8F6FE] p-4 shadow-sm">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white text-[#6D28D9] shadow-sm">
-              <Award className="h-6 w-6" aria-hidden="true" />
-            </span>
-            <div>
-              <span className="block text-[13px] font-medium text-neutral-600">
-                {t("kpi.tierTitle")}
-              </span>
-              <p className="mt-1 font-heading text-[20px] font-extrabold text-neutral-900 leading-none">
-                {rewards?.membershipLevel ?? "BRONZE"}
-              </p>
-              <p className="mt-1 text-[12px] text-[#6D28D9] font-semibold">
-                {t("kpi.tierSub", { points: nf.format(rewards?.totalGreenPoints ?? 0) })}
-              </p>
-            </div>
-          </div>
+        <div className="relative z-10 hidden w-[220px] shrink-0 lg:block xl:w-[250px]">
+          <ImpactChartArtwork label={t("heroVisualAlt")} className="h-auto w-full" />
         </div>
-      </section>
+      </header>
 
       {loadError && <ErrorBanner>{loadError}</ErrorBanner>}
 
-      {/* 12-Col Bento Grid: Monthly Impact Curve + Material Breakdown with Stickers */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
-        <section className="rounded-3xl border border-neutral-200/80 bg-gradient-to-b from-white via-white to-[#F9FCFA] p-5 sm:p-6 shadow-sm lg:col-span-7">
-          <div className="flex items-center gap-2 mb-4">
-            <BarChart3 className="h-5 w-5 text-primary-600" aria-hidden="true" />
-            <div>
-              <h2 className="font-heading text-h3 font-bold text-neutral-900">
-                {t("trend.title")}
-              </h2>
-              <p className="text-caption text-neutral-500">
-                {t("trend.subtitle")}
+      {/* Headline numbers: one plain strip with dividers, not separate cards */}
+      <section
+        aria-label={t("title")}
+        className="grid grid-cols-1 divide-y divide-neutral-100 rounded-3xl border border-[#DFECE5] bg-white shadow-sm sm:grid-cols-3 sm:divide-x sm:divide-y-0"
+      >
+        {stats.map((s) => (
+          <div key={s.label} className="px-5 py-5 sm:px-6">
+            <p className={portalType.statLabel}>{s.label}</p>
+            <p className={`${portalType.statValue} text-neutral-900`}>{s.value}</p>
+          </div>
+        ))}
+      </section>
+
+      {/* Monthly bars and the material breakdown, side by side at the same height */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-stretch">
+        <section className="flex flex-col rounded-3xl border border-[#DFECE5] bg-white p-5 sm:p-6 shadow-sm">
+          <div className="flex items-start justify-between gap-4">
+            <div className="min-w-0">
+              <h2 className={portalType.sectionTitle}>{t("trend.title")}</h2>
+              <p className="mt-0.5 text-caption text-neutral-500">{t("trend.subtitle")}</p>
+            </div>
+            <div className="shrink-0 text-right">
+              <p className="font-data text-[22px] font-bold leading-tight tabular-nums text-[#147D64]">
+                {nf.format(Math.round(monthlyTrend.reduce((a, m) => a + m.kg, 0) * 10) / 10)} {t("unitKg")}
               </p>
+              <p className="text-caption text-neutral-500">{t("trend.total")}</p>
             </div>
           </div>
 
-          <div className="h-[250px] w-full">
+          <div className="mt-5 h-[260px] w-full flex-1">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={monthlyTrend} margin={{ top: 10, right: 10, left: -16, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="impactAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#147D64" stopOpacity={0.3} />
-                    <stop offset="95%" stopColor="#147D64" stopOpacity={0.02} />
-                  </linearGradient>
-                </defs>
+              <BarChart data={monthlyTrend} margin={{ top: 8, right: 4, left: -12, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="4 4" vertical={false} stroke="#E5EBE8" />
-                <XAxis
-                  dataKey="label"
-                  axisLine={false}
-                  tickLine={false}
-                  tick={{ fill: "#64748B", fontSize: 12 }}
-                />
-                <YAxis
-                  axisLine={false}
-                  tickLine={false}
-                  tick={{ fill: "#64748B", fontSize: 12 }}
-                  unit=" kg"
-                />
+                <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fill: "#64748B", fontSize: 12 }} />
+                <YAxis axisLine={false} tickLine={false} tick={{ fill: "#64748B", fontSize: 12 }} unit={` ${t("unitKg")}`} tickFormatter={(v: number) => nf.format(v)} />
                 <RechartsTooltip
+                  cursor={{ fill: "#F2FAF6" }}
                   contentStyle={{
                     backgroundColor: "#18252B",
                     border: "none",
@@ -299,154 +195,101 @@ export default function RecyclingImpactPage() {
                     color: "#FFFFFF",
                     fontSize: "12px",
                   }}
+                  itemStyle={{ color: "#FFFFFF" }}
+                  labelStyle={{ color: "#C9E9DA" }}
                 />
-                <Area
-                  type="monotone"
-                  dataKey="kg"
-                  name={t("trend.seriesName")}
-                  stroke="#147D64"
-                  strokeWidth={2.5}
-                  fillOpacity={1}
-                  fill="url(#impactAreaGrad)"
-                />
-              </AreaChart>
+                <Bar dataKey="kg" name={t("trend.seriesName")} fill="#147D64" radius={[6, 6, 0, 0]} maxBarSize={36} />
+              </BarChart>
             </ResponsiveContainer>
           </div>
         </section>
 
-        {/* Right 5 Cols: Material Breakdown with Stickers */}
-        <section className="rounded-3xl border border-[#D4ECE0] bg-gradient-to-b from-white via-white to-[#EEF8F3] p-5 sm:p-6 shadow-sm lg:col-span-5">
-          <h2 className="font-heading text-h3 font-bold text-neutral-900 mb-1">
-            {t("materials.title")}
-          </h2>
-          <p className="text-caption text-neutral-500 mb-4">
-            {t("materials.subtitle")}
-          </p>
+        <section className="flex flex-col rounded-3xl border border-[#DFECE5] bg-white p-5 sm:p-6 shadow-sm">
+          <h2 className={portalType.sectionTitle}>{t("materials.title")}</h2>
+          <p className="mt-0.5 text-caption text-neutral-500">{t("materials.subtitle")}</p>
 
           {sortedCategories.length === 0 ? (
-            <div className="rounded-2xl border border-[#CBEAD9] bg-gradient-to-br from-[#EAF7F1] to-[#F5FBF8] p-5 text-center">
-              <BotanicalSproutSticker className="mx-auto" />
-              <p className="mt-2 font-heading text-body font-bold text-neutral-900">
-                {t("materials.emptyTitle")}
-              </p>
-              <p className="mt-1 text-body-sm text-neutral-600">
-                {t("materials.emptyDescription")}
-              </p>
-              <Link
-                href="/dashboard/sell"
-                className="mt-4 inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-primary-700 px-5 text-body-sm font-semibold text-white hover:bg-primary-800"
-              >
-                <span>{t("materials.sellNow")}</span>
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
+            <div className="mt-5 flex flex-1 flex-col items-center justify-center rounded-2xl border border-dashed border-neutral-300 p-8 text-center">
+              <p className="font-heading text-body !font-semibold text-neutral-900">{t("materials.emptyTitle")}</p>
+              <p className="mt-1 max-w-sm text-body-sm text-neutral-600">{t("materials.emptyDescription")}</p>
             </div>
           ) : (
-            <div className="space-y-3">
+            <ul className="mt-3 flex flex-col divide-y divide-neutral-100">
               {sortedCategories.map(([cat, weight]) => {
                 const share = roundedTotalKg > 0 ? Math.round((weight / roundedTotalKg) * 100) : 0;
-                const label = ["PAPER", "PLASTIC", "METAL", "GLASS", "ELECTRONIC", "OTHER"].includes(
-                  cat,
-                )
+                const label = ["PAPER", "PLASTIC", "METAL", "GLASS", "ELECTRONIC", "OTHER"].includes(cat)
                   ? tSell(`items.${cat as "PAPER"}`)
                   : tCats(`${cat as "ORGANIC"}.label`);
                 return (
-                  <div
-                    key={cat}
-                    className="flex items-center gap-3 rounded-2xl border border-[#DFECE5] bg-white/95 p-3 shadow-sm"
-                  >
-                    <MaterialCategorySticker category={cat} />
+                  <li key={cat} className="flex items-center gap-3 py-3">
+                    <MaterialCategorySticker category={cat} className="h-8 w-9 shrink-0" />
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-heading text-body-sm font-bold text-neutral-900 truncate">
+                      <div className="flex items-baseline justify-between gap-3">
+                        <span className="truncate text-body-sm font-semibold text-neutral-900" title={label}>
                           {label}
                         </span>
-                        <span className="font-data text-body-sm font-extrabold text-[#15803D]">
-                          {nf.format(Math.round(weight * 10) / 10)} kg ({share}%)
+                        <span className="shrink-0 whitespace-nowrap text-body-sm tabular-nums">
+                          <span className="font-semibold text-neutral-900">{nf.format(Math.round(weight * 10) / 10)} {t("unitKg")}</span>
+                          <span className="ml-1.5 text-neutral-500">{nf.format(share)}%</span>
                         </span>
                       </div>
-                      <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-neutral-100">
-                        <div
-                          className="h-full rounded-full bg-primary-600 transition-all duration-500"
-                          style={{ width: `${Math.max(6, share)}%` }}
-                        />
+                      <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-neutral-100" aria-hidden="true">
+                        <div className="h-full rounded-full bg-[#147D64]" style={{ width: `${Math.max(3, share)}%` }} />
                       </div>
                     </div>
-                  </div>
+                  </li>
                 );
               })}
-            </div>
+            </ul>
           )}
         </section>
       </div>
 
-      {/* UN Sustainable Development Goals Contribution */}
-      <section className="rounded-3xl border border-[#CBEAD9] bg-gradient-to-br from-[#FFFFFF] via-[#F4FBF7] to-[#E2F5EC] p-5 sm:p-6 shadow-sm">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-5">
-          <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#B6E2CC] bg-white/90 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#147D64] mb-1.5">
-              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{t("sdgs.badge")}</span>
-            </span>
-            <h2 className="font-heading text-h3 font-bold text-[#152822]">
-              {t("sdgs.title")}
-            </h2>
-          </div>
-          <span className="text-caption font-semibold text-[#526B62]">
-            {t("sdgs.calculatedFrom", { count: nf.format(completedPickups.length) })}
-          </span>
-        </div>
+      {/* UN goals this recycling supports. Only alignment plus the scale's own numbers: no claims about
+          outcomes we can't verify (that is why SDG 14 "plastic kept out of waterways" is not here). */}
+      <section aria-labelledby="impact-goals" className="rounded-3xl border border-[#DFECE5] bg-white p-5 sm:p-6 shadow-sm">
+        <h2 id="impact-goals" className={portalType.sectionTitle}>
+          {t("sdgs.title")}
+        </h2>
+        <p className="mt-0.5 text-caption text-neutral-500">{t("sdgs.subtitle")}</p>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <ul className="mt-4 grid grid-cols-1 divide-y divide-neutral-100 md:grid-cols-2 md:divide-x md:divide-y-0">
           {[
             {
-              code: "SDG 11",
-              color: "#D97706",
-              title: t("sdgs.sdg11Title"),
-              value: nf.format(completedPickups.length),
-              unit: t("sdgs.pickupsUnit", { count: completedPickups.length }),
-              desc: t("sdgs.sdg11Desc"),
-            },
-            {
-              code: "SDG 12",
-              color: "#B45309",
+              code: "12",
+              color: "#BF8B2E",
               title: t("sdgs.sdg12Title"),
-              value: nf.format(roundedTotalKg),
-              unit: t("sdgs.kgUnit"),
-              desc: t("sdgs.sdg12Desc"),
+              target: t("sdgs.sdg12Target"),
+              value: t("sdgs.sdg12Value", { kg: nf.format(roundedTotalKg) }),
             },
             {
-              code: "SDG 14",
-              color: "#0284C7",
-              title: t("sdgs.sdg14Title"),
-              value: nf.format(Math.round((categoryTotals["PLASTIC"] ?? 0) * 10) / 10),
-              unit: t("sdgs.kgUnit"),
-              desc: t("sdgs.sdg14Desc"),
+              code: "11",
+              color: "#FD9D24",
+              title: t("sdgs.sdg11Title"),
+              target: t("sdgs.sdg11Target"),
+              value: t("sdgs.sdg11Value", { count: completedPickups.length }),
             },
-          ].map((sdg) => (
-            <div
-              key={sdg.code}
-              className="rounded-2xl border border-[#DFECE5] bg-white/95 p-4 shadow-sm flex flex-col justify-between gap-2"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span
-                  className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-extrabold text-white"
-                  style={{ backgroundColor: sdg.color }}
-                >
-                  {sdg.code}
-                </span>
-                {/* Number in the data font, short unit in body text, so long labels can't crowd the badge. */}
-                <span className="flex items-baseline gap-1 whitespace-nowrap text-[#152822]">
-                  <span className="font-data text-[16px] font-extrabold tabular-nums">{sdg.value}</span>
-                  <span className="text-[12px] font-semibold text-[#526B62]">{sdg.unit}</span>
-                </span>
+          ].map((g, i) => (
+            <li key={g.code} className={cn("flex items-start gap-4 py-4", i === 0 ? "md:pr-6" : "md:pl-6")}>
+              <span
+                className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-xl text-white"
+                style={{ backgroundColor: g.color }}
+                aria-hidden="true"
+              >
+                <span className="text-[9px] font-bold uppercase leading-none tracking-wide">{t("sdgs.sdgShort")}</span>
+                <span className="font-heading text-[18px] font-extrabold leading-tight">{nf.format(Number(g.code))}</span>
+              </span>
+              <div className="min-w-0">
+                <h3 className="text-body-sm font-semibold text-neutral-900">
+                  <span className="sr-only">{t("sdgs.sdgShort")} {nf.format(Number(g.code))}: </span>
+                  {g.title}
+                </h3>
+                <p className="mt-0.5 text-caption text-neutral-500">{g.target}</p>
+                <p className="mt-2 text-body-sm font-semibold text-[#147D64]">{isLoading ? "–" : g.value}</p>
               </div>
-              <div>
-                <h3 className="font-heading text-[14px] font-bold text-[#152822]">{sdg.title}</h3>
-                <p className="text-[12px] text-[#526B62] mt-0.5">{sdg.desc}</p>
-              </div>
-            </div>
+            </li>
           ))}
-        </div>
+        </ul>
       </section>
     </HouseholdMain>
   );

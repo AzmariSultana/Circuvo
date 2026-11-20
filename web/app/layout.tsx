@@ -48,11 +48,9 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-export const metadata: Metadata = {
+const baseMetadata: Metadata = {
   metadataBase: new URL(publicEnv.NEXT_PUBLIC_APP_URL),
   applicationName: "Circuvo",
-  title: { default: "Circuvo - Recycling pickups in Bangladesh", template: "%s · Circuvo" },
-  description: "Digital recycling logistics platform for Bangladesh",
   manifest: "/manifest.json",
   icons: {
     icon: [
@@ -70,6 +68,20 @@ export const metadata: Metadata = {
     google: "notranslate",
   },
 };
+
+/** Default title, title template and description follow the visitor's language (Bangla in Bangla mode). */
+export async function generateMetadata(): Promise<Metadata> {
+  const bn = (await getLocale()) === "bn";
+  return {
+    ...baseMetadata,
+    title: bn
+      ? { default: "সার্কুভো - বাংলাদেশে রিসাইক্লিং পিকআপ", template: "%s · সার্কুভো" }
+      : { default: "Circuvo - Recycling pickups in Bangladesh", template: "%s · Circuvo" },
+    description: bn
+      ? "বাংলাদেশের ডিজিটাল রিসাইক্লিং লজিস্টিকস প্ল্যাটফর্ম"
+      : "Digital recycling logistics platform for Bangladesh",
+  };
+}
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const locale = await getLocale();

@@ -755,7 +755,7 @@ function GovernmentReportsContent() {
         <p className="font-semibold text-neutral-900">{L("তথ্যের সীমা", "Data coverage & limitations")}</p>
         <p className="mt-1">
           {L(
-            "এই রিপোর্টে শুধু Circuvo-তে রেকর্ড হওয়া পিকআপ ও হস্তান্তর আছে, শহরের মোট বর্জ্য নয়। ওজন দাঁড়িপাল্লায় মাপা; ডিলারের কাছে বিক্রিকে রিসাইকেল হয়েছে বলে ধরা হয় না, আর কোনো কার্বন হিসাব দেওয়া হয় না। যেসব এলাকায় Circuvo নেই সেখানে তথ্য না থাকা মানে শূন্য রিসাইক্লিং নয়।",
+            "এই রিপোর্টে শুধু সার্কুভোতে রেকর্ড হওয়া পিকআপ ও হস্তান্তর আছে, শহরের মোট বর্জ্য নয়। ওজন দাঁড়িপাল্লায় মাপা; ডিলারের কাছে বিক্রিকে রিসাইকেল হয়েছে বলে ধরা হয় না, আর কোনো কার্বন হিসাব দেওয়া হয় না। যেসব এলাকায় সার্কুভো নেই সেখানে তথ্য না থাকা মানে শূন্য রিসাইক্লিং নয়।",
             "Covers pickups and handovers recorded on Circuvo only, not total municipal waste. Weights are scale readings; sales to dealers are not counted as recycled, and no carbon figures are given. Areas without Circuvo data are not areas with zero recycling.",
           )}
         </p>

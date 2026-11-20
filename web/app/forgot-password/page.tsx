@@ -1,7 +1,13 @@
 import { ForgotPasswordForm } from "./ForgotPasswordForm";
-import type { Metadata } from "next";
+import { localizedMetadata } from "@/lib/pageMeta";
 
-export const metadata: Metadata = { title: "Reset password", robots: { index: false } };
+export const generateMetadata = localizedMetadata(
+  {
+    en: { title: "Reset password" },
+    bn: { title: "পাসওয়ার্ড রিসেট" },
+  },
+  { robots: { index: false } },
+);
 
 
 export default function ForgotPasswordPage() {

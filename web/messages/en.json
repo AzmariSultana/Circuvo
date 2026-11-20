@@ -206,6 +206,7 @@
   "activePickupsPage": {
     "loadingLiveData": "Loading live data...",
     "emptyDescription": "You have no ongoing pickups at the moment.",
+    "emptyHint": "Start a sale and collector offers will appear here.",
     "retry": "Try again"
   },
   "wasteCategories": {
@@ -308,7 +309,7 @@
     }
   },
   "referralsPage": {
-    "title": "Referral Program",
+    "title": "Referral program",
     "subtitle": "Invite your friends to Circuvo. They get 50 Green Points, and you get 100 Green Points after their first verified pickup (≥ 5kg).",
     "loading": "Loading referral program...",
     "errorGeneric": "Something went wrong",
@@ -317,26 +318,26 @@
     "linkCopied": "Referral link copied successfully.",
     "shareLinkTitle": "Join Circuvo",
     "shareLinkText": "Use my referral code to join Circuvo and get 50 Green Points!",
-    "yourReferralCode": "Your Referral Code",
+    "yourReferralCode": "Your referral code",
     "yourReferralCodeSubtitle": "Share this code with your friends when they sign up.",
-    "copyCodeBtn": "Copy Code",
-    "shareLinkBtn": "Share Link",
+    "copyCodeBtn": "Copy code",
+    "shareLinkBtn": "Share link",
     "stats": {
-      "friendsInvited": "Friends Invited",
-      "successfulReferrals": "Successful Referrals",
-      "greenPointsEarned": "Green Points Earned"
+      "friendsInvited": "Friends invited",
+      "successfulReferrals": "Successful referrals",
+      "greenPointsEarned": "Green Points earned"
     },
-    "milestoneRewards": "Milestone Rewards",
+    "milestoneRewards": "Milestone rewards",
     "milestoneClaimed": "Claimed",
-    "milestoneAchieved": "Achieved!",
+    "milestoneAchieved": "Achieved",
     "milestoneMoreToGo": "{count} more to go",
     "rewards": {
       "greenPoints": "{points} Green Points",
-      "toteBag": "Eco-friendly Tote Bag",
-      "treeSapling": "Tree Sapling + Community Recognition Badge"
+      "toteBag": "Eco-friendly tote bag",
+      "treeSapling": "Tree sapling + community recognition badge"
     },
     "history": {
-      "title": "Referral History",
+      "title": "Referral history",
       "empty": "You haven't invited anyone yet. Share your code to get started!",
       "columns": {
         "friendName": "Friend Name",
@@ -374,17 +375,17 @@
     "CANCELLED": "Cancelled"
   },
   "nav": {
-    "userPortal": "Household Portal",
+    "userPortal": "Household portal",
     "loading": "Loading…",
     "home": "Home",
-    "sellScrap": "Sell Scrap",
-    "mySales": "My Sales",
+    "sellScrap": "Sell scrap",
+    "mySales": "My sales",
     "money": "Money",
     "referrals": "Referrals",
     "settings": "Settings",
     "logout": "Log out",
     "more": "More",
-    "quickSell": "Sell Scrap",
+    "quickSell": "Sell scrap",
     "sections": {
       "recycling": "Recycling",
       "earnings": "Earnings & Community",
@@ -406,7 +407,7 @@
       "referrals": "Invite neighbors & unlock rewards",
       "settings": "Profile, address, preferences & security"
     },
-    "impact": "Recycling Impact"
+    "impact": "Recycling impact"
   },
   "collectorRating": {
     "title": "Rate your collector",
@@ -555,7 +556,9 @@
       "Weekend Pickup": "Weekend Pickup"
     },
     "retry": "Try again",
-    "unitKg": "kg"
+    "unitKg": "kg",
+    "showMore": "Show more ({count, number})",
+    "showLess": "Show less"
   },
   "platinumGiftModal": {
     "gifts": {
@@ -885,7 +888,7 @@
     "edit": "Edit"
   },
   "profilePage": {
-    "title": "Account Settings",
+    "title": "Account settings",
     "subtitle": "Manage your personal details, saved pickup location, notification preferences, and sign-in security.",
     "errors": {
       "validationError": "Please check that value and try again.",
@@ -910,7 +913,7 @@
     "emailOptionalHint": "Add an email anytime to reset a forgotten PIN or password online and receive email updates.",
     "emailUnverifiedHint": "Email not verified yet.",
     "verifyEmailLink": "Verify now",
-    "personalInformation": "Personal Information",
+    "personalInformation": "Personal information",
     "fields": {
       "fullName": "Full name",
       "phone": "Phone",
@@ -950,14 +953,14 @@
       "openChat": "Chat"
     },
     "tabs": {
-      "profile": "Profile & Address",
+      "profile": "Profile & address",
       "preferences": "Notifications",
-      "security": "Security & Account"
+      "security": "Security & account"
     },
     "badges": {
-      "household": "Household Account",
-      "emailVerified": "Email Verified",
-      "emailUnverified": "Email Unverified"
+      "household": "Household account",
+      "emailVerified": "Email verified",
+      "emailUnverified": "Email unverified"
     },
     "addressSubtitle": "Used as your default doorstep location when requesting collector pickups.",
     "editAddressBtn": "Edit address",
@@ -969,7 +972,7 @@
       "title": "Session & Account",
       "signOutDesc": "Sign out of your active Circuvo session on this browser."
     },
-    "cityCorporation": "City Corporation",
+    "cityCorporation": "City corporation",
     "cityNotSet": "Not selected",
     "cityDncc": "Dhaka North City Corporation (DNCC)",
     "cityDscc": "Dhaka South City Corporation (DSCC)",
@@ -2533,6 +2536,7 @@
       "METAL": "Iron, tin & metal",
       "GLASS": "Glass bottles & jars",
       "ELECTRONIC": "Old electronics",
+      "ORGANIC": "Organic waste",
       "OTHER": "Other"
     },
     "pricePerKg": "৳{min, number}–{max, number} per kg today",
@@ -2626,14 +2630,14 @@
       "3": "Review"
     },
     "summaryPanel": {
-      "title": "Pickup Summary",
-      "empty": "Select one or more scrap categories on the left to preview your estimated payout.",
+      "title": "Pickup summary",
+      "empty": "Pick a category to see your estimated payout.",
       "selectedItems": "Selected items",
       "photosAdded": "{count, number} photo(s) attached",
       "schedule": "Scheduled window",
       "notSelectedYet": "Not selected yet",
       "address": "Pickup address",
-      "photosHint": "Optional photos help collectors send faster and more accurate offers."
+      "photosHint": "A photo helps collectors send better offers."
     },
     "kinds": "{count} kinds",
     "whichKind": "{item}: which kind?",
@@ -2644,6 +2648,7 @@
       "METAL": "Metal",
       "GLASS": "Glass",
       "ELECTRONIC": "Electronics",
+      "ORGANIC": "Organic waste",
       "OTHER": "Other"
     },
     "city": {
@@ -2652,6 +2657,10 @@
       "DNCC": "Dhaka North (DNCC)",
       "DSCC": "Dhaka South (DSCC)",
       "UNSURE": "Elsewhere / not sure"
+    },
+    "photoPrompt": {
+      "title": "Not sure what to choose?",
+      "button": "Add a photo"
     }
   },
   "mySales": {
@@ -2673,9 +2682,9 @@
     "paymentsSubtitle": "Payout history & pending cash confirmations",
     "rewardsSubtitle": "Membership status, perks & Green Points history",
     "summary": {
-      "earned": "Total Earned",
-      "pending": "Awaiting Confirmation",
-      "points": "Available Points",
+      "earned": "Total earned",
+      "pending": "Awaiting confirmation",
+      "points": "Available Green Points",
       "tier": "Membership Tier"
     },
     "badge": "Cash, online payments & Green Points",
@@ -2698,7 +2707,7 @@
     "ongoing": "In progress",
     "empty": "No sale in progress. Tap “Sell scrap” whenever you have paper, bottles, metal or old electronics.",
     "earned": "Total earned",
-    "points": "Points",
+    "points": "Green Points",
     "status": {
       "PENDING": "Waiting for collectors' prices",
       "ASSIGNED": "Collector chosen, coming on the set day",
@@ -2713,7 +2722,7 @@
     "subtitle": "Track active pickups, compare collector offers, and earn cash + Green Points for recycling.",
     "earnedSub": "Completed collector payouts",
     "pointsSub": "Redeemable rewards balance",
-    "activePickups": "Active Sales",
+    "activePickups": "Active sales",
     "activeCountSub": "{count, number} ongoing",
     "activeNoneSub": "No open pickups",
     "tierLabel": "Membership Tier",
@@ -2734,9 +2743,9 @@
       "viewLedger": "View money ledger"
     },
     "inviteCard": {
-      "title": "Invite Neighbors & Earn",
+      "title": "Invite neighbors and earn",
       "desc": "Earn 100 Green Points after your friend completes their first verified pickup.",
-      "cta": "Open Referrals"
+      "cta": "Open referrals"
     },
     "tiers": {
       "BRONZE": "Bronze",
@@ -2762,7 +2771,13 @@
     },
     "paidCount": "{count, number} paid",
     "doneCount": "{count, number} done",
-    "heroVisualAlt": "A smiling cardboard box, tin can and plastic bottle ride on a collector's cycle van, waving"
+    "heroVisualAlt": "A smiling cardboard box, tin can and plastic bottle ride on a collector's cycle van, waving",
+    "tierMember": "{tier} member",
+    "scrapSold": "Scrap sold",
+    "scrapSoldSub": "Weighed on the scale",
+    "summaryLabel": "Your summary",
+    "orderShort": "Order {number}",
+    "unitKg": "kg"
   },
   "sale": {
     "order": "Order {number}",
@@ -2909,7 +2924,7 @@
     "cancelled": "Cancelled",
     "receipt": "Receipt",
     "rate": "Rate",
-    "callAgain": "Call same collector again",
+    "callAgain": "Sell to them again",
     "retry": "Try again"
   },
   "moneyList": {
@@ -2933,7 +2948,9 @@
     "onlineSuccess": "Online payment received.",
     "onlineFailed": "The online payment failed. No money was taken.",
     "onlineCancelled": "The online payment was cancelled.",
-    "retry": "Try again"
+    "retry": "Try again",
+    "showMore": "Show more",
+    "showLess": "Show less"
   },
   "adminPickups": {
     "title": "Pickups",
@@ -3498,13 +3515,13 @@
   "support": {
     "helpButtonLabel": "Help",
     "helpButtonAria": "Open help and support",
-    "sheetTitle": "Circuvo Help & Support",
+    "sheetTitle": "Help & support",
     "hotlineTitle": "Support helpline",
     "callNow": "Call now",
     "resolvedBanner": "This conversation was marked resolved. Send a message below to reopen it anytime.",
     "loadingMessages": "Loading messages...",
     "loadOlder": "Load older messages",
-    "emptyTitle": "Chat with Circuvo Support",
+    "emptyTitle": "Chat with Circuvo support",
     "emptyDescription": "Ask about a pickup, payment, or account issue. Our team replies right here.",
     "supportTeamLabel": "Circuvo Support",
     "youLabel": "You",
@@ -4422,10 +4439,10 @@
     }
   },
   "impactPage": {
-    "badge": "Verified Environmental Impact",
-    "title": "Your Recycling Impact",
+    "badge": "Weighed on the scale",
+    "title": "Your recycling impact",
     "subtitle": "Every completed pickup, by weight and material, as recorded on the scale.",
-    "schedulePickup": "Schedule Another Pickup",
+    "schedulePickup": "Sell scrap",
     "viewPoints": "View Green Points",
     "greenPointsFallback": "Green Points",
     "greenPointsValue": "{points} Green Points",
@@ -4433,44 +4450,44 @@
       "totalRecycled": "Total scrap sold",
       "landfillAvoided": "Landfill waste avoided",
       "treesEquivalent": "Equivalent trees in waste reduction (est.)",
-      "materialTypes": "Material types sold"
+      "materialTypes": "Material types sold",
+      "plasticSold": "Plastic sold"
     },
     "kpi": {
       "waterTitle": "Process Water Saved",
       "waterSub": "Paper & plastic recovery",
-      "pickupsTitle": "Completed Collections",
+      "pickupsTitle": "Completed pickups",
       "pickupsSub": "Doorstep verified batches",
-      "tierTitle": "Sustainability Tier",
+      "tierTitle": "Membership tier",
       "tierSub": "{points} lifetime pts"
     },
     "trend": {
-      "title": "Monthly scrap sold (last 6 months)",
-      "subtitle": "Weighed scrap you sold through Circuvo (kg)",
-      "seriesName": "Sold (kg)"
+      "title": "Monthly scrap sold",
+      "subtitle": "Weighed scrap you sold through Circuvo, by month (kg)",
+      "seriesName": "Sold (kg)",
+      "total": "in 6 months"
     },
     "materials": {
       "title": "What you sold, by material",
-      "subtitle": "Breakdown of verified materials you kept out of landfills",
-      "emptyTitle": "Start Your First Recycling Pickup",
+      "subtitle": "Weight of each material you sold",
+      "emptyTitle": "No completed pickups yet",
       "emptyDescription": "Once your first doorstep pickup is weighed and completed, your category-by-category impact will appear here.",
-      "sellNow": "Sell Scrap Now"
+      "sellNow": "Sell scrap"
     },
+    "loadError": "Couldn't load your recycling impact. Please try again.",
+    "heroVisualAlt": "A smiling newspaper, plastic bottle and tin can each stand on a bar of a small chart, the bars at different heights",
     "sdgs": {
-      "badge": "UN Sustainable Development Goals",
-      "title": "Your Household Contribution to Global UN SDGs",
-      "calculatedFrom": "Calculated from {count} verified pickups",
-      "sdg11Title": "Sustainable Cities",
-      "sdg11Desc": "Municipal landfill waste diverted",
-      "sdg12Title": "Responsible Consumption",
-      "sdg12Desc": "Source-sorted recyclables recovered",
-      "sdg13Title": "Climate Action",
-      "sdg13Desc": "Recyclables kept out of mixed waste",
-      "sdg14Title": "Life Below Water",
-      "sdg14Desc": "Plastic intercepted before waterways",
-      "pickupsUnit": "{count, plural, one {pickup} other {pickups}}",
-      "kgUnit": "kg"
+      "title": "Goals your recycling supports",
+      "subtitle": "UN Sustainable Development Goals your sales contribute to, with your own numbers from the scale.",
+      "sdg12Title": "Responsible consumption and production",
+      "sdg12Target": "Target 12.5: less waste, through recycling and reuse",
+      "sdg12Value": "{kg} kg sorted and sold for recycling",
+      "sdg11Title": "Sustainable cities and communities",
+      "sdg11Target": "Target 11.6: better waste management in cities",
+      "sdg11Value": "{count, plural, one {# doorstep pickup} other {# doorstep pickups}}",
+      "sdgShort": "SDG"
     },
-    "loadError": "Couldn't load your recycling impact. Please try again."
+    "unitKg": "kg"
   },
   "forcePasswordChange": {
     "title": "Set a new password",

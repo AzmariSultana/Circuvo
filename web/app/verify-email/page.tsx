@@ -1,8 +1,14 @@
 import { Suspense } from "react";
 import { VerifyEmailForm } from "./VerifyEmailForm";
-import type { Metadata } from "next";
+import { localizedMetadata } from "@/lib/pageMeta";
 
-export const metadata: Metadata = { title: "Verify email", robots: { index: false } };
+export const generateMetadata = localizedMetadata(
+  {
+    en: { title: "Verify email" },
+    bn: { title: "ইমেইল যাচাই" },
+  },
+  { robots: { index: false } },
+);
 
 
 export default function VerifyEmailPage() {

@@ -1,9 +1,14 @@
-import type { Metadata } from "next";
 import { Bullets, InfoPage } from "@/components/public/InfoPage";
 import { InboundForm } from "@/components/public/InboundForm";
 import { getServerL } from "@/lib/serverL";
+import { localizedMetadata } from "@/lib/pageMeta";
 
-export const metadata: Metadata = { title: "Government partnerships", description: "How Circuvo can support authorised municipal recycling programmes." };
+export const generateMetadata = localizedMetadata(
+  {
+    en: { title: "Government partnerships", description: "How Circuvo can support authorised municipal recycling programmes." },
+    bn: { title: "সরকারি অংশীদারত্ব", description: "সার্কুভো কীভাবে অনুমোদিত পৌর রিসাইক্লিং কার্যক্রমে সহায়তা করতে পারে।" },
+  },
+);
 
 export default async function PartnershipsPage() {
   const L = await getServerL();
@@ -11,7 +16,7 @@ export default async function PartnershipsPage() {
     <InfoPage
       title={L("সরকারি অংশীদারিত্ব", "Government partnerships")}
       intro={L(
-        "সিটি কর্পোরেশন, পৌরসভা ও পরিবেশ অধিদপ্তরের অনুমোদিত কার্যক্রমে Circuvo কীভাবে সহায়তা করতে পারে। কোনো সরকারি সংস্থা এখনো Circuvo-কে অনুমোদন বা সমর্থন দেয়নি।",
+        "সিটি কর্পোরেশন, পৌরসভা ও পরিবেশ অধিদপ্তরের অনুমোদিত কার্যক্রমে সার্কুভো কীভাবে সহায়তা করতে পারে। কোনো সরকারি সংস্থা এখনো সার্কুভো-কে অনুমোদন বা সমর্থন দেয়নি।",
         "How Circuvo can support authorised programmes of city corporations, municipalities and the Department of Environment. No government body currently endorses Circuvo.",
       )}
       sections={[

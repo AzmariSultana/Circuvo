@@ -1,10 +1,15 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { Bullets, InfoPage } from "@/components/public/InfoPage";
 import { InboundForm } from "@/components/public/InboundForm";
 import { getServerL } from "@/lib/serverL";
+import { localizedMetadata } from "@/lib/pageMeta";
 
-export const metadata: Metadata = { title: "For recycling businesses", description: "Buy sorted scrap from verified collectors with weighed, documented transactions." };
+export const generateMetadata = localizedMetadata(
+  {
+    en: { title: "For recycling businesses", description: "Buy sorted scrap from verified collectors with weighed, documented transactions." },
+    bn: { title: "রিসাইক্লিং ব্যবসার জন্য", description: "যাচাইকৃত কালেক্টরদের কাছ থেকে ওজন করা, নথিভুক্ত লেনদেনে বাছাই করা ভাঙারি কিনুন।" },
+  },
+);
 
 export default async function ForBusinessesPage() {
   const L = await getServerL();
@@ -28,7 +33,7 @@ export default async function ForBusinessesPage() {
         },
         {
           heading: L("কীভাবে শুরু করবেন", "How to start"),
-          body: <p>{L("ডিলার অ্যাকাউন্ট খুলে ট্রেড লাইসেন্সের তথ্য দিন। Circuvo যাচাই করলে কালেক্টররা আপনাকে দেখতে পাবেন।", "Open a dealer account and add your trade licence details. Collectors can see you once Circuvo verifies your business.")}</p>,
+          body: <p>{L("ডিলার অ্যাকাউন্ট খুলে ট্রেড লাইসেন্সের তথ্য দিন। সার্কুভো যাচাই করলে কালেক্টররা আপনাকে দেখতে পাবেন।", "Open a dealer account and add your trade licence details. Collectors can see you once Circuvo verifies your business.")}</p>,
         },
       ]}
     >

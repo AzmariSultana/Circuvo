@@ -2,16 +2,16 @@
 
 import * as React from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { AlertCircle, Award, Clock, Sparkles, Wallet } from "lucide-react";
+import { AlertCircle, Wallet } from "lucide-react";
 import { HouseholdMain } from "@/components/household/HouseholdMain";
 import { PaymentsSection } from "@/components/household/PaymentsSection";
 import { RewardsSection } from "@/components/household/RewardsSection";
-import { BotanicalSproutSticker } from "@/components/illustrations/EcoIllustrations";
 import { MoneyWalletArtwork } from "@/components/illustrations/MoneyWalletArtwork";
 import { isAwaitingCashConfirmation, listPaymentsHistory } from "@/lib/api/payments";
 import { getRewardsBalance, type RewardsBalance } from "@/lib/api/rewards";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { cn } from "@/lib/utils";
+import { portalType } from "@/components/portalType";
 
 function PaymentsListSkeleton({ label }: { label: string }) {
   return (
@@ -80,6 +80,20 @@ export default function MoneyPage() {
 
   const hasPending = (pendingTotal ?? 0) > 0;
 
+  const [tab, setTab] = React.useState<"payments" | "rewards">("payments");
+  React.useEffect(() => {
+    const fromHash = () => {
+      if (window.location.hash === "#rewards") setTab("rewards");
+    };
+    fromHash();
+    window.addEventListener("hashchange", fromHash);
+    return () => window.removeEventListener("hashchange", fromHash);
+  }, []);
+  const selectTab = (key: "payments" | "rewards") => {
+    setTab(key);
+    window.history.replaceState(null, "", key === "rewards" ? "#rewards" : window.location.pathname + window.location.search);
+  };
+
   return (
     <HouseholdMain>
       {/* Page Header Card */}
@@ -93,114 +107,95 @@ export default function MoneyPage() {
             <Wallet className="h-4 w-4" aria-hidden="true" />
             <span>{t("badge")}</span>
           </span>
-          <h1 className="font-heading text-h1 font-extrabold text-neutral-900 tracking-tight">{t("title")}</h1>
-          <p className="mt-1 text-body-sm sm:text-body text-neutral-600">{t("subtitle")}</p>
+          <h1 className={portalType.pageTitle}>{t("title")}</h1>
+          <p className={portalType.pageIntro}>{t("subtitle")}</p>
         </div>
         <div className="relative z-10 hidden lg:block w-[240px] xl:w-[280px] shrink-0">
           <MoneyWalletArtwork label={t("heroVisualAlt")} className="w-full h-auto" />
         </div>
       </section>
 
-      {/* Top KPI Summary Strip (Horizontal Icon-Left Pastel Capsules) */}
-      <section aria-label={t("title")} className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="flex items-center gap-4 rounded-3xl border border-[#CDEADF] bg-gradient-to-br from-[#EAF8F2] via-[#FFFFFF] to-[#F2FAF6] p-5 shadow-sm">
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#147D64] text-white shadow-sm">
-            <Wallet className="h-5 w-5" aria-hidden="true" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <span className="block text-body-sm font-semibold text-neutral-600 truncate">{t("summary.earned")}</span>
-            <p className="mt-1 font-data text-data-xl font-extrabold tabular-nums text-neutral-900 leading-none">
-              {earnedTotal === null ? "-" : `৳${nf.format(earnedTotal)}`}
-            </p>
-          </div>
+      {/* Three numbers in one plain strip; the tier is shown in full under Green Points */}
+      <section
+        aria-label={t("title")}
+        className="grid grid-cols-1 divide-y divide-neutral-100 rounded-3xl border border-[#DFECE5] bg-white shadow-sm sm:grid-cols-3 sm:divide-x sm:divide-y-0"
+      >
+        <div className="px-5 py-5 sm:px-6">
+          <p className="text-caption font-medium text-neutral-500">{t("summary.earned")}</p>
+          <p className={`${portalType.statValue} text-neutral-900`}>
+            {earnedTotal === null ? "–" : `৳${nf.format(earnedTotal)}`}
+          </p>
         </div>
-
-        <div
-          className={cn(
-            "flex items-center gap-4 rounded-3xl border p-5 shadow-sm",
-            hasPending
-              ? "border-[#FCE3C0] bg-gradient-to-br from-[#FFFDF7] via-[#FFFFFF] to-[#FEF5E7]"
-              : "border-[#D4E4FA] bg-gradient-to-br from-[#EDF5FF] via-[#FFFFFF] to-[#F5F9FF]",
-          )}
-        >
-          <span
+        <div className="px-5 py-5 sm:px-6">
+          <p className="flex items-center gap-1.5 text-caption font-medium text-neutral-500">
+            {hasPending && <AlertCircle className="h-3.5 w-3.5 text-warning-700" aria-hidden="true" />}
+            <span>{t("summary.pending")}</span>
+          </p>
+          <p
             className={cn(
-              "flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl shadow-sm",
-              hasPending ? "bg-warning-600 text-white" : "bg-[#2563EB] text-white",
+              portalType.statValue,
+              hasPending ? "text-warning-700" : "text-neutral-900",
             )}
           >
-            {hasPending ? (
-              <AlertCircle className="h-5 w-5" aria-hidden="true" />
-            ) : (
-              <Clock className="h-5 w-5" aria-hidden="true" />
-            )}
-          </span>
-          <div className="min-w-0 flex-1">
-            <span className="block text-body-sm font-semibold text-neutral-600 truncate">{t("summary.pending")}</span>
-            <p
-              className={cn(
-                "mt-1 font-data text-data-xl font-extrabold tabular-nums leading-none",
-                hasPending ? "text-warning-700" : "text-neutral-900",
-              )}
-            >
-              {pendingTotal === null ? "-" : `৳${nf.format(pendingTotal)}`}
-            </p>
-          </div>
+            {pendingTotal === null ? "–" : `৳${nf.format(pendingTotal)}`}
+          </p>
         </div>
-
-        <div className="flex items-center gap-4 rounded-3xl border border-[#D5ECD8] bg-gradient-to-br from-[#EEF9F0] via-[#FFFFFF] to-[#F6FCF7] p-5 shadow-sm">
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#16A34A] text-white shadow-sm">
-            <Sparkles className="h-5 w-5" aria-hidden="true" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <span className="block text-body-sm font-semibold text-neutral-600 truncate">{t("summary.points")}</span>
-            <p className="mt-1 font-data text-data-xl font-extrabold tabular-nums text-neutral-900 leading-none">
-              {rewards ? nf.format(rewards.greenPointsBalance) : "-"}
+        <div className="px-5 py-5 sm:px-6">
+          <p className="text-caption font-medium text-neutral-500">{t("summary.points")}</p>
+          <p className={`${portalType.statValue} text-[#147D64]`}>
+            {rewards ? nf.format(rewards.greenPointsBalance) : "–"}
+          </p>
+          {rewards && (
+            <p className="mt-0.5 text-caption font-semibold text-neutral-500">
+              {tHome("tierMember", { tier: tHome(`tiers.${rewards.membershipLevel}`) })}
             </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-4 rounded-3xl border border-[#E2D6FA] bg-gradient-to-br from-[#F3EEFF] via-[#FFFFFF] to-[#FAF8FF] p-5 shadow-sm">
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#7C3AED] text-white shadow-sm">
-            <Award className="h-5 w-5" aria-hidden="true" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-body-sm font-semibold text-neutral-600 truncate">{t("summary.tier")}</span>
-              <BotanicalSproutSticker className="h-6 w-7 shrink-0" />
-            </div>
-            <p className="mt-1 font-heading text-h2 font-extrabold text-neutral-900 leading-none">
-              {rewards ? tHome(`tiers.${rewards.membershipLevel}`) : "-"}
-            </p>
-          </div>
+          )}
         </div>
       </section>
 
-      {/* Main 12-Column Split */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
-        <section aria-labelledby="money-payments" className="lg:col-span-5 flex flex-col gap-4">
-          <div>
-            <h2 id="money-payments" className="font-heading text-h3 font-bold text-neutral-900">
-              {t("payments")}
-            </h2>
-            <p className="mt-1 text-body-sm text-neutral-600">{t("paymentsSubtitle")}</p>
-          </div>
-          {/* PaymentsSection reads ?status= from the payment gateway's return URL. */}
-          <React.Suspense fallback={<PaymentsListSkeleton label={tList("loading")} />}>
-            <PaymentsSection onPaymentUpdated={() => setSummaryRefreshKey((k) => k + 1)} />
-          </React.Suspense>
-        </section>
+      {/* Payments and Green Points as two tabs, so neither is squeezed beside the other */}
+      <section className="flex flex-col gap-4">
+        <div
+          role="tablist"
+          aria-label={t("title")}
+          className="inline-flex self-start rounded-full border border-neutral-200 bg-white p-1 shadow-sm"
+        >
+          {(["payments", "rewards"] as const).map((key) => (
+            <button
+              key={key}
+              id={`money-tab-${key}`}
+              role="tab"
+              type="button"
+              aria-selected={tab === key}
+              aria-controls="money-panel"
+              onClick={() => selectTab(key)}
+              className={cn(
+                "min-h-[40px] rounded-full px-5 text-body-sm font-semibold transition-colors",
+                tab === key ? "bg-[#147D64] text-white shadow-sm" : "text-neutral-600 hover:text-neutral-900",
+              )}
+            >
+              {t(key)}
+            </button>
+          ))}
+        </div>
 
-        <section id="rewards" aria-labelledby="money-rewards" className="lg:col-span-7 flex flex-col gap-4">
-          <div>
-            <h2 id="money-rewards" className="font-heading text-h3 font-bold text-neutral-900">
-              {t("rewards")}
-            </h2>
-            <p className="mt-1 text-body-sm text-neutral-600">{t("rewardsSubtitle")}</p>
-          </div>
-          <RewardsSection />
-        </section>
-      </div>
+        <div id="money-panel" role="tabpanel" aria-labelledby={`money-tab-${tab}`}>
+          {tab === "payments" ? (
+            <div id="payments" className="flex flex-col gap-3">
+              <p className="text-body-sm text-neutral-600">{t("paymentsSubtitle")}</p>
+              {/* PaymentsSection reads ?status= from the payment gateway's return URL. */}
+              <React.Suspense fallback={<PaymentsListSkeleton label={tList("loading")} />}>
+                <PaymentsSection onPaymentUpdated={() => setSummaryRefreshKey((k) => k + 1)} />
+              </React.Suspense>
+            </div>
+          ) : (
+            <div id="rewards" className="flex flex-col gap-3">
+              <p className="text-body-sm text-neutral-600">{t("rewardsSubtitle")}</p>
+              <RewardsSection />
+            </div>
+          )}
+        </div>
+      </section>
     </HouseholdMain>
   );
 }

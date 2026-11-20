@@ -5,13 +5,15 @@ import { SustainabilitySection } from "@/components/SustainabilitySection";
 import { DoorstepWeighingArtwork } from "@/components/illustrations/DoorstepWeighingArtwork";
 import { Leaf, Users, ShieldCheck, Target, Eye } from "lucide-react";
 import { useTranslations } from "next-intl";
-import type { Metadata } from "next";
 import { landingType } from "@/components/landingType";
+import { localizedMetadata } from "@/lib/pageMeta";
 
-export const metadata: Metadata = {
-  title: "About",
-  description: "How Circuvo connects households, collectors, commercial recyclers, and city corporations across Bangladesh.",
-};
+export const generateMetadata = localizedMetadata(
+  {
+    en: { title: "About", description: "How Circuvo connects households, collectors, commercial recyclers, and city corporations across Bangladesh." },
+    bn: { title: "আমাদের সম্পর্কে", description: "সার্কুভো কীভাবে সারা বাংলাদেশে পরিবার, কালেক্টর, বাণিজ্যিক রিসাইক্লার ও সিটি কর্পোরেশনকে যুক্ত করে।" },
+  },
+);
 
 export default function AboutPage() {
   const t = useTranslations("about");

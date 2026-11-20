@@ -1,12 +1,17 @@
-import type { Metadata } from "next";
 import { SiteNavBar } from "@/components/SiteNavBar";
 import { SiteFooter } from "@/components/SiteFooter";
 import { InboundForm } from "@/components/public/InboundForm";
 import { landingType } from "@/components/landingType";
 import { getServerL } from "@/lib/serverL";
 import { BottleCaller } from "@/components/illustrations/ScrapCharacters";
+import { localizedMetadata } from "@/lib/pageMeta";
 
-export const metadata: Metadata = { title: "Contact", description: "Get in touch with Circuvo." };
+export const generateMetadata = localizedMetadata(
+  {
+    en: { title: "Contact", description: "Get in touch with Circuvo." },
+    bn: { title: "যোগাযোগ", description: "সার্কুভোর সাথে যোগাযোগ করুন।" },
+  },
+);
 
 /**
  * Contact: the same single column as before (title, intro, form), on a soft branded background, with the

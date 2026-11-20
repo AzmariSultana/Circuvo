@@ -22,13 +22,15 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { getTranslations } from "next-intl/server";
-import type { Metadata } from "next";
 import { landingType } from "@/components/landingType";
+import { localizedMetadata } from "@/lib/pageMeta";
 
-export const metadata: Metadata = {
-  title: "Solutions",
-  description: "Circuvo for households, scrap collectors, commercial recyclers, and municipal authorities.",
-};
+export const generateMetadata = localizedMetadata(
+  {
+    en: { title: "Solutions", description: "Circuvo for households, scrap collectors, commercial recyclers, and municipal authorities." },
+    bn: { title: "সমাধান", description: "পরিবার, ভাঙারি কালেক্টর, বাণিজ্যিক রিসাইক্লার ও পৌর কর্তৃপক্ষের জন্য সার্কুভো।" },
+  },
+);
 
 export default async function SolutionsPage() {
   const t = await getTranslations("solutions");

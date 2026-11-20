@@ -1,8 +1,13 @@
-import type { Metadata } from "next";
 import { Bullets, InfoPage } from "@/components/public/InfoPage";
 import { getServerL } from "@/lib/serverL";
+import { localizedMetadata } from "@/lib/pageMeta";
 
-export const metadata: Metadata = { title: "Refund & Payment Policy", description: "How payments, failed payments and refunds work on Circuvo." };
+export const generateMetadata = localizedMetadata(
+  {
+    en: { title: "Refund & payment policy", description: "How payments, failed payments and refunds work on Circuvo." },
+    bn: { title: "রিফান্ড ও পেমেন্ট নীতি", description: "সার্কুভোতে পেমেন্ট, ব্যর্থ পেমেন্ট ও রিফান্ড কীভাবে কাজ করে।" },
+  },
+);
 
 // Payment gateways ask merchants for a refund policy page. Have a lawyer review before launch.
 export default async function RefundPage() {
@@ -11,7 +16,7 @@ export default async function RefundPage() {
     <InfoPage
       title={L("পরিশোধ ও ফেরত নীতি", "Refund & Payment Policy")}
       intro={L(
-        "Circuvo-তে পরিবার টাকা পায়, দেয় না। কালেক্টর পরিবারকে নগদে বা অনলাইনে টাকা দেন।",
+        "সার্কুভোতে পরিবার টাকা পায়, দেয় না। কালেক্টর পরিবারকে নগদে বা অনলাইনে টাকা দেন।",
         "On Circuvo households receive money, they don't pay it. Collectors pay households in cash or online.",
       )}
       updated={L("সংস্করণ ২০২৬-১১", "Version 2026-11")}
@@ -33,7 +38,7 @@ export default async function RefundPage() {
           body: (
             <p>
               {L(
-                "নগদ টাকা হাতে পেলে অ্যাপে নিশ্চিত করুন। কালেক্টর টাকা দিয়েছেন বললেও আপনি না পেলে ‘পাইনি’ চাপুন, Circuvo বিষয়টি দেখবে এবং প্রয়োজনে কালেক্টরের অ্যাকাউন্ট সাময়িক বন্ধ করবে।",
+                "নগদ টাকা হাতে পেলে অ্যাপে নিশ্চিত করুন। কালেক্টর টাকা দিয়েছেন বললেও আপনি না পেলে ‘পাইনি’ চাপুন, সার্কুভো বিষয়টি দেখবে এবং প্রয়োজনে কালেক্টরের অ্যাকাউন্ট সাময়িক বন্ধ করবে।",
                 "Confirm cash in the app once it is in your hand. If the collector says they paid but you didn't receive it, tap ‘I didn't’, Circuvo will review it and can suspend the collector's account if needed.",
               )}
             </p>

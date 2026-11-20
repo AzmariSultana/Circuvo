@@ -117,7 +117,7 @@ export default function DealerPortalLayout({ children }: { children: React.React
           hideBrandFrom="md"
           brand={
             <Link href="/dealer" className="flex items-center gap-2 font-brand text-xl font-bold text-[#152822] shrink-0">
-              <Image src="/images/circuvo.png" alt={L("Circuvo লোগো", "Circuvo Logo")} width={200} height={40} className="h-6 w-auto rounded-sm shrink-0" />
+              <Image src="/images/circuvo.png" alt={L("সার্কুভো লোগো", "Circuvo Logo")} width={200} height={40} className="h-6 w-auto rounded-sm shrink-0" />
               <span className="whitespace-nowrap">Circuvo</span>
             </Link>
           }

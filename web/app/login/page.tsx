@@ -4,9 +4,15 @@ import { OAuthButtons } from "../_components/OAuthButtons";
 import { OrDivider } from "../_components/OrDivider";
 import { LoginForm } from "./LoginForm";
 import { getLocale, getTranslations } from "next-intl/server";
-import type { Metadata } from "next";
+import { localizedMetadata } from "@/lib/pageMeta";
 
-export const metadata: Metadata = { title: "Log in", robots: { index: false } };
+export const generateMetadata = localizedMetadata(
+  {
+    en: { title: "Log in" },
+    bn: { title: "লগইন" },
+  },
+  { robots: { index: false } },
+);
 
 interface LoginTranslator {
   (key: string): string;

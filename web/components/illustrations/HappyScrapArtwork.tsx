@@ -69,9 +69,12 @@ function Coin({ x, y, r, tilt = 0 }: { x: number; y: number; r: number; tilt?: n
 export function HappyScrapArtwork({
   label,
   links,
+  brand = "Circuvo",
   className,
 }: {
   label: string;
+  /** The wordmark on the scale, in the page language (সার্কুভো in Bangla). */
+  brand?: string;
   links: { bottle: string; box: string; tin: string };
   className?: string;
 }) {
@@ -208,7 +211,7 @@ export function HappyScrapArtwork({
       <circle cx="218" cy="348" r="7.5" fill="none" stroke="#BFE8D2" strokeWidth="3" />
       <circle cx="229" cy="348" r="7.5" fill="none" stroke="#fff" strokeWidth="3" />
       <text x="243" y="354.5" className="font-heading" fontSize="18" fontWeight="800" fill="#fff" letterSpacing="-0.3">
-        Circuvo
+        {brand}
       </text>
       <rect x="114" y="302" width="252" height="18" rx="9" fill="url(#hs-plate)" />
       <path d="M128 307 H352" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" opacity="0.8" />

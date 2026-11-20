@@ -32,6 +32,8 @@ const STATE_BADGE_STYLES: Record<"received" | "awaiting" | "pending" | "failed",
 };
 
 /** Money the household received, one clear row per sale. Cash claims ask for confirmation first. */
+const PAYMENTS_PREVIEW = 5;
+
 export function PaymentsSection({ onPaymentUpdated }: PaymentsSectionProps = {}) {
   const t = useTranslations("moneyList");
   const tErrors = useTranslations("apiErrors");
@@ -50,7 +52,13 @@ export function PaymentsSection({ onPaymentUpdated }: PaymentsSectionProps = {})
 
   const fetchPage = React.useCallback((cursor: string | undefined) => listPaymentsHistory({ cursor }), []);
   const { items, isInitialLoading, isLoading, hasMore, loadMore, error, reload } = useCursorPagination(fetchPage);
-  const payments = user ? items.filter((p: PaymentRecord) => p.customerId === user.id) : [];
+  const allPayments = user ? items.filter((p: PaymentRecord) => p.customerId === user.id) : [];
+  // Latest payouts first; the full history only when asked for. Anything waiting on the household always shows.
+  const [showAll, setShowAll] = React.useState(false);
+  const payments = showAll
+    ? allPayments
+    : allPayments.filter((p, i) => i < PAYMENTS_PREVIEW || isAwaitingCashConfirmation(p));
+  const hiddenCount = allPayments.length - payments.length;
   const [busyId, setBusyId] = React.useState<string | null>(null);
   const [actionError, setActionError] = React.useState<string | null>(null);
   const [receiptId, setReceiptId] = React.useState<string | null>(null);
@@ -134,7 +142,7 @@ export function PaymentsSection({ onPaymentUpdated }: PaymentsSectionProps = {})
           <p className="text-body-sm text-neutral-600 max-w-sm">{t("empty")}</p>
         </div>
       ) : (
-        <ul className="flex flex-col divide-y divide-neutral-200 overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
+        <ul className="flex flex-col divide-y divide-neutral-100 overflow-hidden rounded-3xl border border-[#DFECE5] bg-white shadow-sm">
           {payments.map((p) => {
             const awaiting = isAwaitingCashConfirmation(p);
             const online =
@@ -150,42 +158,42 @@ export function PaymentsSection({ onPaymentUpdated }: PaymentsSectionProps = {})
                   : "failed";
 
             return (
-              <li key={p.id} className="flex flex-col gap-3 p-5 transition-colors hover:bg-neutral-50/70">
-                <div className="flex items-start justify-between gap-4">
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      {p.pickupId && (
-                        <span className="inline-flex items-center rounded-md border border-neutral-200 bg-neutral-50 px-2 py-1 font-data text-caption font-semibold text-neutral-700">
-                          {orderNumber(p.pickupId)}
-                        </span>
-                      )}
-                      <span className="text-body-sm text-neutral-500">{date(p.updatedAt)}</span>
-                    </div>
-                    <p className="mt-2 truncate font-heading text-body font-semibold text-neutral-900">
-                      {t("from", { name: p.payer.fullName })}
-                    </p>
-                    <div className="mt-1 inline-flex items-center gap-1 rounded-full bg-neutral-100 px-2 py-1 text-caption font-medium text-neutral-700">
-                      {online ? (
-                        <Globe className="h-3 w-3 text-info-700" aria-hidden="true" />
-                      ) : (
-                        <Banknote className="h-3 w-3 text-primary-700" aria-hidden="true" />
-                      )}
-                      <span>{online ? t("online") : t("cash")}</span>
+              <li key={p.id} className="flex flex-col gap-3 px-5 py-4 transition-colors hover:bg-[#F8FCFA]">
+                <div className="flex items-center justify-between gap-4">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EAF7F0] text-[#147D64]">
+                      {online ? <Globe className="h-5 w-5" aria-hidden="true" /> : <Banknote className="h-5 w-5" aria-hidden="true" />}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate text-body-sm font-semibold text-neutral-900">{t("from", { name: p.payer.fullName })}</p>
+                      <p className="mt-0.5 truncate text-caption text-neutral-500">
+                        {p.pickupId ? `${orderNumber(p.pickupId)} · ` : ""}
+                        {date(p.updatedAt)} · {online ? t("online") : t("cash")}
+                      </p>
                     </div>
                   </div>
 
-                  <div className="flex flex-col items-end gap-1 shrink-0 text-right">
-                    <p className="font-data text-data-lg font-bold tabular-nums text-neutral-900">
-                      ৳{nf.format(p.amount)}
-                    </p>
+                  <div className="flex shrink-0 items-center gap-3">
                     <span
                       className={cn(
-                        "inline-flex items-center rounded-full border px-3 py-1 text-caption font-semibold",
+                        "hidden rounded-full border px-2.5 py-0.5 text-caption font-semibold sm:inline-flex",
                         STATE_BADGE_STYLES[state],
                       )}
                     >
                       {t(`state.${state}`)}
                     </span>
+                    <span className="font-data text-body font-bold tabular-nums text-neutral-900">৳{nf.format(p.amount)}</span>
+                    {state === "received" && p.pickupId && (
+                      <button
+                        type="button"
+                        onClick={() => setReceiptId(p.pickupId)}
+                        aria-label={t("receipt")}
+                        title={t("receipt")}
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-neutral-200 text-[#147D64] hover:border-primary-300 hover:bg-[#F4FBF7] transition-colors"
+                      >
+                        <ReceiptText className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    )}
                   </div>
                 </div>
 
@@ -217,28 +225,39 @@ export function PaymentsSection({ onPaymentUpdated }: PaymentsSectionProps = {})
                     </div>
                   </div>
                 )}
-
-                {state === "received" && p.pickupId && (
-                  <div className="pt-1">
-                    <button
-                      type="button"
-                      onClick={() => setReceiptId(p.pickupId)}
-                      className="inline-flex min-h-[48px] items-center gap-2 rounded-xl border border-primary-200 bg-primary-50/60 px-4 text-body-sm font-semibold text-primary-800 hover:bg-primary-100 transition-colors"
-                    >
-                      <ReceiptText className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      <span>{t("receipt")}</span>
-                    </button>
-                  </div>
-                )}
               </li>
             );
           })}
         </ul>
       )}
 
-      {hasMore && (
+      {!showAll && (hiddenCount > 0 || hasMore) && (
+        <div className="flex justify-center">
+          <button
+            type="button"
+            onClick={() => setShowAll(true)}
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-4 text-body-sm font-semibold text-[#147D64] hover:bg-[#F4FBF7] transition-colors"
+          >
+            {t("showMore")}
+          </button>
+        </div>
+      )}
+
+      {showAll && hasMore && (
         <div className="flex justify-center pt-1">
           <LoadMoreButton hasMore={hasMore} isLoading={isLoading} onClick={loadMore} />
+        </div>
+      )}
+
+      {showAll && allPayments.length > PAYMENTS_PREVIEW && (
+        <div className="flex justify-center">
+          <button
+            type="button"
+            onClick={() => setShowAll(false)}
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-4 text-body-sm font-semibold text-neutral-600 hover:bg-neutral-50 transition-colors"
+          >
+            {t("showLess")}
+          </button>
         </div>
       )}
 

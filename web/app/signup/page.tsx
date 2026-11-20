@@ -2,9 +2,15 @@ import { AuthPageShell } from "../_components/AuthPageShell";
 import { Suspense } from "react";
 import { SignupForm, type SignupRoleChoice } from "./SignupForm";
 import { getTranslations } from "next-intl/server";
-import type { Metadata } from "next";
+import { localizedMetadata } from "@/lib/pageMeta";
 
-export const metadata: Metadata = { title: "Create account", robots: { index: false } };
+export const generateMetadata = localizedMetadata(
+  {
+    en: { title: "Create account" },
+    bn: { title: "অ্যাকাউন্ট খুলুন" },
+  },
+  { robots: { index: false } },
+);
 
 
 

@@ -1,8 +1,13 @@
-import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { localizedMetadata } from "@/lib/pageMeta";
 
 // Tab title for this section (the page itself is a client component).
-export const metadata: Metadata = { title: "Feedback" };
+export const generateMetadata = localizedMetadata(
+  {
+    en: { title: "Feedback" },
+    bn: { title: "মতামত" },
+  },
+);
 
 export default function Layout({ children }: { children: ReactNode }) {
   return children;
