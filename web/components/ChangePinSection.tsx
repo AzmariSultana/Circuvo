@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import { KeyRound } from "lucide-react";
 import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
 import { ErrorBanner } from "@/components/ErrorBanner";
@@ -11,6 +10,7 @@ import { resolveApiError } from "@/lib/apiError";
 import { isValidPin, normalizeDigits, normalizePin } from "@/lib/phoneNumber";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
+import { portalType } from "@/components/portalType";
 
 export interface ChangePinSectionProps {
   hasPin: boolean;
@@ -83,32 +83,25 @@ export function ChangePinSection({
     }
   }
 
-  const formContent = (
-    <>
-      <p className={cn("mb-4 text-neutral-600", isUser ? "text-[16px]" : "text-body")}>
-        {hasPin
-          ? t("updatePinDescription")
-          : hasPassword
-            ? t("setPinFromPasswordDescription")
-            : t("setPinDescription")}
-      </p>
+  const description = hasPin
+    ? t("updatePinDescription")
+    : hasPassword
+      ? t("setPinFromPasswordDescription")
+      : t("setPinDescription");
 
+  const form = (
       <form
         onSubmit={(event) => void handleSubmit(event)}
         className={cn("flex flex-col gap-4", !isUser && "max-w-md")}
       >
         {error && <ErrorBanner>{error}</ErrorBanner>}
         {success && !error && (
-          <p
-            className={cn(
-              "text-success-700 bg-success-50 border border-success-500/30 rounded-xl p-3",
-              isUser ? "text-[16px] font-semibold" : "text-body-sm",
-            )}
-          >
+          <p className="rounded-xl border border-success-500/30 bg-success-50 px-3 py-2 text-body-sm font-semibold text-success-700">
             {t("successMessage")}
           </p>
         )}
 
+        <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
         {needsCurrentPin && (
           <Input
             key="current-pin"
@@ -116,14 +109,14 @@ export function ChangePinSection({
             inputMode="numeric"
             maxLength={4}
             label={t("fields.currentPin")}
+            wrapperClassName="sm:col-span-2"
             autoComplete="current-password"
             value={currentPin}
             onChange={(event) =>
               setCurrentPin(normalizeDigits(event.target.value).replace(/\D/g, "").slice(0, 4))
             }
             disabled={isSaving}
-            comfortable={isUser}
-            required
+                        required
           />
         )}
 
@@ -132,12 +125,12 @@ export function ChangePinSection({
             key="current-password"
             type="password"
             label={t("fields.currentPassword")}
+            wrapperClassName="sm:col-span-2"
             autoComplete="current-password"
             value={currentPassword}
             onChange={(event) => setCurrentPassword(event.target.value)}
             disabled={isSaving}
-            comfortable={isUser}
-            required
+                        required
           />
         )}
 
@@ -154,8 +147,7 @@ export function ChangePinSection({
             setNewPin(normalizeDigits(event.target.value).replace(/\D/g, "").slice(0, 4))
           }
           disabled={isSaving}
-          comfortable={isUser}
-          required
+                    required
         />
 
         <Input
@@ -170,16 +162,17 @@ export function ChangePinSection({
             setConfirmPin(normalizeDigits(event.target.value).replace(/\D/g, "").slice(0, 4))
           }
           disabled={isSaving}
-          comfortable={isUser}
-          required
+                    required
         />
 
-        <div className="pt-2">
+        </div>
+
+        <div className={isUser ? "flex justify-end" : "pt-2"}>
           {isUser ? (
             <button
               type="submit"
               disabled={isSaving}
-              className="flex min-h-[56px] w-full items-center justify-center rounded-xl bg-primary-700 px-6 text-[17px] font-semibold text-white hover:bg-primary-800 disabled:bg-neutral-200 disabled:text-neutral-600 transition-colors"
+              className="min-h-[44px] w-full rounded-full bg-primary-700 px-6 text-body-sm font-semibold text-white transition-colors hover:bg-primary-800 disabled:bg-neutral-100 disabled:text-neutral-500 sm:w-auto"
             >
               {isSaving ? t("saving") : hasPin ? t("updatePinButton") : t("setPinButton")}
             </button>
@@ -190,6 +183,12 @@ export function ChangePinSection({
           )}
         </div>
       </form>
+  );
+
+  const formContent = (
+    <>
+      <p className="mb-4 text-body text-neutral-600">{description}</p>
+      {form}
     </>
   );
 
@@ -197,17 +196,15 @@ export function ChangePinSection({
     return (
       <section
         aria-labelledby="section-pin"
-        className="rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6 shadow-sm"
+        className="rounded-3xl border border-[#DFECE5] bg-white shadow-sm"
       >
-        <div className="flex items-center gap-3 mb-4">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-primary-100 bg-primary-50 text-primary-700 shrink-0">
-            <KeyRound className="h-5 w-5" />
-          </div>
-          <h2 id="section-pin" className="font-heading text-h4 font-bold text-neutral-900">
+        <div className="px-5 pt-5 sm:px-6 sm:pt-6">
+          <h2 id="section-pin" className={portalType.sectionTitle}>
             {hasPin ? t("updatePinTitle") : t("setPinTitle")}
           </h2>
+          <p className={portalType.sectionIntro}>{description}</p>
         </div>
-        {formContent}
+        <div className="px-5 pb-5 pt-4 sm:px-6 sm:pb-6">{form}</div>
       </section>
     );
   }

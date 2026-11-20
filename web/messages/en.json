@@ -200,7 +200,9 @@
       "permissionDenied": "Notifications are blocked in your browser settings. Allow them from the address bar lock icon.",
       "iosInstallHint": "On iPhone/iPad, tap Share and Add to Home Screen first to enable alerts.",
       "iosInstallShort": "Add to Home Screen in Safari to get alerts.",
-      "errorGeneric": "Could not update push notifications. Try again."
+      "errorGeneric": "Could not update push notifications. Try again.",
+      "unavailable": "Not available",
+      "blocked": "Blocked"
     }
   },
   "activePickupsPage": {
@@ -822,7 +824,7 @@
     "fileHint": "JPEG, PNG, WEBP, or HEIC, max 10MB"
   },
   "changePinSection": {
-    "updatePinTitle": "Update 4-digit PIN",
+    "updatePinTitle": "Update PIN",
     "setPinTitle": "Set a 4-digit PIN",
     "updatePinDescription": "Change your 4-digit sign-in PIN. Keep it private and easy for you to remember.",
     "setPinFromPasswordDescription": "Add a 4-digit PIN to sign in quickly with just your mobile number.",
@@ -851,9 +853,9 @@
     },
     "passwordsMismatch": "The new passwords do not match.",
     "genericError": "Couldn't update your password. Please try again.",
-    "updatePasswordTitle": "Update Password",
-    "setPasswordTitle": "Set Password",
-    "updatePasswordDescription": "Update your password to keep your account secure. If you forgot your password, sign out and use the 'Forgot Password' link on the login page.",
+    "updatePasswordTitle": "Update password",
+    "setPasswordTitle": "Set password",
+    "updatePasswordDescription": "Forgot your current password? Sign out and use “Forgot PIN or password?” on the sign-in page.",
     "setPasswordDescription": "Set a password so you can also sign in with your email or mobile number and password.",
     "successMessage": "Password updated successfully.",
     "fields": {
@@ -872,7 +874,7 @@
       "INVALID_PASSWORD": "The password you entered is incorrect."
     },
     "genericError": "Couldn't delete your account right now. Please try again.",
-    "permanentWarning": "Deleting your account is permanent and cannot be undone. Please proceed with caution.",
+    "permanentWarning": "This permanently removes your account and personal details. It can't be undone.",
     "details": {
       "loginAccess": "You will immediately lose access to your dashboard.",
       "personalDetails": "Your personal details will be permanently removed.",
@@ -883,7 +885,8 @@
     "confirmPasswordLabel": "Confirm your password",
     "deleting": "Deleting...",
     "confirmDeletion": "Yes, delete my account",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "title": "Delete account"
   },
   "editableField": {
     "notSet": "Not set",
@@ -936,8 +939,8 @@
     },
     "notifications": {
       "title": "Notifications",
-      "emailTitle": "Email Updates",
-      "deviceTitle": "Device Alerts",
+      "emailTitle": "Email updates",
+      "deviceTitle": "Device alerts",
       "emailPickupUpdates": "Email me about pickup updates",
       "emailRewardsUpdates": "Email me about rewards & referral updates",
       "loadingPreferences": "Loading your saved preferences..."
@@ -1044,7 +1047,7 @@
     "updateRejectedFallback": "The requested profile update could not be approved. Please review your details before submitting again.",
     "notifications": "Notifications",
     "emailUpdatesTitle": "Email Updates",
-    "deviceAlertsTitle": "Device Alerts",
+    "deviceAlertsTitle": "Device alerts",
     "emailJobOffers": "Email me about new job offers",
     "emailRatings": "Email me about ratings and performance",
     "loadingPreferences": "Loading your saved preferences...",
