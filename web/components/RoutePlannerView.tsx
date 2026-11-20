@@ -40,6 +40,7 @@ import {
 import { CHAT_RECEIVE_MESSAGE_EVENT, getTrackingSocket } from "@/lib/socket";
 import { cn, formatAddressParts } from "@/lib/utils";
 import { isWasteCategory } from "@/lib/wasteCategories";
+import { portalType } from "@/components/portalType";
 
 type LoadState = "loading" | "ready" | "error" | "already_active" | "no_origin";
 
@@ -239,7 +240,7 @@ export function RoutePlannerView() {
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-warning-500/20 bg-warning-50 px-5 py-4">
         <div>
-          <h3 id="upcoming-pickups-heading" className="font-heading text-h4 font-semibold text-neutral-900">
+          <h3 id="upcoming-pickups-heading" className={`${portalType.sectionTitle} font-heading`}>
             {t("upcomingPickups.title")}
           </h3>
           <p className="mt-1 text-caption text-neutral-600">{t("upcomingPickups.description")}</p>
@@ -336,7 +337,7 @@ export function RoutePlannerView() {
                 <Clock className="h-6 w-6" aria-hidden="true" />
               </div>
               <div>
-                <h2 className="font-heading text-h3 font-semibold text-neutral-900">
+                <h2 className={portalType.sectionTitle}>
                   {t("upcomingOnly.title")}
                 </h2>
                 <p className="mt-1 text-body-sm text-neutral-600">{t("upcomingOnly.description")}</p>
@@ -465,7 +466,7 @@ export function RoutePlannerView() {
         <div className="flex w-full flex-col gap-5 lg:w-[45%]">
           <section className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
             <div className="border-b border-neutral-200 px-5 py-4">
-              <h2 className="font-heading text-h4 font-semibold text-neutral-900">
+              <h2 className={portalType.sectionTitle}>
                 {t("routeSequence")}
               </h2>
             </div>

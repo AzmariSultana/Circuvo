@@ -11,6 +11,7 @@ import {
   getNotifications,
   markAllNotificationsAsRead,
   markNotificationAsRead,
+  notificationText,
   type Notification,
 } from "@/lib/api/notifications";
 import { useLocale, useTranslations } from "next-intl";
@@ -158,7 +159,7 @@ export function NotificationsPanel() {
               {t("title")}
               {unreadCount > 0 && (
                 <span className="rounded-full bg-[#EAF7F0] px-2 py-0.5 font-data text-caption font-semibold text-[#147D64]">
-                  {unreadCount}
+                  {unreadCount > 99 ? "99+" : unreadCount}
                 </span>
               )}
             </h3>
@@ -191,12 +192,11 @@ export function NotificationsPanel() {
                 {notifications.map((notification) => {
                   const isSecurityAlert = notification.type === "SECURITY_ALERT";
                   const unread = !notification.isRead;
+                  const text = notificationText(notification, locale);
                   return (
                     <li
                       key={notification.id}
-                      className={`group flex items-start gap-3 px-4 py-3 transition-colors hover:bg-[#F8FCFA] ${
-                        unread ? "bg-[#F6FBF8]" : "bg-white"
-                      }`}
+                      className="group flex items-start gap-3 bg-white px-4 py-3 transition-colors hover:bg-[#F8FCFA]"
                     >
                       {/* one small icon per type, the same size for every row */}
                       <span
@@ -210,14 +210,14 @@ export function NotificationsPanel() {
 
                       <div className="min-w-0 flex-1">
                         <p
-                          className={`text-body-sm leading-snug ${
+                          className={`truncate text-body-sm leading-snug ${
                             unread ? "font-semibold text-neutral-900" : "font-medium text-neutral-700"
                           }`}
                         >
-                          {notification.title}
+                          {text.title}
                         </p>
                         <p className="mt-0.5 line-clamp-2 break-words text-caption leading-snug text-neutral-600">
-                          {notification.message}
+                          {text.message}
                         </p>
                         <p className="mt-1 text-caption text-neutral-400">
                           {dateFmt.format(new Date(notification.createdAt))}

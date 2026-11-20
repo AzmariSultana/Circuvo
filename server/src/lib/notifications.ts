@@ -1,4 +1,4 @@
-import type { NotificationType, Role } from "@prisma/client";
+import type { NotificationType, Prisma, Role } from "@prisma/client";
 import { prisma } from "./prisma";
 import { getIO, userRoomName } from "../realtime/socket";
 import { logger } from "./logger";
@@ -9,6 +9,7 @@ import {
   type AppLocale,
   type ServerNotificationTemplate,
 } from "./serverI18n";
+import { isMissingTemplateColumn, withTexts } from "./notificationText";
 
 export const NOTIFICATION_RECEIVED_EVENT = "notification:received";
 
@@ -44,15 +45,22 @@ export async function createNotification(opts: CreateNotificationOptions) {
       ? renderNotificationText(opts.template, locale)
       : { title: opts.title, message: opts.message };
 
-    const notification = await prisma.notification.create({
-      data: {
-        userId: opts.userId,
-        type: opts.type,
-        title: resolved.title,
-        message: resolved.message,
-        relatedPickupRequestId: opts.relatedPickupRequestId,
-      },
-    });
+    const data = {
+      userId: opts.userId,
+      type: opts.type,
+      title: resolved.title,
+      message: resolved.message,
+      relatedPickupRequestId: opts.relatedPickupRequestId,
+    };
+    // Keep the template so the app can show this notification in either language later.
+    const notification = await prisma.notification
+      .create({
+        data: opts.template ? { ...data, template: opts.template as unknown as Prisma.InputJsonValue } : data,
+      })
+      .catch((error: unknown) => {
+        if (opts.template && isMissingTemplateColumn(error)) return prisma.notification.create({ data });
+        throw error;
+      });
 
     try {
       const io = getIO();
@@ -60,7 +68,7 @@ export async function createNotification(opts: CreateNotificationOptions) {
         emit: (event: string, payload: unknown) => void;
       };
 
-      emitter.emit(NOTIFICATION_RECEIVED_EVENT, notification);
+      emitter.emit(NOTIFICATION_RECEIVED_EVENT, withTexts(notification));
     } catch (socketError) {
       // Socket io might not be initialized in some contexts (e.g. tests)
       logger.debug({ err: socketError }, "Skipped real-time broadcast for notification");
@@ -79,7 +87,7 @@ export async function createNotification(opts: CreateNotificationOptions) {
       tag: pushTag,
     });
 
-    return notification;
+    return withTexts(notification);
   } catch (error) {
     logger.error({ err: error, userId: opts.userId }, "Failed to create notification");
   }

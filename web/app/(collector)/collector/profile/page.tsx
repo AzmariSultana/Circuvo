@@ -5,18 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import {
-  AlertTriangle,
-  Bell,
-  CheckCircle2,
-  FileCheck2,
-  MapPin,
-  Shield,
-  Smartphone,
-  Truck,
-  Upload,
-  User,
-} from "lucide-react";
+import { AlertTriangle, Bell, CheckCircle2, Shield, Upload, User } from "lucide-react";
 import { AvatarUpload } from "@/components/AvatarUpload";
 import { ChangePasswordSection } from "@/components/ChangePasswordSection";
 import { DeleteAccountSection } from "@/components/DeleteAccountSection";
@@ -48,6 +37,7 @@ import {
   type ProfileUpdateRequestSummary,
   type UpdateProfileInput,
 } from "@/lib/api/users";
+import { portalType } from "@/components/portalType";
 
 type CollectorSettingsTab = "profile" | "preferences" | "security";
 
@@ -162,9 +152,9 @@ function CollectorProfileSkeleton({ label }: { label: string }) {
           </div>
         </div>
         <div className="h-14 rounded-2xl border border-neutral-200 bg-white" />
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <div className="h-[340px] rounded-2xl border border-neutral-200 bg-white lg:col-span-5" />
-          <div className="h-[340px] rounded-2xl border border-neutral-200 bg-white lg:col-span-7" />
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <div className="h-[300px] rounded-3xl border border-neutral-200 bg-white" />
+          <div className="h-[300px] rounded-3xl border border-neutral-200 bg-white" />
         </div>
       </div>
     </CollectorMain>
@@ -504,11 +494,57 @@ function CollectorProfileInner() {
   return (
     <CollectorMain>
       {/* Page Header Card */}
-      <section className="rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6 shadow-sm">
-        <h1 className="font-heading text-h1 text-neutral-900 tracking-tight">{t("title")}</h1>
-        <p className="mt-1 text-body-sm sm:text-body text-neutral-600 max-w-2xl">
+      <section className={portalType.headerCard}>
+        <h1 className={portalType.pageTitle}>{t("title")}</h1>
+        <p className={portalType.pageIntro}>
           {t("subtitle")}
         </p>
+          <div className="mt-5 border-t border-[#CBEAD9]/70 pt-5">
+          <AvatarUpload
+            name={user.fullName}
+            currentSrc={extras?.avatarUrl ?? null}
+            accent="collector"
+            size="lg"
+            layout="horizontal"
+            isUploading={avatarUploadState.isUploading}
+            error={avatarUploadState.error}
+            onFileSelected={handleAvatarFileSelected}
+            comfortable
+            title={
+              <h2 className="font-heading text-h4 font-bold text-neutral-900 truncate">
+                {user.fullName}
+              </h2>
+            }
+            subtitle={
+              <div className="flex flex-wrap items-center gap-2 mt-1">
+                <span className="inline-flex items-center rounded-full border border-role-collector-500/30 bg-role-collector-50 px-2.5 py-0.5 text-caption font-semibold text-role-collector-700">
+                  {t("collectorBadge")}
+                </span>
+                {extras?.collectorProfile && (
+                  <StatusPill
+                    tone={VERIFICATION_STATUS_TONE[extras.collectorProfile.verificationStatus]}
+                    className="rounded-full text-caption px-2.5 py-0.5"
+                  >
+                    {t(`verificationStatuses.${extras.collectorProfile.verificationStatus}`)}
+                  </StatusPill>
+                )}
+                {user.email && (
+                  user.isEmailVerified ? (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-success-500/30 bg-success-50 px-2.5 py-0.5 text-caption font-semibold text-success-700">
+                      <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>{t("badges.emailVerified")}</span>
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-warning-500/40 bg-warning-50 px-2.5 py-0.5 text-caption font-semibold text-warning-700">
+                      <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>{t("badges.emailUnverified")}</span>
+                    </span>
+                  )
+                )}
+              </div>
+            }
+          />
+          </div>
       </section>
 
       {extrasError && (
@@ -527,59 +563,12 @@ function CollectorProfileInner() {
         </div>
       )}
 
-      {/* Horizontal Avatar & Identity Hero */}
-      <section className="rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6 shadow-sm">
-        <AvatarUpload
-          name={user.fullName}
-          currentSrc={extras?.avatarUrl ?? null}
-          accent="collector"
-          size="lg"
-          layout="horizontal"
-          isUploading={avatarUploadState.isUploading}
-          error={avatarUploadState.error}
-          onFileSelected={handleAvatarFileSelected}
-          comfortable
-          title={
-            <h2 className="font-heading text-h3 font-bold text-neutral-900 truncate">
-              {user.fullName}
-            </h2>
-          }
-          subtitle={
-            <div className="flex flex-wrap items-center gap-2 mt-1">
-              <span className="inline-flex items-center rounded-full border border-role-collector-500/30 bg-role-collector-50 px-3 py-1 text-caption font-semibold text-role-collector-700">
-                {t("collectorBadge")}
-              </span>
-              {extras?.collectorProfile && (
-                <StatusPill
-                  tone={VERIFICATION_STATUS_TONE[extras.collectorProfile.verificationStatus]}
-                  className="rounded-full text-caption px-3 py-1"
-                >
-                  {t(`verificationStatuses.${extras.collectorProfile.verificationStatus}`)}
-                </StatusPill>
-              )}
-              {user.email && (
-                user.isEmailVerified ? (
-                  <span className="inline-flex items-center gap-1 rounded-full border border-success-500/30 bg-success-50 px-3 py-1 text-caption font-semibold text-success-700">
-                    <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span>{t("badges.emailVerified")}</span>
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center gap-1 rounded-full border border-warning-500/40 bg-warning-50 px-3 py-1 text-caption font-semibold text-warning-700">
-                    <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span>{t("badges.emailUnverified")}</span>
-                  </span>
-                )
-              )}
-            </div>
-          }
-        />
-      </section>
 
       {/* Segmented Settings Tabs */}
       <nav aria-label={t("title")}>
         <div
           role="tablist"
-          className="grid grid-cols-1 gap-2 rounded-2xl border border-neutral-200 bg-white p-2 shadow-sm sm:grid-cols-3"
+          className="inline-flex max-w-full flex-wrap gap-1 rounded-full border border-neutral-200 bg-white p-1 shadow-sm"
         >
           {tabs.map((tab) => {
             const TabIcon = tab.icon;
@@ -594,10 +583,8 @@ function CollectorProfileInner() {
                 aria-controls={`collector-settings-panel-${tab.id}`}
                 onClick={() => selectTab(tab.id)}
                 className={cn(
-                  "flex min-h-[48px] items-center justify-center gap-2 rounded-xl px-4 text-body-sm font-semibold transition-all",
-                  selected
-                    ? "bg-role-collector-700 text-white shadow-sm"
-                    : "text-neutral-700 hover:bg-neutral-50 hover:text-neutral-900",
+                  "flex min-h-[40px] items-center justify-center gap-2 rounded-full px-4 text-body-sm font-semibold transition-colors",
+                  selected ? "bg-[#147D64] text-white shadow-sm" : "text-neutral-600 hover:text-neutral-900",
                 )}
               >
                 <TabIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -638,7 +625,7 @@ function CollectorProfileInner() {
             </div>
           ) : verifStatus === "APPROVED" ? (
             <div className="flex flex-col gap-3">
-              <p className="rounded-2xl border border-warning-500/30 bg-warning-50 p-5 text-body-sm font-medium text-warning-700 shadow-sm">
+              <p className="rounded-2xl bg-warning-50 px-4 py-3 text-body-sm text-warning-800">
                 {t.rich("reverifyNote", { strong: (chunks) => <strong className="font-bold">{chunks}</strong> })}
               </p>
               {extras?.latestRejectedProfileUpdate && (
@@ -661,7 +648,7 @@ function CollectorProfileInner() {
             </div>
           ) : extras ? (
             <div className="flex flex-col gap-3">
-              <p className="rounded-2xl border border-neutral-200 bg-white p-5 text-body-sm font-medium text-neutral-700 shadow-sm">
+              <p className="rounded-2xl bg-neutral-100 px-4 py-3 text-body-sm text-neutral-700">
                 {verifStatus === "REJECTED" ? t("reapplyIntro") : t("pendingInitialNote")}
               </p>
               {verifStatus === "REJECTED" && extras.collectorProfile?.verificationRejectionReason && (
@@ -675,25 +662,18 @@ function CollectorProfileInner() {
             </div>
           ) : null}
 
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
-            {/* Left Column: Personal Info & Verification Document */}
-            <div className="flex flex-col gap-6 lg:col-span-5">
+          <div>
               {/* Personal Information Card */}
               <section
                 aria-labelledby="section-collector-personal"
-                className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm"
+                className="overflow-hidden rounded-3xl border border-[#DFECE5] bg-white shadow-sm"
               >
-                <div className="flex items-center gap-3 border-b border-neutral-200 bg-neutral-50/70 px-5 py-4 sm:px-6">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-role-collector-500/20 bg-role-collector-50 text-role-collector-700">
-                    <User className="h-5 w-5" aria-hidden="true" />
-                  </div>
-                  <h2 id="section-collector-personal" className="font-heading text-h4 font-bold text-neutral-900">
-                    {t("personalInfo")}
-                  </h2>
-                </div>
+                <h2 id="section-collector-personal" className={`${portalType.sectionTitle} px-5 pt-5 sm:px-6 sm:pt-6`}>
+                  {t("personalInfo")}
+                </h2>
 
-                <div className="flex flex-col divide-y divide-neutral-200">
-                  <div className="p-5 sm:px-6">
+                <div className="mt-1 grid grid-cols-1 divide-y divide-neutral-100 px-5 sm:px-6 lg:grid-cols-3 lg:gap-8 lg:divide-y-0">
+                  <div className="py-4">
                     <EditableField
                       label={t("fullName")}
                       value={fullName}
@@ -705,7 +685,7 @@ function CollectorProfileInner() {
                     />
                   </div>
 
-                  <div className="p-5 sm:px-6">
+                  <div className="py-4">
                     {pendingPhoneChange ? (
                       <form
                         onSubmit={(event) => void handleConfirmPhoneChange(event)}
@@ -762,7 +742,7 @@ function CollectorProfileInner() {
                     )}
                   </div>
 
-                  <div className="p-5 sm:px-6">
+                  <div className="py-4">
                     <EditableField
                       label={t("email")}
                       value={email}
@@ -789,50 +769,101 @@ function CollectorProfileInner() {
                 </div>
               </section>
 
-              {/* NID / Verification Document Card */}
-              <section
-                aria-labelledby="section-collector-document"
-                className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm"
-              >
-                <div className="flex items-start gap-3 border-b border-neutral-200 bg-neutral-50/70 px-5 py-4 sm:px-6">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-role-collector-500/20 bg-role-collector-50 text-role-collector-700">
-                    <FileCheck2 className="h-5 w-5" aria-hidden="true" />
-                  </div>
-                  <div className="min-w-0">
-                    <h2 id="section-collector-document" className="font-heading text-h4 font-bold text-neutral-900">
-                      {t("verificationDoc.title")}
-                    </h2>
-                    <p className="mt-1 text-caption text-neutral-600">{t("verificationDoc.hint")}</p>
+          </div>
+
+            {/* Row 2: collector details across the full width (vehicle and ID left, service area right) */}
+            <section
+              aria-labelledby="section-collector-operations"
+              className="overflow-hidden rounded-3xl border border-[#DFECE5] bg-white shadow-sm"
+            >
+              <h2 id="section-collector-operations" className={`${portalType.sectionTitle} px-5 pt-5 sm:px-6 sm:pt-6`}>
+                {t("collectorProfileTitle")}
+              </h2>
+              {!extras?.collectorProfile && (
+                <p className="px-5 pt-1 text-body-sm text-neutral-600 sm:px-6">{extras ? t("notSetUpYet") : t("loadingEllipsis")}</p>
+              )}
+
+              <div className="flex flex-col divide-y divide-neutral-100 px-5 sm:px-6">
+                {/* 1. Vehicle & ID: four fields in one row on wide screens */}
+                <div className="py-5">
+                  <h3 className="mb-3 text-caption font-semibold uppercase tracking-wide text-neutral-500">{t("vehicleAndId")}</h3>
+                  <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                    <Input
+                      label={t("nidNumber")}
+                      inputMode="numeric"
+                      value={details.nidNumber}
+                      placeholder={t("nidNumberPlaceholder")}
+                      helperText={t("nidNumberHelper")}
+                      errorText={nidError ?? undefined}
+                      disabled={isProfileFormDisabled}
+                      onChange={(event) => {
+                        if (nidError) setNidError(null);
+                        setDetails((prev) => ({ ...prev, nidNumber: event.target.value }));
+                      }}
+                    />
+                    <Select
+                      label={t("vehicleType")}
+                      value={details.vehicleType}
+                      disabled={isProfileFormDisabled}
+                      onChange={(event) =>
+                        setDetails((prev) => ({ ...prev, vehicleType: event.target.value as VehicleType }))
+                      }
+                      options={vehicleTypeOptions}
+                    />
+                    <Input
+                      label={t("vehicleNumber")}
+                      value={details.vehicleNumber}
+                      placeholder={t("vehicleNumberPlaceholder")}
+                      helperText={t("vehicleNumberHelper")}
+                      disabled={isProfileFormDisabled}
+                      onChange={(event) => setDetails((prev) => ({ ...prev, vehicleNumber: event.target.value }))}
+                    />
+                    <Input
+                      label={t("licenseNumber")}
+                      value={details.licenseNumber}
+                      placeholder={t("licenseNumberPlaceholder")}
+                      helperText={t("licenseNumberHelper")}
+                      disabled={isProfileFormDisabled}
+                      onChange={(event) => setDetails((prev) => ({ ...prev, licenseNumber: event.target.value }))}
+                    />
                   </div>
                 </div>
 
-                <div className="flex flex-col gap-4 p-5 sm:p-6">
-                  {docPreviewUrl && (
-                    <a
-                      href={docPreviewUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="block w-full max-w-[280px] overflow-hidden rounded-xl border border-neutral-200 bg-neutral-50 hover:opacity-90 transition-opacity"
-                    >
-                      <Image
-                        src={docPreviewUrl}
-                        alt={t("verificationDoc.previewAlt")}
-                        width={560}
-                        height={340}
-                        unoptimized
-                        className="h-40 w-full object-cover"
-                      />
-                    </a>
-                  )}
-
-                  <div className="flex flex-wrap items-center gap-3">
+                {/* 2. NID / verification document: one line, button on the right */}
+                <div className="flex flex-col gap-3 py-5" aria-labelledby="section-collector-document">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex min-w-0 items-center gap-3">
+                      {docPreviewUrl && (
+                        <a
+                          href={docPreviewUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="block h-12 w-16 shrink-0 overflow-hidden rounded-lg border border-neutral-200 bg-neutral-50 transition-opacity hover:opacity-90"
+                        >
+                          <Image
+                            src={docPreviewUrl}
+                            alt={t("verificationDoc.previewAlt")}
+                            width={128}
+                            height={96}
+                            unoptimized
+                            className="h-full w-full object-cover"
+                          />
+                        </a>
+                      )}
+                      <div className="min-w-0">
+                        <h3 id="section-collector-document" className="text-body-sm font-semibold text-neutral-900">
+                          {t("verificationDoc.title")}
+                        </h3>
+                        <p className="mt-0.5 text-caption text-neutral-500">{t("verificationDoc.hint")}</p>
+                      </div>
+                    </div>
                     <label
                       htmlFor="collector-verif-doc-upload"
                       className={cn(
-                        "inline-flex min-h-[48px] items-center gap-2 rounded-xl border px-4 py-2 text-body-sm font-semibold transition-colors",
+                        "inline-flex min-h-[40px] shrink-0 items-center gap-2 self-start rounded-full border px-4 text-body-sm font-semibold transition-colors sm:self-auto",
                         !extras || docUploadState.isUploading || !!extras?.pendingProfileUpdate
                           ? "pointer-events-none border-neutral-200 bg-neutral-100 text-neutral-500"
-                          : "cursor-pointer border-role-collector-500/40 bg-white text-role-collector-700 hover:bg-role-collector-50",
+                          : "cursor-pointer border-neutral-200 bg-white text-[#147D64] hover:border-[#147D64]",
                       )}
                     >
                       <Upload className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -857,138 +888,63 @@ function CollectorProfileInner() {
                       }}
                     />
                   </div>
-
                   {docUploadState.error && <ErrorBanner>{docUploadState.error}</ErrorBanner>}
                   {docUploadState.success && (
-                    <p className="rounded-xl border border-success-500/30 bg-success-50 p-3 text-body-sm font-semibold text-success-700">
+                    <p className="rounded-xl bg-success-50 px-3 py-2 text-body-sm font-medium text-success-700">
                       {t("verificationDoc.uploaded")}
                     </p>
                   )}
                 </div>
-              </section>
-            </div>
 
-            {/* Right Column: Vehicle, ID & Service Operations Card */}
-            <section
-              aria-labelledby="section-collector-operations"
-              className="lg:col-span-7 overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-200 bg-neutral-50/70 px-5 py-4 sm:px-6">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-role-collector-500/20 bg-role-collector-50 text-role-collector-700">
-                    <Truck className="h-5 w-5" aria-hidden="true" />
-                  </div>
-                  <h2 id="section-collector-operations" className="font-heading text-h4 font-bold text-neutral-900">
-                    {t("collectorProfileTitle")}
-                  </h2>
-                </div>
-
-                {extras?.collectorProfile ? (
-                  <StatusPill
-                    tone={VERIFICATION_STATUS_TONE[extras.collectorProfile.verificationStatus]}
-                    className="rounded-full text-caption px-3 py-1"
-                  >
-                    {t(`verificationStatuses.${extras.collectorProfile.verificationStatus}`)}
-                  </StatusPill>
-                ) : (
-                  <span className="text-body-sm font-medium text-neutral-600">
-                    {extras ? t("notSetUpYet") : t("loadingEllipsis")}
-                  </span>
-                )}
-              </div>
-
-              <div className="flex flex-col gap-6 p-5 sm:p-6">
-                {/* Vehicle & ID Group */}
-                <div>
-                  <div className="mb-4 flex items-center gap-2 text-neutral-900">
-                    <Truck className="h-4 w-4 text-role-collector-700" aria-hidden="true" />
-                    <h3 className="font-heading text-body font-bold text-neutral-900">
-                      {t("vehicleAndId")}
-                    </h3>
-                  </div>
-
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <Input
-                      label={t("nidNumber")}
-                      inputMode="numeric"
-                      value={details.nidNumber}
-                      placeholder={t("nidNumberPlaceholder")}
-                      helperText={t("nidNumberHelper")}
-                      errorText={nidError ?? undefined}
-                      disabled={isProfileFormDisabled}
-                      comfortable
-                      onChange={(event) => {
-                        if (nidError) setNidError(null);
-                        setDetails((prev) => ({ ...prev, nidNumber: event.target.value }));
-                      }}
-                    />
-
+                {/* 3. Service area: city and radius side by side, then the map across the full width */}
+                <div className="flex flex-col gap-4 py-5">
+                  <h3 className="text-caption font-semibold uppercase tracking-wide text-neutral-500">{t("serviceArea")}</h3>
+                  <div className="grid grid-cols-1 items-end gap-4 sm:grid-cols-2">
                     <Select
-                      label={t("vehicleType")}
-                      value={details.vehicleType}
+                      label={t("cityCorporation")}
+                      value={details.cityCorporation ?? ""}
                       disabled={isProfileFormDisabled}
-                      comfortable
                       onChange={(event) =>
-                        setDetails((prev) => ({ ...prev, vehicleType: event.target.value as VehicleType }))
+                        setDetails((prev) => ({
+                          ...prev,
+                          cityCorporation: (event.target.value as CityCorporation) || null,
+                        }))
                       }
-                      options={vehicleTypeOptions}
+                      options={[
+                        { value: "", label: t("cityNotSet") },
+                        { value: "DNCC", label: t("cityDncc") },
+                        { value: "DSCC", label: t("cityDscc") },
+                      ]}
                     />
-
-                    <Input
-                      label={t("vehicleNumber")}
-                      value={details.vehicleNumber}
-                      placeholder={t("vehicleNumberPlaceholder")}
-                      helperText={t("vehicleNumberHelper")}
-                      disabled={isProfileFormDisabled}
-                      comfortable
-                      onChange={(event) => setDetails((prev) => ({ ...prev, vehicleNumber: event.target.value }))}
-                    />
-
-                    <Input
-                      label={t("licenseNumber")}
-                      value={details.licenseNumber}
-                      placeholder={t("licenseNumberPlaceholder")}
-                      helperText={t("licenseNumberHelper")}
-                      disabled={isProfileFormDisabled}
-                      comfortable
-                      onChange={(event) => setDetails((prev) => ({ ...prev, licenseNumber: event.target.value }))}
-                    />
+                    {serviceAreaLocation ? (
+                      <div>
+                        <label htmlFor="service-area-radius" className="mb-1.5 block text-body-sm font-semibold text-neutral-800">
+                          {t("radius")}
+                        </label>
+                        <div className="flex min-h-[48px] items-center gap-3">
+                          <input
+                            id="service-area-radius"
+                            type="range"
+                            min={MIN_SERVICE_RADIUS_KM}
+                            max={MAX_SERVICE_RADIUS_KM}
+                            step={1}
+                            value={serviceAreaRadiusKm}
+                            disabled={isProfileFormDisabled}
+                            onChange={(event) => setServiceAreaRadiusKm(Number(event.target.value))}
+                            className="flex-1 accent-[#147D64]"
+                          />
+                          <span className="w-20 text-right text-body-sm font-semibold tabular-nums text-neutral-900">
+                            {t("radiusValue", { value: numberFmt.format(serviceAreaRadiusKm) })}
+                          </span>
+                        </div>
+                      </div>
+                    ) : (
+                      <span />
+                    )}
                   </div>
-                </div>
-
-                <hr className="border-neutral-200" />
-
-                {/* Service Area Group */}
-                <div className="flex flex-col gap-4">
-                  <div className="flex items-center gap-2 text-neutral-900">
-                    <MapPin className="h-4 w-4 text-role-collector-700" aria-hidden="true" />
-                    <h3 className="font-heading text-body font-bold text-neutral-900">
-                      {t("serviceArea")}
-                    </h3>
-                  </div>
-
-                  <Select
-                    label={t("cityCorporation")}
-                    value={details.cityCorporation ?? ""}
-                    disabled={isProfileFormDisabled}
-                    comfortable
-                    onChange={(event) =>
-                      setDetails((prev) => ({
-                        ...prev,
-                        cityCorporation: (event.target.value as CityCorporation) || null,
-                      }))
-                    }
-                    options={[
-                      { value: "", label: t("cityNotSet") },
-                      { value: "DNCC", label: t("cityDncc") },
-                      { value: "DSCC", label: t("cityDscc") },
-                    ]}
-                  />
 
                   <div>
-                    <p className="mb-2 text-[16px] font-semibold text-neutral-800">
-                      {t("serviceAreaBaseLocation")}
-                    </p>
+                    <p className="mb-2 text-body-sm font-semibold text-neutral-800">{t("serviceAreaBaseLocation")}</p>
                     <LocationPicker
                       key={extras ? "loaded" : "loading"}
                       accent="collector"
@@ -1017,38 +973,17 @@ function CollectorProfileInner() {
                       }}
                       radiusKm={serviceAreaRadiusKm}
                     />
-
-                    {serviceAreaLocation && (
-                      <div className="mt-4 flex items-center gap-3 rounded-xl border border-neutral-200 bg-neutral-50/70 px-4 py-2">
-                        <label
-                          htmlFor="service-area-radius"
-                          className="text-body-sm font-semibold text-neutral-800 whitespace-nowrap"
-                        >
-                          {t("radius")}
-                        </label>
-                        <input
-                          id="service-area-radius"
-                          type="range"
-                          min={MIN_SERVICE_RADIUS_KM}
-                          max={MAX_SERVICE_RADIUS_KM}
-                          step={1}
-                          value={serviceAreaRadiusKm}
-                          disabled={isProfileFormDisabled}
-                          onChange={(event) => setServiceAreaRadiusKm(Number(event.target.value))}
-                          className="flex-1 accent-role-collector-700 min-h-[48px]"
-                        />
-                        <span className="w-24 text-right text-body-sm font-bold text-neutral-900 tabular-nums">
-                          {t("radiusValue", { value: numberFmt.format(serviceAreaRadiusKm) })}
-                        </span>
-                      </div>
-                    )}
                   </div>
                 </div>
 
-                {detailsSave.error && <ErrorBanner>{detailsSave.error}</ErrorBanner>}
+                {detailsSave.error && (
+                  <div className="py-4">
+                    <ErrorBanner>{detailsSave.error}</ErrorBanner>
+                  </div>
+                )}
               </div>
 
-              <div className="flex items-center justify-end border-t border-neutral-200 bg-neutral-50/70 px-5 py-4 sm:px-6">
+              <div className="flex items-center justify-end border-t border-neutral-100 px-5 py-4 sm:px-6">
                 <button
                   type="button"
                   disabled={
@@ -1056,13 +991,12 @@ function CollectorProfileInner() {
                     (!detailsChanged && extras?.collectorProfile?.verificationStatus !== "REJECTED")
                   }
                   onClick={() => void handleSaveDetails()}
-                  className="min-h-[48px] w-full sm:w-auto rounded-xl bg-role-collector-700 px-6 text-body-sm font-semibold text-white hover:bg-role-collector-900 disabled:bg-neutral-200 disabled:text-neutral-600 transition-colors"
+                  className="min-h-[44px] w-full rounded-full bg-[#147D64] px-6 text-body-sm font-semibold text-white transition-colors hover:bg-[#0F6550] disabled:bg-neutral-100 disabled:text-neutral-500 sm:w-auto"
                 >
                   {detailsSave.isSaving ? t("saving") : t("saveCollectorDetails")}
                 </button>
               </div>
             </section>
-          </div>
         </div>
       )}
 
@@ -1078,16 +1012,11 @@ function CollectorProfileInner() {
           {/* Device Push Alerts Card */}
           <section
             aria-labelledby="section-collector-device-notifs"
-            className="lg:col-span-12 overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm"
+            className="lg:col-span-12 overflow-hidden rounded-3xl border border-[#DFECE5] bg-white shadow-sm"
           >
-            <div className="flex items-center gap-3 border-b border-neutral-200 bg-neutral-50/70 px-5 py-4 sm:px-6">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-role-collector-500/20 bg-role-collector-50 text-role-collector-700">
-                <Smartphone className="h-5 w-5" aria-hidden="true" />
-              </div>
-              <h2 id="section-collector-device-notifs" className="font-heading text-h4 font-bold text-neutral-900">
-                {t("deviceAlertsTitle")}
-              </h2>
-            </div>
+            <h2 id="section-collector-device-notifs" className={`${portalType.sectionTitle} px-5 pt-5 sm:px-6 sm:pt-6`}>
+              {t("deviceAlertsTitle")}
+            </h2>
 
             <PushNotificationToggle variant="collector" />
           </section>

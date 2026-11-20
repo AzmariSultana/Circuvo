@@ -5,19 +5,8 @@ import { agreeDealerOffer, declineDealerOffer } from "@/lib/api/launch";
 import { errorText, useFormat, useMaterialLabel } from "@/components/staff/StaffUI";
 import { dealerRate, useMaterials } from "@/lib/materials";
 import * as React from "react";
-import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import {
-  Building2,
-  CheckCircle2,
-  MapPin,
-  Package,
-  Phone,
-  ShieldCheck,
-  ArrowRight,
-  Clock,
-  XCircle,
-} from "lucide-react";
+import { Building2, CheckCircle2, ChevronDown, MapPin, Phone, ShieldCheck, ArrowRight, Clock, XCircle } from "lucide-react";
 import { CollectorMain } from "@/components/collector/CollectorMain";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { MaterialCategorySticker } from "@/components/illustrations/EcoIllustrations";
@@ -31,6 +20,7 @@ import {
   type WasteCategory,
 } from "@/lib/api/dealers";
 import { cn } from "@/lib/utils";
+import { portalType } from "@/components/portalType";
 
 interface StockItem {
   id: string;
@@ -44,11 +34,30 @@ export default function CollectorScrapBuyersPage() {
   const locale = useLocale();
   const L = (bn: string, en: string) => (locale === "bn" ? bn : en);
   const fmt = useFormat();
+  const tGroups = useTranslations("sell.groups");
+  const shortMaterial = (cat: string) => (tGroups.has(cat as "PAPER") ? tGroups(cat as "PAPER") : matName(cat));
+  // "SCRAP_DEALER" -> "Scrap dealer" / "ভাঙারি ডিলার"
+  const businessTypeLabel = (type: string | null | undefined) => {
+    if (!type) return "";
+    const known: Record<string, [string, string]> = {
+      SCRAP_DEALER: ["ভাঙারি ডিলার", "Scrap dealer"],
+      RECYCLER: ["রিসাইক্লার", "Recycler"],
+      AGGREGATOR: ["সংগ্রহকারী প্রতিষ্ঠান", "Aggregator"],
+      MANUFACTURER: ["উৎপাদনকারী", "Manufacturer"],
+    };
+    const k = known[type];
+    if (k) return L(k[0], k[1]);
+    const words = type.toLowerCase().split("_").join(" ");
+    return words.charAt(0).toUpperCase() + words.slice(1);
+  };
   const matName = useMaterialLabel();
   const materials = useMaterials();
   const [dealers, setDealers] = React.useState<DealerDirectoryItem[]>([]);
   const [stock, setStock] = React.useState<StockItem[]>([]);
   const [transactions, setTransactions] = React.useState<DealerTransactionItem[]>([]);
+  const [showAllSales, setShowAllSales] = React.useState(false);
+  // Dealer rows show a summary; Details opens address, phone and rates.
+  const [openDealerId, setOpenDealerId] = React.useState<string | null>(null);
   const [isLoading, setIsLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [successMsg, setSuccessMsg] = React.useState<string | null>(null);
@@ -142,15 +151,15 @@ export default function CollectorScrapBuyersPage() {
   return (
     <CollectorMain>
       {/* Header Banner */}
-      <section className="relative overflow-hidden flex flex-col gap-4 rounded-3xl border border-[#D4ECE0] bg-gradient-to-br from-[#FFFFFF] via-[#F2FAF6] to-[#E2F4EB] p-5 sm:p-6 lg:p-8 shadow-[0_12px_36px_-8px_rgba(20,125,100,0.08)] lg:flex-row lg:items-center lg:justify-between">
+      <section className={`${portalType.headerCard} flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between`}>
         <div>
           <div className="inline-flex items-center gap-2 rounded-full bg-white/90 px-3 py-1 text-xs font-bold text-primary-700 border border-[#C6E7D7] shadow-sm mb-3">
-            <span>{L("ডিলারের কাছে বিক্রি", "Pathway A · Commercial Recycling")}</span>
+            <span>{L("ডিলারের কাছে বিক্রি", "Sell to dealers")}</span>
           </div>
-          <h1 className="font-heading text-h1 font-bold text-neutral-900">
-            {locale === "bn" ? "স্ক্র্যাপ ক্রেতা ও রিসাইক্লার ডিরেক্টরি" : "Scrap Buyers & Recyclers Directory"}
+          <h1 className={portalType.pageTitle}>
+            {locale === "bn" ? "স্ক্র্যাপ ক্রেতা ও রিসাইক্লার ডিরেক্টরি" : "Scrap buyers and recyclers"}
           </h1>
-          <p className="mt-1 text-body-sm text-neutral-600 max-w-2xl">
+          <p className={portalType.pageIntro}>
             {locale === "bn"
               ? "যাচাইকৃত ডিলার ও রিসাইক্লিং প্রতিষ্ঠানের প্রতি কেজি দর তুলনা করুন এবং আপনার সংগৃহীত স্টক সরাসরি বিক্রি করুন।"
               : "Compare per-kg buying rates from verified scrap dealers & recyclers across Dhaka and sell your collected stock."}
@@ -158,17 +167,12 @@ export default function CollectorScrapBuyersPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <div className="rounded-2xl border border-white/90 bg-white/95 backdrop-blur-sm px-4 py-3 shadow-sm">
-            <span className="text-caption font-medium text-neutral-500 block">{locale === "bn" ? "হাতে থাকা মাল" : "Available Stock on Hand"}</span>
-            <span className="font-data text-data-lg font-extrabold text-primary-800">{fmt.kg(totalStockKg)}</span>
+          <div className="rounded-2xl border border-[#D4ECE0] bg-white/95 px-4 py-3 shadow-sm">
+            <span className="block text-caption font-medium text-neutral-500">{L("হাতে থাকা মাল", "Stock on hand")}</span>
+            <span className="font-data text-data-lg font-bold tabular-nums text-neutral-900">
+              {fmt.num(totalStockKg)} <span className="font-body text-body-sm font-semibold text-neutral-500">{L("কেজি", "kg")}</span>
+            </span>
           </div>
-          <Link
-            href="/collector/stock"
-            className="inline-flex min-h-[48px] items-center gap-2 rounded-xl border border-[#C5E3D4] bg-white/90 px-4 text-body-sm font-semibold text-neutral-800 hover:bg-white"
-          >
-            <Package className="h-4 w-4 text-primary-700" />
-            <span>{L("মাল দেখুন / সিটি কর্পোরেশনে জমা", "View Stock / Municipal Handover")}</span>
-          </Link>
         </div>
       </section>
 
@@ -182,21 +186,21 @@ export default function CollectorScrapBuyersPage() {
 
       {/* Sale Modal / Drawer Card when Dealer is Selected */}
       {selectedDealer && (
-        <section className="rounded-2xl border-2 border-primary-600 bg-white p-5 sm:p-6 shadow-md">
+        <section className="rounded-3xl border border-[#147D64] bg-white p-5 sm:p-6 shadow-sm">
           <div className="flex items-start justify-between gap-4 border-b border-neutral-200 pb-4 mb-4">
             <div>
-              <span className="text-xs font-bold uppercase tracking-wider text-primary-700">
-                {L("ডিলারের কাছে বিক্রি লিখুন", "Record Commercial Sale (Pathway A)")}
+              <span className="text-caption font-semibold text-[#147D64]">
+                {L("ডিলারের কাছে বিক্রি লিখুন", "Record a sale to a dealer")}
               </span>
-              <h2 className="font-heading text-h3 font-bold text-neutral-900 mt-1">
-                {L(`${selectedDealer.businessName}-এর কাছে মাল বিক্রি`, `Sell Stock to ${selectedDealer.businessName}`)}
+              <h2 className={`${portalType.sectionTitle} mt-0.5`}>
+                {L(`${selectedDealer.businessName}-এর কাছে মাল বিক্রি`, `Sell stock to ${selectedDealer.businessName}`)}
               </h2>
               <p className="text-body-sm text-neutral-600">{selectedDealer.formattedAddress}</p>
             </div>
             <button
               type="button"
               onClick={() => setSelectedDealer(null)}
-              className="rounded-lg border border-neutral-200 px-3 py-1 text-body-sm font-semibold text-neutral-600 hover:bg-neutral-100"
+              className="min-h-[36px] rounded-full border border-neutral-200 px-4 text-body-sm font-semibold text-neutral-600 hover:bg-neutral-50"
             >
               {L("বাতিল", "Cancel")}
             </button>
@@ -208,78 +212,93 @@ export default function CollectorScrapBuyersPage() {
             </div>
           ) : (
             <form onSubmit={(e) => void handleSubmitSale(e)} className="space-y-4">
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {stock.map((item) => {
-                  const rate = dealerRate(selectedDealer.buyingRates, item.material, materials);
-                  const maxSellable = item.availableKg ?? item.weightKg;
-                  const val = selectedWeights[item.material] ?? 0;
-                  return (
-                    <div key={item.material} className="rounded-2xl border border-[#DCEFE4] bg-[#F7FCF9] p-4">
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="inline-flex items-center gap-2 font-heading text-body-sm font-bold text-neutral-900">
-                          <MaterialCategorySticker category={item.material} className="h-6 w-6 shrink-0" />
-                          <span>{matName(item.material)}</span>
+              <div className="overflow-hidden rounded-2xl border border-neutral-200">
+                <div className="hidden grid-cols-12 gap-3 border-b border-neutral-200 bg-neutral-50 px-4 py-2 text-caption text-neutral-500 sm:grid">
+                  <span className="col-span-4">{L("মাল", "Material")}</span>
+                  <span className="col-span-2 text-right">{L("দর", "Rate")}</span>
+                  <span className="col-span-2 text-right">{L("আছে", "Available")}</span>
+                  <span className="col-span-2">{L("বিক্রির ওজন (কেজি)", "Weight to sell (kg)")}</span>
+                  <span className="col-span-2 text-right">{L("মোট", "Subtotal")}</span>
+                </div>
+                <ul className="divide-y divide-neutral-100">
+                  {stock.map((item) => {
+                    const rate = dealerRate(selectedDealer.buyingRates, item.material, materials);
+                    const maxSellable = item.availableKg ?? item.weightKg;
+                    const val = selectedWeights[item.material] ?? 0;
+                    return (
+                      <li key={item.material} className="grid grid-cols-2 items-center gap-x-3 gap-y-2 px-4 py-3 text-body-sm sm:grid-cols-12">
+                        <span className="col-span-2 flex min-w-0 items-center gap-2 font-semibold text-neutral-900 sm:col-span-4">
+                          <MaterialCategorySticker category={item.material} className="h-6 w-7 shrink-0" />
+                          <span className="truncate">{matName(item.material)}</span>
                         </span>
-                        <span className="rounded-full bg-primary-50 px-2.5 py-1 font-data text-caption font-bold text-primary-700 border border-[#C6E7D7]">
-                          ৳{rate}/kg
+                        <span className="tabular-nums text-neutral-700 sm:col-span-2 sm:text-right">
+                          ৳{fmt.num(rate)}/{L("কেজি", "kg")}
                         </span>
-                      </div>
-                      <p className="text-caption text-neutral-500 mb-2">
-                        {L("আছে", "Available")}: <strong className="font-data">{maxSellable} {L("কেজি", "kg")}</strong>
-                        {(item.committedKg ?? 0) > 0 && (
-                          <span className="ml-1 text-warning-700">
-                            ({item.committedKg} kg committed)
-                          </span>
-                        )}
-                      </p>
-                      <label className="block text-caption font-semibold text-neutral-700 mb-1">
-                        {L("বিক্রির ওজন (কেজি)", "Weight to Sell (kg)")}
-                      </label>
-                      <input
-                        type="number"
-                        step="0.1"
-                        min="0"
-                        max={maxSellable}
-                        value={val}
-                        onChange={(e) =>
-                          setSelectedWeights((prev) => ({
-                            ...prev,
-                            [item.material]: Math.min(maxSellable, Math.max(0, Number(e.target.value))),
-                          }))
-                        }
-                        className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 font-data text-body-sm text-neutral-900"
-                      />
-                      <p className="mt-2 text-right font-data text-caption font-bold text-primary-700">
-                        {L("মোট", "Subtotal")}: ৳{Math.round(val * rate)}
-                      </p>
-                    </div>
-                  );
-                })}
+                        <span className="text-right tabular-nums text-neutral-500 sm:col-span-2">
+                          {fmt.kg(maxSellable)}
+                          {(item.committedKg ?? 0) > 0 && (
+                            <span className="block text-caption text-warning-700">
+                              {L(`${fmt.kg(item.committedKg ?? 0)} অন্য বিক্রিতে রাখা`, `${fmt.kg(item.committedKg ?? 0)} set aside`)}
+                            </span>
+                          )}
+                        </span>
+                        <input
+                          type="number"
+                          step="0.1"
+                          min="0"
+                          max={maxSellable}
+                          value={val}
+                          aria-label={`${L("বিক্রির ওজন (কেজি)", "Weight to sell (kg)")}: ${matName(item.material)}`}
+                          onChange={(e) =>
+                            setSelectedWeights((prev) => ({
+                              ...prev,
+                              [item.material]: Math.min(maxSellable, Math.max(0, Number(e.target.value))),
+                            }))
+                          }
+                          className="min-h-[40px] w-full rounded-xl border border-neutral-300 bg-white px-3 text-body-sm tabular-nums text-neutral-900 focus:border-[#147D64] focus:outline-none sm:col-span-2"
+                        />
+                        <span className="text-right font-semibold tabular-nums text-neutral-900 sm:col-span-2">{fmt.taka(val * rate)}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+                <div className="flex items-center justify-between border-t border-neutral-200 bg-neutral-50 px-4 py-3 text-body-sm">
+                  <span className="font-semibold text-neutral-900">{L("মোট", "Total")}</span>
+                  <span className="font-data text-body font-bold tabular-nums text-[#147D64]">
+                    {fmt.taka(
+                      stock.reduce(
+                        (sum, item) =>
+                          sum + (selectedWeights[item.material] ?? 0) * dealerRate(selectedDealer.buyingRates, item.material, materials),
+                        0,
+                      ),
+                    )}
+                  </span>
+                </div>
               </div>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                   <label className="block text-body-sm font-semibold text-neutral-800 mb-1">
-                    {L("টাকা নেওয়ার উপায়", "Preferred Settlement Method")}
+                    {L("টাকা নেওয়ার উপায়", "How you'll be paid")}
                   </label>
                   <select
                     value={paymentMethod}
                     onChange={(e) => setPaymentMethod(e.target.value as "CASH" | "MOBILE_BANKING")}
                     className="w-full rounded-xl border border-neutral-300 bg-white px-3 py-3 text-body-sm text-neutral-900"
                   >
-                    <option value="CASH">{locale === "bn" ? "হাতে হাতে নগদ" : "Cash on Handover"}</option>
-                    <option value="MOBILE_BANKING">{locale === "bn" ? "বিকাশ / নগদ ট্রান্সফার" : "bKash / Nagad Transfer"}</option>
+                    <option value="CASH">{locale === "bn" ? "হাতে হাতে নগদ" : "Cash on handover"}</option>
+                    <option value="MOBILE_BANKING">{locale === "bn" ? "বিকাশ / নগদ ট্রান্সফার" : "bKash / Nagad transfer"}</option>
                   </select>
                 </div>
                 <div>
                   <label className="block text-body-sm font-semibold text-neutral-800 mb-1">
-                    {L("নোট (ইচ্ছা হলে)", "Notes (Optional)")}
+                    {L("নোট (ইচ্ছা হলে)", "Notes (optional)")}
                   </label>
                   <input
                     type="text"
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
-                    placeholder="e.g., Sorted PET bales, arriving at 4 PM"
+                    placeholder={L("যেমন: বাছাই করা প্লাস্টিক, বিকেল ৪টায় আসছি", "e.g. sorted plastic, arriving at 4 PM")}
                     className="w-full rounded-xl border border-neutral-300 bg-white px-3 py-3 text-body-sm text-neutral-900"
                   />
                 </div>
@@ -289,9 +308,9 @@ export default function CollectorScrapBuyersPage() {
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-primary-600 px-6 text-body-sm font-semibold text-white hover:bg-primary-700 disabled:opacity-50"
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#147D64] px-6 text-body-sm font-semibold text-white hover:bg-[#0F6550] disabled:opacity-50"
                 >
-                  <span>{isSubmitting ? (locale === "bn" ? "পাঠানো হচ্ছে…" : "Submitting...") : locale === "bn" ? "ডিলারের কাছে বিক্রি জমা দিন" : "Submit Sale to Dealer"}</span>
+                  <span>{isSubmitting ? (locale === "bn" ? "পাঠানো হচ্ছে…" : "Submitting...") : locale === "bn" ? "ডিলারের কাছে বিক্রি জমা দিন" : "Submit sale to dealer"}</span>
                   <ArrowRight className="h-4 w-4" />
                 </button>
               </div>
@@ -307,122 +326,136 @@ export default function CollectorScrapBuyersPage() {
 
       {/* Dealers Directory Grid */}
       <section aria-labelledby="dealers-grid-heading">
-        <h2 id="dealers-grid-heading" className="font-heading text-h3 font-bold text-neutral-900 mb-4">
-          {L("যাচাইকৃত ভাঙারি ডিলার ও রিসাইক্লার", "Verified Scrap Dealers & Recyclers")} ({dealers.length})
+        <h2 id="dealers-grid-heading" className={`${portalType.sectionTitle} mb-3`}>
+          {L("যাচাইকৃত ভাঙারি ডিলার ও রিসাইক্লার", "Verified scrap dealers and recyclers")} ({fmt.num(dealers.length)})
         </h2>
 
         {isLoading ? (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            {[0, 1].map((i) => (
-              <div key={i} className="h-48 animate-pulse rounded-2xl border border-neutral-200 bg-white p-5" />
-            ))}
-          </div>
+          <div className="h-48 animate-pulse rounded-3xl border border-neutral-200 bg-white" />
         ) : (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            {dealers.map((dealer) => (
-              <div
-                key={dealer.id}
-                className="flex flex-col justify-between rounded-3xl border border-[#DFECE5] bg-gradient-to-b from-white via-white to-[#F4FAF7] p-5 sm:p-6 shadow-sm hover:border-primary-300 transition-all"
-              >
-                <div>
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#E6F6EE] text-[#147D64]">
-                        <Building2 className="h-6 w-6" />
-                      </div>
-                      <div>
-                        <h3 className="font-heading text-h4 font-bold text-neutral-900">
-                          {dealer.businessName}
-                        </h3>
-                        <div className="flex flex-wrap items-center gap-2 mt-1">
-                          <span className="inline-flex items-center gap-1 rounded-full bg-primary-50 px-2 py-1 text-[11px] font-bold text-primary-700">
-                            <ShieldCheck className="h-3 w-3" />
-                            {dealer.verificationStatus === "APPROVED" ? L("যাচাইকৃত ক্রেতা", "Verified Buyer") : L("নিবন্ধিত ক্রেতা", "Registered Buyer")}
+          <ul className="divide-y divide-neutral-100 overflow-hidden rounded-3xl border border-[#DFECE5] bg-white shadow-sm">
+            {dealers.map((dealer) => {
+              const open = openDealerId === dealer.id;
+              return (
+                <li key={dealer.id} className="px-5 py-4 sm:px-6">
+                  {/* Summary: who, what kind, where; Details and Sell */}
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EAF7F0] text-[#147D64]">
+                        <Building2 className="h-5 w-5" />
+                      </span>
+                      <div className="min-w-0">
+                        <h3 className="truncate text-body !font-semibold text-neutral-900">{dealer.businessName}</h3>
+                        <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-neutral-500">
+                          <span className="inline-flex items-center gap-1 font-semibold text-[#147D64]">
+                            <ShieldCheck className="h-3.5 w-3.5" />
+                            {dealer.verificationStatus === "APPROVED" ? L("যাচাইকৃত ক্রেতা", "Verified buyer") : L("নিবন্ধিত ক্রেতা", "Registered buyer")}
                           </span>
-                          <span className="text-caption text-neutral-500">{dealer.businessType}</span>
-                        </div>
+                          <span aria-hidden="true">·</span>
+                          <span>{businessTypeLabel(dealer.businessType)}</span>
+                          {dealer.serviceArea && (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span className="truncate">{dealer.serviceArea}</span>
+                            </>
+                          )}
+                        </p>
                       </div>
                     </div>
-                  </div>
 
-                  <div className="mt-4 space-y-1 text-body-sm text-neutral-600">
-                    <p className="flex items-center gap-2">
-                      <MapPin className="h-4 w-4 text-primary-600 shrink-0" />
-                      <span>{dealer.serviceArea} · {dealer.formattedAddress}</span>
-                    </p>
-                    {dealer.phone && (
-                      <p className="flex items-center gap-2">
-                        <Phone className="h-4 w-4 text-primary-600 shrink-0" />
-                        <span className="font-data">{dealer.phone}</span>
-                      </p>
-                    )}
-                  </div>
-
-                  {/* Buying Rates Chips with Stickers */}
-                  <div className="mt-4 pt-3 border-t border-neutral-100">
-                    <span className="text-caption font-semibold text-neutral-500 block mb-2">
-                      {L("আনুমানিক কেনার দর (টাকা / কেজি):", "Indicative Buying Rates (BDT / kg):")}
-                    </span>
-                    <div className="grid grid-cols-2 gap-2">
-                      {Object.entries(dealer.buyingRates).map(([cat, rate]) => (
-                        <div
-                          key={cat}
-                          className="flex items-center gap-2 rounded-xl border border-[#DFECE5] bg-white px-2 py-1 shadow-sm"
-                        >
-                          <MaterialCategorySticker category={cat} className="h-8 w-9" />
-                          <div className="min-w-0">
-                            <span className="block text-[11px] font-bold text-neutral-700 truncate">{cat}</span>
-                            <strong className="font-data text-caption font-extrabold text-[#15803D]">৳{rate}/kg</strong>
-                          </div>
-                        </div>
-                      ))}
+                    <div className="flex shrink-0 items-center gap-2">
+                      <button
+                        type="button"
+                        aria-expanded={open}
+                        aria-controls={`dealer-details-${dealer.id}`}
+                        onClick={() => setOpenDealerId(open ? null : dealer.id)}
+                        className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-4 text-body-sm font-semibold text-neutral-800 transition-colors hover:border-primary-300 hover:text-primary-800"
+                      >
+                        <span>{L("বিস্তারিত", "Details")}</span>
+                        <ChevronDown className={cn("h-4 w-4 transition-transform", open && "rotate-180")} aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleOpenSaleModal(dealer)}
+                        className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-[#147D64] px-5 text-body-sm font-semibold text-white transition-colors hover:bg-[#0F6550]"
+                      >
+                        <span>{L("বিক্রি করুন", "Sell")}</span>
+                        <ArrowRight className="h-4 w-4" />
+                      </button>
                     </div>
                   </div>
-                </div>
 
-                <div className="mt-5 pt-3 border-t border-neutral-100 flex items-center justify-between gap-3">
-                  <button
-                    type="button"
-                    onClick={() => handleOpenSaleModal(dealer)}
-                    className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-primary-600 px-4 text-body-sm font-semibold text-white hover:bg-primary-700 transition-colors"
-                  >
-                    <span>{locale === "bn" ? "সংগ্রহ করা মাল বিক্রি করুন" : "Sell Collected Stock"}</span>
-                    <ArrowRight className="h-4 w-4" />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
+                  {/* Details: address, phone and buying rates */}
+                  {open && (
+                    <div id={`dealer-details-${dealer.id}`} className="mt-4 flex flex-col gap-3 border-t border-neutral-100 pt-4 sm:pl-[52px]">
+                      {/* contact on one line */}
+                      <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-body-sm text-neutral-600">
+                        <p className="flex items-start gap-1.5">
+                          <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-neutral-400" />
+                          <span>{dealer.formattedAddress}</span>
+                        </p>
+                        {dealer.phone && (
+                          <a href={`tel:${dealer.phone}`} className="inline-flex items-center gap-1.5 hover:text-[#147D64]">
+                            <Phone className="h-4 w-4 shrink-0 text-neutral-400" />
+                            <span className="tabular-nums">{dealer.phone}</span>
+                          </a>
+                        )}
+                      </div>
+                      {/* rates across the full width */}
+                      <div className="min-w-0">
+                        <p className="text-caption font-medium text-neutral-500">{L("আনুমানিক কেনার দর", "Indicative buying rates")}</p>
+                        <ul className="mt-1.5 flex flex-wrap gap-2">
+                          {Object.entries(dealer.buyingRates).map(([cat, rate]) => (
+                            <li
+                              key={cat}
+                              title={matName(cat)}
+                              className="inline-flex items-center gap-1.5 rounded-full border border-[#E3F0E9] bg-[#F6FBF8] py-1 pl-1.5 pr-3 text-body-sm"
+                            >
+                              <MaterialCategorySticker category={cat} className="h-5 w-6 shrink-0" />
+                              <span className="text-neutral-700">{shortMaterial(cat)}</span>
+                              <span className="font-semibold tabular-nums text-[#147D64]">
+                                ৳{fmt.num(Number(rate))}/{L("কেজি", "kg")}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
         )}
       </section>
 
       {/* Recent Commercial Sales History */}
-      <section className="rounded-2xl border border-neutral-200 bg-white shadow-sm overflow-hidden">
-        <div className="border-b border-neutral-200 px-5 py-4">
-          <h2 className="font-heading text-h3 font-bold text-neutral-900">
-            {L("সাম্প্রতিক ডিলার বিক্রি", "Recent Commercial Sales (Pathway A)")}
+      <section className="rounded-3xl border border-[#DFECE5] bg-white px-5 pt-5 shadow-sm sm:px-6 sm:pt-6">
+        <div>
+          <h2 className={portalType.sectionTitle}>
+            {L("সাম্প্রতিক ডিলার বিক্রি", "Recent sales to dealers")}
           </h2>
-          <p className="text-caption text-neutral-500">
+          <p className={portalType.sectionIntro}>
             {L("সংগ্রহ করা মাল সরাসরি ডিলার ও রিসাইক্লারের কাছে বিক্রি", "Direct sales of collected stock to scrap dealers and recyclers")}
           </p>
         </div>
 
         {transactions.length === 0 ? (
-          <div className="p-6 text-center text-body-sm text-neutral-500">
+          <div className="py-8 text-center text-body-sm text-neutral-500">
             {L("এখনো কোনো ডিলার বিক্রি নেই। মাল বিক্রি করতে ওপর থেকে একজন ক্রেতা বাছুন।", "No commercial sales recorded yet. Select a buyer above to sell your collected stock.")}
           </div>
         ) : (
-          <div className="divide-y divide-neutral-200">
-            {transactions.map((tx) => (
-              <div key={tx.id} className="flex flex-col gap-2 p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="mt-2 divide-y divide-neutral-100">
+            {(showAllSales ? transactions : transactions.slice(0, 5)).map((tx) => (
+              <div key={tx.id} className="flex flex-col gap-2 py-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="font-heading text-body font-bold text-neutral-900">
-                      {tx.dealer?.dealerProfile?.businessName || tx.dealer?.fullName || L("ভাঙারি ক্রেতা", "Scrap Buyer")}
+                    <span className="text-body-sm font-semibold text-neutral-900">
+                      {tx.dealer?.dealerProfile?.businessName || tx.dealer?.fullName || L("ভাঙারি ক্রেতা", "Scrap buyer")}
                     </span>
                     <span
                       className={cn(
-                        "inline-flex items-center gap-1 rounded-full px-3 py-1 text-caption font-bold",
+                        "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-caption font-semibold",
                         tx.status === "ACCEPTED"
                           ? "bg-primary-50 text-primary-700"
                           : tx.status === "REJECTED"
@@ -433,25 +466,45 @@ export default function CollectorScrapBuyersPage() {
                       {tx.status === "ACCEPTED" && <CheckCircle2 className="h-3 w-3" />}
                       {tx.status === "PENDING" && <Clock className="h-3 w-3" />}
                       {tx.status === "REJECTED" && <XCircle className="h-3 w-3" />}
-                      {tx.status}
+                      {tx.status === "ACCEPTED"
+                        ? L("সম্পন্ন", "Completed")
+                        : tx.status === "REJECTED"
+                          ? L("বাতিল", "Declined")
+                          : L("অপেক্ষায়", "Pending")}
                     </span>
                   </div>
-                  <p className="text-body-sm text-neutral-600 mt-1">
+                  <p className="mt-0.5 text-caption text-neutral-500">
                     {Array.isArray(tx.materials)
                       ? tx.materials.map((m) => `${matName(m.material)} ${fmt.kg(m.weightKg)} × ৳${fmt.num(m.pricePerKg)}`).join(" · ")
                       : ""}
                   </p>
                 </div>
                 <div className="text-left sm:text-right">
-                  <span className="font-data text-data-base font-bold text-primary-700 block">
-                    ৳{tx.totalAmountBdt}
+                  <span className="block text-body font-bold tabular-nums text-neutral-900">
+                    {fmt.taka(Number(tx.totalAmountBdt))}
                   </span>
-                  <span className="font-data text-caption text-neutral-500">
-                    {tx.totalWeightKg} kg · {tx.paymentMethod}
+                  <span className="text-caption text-neutral-500">
+                    {fmt.kg(Number(tx.totalWeightKg))} ·{" "}
+                    {tx.paymentMethod === "CASH"
+                      ? L("নগদ", "Cash")
+                      : tx.paymentMethod === "MOBILE_BANKING"
+                        ? L("বিকাশ / নগদ", "bKash / Nagad")
+                        : tx.paymentMethod}
                   </span>
                 </div>
               </div>
             ))}
+          </div>
+        )}
+        {transactions.length > 5 && (
+          <div className="flex justify-center border-t border-neutral-100 py-2">
+            <button
+              type="button"
+              onClick={() => setShowAllSales((v) => !v)}
+              className="inline-flex min-h-[40px] items-center rounded-full px-4 text-body-sm font-semibold text-[#147D64] transition-colors hover:bg-[#F4FBF7]"
+            >
+              {showAllSales ? L("কম দেখুন", "Show less") : L("আরও দেখুন", "Show more")}
+            </button>
           </div>
         )}
       </section>
@@ -482,13 +535,13 @@ function DealerOffers({ offers, onAnswered }: { offers: DealerTransactionItem[];
   };
 
   return (
-    <section className="rounded-2xl border-2 border-warning-500/50 bg-warning-50 p-4 sm:p-5">
-      <h2 className="font-heading text-[18px] font-bold text-neutral-900">{L("ডিলারদের প্রস্তাব", "Offers from dealers")}</h2>
+    <section className="rounded-3xl border border-warning-500/40 bg-warning-50 p-4 sm:p-5">
+      <h2 className={`${portalType.sectionTitle} font-heading`}>{L("ডিলারদের প্রস্তাব", "Offers from dealers")}</h2>
       <p className="mt-1 text-[14px] text-neutral-700">{L("রাজি হলে মাল ডিলারের কাছে নিয়ে যান; তারা ওজন করে টাকা দেবেন।", "If you agree, take the material to the dealer; they weigh it and pay you.")}</p>
       {error && <p className="mt-2 text-[14px] text-error-700">{error}</p>}
       <ul className="mt-3 flex flex-col gap-3">
         {offers.map((o) => (
-          <li key={o.id} className="flex flex-col gap-3 rounded-xl bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+          <li key={o.id} className="flex flex-col gap-3 rounded-2xl bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <p className="font-semibold text-neutral-900">{o.dealer?.dealerProfile?.businessName || o.dealer?.fullName || L("ডিলার", "Dealer")}</p>
               <p className="text-[14px] text-neutral-700">
@@ -497,10 +550,10 @@ function DealerOffers({ offers, onAnswered }: { offers: DealerTransactionItem[];
               <p className="mt-1 text-[17px] font-bold tabular-nums text-primary-800">{f.taka(o.totalAmountBdt)}</p>
             </div>
             <div className="grid grid-cols-2 gap-2 sm:flex">
-              <button type="button" disabled={busy === o.id} onClick={() => void answer(o.id, true)} className="min-h-[48px] rounded-lg bg-primary-700 px-4 text-[16px] font-semibold text-white disabled:opacity-60">
+              <button type="button" disabled={busy === o.id} onClick={() => void answer(o.id, true)} className="min-h-[44px] rounded-full bg-[#147D64] px-5 text-body-sm font-semibold text-white hover:bg-[#0F6550] disabled:opacity-60">
                 {L("রাজি", "Agree")}
               </button>
-              <button type="button" disabled={busy === o.id} onClick={() => void answer(o.id, false)} className="min-h-[48px] rounded-lg border-2 border-neutral-300 bg-white px-4 text-[16px] font-semibold text-neutral-800 disabled:opacity-60">
+              <button type="button" disabled={busy === o.id} onClick={() => void answer(o.id, false)} className="min-h-[44px] rounded-full border border-neutral-200 bg-white px-5 text-body-sm font-semibold text-neutral-800 hover:bg-neutral-50 disabled:opacity-60">
                 {L("না", "Decline")}
               </button>
             </div>

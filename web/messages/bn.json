@@ -6,7 +6,7 @@
     "verifyButton": "ইমেইল যাচাই করুন",
     "verifying": "যাচাই করা হচ্ছে...",
     "resendCode": "কোড আবার পাঠান",
-    "resendCodeIn": "{cooldown} সেকেন্ডের মধ্যে কোড আবার পাঠান",
+    "resendCodeIn": "{cooldown, number} সেকেন্ডের মধ্যে কোড আবার পাঠান",
     "sending": "পাঠানো হচ্ছে...",
     "resendMessage": "আপনার ইমেইলে নতুন একটি যাচাই কোড পাঠানো হয়েছে।",
     "loading": "লোড হচ্ছে...",
@@ -155,7 +155,7 @@
       "resetPin": "পিন রিসেট করুন",
       "resetPassword": "পাসওয়ার্ড রিসেট করুন",
       "useDifferentEmail": "অন্য একটি ইমেইল ব্যবহার করুন",
-      "resendCodeIn": "{cooldown} সেকেন্ডের মধ্যে আবার কোড পাঠান",
+      "resendCodeIn": "{cooldown, number} সেকেন্ডের মধ্যে আবার কোড পাঠান",
       "resendCode": "আবার কোড পাঠান"
     },
     "remembered": {
@@ -198,7 +198,7 @@
       "unsupported": "এই ব্রাউজার পুশ নোটিফিকেশন সমর্থন করে না।",
       "notConfigured": "এই সার্ভারে এখনো পুশ নোটিফিকেশন চালু করা হয়নি।",
       "permissionDenied": "ব্রাউজারে নোটিফিকেশন বন্ধ করা আছে। অ্যাড্রেস বার থেকে অনুমতি দিন।",
-      "iosInstallHint": "iPhone বা iPad-এ অ্যালার্ট পেতে আগে Share থেকে Add to Home Screen করুন।",
+      "iosInstallHint": "iPhone বা iPad-এ অ্যালার্ট পেতে আগে শেয়ার (Share) বোতাম থেকে হোম স্ক্রিনে যোগ করুন (Add to Home Screen)।",
       "iosInstallShort": "অ্যালার্ট পেতে হোম স্ক্রিনে যোগ করুন।",
       "errorGeneric": "পুশ নোটিফিকেশন আপডেট করা যায়নি। আবার চেষ্টা করুন।"
     }
@@ -241,12 +241,12 @@
       "submitSuccess": "আপনার অভিযোগটি সফলভাবে জমা দেওয়া হয়েছে।",
       "loading": "অভিযোগ লোড হচ্ছে...",
       "title": "অভিযোগ",
-      "subtitle": "আপনার অভিযোগ ট্র্যাক করুন এবং পরিচালনা করুন",
+      "subtitle": "পিকআপ, পেমেন্ট বা গৃহস্থ নিয়ে সমস্যা জানান এবং কী হচ্ছে দেখুন।",
       "fileComplaint": "অভিযোগ দায়ের করুন",
       "failedToLoad": "লোড করতে ব্যর্থ হয়েছে",
       "empty": {
-        "title": "কোনো অভিযোগ পাওয়া যায়নি",
-        "description": "আপনি এখনও কোনো অভিযোগ দায়ের করেননি।"
+        "title": "কোনো অভিযোগ নেই",
+        "description": "পিকআপ বা পেমেন্টে কোনো সমস্যা হলে অভিযোগ দায়ের করুন, আমরা দেখব।"
       },
       "complaintIdLabel": "অভিযোগ আইডি:",
       "pickupLabel": "পিকআপ অনুরোধ #{id}",
@@ -288,23 +288,26 @@
       "submitting": "জমা দেওয়া হচ্ছে...",
       "submit": "অভিযোগ জমা দিন",
       "errors": {
-        "requestIdRequired": "একটি অনুরোধ আইডি আবশ্যক।",
+        "requestIdRequired": "কোন পিকআপ নিয়ে অভিযোগ তা বাছুন।",
         "descriptionTooShort": "বিবরণ কমপক্ষে ১০ অক্ষরের হতে হবে।",
         "submitFailed": "অভিযোগ জমা দিতে ব্যর্থ হয়েছে।",
         "tooManyPhotos": "আপনি সর্বোচ্চ ২টি ছবি আপলোড করতে পারেন।",
         "photoTooLarge": "প্রতিটি ছবি ২MB এর নিচে হতে হবে।"
       },
       "fields": {
-        "requestId": "অনুরোধ আইডি",
-        "requestIdPlaceholder": "উদা. PKP-12345",
-        "requestIdHelper": "এটি যে পিকআপ অনুরোধের সাথে সম্পর্কিত তার আইডি।",
+        "requestId": "কোন পিকআপ নিয়ে অভিযোগ?",
+        "requestIdPlaceholder": "একটি পিকআপ বাছুন",
+        "requestIdHelper": "আপনার সাম্প্রতিক পিকআপ, নতুনগুলো আগে।",
         "againstUserId": "ব্যবহারকারী আইডির বিরুদ্ধে",
         "optional": "(ঐচ্ছিক)",
         "againstUserIdPlaceholder": "উদা. USR-54321",
-        "description": "বিবরণ",
-        "descriptionPlaceholder": "অনুগ্রহ করে সমস্যাটি বিস্তারিতভাবে বর্ণনা করুন...",
-        "attachments": "সংযুক্তি (সর্বোচ্চ ২টি ছবি, প্রতিটিতে ২MB)",
-        "attachmentsHelper": "প্রমাণ হিসেবে পরিষ্কার ছবি আপলোড করুন।"
+        "description": "কী হয়েছিল?",
+        "descriptionPlaceholder": "কয়েকটি বাক্যে সমস্যাটি লিখুন (অন্তত ১০ অক্ষর)।",
+        "attachments": "ছবি (ইচ্ছা হলে)",
+        "attachmentsHelper": "সর্বোচ্চ ২টি ছবি, প্রতিটি ২ এমবি পর্যন্ত।",
+        "noPickups": "আপনার এখনো কোনো পিকআপ নেই, তাই অভিযোগ করার কিছু নেই।",
+        "addPhotos": "ছবি যোগ করুন",
+        "removePhoto": "ছবি সরান"
       }
     }
   },
@@ -332,7 +335,7 @@
     "milestoneAchieved": "অর্জিত",
     "milestoneMoreToGo": "আরও {count} বাকি",
     "rewards": {
-      "greenPoints": "{points} পয়েন্ট",
+      "greenPoints": "{points, number} পয়েন্ট",
       "toteBag": "পরিবেশ-বান্ধব টোট ব্যাগ",
       "treeSapling": "গাছের চারা + কমিউনিটি রিকগনিশন ব্যাজ"
     },
@@ -471,7 +474,9 @@
       "collectorLogisticsAlt": "ঢাকার পথে বাছাই করা ভাঙারি নিয়ে কালেক্টরের ভ্যান"
     },
     "showPassword": "পাসওয়ার্ড দেখুন",
-    "hidePassword": "পাসওয়ার্ড লুকান"
+    "hidePassword": "পাসওয়ার্ড লুকান",
+    "showMore": "আরও দেখুন",
+    "showLess": "কম দেখুন"
   },
   "rewardsPage": {
     "title": "পয়েন্ট ও পুরস্কার",
@@ -584,7 +589,7 @@
   "wastePhotoUpload": {
     "browse": "ব্রাউজ করুন",
     "uploadViaPhone": "ফোনের মাধ্যমে আপলোড করুন",
-    "uploadLimit": "আপনি সর্বোচ্চ {max} টি ছবি যুক্ত করতে পারবেন।",
+    "uploadLimit": "আপনি সর্বোচ্চ {max, number} টি ছবি যুক্ত করতে পারবেন।",
     "uploadError": "সেই ছবিটি আপলোড করা যায়নি। আবার চেষ্টা করুন।",
     "removePhoto": "ছবি মুছে ফেলুন",
     "uploadedPhotoAlt": "আপলোড করা বর্জ্যের ছবি",
@@ -682,7 +687,7 @@
   "apiErrors": {
     "VALIDATION_REQUIRED": "{field} দেওয়া আবশ্যক।",
     "VALIDATION_MIN_LENGTH": "{field} অন্তত {min} অক্ষরের হতে হবে।",
-    "VALIDATION_MAX_LENGTH": "{field} সর্বোচ্চ {max} অক্ষরের মধ্যে হতে হবে।",
+    "VALIDATION_MAX_LENGTH": "{field} সর্বোচ্চ {max, number} অক্ষরের মধ্যে হতে হবে।",
     "VALIDATION_MIN_ITEMS": "{field}-এ অন্তত {min}টি আইটেম নির্বাচন করুন।",
     "VALIDATION_MAX_ITEMS": "{field}-এ সর্বোচ্চ {max}টি আইটেম যুক্ত করা যাবে।",
     "VALIDATION_POSITIVE": "{field} শূন্যের চেয়ে বড় হতে হবে।",
@@ -1017,17 +1022,17 @@
     "vehicleType": "গাড়ির ধরন",
     "vehicleNumber": "গাড়ির রেজি. নম্বর",
     "vehicleNumberPlaceholder": "উদাঃ ঢাকা মেট্রো থ ১১ ২২৩৩",
-    "vehicleNumberHelper": "সঠিক বাংলাদেশী বিন্যাসের সাথে মিল থাকতে হবে",
+    "vehicleNumberHelper": "নম্বরপ্লেটে যেমন লেখা",
     "licenseNumber": "ড্রাইভিং লাইসেন্স",
     "licenseNumberPlaceholder": "উদাঃ DK 1234567890123",
-    "licenseNumberHelper": "একটি বৈধ বাংলাদেশী ড্রাইভিং লাইসেন্স হতে হবে",
+    "licenseNumberHelper": "লাইসেন্স কার্ডে যেমন আছে",
     "nidNumber": "এনআইডি নম্বর",
     "nidNumberPlaceholder": "উদাঃ ১২৩৪৫৬৭৮৯০",
-    "nidNumberHelper": "১০, ১৩ বা ১৭ সংখ্যার হতে হবে",
+    "nidNumberHelper": "১০, ১৩ বা ১৭ সংখ্যা",
     "serviceArea": "কাজের এলাকা",
     "serviceAreaBaseLocation": "বেস লোকেশন",
     "locating": "খুঁজছে...",
-    "radius": "ব্যাসার্ধ:",
+    "radius": "কাজের দূরত্ব",
     "radiusValue": "{value} কিমি",
     "saving": "সংরক্ষণ করা হচ্ছে...",
     "saveCollectorDetails": "তথ্য সেভ করুন",
@@ -1318,8 +1323,8 @@
     "paymentHistory": "টাকা ও কাজ",
     "recordsAndBilling": "মালপত্র",
     "stock": "হাতে জমা মাল",
-    "supportAndMore": "সাহায্য ও প্রোফাইল",
-    "complaints": "সাহায্য",
+    "supportAndMore": "সহায়তা ও প্রোফাইল",
+    "complaints": "অভিযোগ",
     "profile": "প্রোফাইল",
     "logout": "লগ আউট",
     "more": "আরও",
@@ -1344,8 +1349,8 @@
     },
     "alerts": {
       "title": "জরুরি কাজ",
-      "disputedPayments": "{count}টি নগদ পেমেন্ট নিয়ে গৃহস্থ আপত্তি জানিয়েছেন। টাকা ও কাজ পাতায় দেখুন।",
-      "unpaidPickups": "{count}টি শেষ হওয়া কাজের টাকা দেওয়া বাকি আছে।",
+      "disputedPayments": "{count, number}টি নগদ পেমেন্ট নিয়ে গৃহস্থ আপত্তি জানিয়েছেন। টাকা ও কাজ পাতায় দেখুন।",
+      "unpaidPickups": "{count, number}টি শেষ হওয়া কাজের টাকা দেওয়া বাকি আছে।",
       "pendingHandover": "{kg} কেজি মাল কেন্দ্রে যাচাইয়ের অপেক্ষায় আছে।",
       "profileUpdateRejected": "আপনার প্রোফাইল পরিবর্তনের অনুরোধটি গৃহীত হয়নি। দেখতে এখানে চাপুন।"
     },
@@ -1362,13 +1367,13 @@
       "completedTitle": "মোট পিকআপ",
       "completedSub": "সম্পন্ন কাজ",
       "paidTitle": "মোট পরিশোধ",
-      "paidPendingSub": "{count}টি বাকি আছে",
+      "paidPendingSub": "{count, number}টি বাকি আছে",
       "paidSub": "সব পরিশোধ হয়েছে",
       "stockTitle": "হাতে জমা মাল",
       "stockPendingSub": "{kg} কেজি কেন্দ্রের অপেক্ষায়",
       "stockSub": "জমা দেওয়ার জন্য প্রস্তুত",
       "ratingTitle": "আপনার রেটিং",
-      "ratingCount": "{count}টি মতামত",
+      "ratingCount": "{count, number}টি মতামত",
       "noRatingsYet": "এখনও রেটিং নেই"
     },
     "materials": {
@@ -1423,7 +1428,8 @@
     "recentFeedback": "সাম্প্রতিক মতামত",
     "noCommentProvided": "কোনো মন্তব্য লেখা হয়নি",
     "noReviewsYet": "এখনও কোনো মতামত নেই",
-    "completeToEarnFeedback": "আরও পিকআপ শেষ করলে গ্রাহকের মতামত পাবেন।"
+    "completeToEarnFeedback": "আরও পিকআপ শেষ করলে গ্রাহকের মতামত পাবেন।",
+    "starsLabel": "৫-এর মধ্যে {score, number} তারা"
   },
   "makePaymentModal": {
     "title": "টাকা পরিশোধ করুন",
@@ -1449,7 +1455,7 @@
     "startFailed": "রুট শুরু করা যায়নি। আবার চেষ্টা করুন।",
     "multipleDates": "ভিন্ন তারিখ",
     "readyToStart": "রওনা দেওয়ার জন্য প্রস্তুত",
-    "stopsCount": "{count}টি স্টপ",
+    "stopsCount": "{count, number}টি স্টপ",
     "distanceKm": "{km} কিমি",
     "etaMin": "{min} মিনিট",
     "starting": "শুরু হচ্ছে...",
@@ -1461,7 +1467,7 @@
     "callButton": "কল করুন",
     "chatButton": "মেসেজ",
     "nearbyOpportunities": "রাস্তার আশেপাশে আরও কাজ",
-    "available": "{count}টি কাজ",
+    "available": "{count, number}টি কাজ",
     "openPickupsAlongRoute": "আপনার যাওয়ার পথে আরও কিছু খোলা কাজ আছে",
     "viewJobs": "কাজ দেখুন",
     "hideChat": "চ্যাট বন্ধ করুন",
@@ -1489,7 +1495,7 @@
     },
     "upcomingPickups": {
       "title": "সামনের দিনের পিকআপ",
-      "count": "{count}টি বাকি",
+      "count": "{count, number}টি বাকি",
       "description": "এই কাজগুলোর তারিখ সামনে। নির্ধারিত দিনে এগুলো আজকের রুটে যুক্ত হবে।"
     }
   },
@@ -1634,7 +1640,7 @@
       "toHousehold": "প্রাপক: {name}",
       "payNow": "টাকা দিন",
       "receiptButton": "রসিদ",
-      "cashDisputedNotice": "গ্রাহক নগদ না পাওয়ার কথা জানিয়েছেন ({count} বার)। অনলাইনে পরিশোধ করুন বা কথা বলে ঠিক করুন।"
+      "cashDisputedNotice": "গ্রাহক নগদ না পাওয়ার কথা জানিয়েছেন ({count, number} বার)। অনলাইনে পরিশোধ করুন বা কথা বলে ঠিক করুন।"
     }
   },
   "adminLayout": {
@@ -1875,10 +1881,10 @@
       "serviceArea": "পরিষেবা এলাকা",
       "serviceAreaRadius": "কভারেজ ব্যাসার্ধ",
       "rating": "রেটিং",
-      "ratingValue": "{value} ({count}টি রিভিউ)",
+      "ratingValue": "{value} ({count, number}টি রিভিউ)",
       "noRatingsYet": "এখনও কোনো রেটিং নেই",
       "complaints": "অভিযোগ",
-      "complaintsCount": "{count}টি অভিযোগ",
+      "complaintsCount": "{count, number}টি অভিযোগ",
       "completedPickups": "সম্পন্ন পিকআপ",
       "currentStockKg": "বর্তমান স্টক",
       "kgUnit": "কেজি",
@@ -2064,7 +2070,7 @@
       "amount": "পরিমাণ",
       "status": "অবস্থা",
       "action": "পদক্ষেপ",
-      "disputeBadge": "নগদ আপত্তি ({count} বার)",
+      "disputeBadge": "নগদ আপত্তি ({count, number} বার)",
       "resolveDispute": "আপত্তি নিষ্পত্তি",
       "viewPickup": "পিকআপ দেখুন"
     },
@@ -2075,7 +2081,7 @@
     "disputeModal": {
       "title": "নগদ পেমেন্ট আপত্তি নিষ্পত্তি",
       "partiesSummary": "গৃহস্থ: {household} / কালেক্টর: {collector}",
-      "rejectionSummary": "{count} বার নগদ পেমেন্ট প্রত্যাখ্যাত, রিপোর্ট হয়েছে {date}",
+      "rejectionSummary": "{count, number} বার নগদ পেমেন্ট প্রত্যাখ্যাত, রিপোর্ট হয়েছে {date}",
       "decisionLabel": "সিদ্ধান্ত নির্বাচন করুন",
       "markPaidLabel": "পরিশোধিত হিসেবে নিশ্চিত করুন",
       "markPaidHint": "পেমেন্ট সম্পন্ন হিসেবে চিহ্নিত করবে, আপত্তি সরাবে এবং প্রাপ্য গ্রিন পয়েন্ট গৃহস্থকে প্রদান করবে।",
@@ -2331,7 +2337,7 @@
     "errorLoading": "মতামত লোড করতে সমস্যা হয়েছে",
     "noFeedback": "এখনও কোনো মতামত পাওয়া যায়নি।",
     "averageScores": "গড় স্কোর",
-    "submissions": "{count}টি জমা",
+    "submissions": "{count, number}টি জমা",
     "helpfulLabel": "সহায়ক",
     "impactLabel": "প্রভাব",
     "ratingLabel": "রেটিং",
@@ -2387,10 +2393,10 @@
     },
     "stepsAriaLabel": "পিকআপের ধাপসমূহ",
     "steps": {
-      "start": "১. যান",
-      "pin": "২. কোড",
-      "weight": "৩. ওজন",
-      "pay": "৪. টাকা"
+      "start": "যান",
+      "pin": "কোড",
+      "weight": "ওজন",
+      "pay": "টাকা"
     },
     "start": "শুরু",
     "startBusy": "শুরু হচ্ছে...",
@@ -2489,7 +2495,7 @@
   "mobileUpload": {
     "invalidSession": "এই আপলোড লিংকটি সঠিক নয়।",
     "sessionInactive": "এই আপলোড সেশনটি আর সক্রিয় নেই।",
-    "maxPhotosError": "আপনি সর্বোচ্চ {max}টি ছবি আপলোড করতে পারবেন।",
+    "maxPhotosError": "আপনি সর্বোচ্চ {max, number}টি ছবি আপলোড করতে পারবেন।",
     "addOnePhoto": "অনুগ্রহ করে অন্তত একটি ছবি যোগ করুন।",
     "submitFailed": "ছবি আপলোড করতে ব্যর্থ হয়েছে। আবার চেষ্টা করুন।",
     "genericError": "কিছু একটা সমস্যা হয়েছে। আবার চেষ্টা করুন।",
@@ -2501,14 +2507,14 @@
     "uploadCompleteHint": "আপনি এখন আপনার কম্পিউটারে ফিরে যেতে পারেন।",
     "uploadPhotosTitle": "ছবি আপলোড করুন",
     "uploadPhotosSubtitle": "আপনার জিনিসগুলোর স্পষ্ট ছবি তুলুন বা আপলোড করুন।",
-    "photosLeft": "{count}টি ছবি বাকি",
+    "photosLeft": "{count, number}টি ছবি বাকি",
     "previewUnavailable": "প্রিভিউ পাওয়া যাচ্ছে না",
     "tryAgain": "আবার চেষ্টা করুন",
     "descriptionLabel": "বিবরণ (ঐচ্ছিক)",
     "descriptionPlaceholder": "অতিরিক্ত কোনো তথ্য যোগ করুন...",
     "sendToComputer": "কম্পিউটারে পাঠান",
     "sending": "পাঠানো হচ্ছে...",
-    "photoAlt": "ছবি {index}",
+    "photoAlt": "ছবি {index, number}",
     "removePhotoAria": "ছবি মুছুন"
   },
   "locationPicker": {
@@ -2521,7 +2527,8 @@
     "pinHelpSet": "পিনটি কি আপনার বাসায়? না হলে সঠিক জায়গায় ট্যাপ করুন।",
     "addressLabel": "আপনার ঠিকানা",
     "addressPlaceholder": "বাসা নং, রোড, এলাকা, আর কাছের পরিচিত জায়গা (যেমন: বসুন্ধরা সিটির কাছে)",
-    "addressHint": "কালেক্টর এই ঠিকানা দেখে আপনার দরজায় আসবেন।"
+    "addressHint": "কালেক্টর এই ঠিকানা দেখে আপনার দরজায় আসবেন।",
+    "addressHintCollector": "আপনার মূল ঠিকানা। এই জায়গার আশেপাশের কাজ আপনাকে দেখানো হয়।"
   },
   "sell": {
     "numberLocale": "bn-BD",
@@ -2639,7 +2646,7 @@
       "address": "পিকআপ ঠিকানা",
       "photosHint": "ছবি দিলে কালেক্টররা আরও ভালো অফার পাঠাতে পারেন।"
     },
-    "kinds": "{count}টি ধরন",
+    "kinds": "{count, number}টি ধরন",
     "whichKind": "{item}: কোন ধরনের?",
     "whichKindHint": "যা যা আছে সব বেছে নিন। দাম ধরন অনুযায়ী আলাদা।",
     "groups": {
@@ -2889,7 +2896,7 @@
     "liveTrackingTitle": "সংগ্রহকারীর লাইভ অবস্থান"
   },
   "receiptV2": {
-    "title": "রসিদ, ভাঙারি বিক্রি",
+    "title": "ভাঙারি বিক্রির রসিদ",
     "loading": "রসিদ আনা হচ্ছে…",
     "loadError": "রসিদ আনা যায়নি। আবার চেষ্টা করুন।",
     "household": "বিক্রেতা (গৃহস্থালি)",
@@ -2910,7 +2917,7 @@
     "print": "প্রিন্ট / PDF সংরক্ষণ",
     "share": "শেয়ার করুন",
     "back": "পেছনে",
-    "verifiedReceipt": "সার্কুভো যাচাইকৃত ডিজিটাল রসিদ",
+    "verifiedReceipt": "সার্কুভো যাচাইকৃত",
     "pts": "পয়েন্টস",
     "printReceipt": "রসিদ প্রিন্ট করুন",
     "grade": "গ্রেড {grade}"
@@ -2990,12 +2997,12 @@
       "unassigned": "বরাদ্দ হয়নি",
       "inspect": "দেখুন",
       "inspecting": "খোলা আছে",
-      "offersCount": "{count}টি অফার",
-      "complaintsCount": "{count}টি অভিযোগ",
+      "offersCount": "{count, number}টি অফার",
+      "complaintsCount": "{count, number}টি অভিযোগ",
       "noPayment": "এখনও পেমেন্ট হয়নি",
       "exactKg": "{kg} কেজি নির্ধারিত",
       "estKg": "আনুমানিক {min}-{max} কেজি",
-      "weightRejectedBadge": "ওজন প্রত্যাখ্যান x{count}",
+      "weightRejectedBadge": "ওজন প্রত্যাখ্যান x{count, number}",
       "cashDisputedBadge": "নগদ অর্থ বিরোধ",
       "stoppedBadge": "বন্ধ করা হয়েছে",
       "noOfferBadge": "২৪ ঘণ্টা+ অফার নেই",
@@ -3045,7 +3052,7 @@
       "serviceArea": "সেবা এলাকা",
       "description": "গৃহস্থের বিবরণ",
       "photos": "আপলোড করা ছবি",
-      "photoAlt": "পিকআপ ছবি {index}",
+      "photoAlt": "পিকআপ ছবি {index, number}",
       "householdSection": "গৃহস্থ",
       "collectorSection": "বরাদ্দকৃত কালেক্টর",
       "viewPerson": "প্রোফাইল দেখুন",
@@ -3054,9 +3061,9 @@
       "itemsSection": "বর্জ্যের তালিকা ও ওজন",
       "estimatedWeight": "গৃহস্থের অনুমান: {min} থেকে {max} কেজি",
       "exactTotalWeight": "যাচাইকৃত মোট ওজন: {kg} কেজি",
-      "weightRejectionAlert": "ওজন {count} বার প্রত্যাখ্যান করা হয়েছে",
+      "weightRejectionAlert": "ওজন {count, number} বার প্রত্যাখ্যান করা হয়েছে",
       "lastRejectionReason": "কারণ: {reason}",
-      "offersSection": "অফারসমূহ ({count})",
+      "offersSection": "অফারসমূহ ({count, number})",
       "noOffers": "এখনও কোনো অফার জমা পড়েনি।",
       "offerStatuses": {
         "PENDING": "অপেক্ষমাণ",
@@ -3066,7 +3073,7 @@
       },
       "paymentSection": "পেমেন্ট",
       "noPaymentRecord": "এখনও কোনো পেমেন্ট শুরু হয়নি।",
-      "cashDisputeAlert": "নগদ অর্থ পরিশোধ নিয়ে বিরোধ ({count} বার)।",
+      "cashDisputeAlert": "নগদ অর্থ পরিশোধ নিয়ে বিরোধ ({count, number} বার)।",
       "openMoney": "অর্থ পাতায় দেখুন",
       "transactionId": "ট্রানজেকশন আইডি",
       "paymentMethods": {
@@ -3081,7 +3088,7 @@
         "CANCELLED": "বাতিল"
       },
       "stopEventsSection": "কালেক্টরের পিকআপ বন্ধের লগ",
-      "complaintsSection": "অভিযোগসমূহ ({count})",
+      "complaintsSection": "অভিযোগসমূহ ({count, number})",
       "openInbox": "ইনবক্সে দেখুন",
       "timelineSection": "অবস্থার সময়রেখা",
       "ratingSection": "গৃহস্থের রেটিং",
@@ -3347,7 +3354,7 @@
       "confirm": "পরিবর্তন প্রত্যাখ্যান করুন"
     },
     "common": {
-      "attachmentAlt": "সংযুক্ত ছবি {index}",
+      "attachmentAlt": "সংযুক্ত ছবি {index, number}",
       "previewTitle": "আপলোড করা ছবি",
       "previewAlt": "বড় আকারের ছবি",
       "kmUnit": "কিমি"

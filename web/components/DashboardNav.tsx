@@ -229,9 +229,9 @@ export function DashboardNav({
             </span>
           </div>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain pb-3 pt-5 [scrollbar-color:rgba(255,255,255,0.18)_transparent] [scrollbar-width:thin]">
+        <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain pb-2 pt-4 [@media(max-height:720px)]:pt-3 [scrollbar-color:rgba(255,255,255,0.18)_transparent] [scrollbar-width:thin]">
           {sections.map((section, sIdx) => (
-            <div key={sIdx} className="mb-5 last:mb-0">
+            <div key={sIdx} className="mb-4 last:mb-0 [@media(max-height:720px)]:mb-3">
               {section.section && (
                 <h3 className="px-6 mb-1.5 uppercase text-[11px] text-white/50 tracking-wider font-semibold">
                   {section.section}
@@ -255,7 +255,7 @@ export function DashboardNav({
                         }}
                         aria-current={isActive ? "page" : undefined}
                         className={cn(
-                          "group flex min-h-[44px] items-center rounded-xl py-2 text-body-sm font-medium transition-colors",
+                          "group flex min-h-[42px] items-center rounded-xl py-1.5 text-body-sm font-medium transition-colors [@media(max-height:720px)]:min-h-[38px] [@media(max-height:720px)]:py-1",
                           tabletSidebarMode === "expanded" ? "gap-3 px-3 lg:px-4" : "gap-3 px-4",
                           darkSurfaceFocusRing,
                           ringOffsetClasses[accent],

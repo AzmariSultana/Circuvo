@@ -241,12 +241,12 @@
       "submitSuccess": "Your complaint has been submitted successfully.",
       "loading": "Loading complaints...",
       "title": "Complaints",
-      "subtitle": "Track and manage your complaints",
-      "fileComplaint": "File a Complaint",
+      "subtitle": "Report a problem with a pickup, payment or household, and follow what happens.",
+      "fileComplaint": "File a complaint",
       "failedToLoad": "Failed to load",
       "empty": {
-        "title": "No complaints found",
-        "description": "You haven't filed any complaints yet."
+        "title": "No complaints",
+        "description": "If something goes wrong with a pickup or payment, file a complaint and we will look into it."
       },
       "complaintIdLabel": "Complaint ID:",
       "pickupLabel": "Pickup Request #{id}",
@@ -282,29 +282,32 @@
       "respondError": "Failed to send your response. Please try again."
     },
     "newModal": {
-      "title": "File a Complaint",
+      "title": "File a complaint",
       "errorTitle": "Could not submit complaint",
       "cancel": "Cancel",
       "submitting": "Submitting...",
-      "submit": "Submit Complaint",
+      "submit": "Submit complaint",
       "errors": {
-        "requestIdRequired": "A Request ID is required.",
+        "requestIdRequired": "Choose the pickup this is about.",
         "descriptionTooShort": "Description must be at least 10 characters.",
         "submitFailed": "Failed to submit the complaint.",
         "tooManyPhotos": "You can only upload up to 2 photos.",
         "photoTooLarge": "Each photo must be under 2MB."
       },
       "fields": {
-        "requestId": "Request ID",
-        "requestIdPlaceholder": "e.g. PKP-12345",
-        "requestIdHelper": "The ID of the pickup request this relates to.",
-        "againstUserId": "Against User ID",
-        "optional": "(Optional)",
+        "requestId": "Which pickup is this about?",
+        "requestIdPlaceholder": "Choose a pickup",
+        "requestIdHelper": "Your recent pickups, newest first.",
+        "againstUserId": "Against user ID",
+        "optional": "(optional)",
         "againstUserIdPlaceholder": "e.g. USR-54321",
-        "description": "Description",
-        "descriptionPlaceholder": "Please describe the issue in detail...",
-        "attachments": "Attachments (Max 2 photos, 2MB each)",
-        "attachmentsHelper": "Upload clear photos as evidence."
+        "description": "What happened?",
+        "descriptionPlaceholder": "Describe the problem in a few sentences (at least 10 characters).",
+        "attachments": "Photos (optional)",
+        "attachmentsHelper": "Up to 2 photos, 2 MB each.",
+        "noPickups": "You have no pickups yet, so there is nothing to report.",
+        "addPhotos": "Add photos",
+        "removePhoto": "Remove photo"
       }
     }
   },
@@ -471,7 +474,9 @@
       "collectorLogisticsAlt": "Collector's van carrying sorted recyclables along a route in Dhaka"
     },
     "showPassword": "Show password",
-    "hidePassword": "Hide password"
+    "hidePassword": "Hide password",
+    "showMore": "Show more",
+    "showLess": "Show less"
   },
   "rewardsPage": {
     "title": "Green Rewards",
@@ -812,8 +817,8 @@
     "uploading": "Uploading...",
     "changeProfilePhoto": "Change profile photo",
     "uploadProfilePhoto": "Upload profile photo",
-    "changePhoto": "Change Photo",
-    "uploadPhoto": "Upload Photo",
+    "changePhoto": "Change photo",
+    "uploadPhoto": "Upload photo",
     "fileHint": "JPEG, PNG, WEBP, or HEIC, max 10MB"
   },
   "changePinSection": {
@@ -979,22 +984,22 @@
     "savingCity": "Saving city corporation..."
   },
   "collectorProfile": {
-    "title": "My Profile & Area",
+    "title": "My profile & area",
     "subtitle": "Keep your phone, NID, vehicle info, and working area up to date.",
     "tabs": {
-      "profile": "Profile & Area",
+      "profile": "Profile & area",
       "preferences": "Alerts",
-      "security": "Password & Account"
+      "security": "Password & account"
     },
     "badges": {
-      "emailVerified": "Email Verified",
-      "emailUnverified": "Email Unverified"
+      "emailVerified": "Email verified",
+      "emailUnverified": "Email not verified"
     },
     "emailOptionalHint": "Add an email anytime to reset a forgotten PIN or password online and receive email updates.",
     "emailUnverifiedHint": "Email not verified yet.",
     "verifyEmailLink": "Verify now",
-    "personalInfo": "Personal Information",
-    "collectorBadge": "Collector Account",
+    "personalInfo": "Personal information",
+    "collectorBadge": "Collector account",
     "fullName": "Full name",
     "phone": "Phone",
     "phoneConfirm": {
@@ -1007,30 +1012,30 @@
     "email": "Email",
     "notSet": "Not set",
     "loadingProfile": "Loading your profile...",
-    "collectorProfileTitle": "Collector Details",
+    "collectorProfileTitle": "Collector details",
     "notSetUpYet": "Not set up yet",
     "loadingEllipsis": "Loading...",
     "setupIntro": "Complete your collector profile to start receiving pickup requests in your area.",
     "reverifyNote": "If you change any of these details, your profile will be <strong>temporarily paused</strong> while we re-verify your new information. You will not receive any new pickup requests until verification is complete.",
     "verificationRejectedTitle": "Verification Rejected",
     "vehicleAndId": "Vehicle & ID",
-    "vehicleType": "Vehicle Type",
-    "vehicleNumber": "Vehicle Reg. Number",
+    "vehicleType": "Vehicle type",
+    "vehicleNumber": "Vehicle registration number",
     "vehicleNumberPlaceholder": "e.g., Dhaka Metro Tha 11 2233",
-    "vehicleNumberHelper": "Must match standard BD format",
-    "licenseNumber": "Driving License",
+    "vehicleNumberHelper": "As written on the plate",
+    "licenseNumber": "Driving license",
     "licenseNumberPlaceholder": "e.g., DK 1234567890123",
-    "licenseNumberHelper": "Must be a valid Bangladeshi driving license",
-    "nidNumber": "NID Number",
+    "licenseNumberHelper": "As on your license card",
+    "nidNumber": "NID number",
     "nidNumberPlaceholder": "e.g., 1234567890",
-    "nidNumberHelper": "Must be 10, 13, or 17 digits",
-    "serviceArea": "Service Area",
-    "serviceAreaBaseLocation": "Base Location",
+    "nidNumberHelper": "10, 13 or 17 digits",
+    "serviceArea": "Service area",
+    "serviceAreaBaseLocation": "Base location",
     "locating": "Locating...",
-    "radius": "Radius:",
+    "radius": "Work radius",
     "radiusValue": "{value} km",
     "saving": "Saving...",
-    "saveCollectorDetails": "Save Details",
+    "saveCollectorDetails": "Save details",
     "detailsSavedDirect": "Collector details saved and submitted for admin verification.",
     "detailsSubmittedUpdateRequest": "Update request submitted for admin approval. Existing operations continue normally until reviewed.",
     "reapplyIntro": "Update any flagged details below and submit again for verification.",
@@ -1044,11 +1049,11 @@
     "emailRatings": "Email me about ratings and performance",
     "loadingPreferences": "Loading your saved preferences...",
     "verificationDoc": {
-      "title": "NID / Verification Document",
+      "title": "NID / verification document",
       "hint": "Upload a clear photo of your NID card (image file, max 5MB).",
       "previewAlt": "Uploaded verification document preview",
-      "upload": "Upload Document",
-      "replace": "Replace Document",
+      "upload": "Upload document",
+      "replace": "Replace document",
       "uploading": "Uploading document...",
       "uploaded": "Verification document uploaded."
     },
@@ -1078,7 +1083,7 @@
     },
     "pendingApprovalTitle": "Pending Admin Approval",
     "pendingApprovalBody": "Your profile update request was submitted on {date} and is waiting for admin approval. You cannot make further changes until it is reviewed. The form below shows your currently approved profile.",
-    "cityCorporation": "City Corporation",
+    "cityCorporation": "City corporation",
     "cityNotSet": "Not Set",
     "cityDncc": "Dhaka North City Corporation (DNCC)",
     "cityDscc": "Dhaka South City Corporation (DSCC)",
@@ -1313,18 +1318,18 @@
   "collectorNav": {
     "core": "Work",
     "dashboard": "Home",
-    "findJobs": "Find Jobs",
-    "myRoute": "Today's Route",
-    "paymentHistory": "Money & Work",
-    "recordsAndBilling": "My Scrap",
-    "stock": "My Stock",
-    "supportAndMore": "Help & Profile",
-    "complaints": "Help",
+    "findJobs": "Find jobs",
+    "myRoute": "Today's route",
+    "paymentHistory": "Money & work",
+    "recordsAndBilling": "My scrap",
+    "stock": "My stock",
+    "supportAndMore": "Support & profile",
+    "complaints": "Complaints",
     "profile": "Profile",
     "logout": "Log out",
     "more": "More",
     "loading": "Loading collector portal...",
-    "portalLabel": "Collector Portal",
+    "portalLabel": "Collector portal",
     "buyers": "Scrap buyers"
   },
   "collectorDashboard": {
@@ -1413,7 +1418,7 @@
     "noFeedbackAvailable": "No customer feedback yet.",
     "emptyHint": "Complete pickups cleanly and on time to get good feedback.",
     "householdUser": "Household",
-    "allHouseholdFeedback": "All Customer Feedback",
+    "allHouseholdFeedback": "All customer feedback",
     "noRatingsYet": "No ratings yet",
     "noRatingsDescription": "Complete pickups to earn ratings from households.",
     "rating": "rating",
@@ -1423,7 +1428,8 @@
     "recentFeedback": "Recent Feedback",
     "noCommentProvided": "No comment written",
     "noReviewsYet": "No feedback yet",
-    "completeToEarnFeedback": "Complete more pickups to get customer feedback."
+    "completeToEarnFeedback": "Complete more pickups to get customer feedback.",
+    "starsLabel": "{score, number} out of 5 stars"
   },
   "makePaymentModal": {
     "title": "Pay Household",
@@ -1440,7 +1446,7 @@
   },
   "collectorRoute": {
     "loading": "Loading today's route...",
-    "title": "Today's Pickups",
+    "title": "Today's pickups",
     "subtitle": "Follow your stops one by one to weigh scrap and pay households."
   },
   "routePlannerView": {
@@ -1495,7 +1501,7 @@
   },
   "collectorJobs": {
     "loading": "Loading jobs...",
-    "title": "Find Jobs",
+    "title": "Find jobs",
     "subtitle": "See pickup requests near you and send your price per kg."
   },
   "availableJobListItem": {
@@ -1595,7 +1601,7 @@
   "collectorPaymentHistory": {
     "loading": "Loading payments and completed pickups...",
     "loadError": "Could not load records right now.",
-    "title": "Money & Work",
+    "title": "Money & work",
     "subtitle": "Pay due pickups, check receipts, and view all finished collections.",
     "statusBanners": {
       "success": "Payment completed successfully.",
@@ -1604,7 +1610,7 @@
     },
     "tabs": {
       "payments": "Payments",
-      "collections": "Completed Pickups"
+      "collections": "Completed pickups"
     },
     "kpis": {
       "totalPaid": "Total paid",
@@ -1632,7 +1638,7 @@
       "methodNotSelected": "Not paid yet",
       "methodCash": "Cash",
       "toHousehold": "To {name}",
-      "payNow": "Pay Now",
+      "payNow": "Pay now",
       "receiptButton": "Receipt",
       "cashDisputedNotice": "Household marked cash not received ({count}x). Pay online or settle with household."
     }
@@ -2387,10 +2393,10 @@
     },
     "stepsAriaLabel": "Pickup steps",
     "steps": {
-      "start": "1. Go",
-      "pin": "2. Code",
-      "weight": "3. Weigh",
-      "pay": "4. Pay"
+      "start": "Go",
+      "pin": "Code",
+      "weight": "Weigh",
+      "pay": "Pay"
     },
     "start": "Start",
     "startBusy": "Starting...",
@@ -2521,7 +2527,8 @@
     "pinHelpSet": "Is the pin on your home? If not, tap the right spot.",
     "addressLabel": "Your address",
     "addressPlaceholder": "House no., road, area, and a landmark (e.g. near Bashundhara City)",
-    "addressHint": "The collector will use this to find your door."
+    "addressHint": "The collector will use this to find your door.",
+    "addressHintCollector": "Your base address. Jobs are matched around this point."
   },
   "sell": {
     "numberLocale": "en-BD",
@@ -2889,7 +2896,7 @@
     "liveTrackingTitle": "Live Collector Tracking"
   },
   "receiptV2": {
-    "title": "Receipt, scrap sold",
+    "title": "Scrap sale receipt",
     "loading": "Loading receipt…",
     "loadError": "Couldn't load this receipt. Please try again.",
     "household": "Sold by (household)",
@@ -2899,7 +2906,7 @@
     "amount": "Amount",
     "kgAt": "{kg, number} kg × {rate}",
     "total": "Total",
-    "paid": "PAID ({method})",
+    "paid": "Paid ({method})",
     "due": "Payment due",
     "online": "online",
     "cash": "cash",
@@ -2910,9 +2917,9 @@
     "print": "Print / save as PDF",
     "share": "Share",
     "back": "Back",
-    "verifiedReceipt": "Circuvo Verified Digital Receipt",
+    "verifiedReceipt": "Verified by Circuvo",
     "pts": "pts",
-    "printReceipt": "Print Receipt",
+    "printReceipt": "Print receipt",
     "grade": "grade {grade}"
   },
   "pastSales": {
@@ -3539,7 +3546,7 @@
     }
   },
   "collectorStock": {
-    "title": "My Stock & Handover",
+    "title": "My stock & handover",
     "subtitle": "See scrap you hold and request handover to the collection center.",
     "loading": "Loading stock...",
     "loadFailed": "Could not load your stock right now.",
@@ -3564,7 +3571,7 @@
     "submitting": "Sending...",
     "handoverPending": "Waiting for center check",
     "handoverDisabled": "Handover paused",
-    "requestHandover": "Hand Over to Center",
+    "requestHandover": "Hand over to center",
     "handoversDisabledNote": "Handover requests are paused right now.",
     "alreadyPendingNote": "You already have a handover waiting for center check.",
     "historyTitle": "Past handovers",

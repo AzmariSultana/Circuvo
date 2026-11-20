@@ -126,124 +126,99 @@ export function ReceiptContent({ pickupId, onRateCollector }: { pickupId: string
 
   return (
     <div className="flex flex-col bg-white text-neutral-900">
-      {/* Mint-to-Emerald Receipt Header */}
-      <header className="flex items-start justify-between gap-4 border-b border-[#CBEAD9] bg-gradient-to-br from-[#EFF9F4] via-[#F5FBF8] to-[#DCF2E7] px-5 py-5 pr-16 print:pr-5">
-        <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-0.5 text-[11px] font-bold text-[#147D64] border border-[#CBEAD9] shadow-xs mb-1.5">
-            <Leaf className="h-3 w-3 text-[#15803D]" aria-hidden="true" />
-            <span>{t("verifiedReceipt")}</span>
-          </span>
-          <p className="font-heading text-h3 font-extrabold text-neutral-900 leading-tight">{t("title")}</p>
-        </div>
-        <div className="text-right text-body-sm shrink-0">
-          <p className="inline-block rounded-lg bg-white px-2.5 py-0.5 font-data font-bold text-[#147D64] border border-[#CBEAD9]">
-            {orderNumber(detail.id)}
-          </p>
-          <p className="mt-1 text-caption font-medium text-neutral-600">
-            {date(payment?.updatedAt ?? detail.updatedAt)}
-          </p>
-        </div>
+      {/* Header: what this is, the order code and the date */}
+      <header className="border-b border-neutral-100 px-5 py-5 pr-16 print:pr-5 sm:px-6">
+        <p className="inline-flex items-center gap-1.5 text-caption font-semibold text-[#147D64]">
+          <Leaf className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>{t("verifiedReceipt")}</span>
+        </p>
+        <h2 className="mt-1 font-heading text-h3 font-bold leading-tight text-neutral-900">{t("title")}</h2>
+        <p className="mt-1 text-caption text-neutral-500">
+          <span className="font-data font-semibold text-neutral-700">{orderNumber(detail.id)}</span>
+          {" · "}
+          {date(payment?.updatedAt ?? detail.updatedAt)}
+        </p>
       </header>
 
-      <div className="flex flex-col gap-5 p-5 sm:p-6">
-        {/* Parties Card */}
-        <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-2xl border border-[#DFECE5] bg-[#F7FCF9] p-4 text-body-sm">
+      <div className="flex flex-col gap-5 px-5 py-5 sm:px-6">
+        {/* Who sold and who bought */}
+        <dl className="grid grid-cols-2 gap-4 text-body-sm">
           <div>
-            <dt className="text-caption font-semibold uppercase tracking-wider text-neutral-500">{t("household")}</dt>
-            <dd className="mt-0.5 font-heading font-bold text-neutral-900">
+            <dt className="text-caption text-neutral-500">{t("household")}</dt>
+            <dd className="mt-0.5 font-semibold text-neutral-900">
               {payment?.customer.fullName ?? detail.requester?.fullName ?? "-"}
             </dd>
           </div>
           <div>
-            <dt className="text-caption font-semibold uppercase tracking-wider text-neutral-500">{t("collector")}</dt>
-            <dd className="mt-0.5 font-heading font-bold text-neutral-900">
+            <dt className="text-caption text-neutral-500">{t("collector")}</dt>
+            <dd className="mt-0.5 font-semibold text-neutral-900">
               {tracking.collector?.fullName ?? payment?.payer.fullName ?? detail.collector?.fullName ?? "-"}
             </dd>
           </div>
         </dl>
 
-        {/* Verified Line Items Table with MaterialCategorySticker */}
-        <div className="overflow-hidden rounded-2xl border border-[#DFECE5]">
-          <table className="w-full border-collapse text-body-sm">
-            <thead>
-              <tr className="border-b border-[#DFECE5] bg-[#F2FAF6] text-left text-caption font-bold uppercase tracking-wider text-neutral-600">
-                <th className="px-4 py-2.5">{t("item")}</th>
-                <th className="px-4 py-2.5 text-right">{t("weightRate")}</th>
-                <th className="px-4 py-2.5 text-right">{t("amount")}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-neutral-100 bg-white">
-              {lines.map((l) => (
-                <tr key={l.id}>
-                  <td className="px-4 py-3">
-                    <div className="flex items-center gap-2.5">
-                      <MaterialCategorySticker category={l.category} className="h-7 w-8 shrink-0" />
-                      <span className="font-semibold text-neutral-900">{l.name}</span>
-                    </div>
-                  </td>
-                  <td className="px-4 py-3 text-right font-data text-neutral-700 tabular-nums">
-                    {t("kgAt", { kg: l.kg, rate: taka(l.rate) })}
-                  </td>
-                  <td className="px-4 py-3 text-right font-data font-bold text-neutral-900 tabular-nums">
-                    {taka(l.kg * l.rate)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-            <tfoot>
-              <tr className="border-t-2 border-[#CBEAD9] bg-[#F7FCF9]">
-                <td colSpan={2} className="px-4 py-3.5 font-heading text-body font-bold text-neutral-900">
-                  {t("total")}
+        {/* Items, weights and the total */}
+        <table className="w-full border-collapse text-body-sm">
+          <thead>
+            <tr className="border-b border-neutral-200 text-left text-caption text-neutral-500">
+              <th className="pb-2 font-medium">{t("item")}</th>
+              <th className="pb-2 text-right font-medium">{t("weightRate")}</th>
+              <th className="pb-2 text-right font-medium">{t("amount")}</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-neutral-100">
+            {lines.map((l) => (
+              <tr key={l.id}>
+                <td className="py-3 pr-3">
+                  <div className="flex items-center gap-2">
+                    <MaterialCategorySticker category={l.category} className="h-6 w-7 shrink-0" />
+                    <span className="font-medium text-neutral-900">{l.name}</span>
+                  </div>
                 </td>
-                <td className="px-4 py-3.5 text-right font-data text-[22px] font-extrabold text-[#0F6E52] tabular-nums">
-                  {taka(total)}
+                <td className="whitespace-nowrap py-3 text-right tabular-nums text-neutral-600">
+                  {t("kgAt", { kg: l.kg, rate: taka(l.rate) })}
+                </td>
+                <td className="whitespace-nowrap py-3 pl-3 text-right font-semibold tabular-nums text-neutral-900">
+                  {taka(l.kg * l.rate)}
                 </td>
               </tr>
-            </tfoot>
-          </table>
-        </div>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr className="border-t border-neutral-300">
+              <td colSpan={2} className="pt-3 text-body font-semibold text-neutral-900">
+                {t("total")}
+              </td>
+              <td className="pt-3 text-right font-data text-[22px] font-bold tabular-nums text-[#147D64]">{taka(total)}</td>
+            </tr>
+          </tfoot>
+        </table>
 
-        {/* Payment Verification Seal */}
-        <div
-          className={cn(
-            "flex flex-col gap-1.5 rounded-2xl border p-4",
-            payment
-              ? "border-[#CBEAD9] bg-[#EAF8F2] text-[#0F6E52]"
-              : "border-warning-500/40 bg-warning-50 text-warning-800",
-          )}
-        >
-          <div className="flex items-center gap-2 text-body font-bold">
+        {/* Payment and points: plain lines */}
+        <div className="flex flex-col gap-2 border-t border-neutral-100 pt-4 text-body-sm">
+          <p className={cn("flex items-center gap-2 font-semibold", payment ? "text-[#147D64]" : "text-warning-700")}>
             {payment ? (
-              <CheckCircle2 className="h-5 w-5 shrink-0 text-[#15803D]" aria-hidden="true" />
+              <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
             ) : (
-              <Clock className="h-5 w-5 shrink-0 text-warning-700" aria-hidden="true" />
+              <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
             )}
             <span>{payment ? t("paid", { method: method ?? "" }) : t("due")}</span>
-          </div>
+          </p>
           {payment?.transactionId && (
-            <span className="break-all font-data text-caption font-medium text-neutral-700">
-              {t("txn", { id: payment.transactionId })}
-            </span>
+            <p className="break-all pl-6 font-data text-caption text-neutral-500">{t("txn", { id: payment.transactionId })}</p>
+          )}
+          {(detail.pointsEarned ?? 0) > 0 && (
+            <p className="flex items-center gap-2 text-neutral-700">
+              <Sparkles className="h-4 w-4 shrink-0 text-[#147D64]" aria-hidden="true" />
+              <span>{t("points", { points: detail.pointsEarned ?? 0 })}</span>
+            </p>
           )}
         </div>
 
-        {/* Green Points Earned Badge */}
-        {(detail.pointsEarned ?? 0) > 0 && (
-          <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#CBEAD9] bg-gradient-to-r from-[#EFF9F4] to-[#FFFFFF] px-4 py-3">
-            <span className="inline-flex items-center gap-2 text-body-sm font-bold text-[#147D64]">
-              <Sparkles className="h-4 w-4 shrink-0 text-[#15803D]" aria-hidden="true" />
-              <span>{t("points", { points: detail.pointsEarned ?? 0 })}</span>
-            </span>
-            <span className="rounded-full bg-[#147D64] px-2.5 py-0.5 font-data text-caption font-bold text-white">
-              +{nf.format(detail.pointsEarned ?? 0)} {t("pts")}
-            </span>
-          </div>
-        )}
-
-        {/* Rating & Print Footer */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-1 print:hidden">
+        {/* Rating and print */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-neutral-100 pt-4 print:hidden">
           {detail.rating ? (
-            <p className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-200 bg-neutral-50 px-3.5 py-2 text-body-sm font-semibold text-neutral-800">
+            <p className="inline-flex items-center gap-1.5 text-body-sm text-neutral-700">
               <span>{t("rated")}</span>
               {Array.from({ length: detail.rating.score }).map((_, i) => (
                 <Icon key={i} icon={Star} size="sm" className="fill-warning-500 text-warning-500" aria-hidden />
@@ -253,7 +228,7 @@ export function ReceiptContent({ pickupId, onRateCollector }: { pickupId: string
             <button
               type="button"
               onClick={onRateCollector}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-primary-700 px-4 text-body-sm font-semibold text-white hover:bg-primary-800 transition-colors"
+              className="inline-flex min-h-[40px] items-center gap-2 rounded-full bg-[#147D64] px-4 text-body-sm font-semibold text-white transition-colors hover:bg-[#0F6550]"
             >
               <Star className="h-4 w-4" aria-hidden="true" />
               <span>{t("rate")}</span>
@@ -265,9 +240,9 @@ export function ReceiptContent({ pickupId, onRateCollector }: { pickupId: string
           <button
             type="button"
             onClick={() => typeof window !== "undefined" && window.print()}
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-neutral-300 bg-white px-4 text-body-sm font-semibold text-neutral-800 hover:bg-neutral-50 transition-colors"
+            className="inline-flex min-h-[40px] items-center gap-2 rounded-full border border-neutral-200 bg-white px-4 text-body-sm font-semibold text-neutral-800 transition-colors hover:bg-neutral-50"
           >
-            <Printer className="h-4 w-4 text-neutral-600" aria-hidden="true" />
+            <Printer className="h-4 w-4 text-neutral-500" aria-hidden="true" />
             <span>{t("printReceipt")}</span>
           </button>
         </div>

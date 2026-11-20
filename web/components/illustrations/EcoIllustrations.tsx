@@ -138,14 +138,19 @@ export function CollectorLogisticsArtwork({ className }: { className?: string })
         className,
       )}
     >
-      <Image
-        src="/images/collector-logistics-banner.png"
-        alt={tCommon("illustrations.collectorLogisticsAlt")}
-        width={960}
-        height={540}
-        className="w-full h-full object-contain object-bottom scale-[1.03] [mask-image:radial-gradient(ellipse_92%_90%_at_55%_52%,black_72%,transparent_100%)]"
-        priority
-      />
+      {/* The picture has a solid light background (no transparency). Sized to its own shape so the soft
+          edge fade lands on the picture itself, and multiplied so its near-white background melts into
+          whatever green surface it sits on. */}
+      <div className="relative aspect-[1376/768] h-full max-h-full max-w-full [mask-image:radial-gradient(ellipse_50%_50%_at_50%_50%,black_62%,transparent_100%)]">
+        <Image
+          src="/images/collector-logistics-banner.png"
+          alt={tCommon("illustrations.collectorLogisticsAlt")}
+          fill
+          sizes="(min-width: 1024px) 480px, 90vw"
+          className="object-contain mix-blend-multiply"
+          priority
+        />
+      </div>
     </div>
   );
 }
