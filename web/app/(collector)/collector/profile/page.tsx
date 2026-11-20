@@ -611,9 +611,9 @@ function CollectorProfileInner() {
           )}
 
           {extras?.pendingProfileUpdate ? (
-            <div className="rounded-2xl border border-role-collector-500/30 bg-role-collector-50/70 p-5 shadow-sm">
-              <h3 className="text-body font-bold text-role-collector-900">{t("pendingApprovalTitle")}</h3>
-              <p className="mt-1 text-body-sm font-medium text-role-collector-700">
+            <div className="rounded-2xl border border-warning-500/30 bg-warning-50 px-4 py-3">
+              <h3 className="text-body-sm font-bold text-warning-700">{t("pendingApprovalTitle")}</h3>
+              <p className="mt-0.5 text-body-sm text-warning-700">
                 {t("pendingApprovalBody", {
                   date: dateFmt.format(new Date(extras.pendingProfileUpdate.createdAt)),
                 })}
@@ -625,7 +625,7 @@ function CollectorProfileInner() {
             </div>
           ) : verifStatus === "APPROVED" ? (
             <div className="flex flex-col gap-3">
-              <p className="rounded-2xl bg-warning-50 px-4 py-3 text-body-sm text-warning-800">
+              <p className="rounded-2xl bg-warning-50 px-4 py-3 text-body-sm text-warning-700">
                 {t.rich("reverifyNote", { strong: (chunks) => <strong className="font-bold">{chunks}</strong> })}
               </p>
               {extras?.latestRejectedProfileUpdate && (

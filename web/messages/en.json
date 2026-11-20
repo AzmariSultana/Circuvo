@@ -1084,8 +1084,8 @@
       "title": "Language Preferences",
       "description": "Choose your preferred language for the application interface."
     },
-    "pendingApprovalTitle": "Pending Admin Approval",
-    "pendingApprovalBody": "Your profile update request was submitted on {date} and is waiting for admin approval. You cannot make further changes until it is reviewed. The form below shows your currently approved profile.",
+    "pendingApprovalTitle": "Waiting for admin approval",
+    "pendingApprovalBody": "You sent a profile update on {date}. You can make new changes after it is reviewed. Below is your current approved profile.",
     "cityCorporation": "City corporation",
     "cityNotSet": "Not Set",
     "cityDncc": "Dhaka North City Corporation (DNCC)",
