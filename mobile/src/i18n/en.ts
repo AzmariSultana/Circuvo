@@ -309,6 +309,8 @@ const en = {
   },
 
   request: {
+    byPhone: "Prefer to talk?",
+    byPhoneBody: (phone: string) => `Call ${phone} and our team will book the pickup for you.`,
     eyebrow: "New pickup",
     title: "What are you recycling?",
     scanPrompt: "Not sure what it is?",

@@ -6,6 +6,7 @@ const schema = z.object({
   apiUrl: z.url({ error: "EXPO_PUBLIC_API_URL must be a URL like http://localhost:4000/api/v1" }),
   appOrigin: z.url({ error: "EXPO_PUBLIC_APP_ORIGIN must be an origin listed in the server's CLIENT_ORIGIN" }),
   cloudinaryCloudName: z.string(),
+  supportHotline: z.string(),
   mockApi: z.boolean(),
 });
 
@@ -14,6 +15,8 @@ const parsed = schema.safeParse({
   apiUrl: process.env.EXPO_PUBLIC_API_URL,
   appOrigin: process.env.EXPO_PUBLIC_APP_ORIGIN,
   cloudinaryCloudName: process.env.EXPO_PUBLIC_CLOUDINARY_CLOUD_NAME ?? "",
+  // Same number as the web's NEXT_PUBLIC_SUPPORT_HOTLINE (and its default).
+  supportHotline: process.env.EXPO_PUBLIC_SUPPORT_HOTLINE?.trim() || "01234567891",
   // Dev-only in-memory API (src/api/mock); never honoured in release builds.
   mockApi: __DEV__ && process.env.EXPO_PUBLIC_MOCK_API === "1",
 });

@@ -2,8 +2,9 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { PageContainer } from "@/components/PageContainer";
-import { ClipboardList, Users, Handshake, Scale, Banknote } from "lucide-react";
+import { ClipboardList, Users, Handshake, Scale, Banknote, PhoneCall } from "lucide-react";
 import { landingType } from "@/components/landingType";
+import { getSupportHotline, getSupportHotlineHref } from "@/lib/support";
 
 // The whole process at a glance: five steps in a row joined by a line (a vertical list on phones).
 // No carousel, so nothing is hidden and nothing jumps.
@@ -18,6 +19,7 @@ const steps = [
 export function HowItWorks() {
   const t = useTranslations("howItWorks");
   const nf = new Intl.NumberFormat(useLocale() === "bn" ? "bn-BD" : "en");
+  const hotline = getSupportHotline();
 
   return (
     <section
@@ -69,6 +71,21 @@ export function HowItWorks() {
             </li>
           ))}
         </ol>
+
+        {/* People without a smartphone sell through the call center: the helpline books the pickup for them. */}
+        <p className="mx-auto mt-5 sm:mt-10 flex w-fit max-w-full items-center gap-2.5 rounded-2xl border border-primary-200 bg-white px-4 py-2.5 text-[14px] sm:text-[15px] font-medium text-neutral-700 shadow-sm text-pretty">
+          <PhoneCall aria-hidden className="h-4 w-4 shrink-0 text-primary-700" />
+          <span>
+            {t.rich("byPhone", {
+              phone: hotline,
+              link: (chunks) => (
+                <a href={getSupportHotlineHref(hotline)} className="font-data font-bold text-primary-700 underline-offset-2 hover:underline">
+                  {chunks}
+                </a>
+              ),
+            })}
+          </span>
+        </p>
       </PageContainer>
     </section>
   );

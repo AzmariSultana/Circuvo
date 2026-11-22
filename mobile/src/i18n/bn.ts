@@ -305,6 +305,8 @@ const bn: Dictionary = {
   },
 
   request: {
+    byPhone: "কথা বলে দিতে চান?",
+    byPhoneBody: (phone: string) => `${phone} নম্বরে কল করুন, আমাদের টিম আপনার পিকআপ বুক করে দেবে।`,
     eyebrow: "নতুন পিকআপ",
     title: "আপনি কী রিসাইকেল করছেন?",
     scanPrompt: "নিশ্চিত নন এটা কী?",

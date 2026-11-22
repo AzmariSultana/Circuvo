@@ -1132,7 +1132,7 @@
     "footer": {
       "tagline": "Building a cleaner, greener, and smarter Bangladesh.",
       "copyright": "© {year} Circuvo. All rights reserved.",
-      "hotlinePrefix": "Helpline:",
+      "hotlinePrefix": "Sell or get help:",
       "links": {
         "label": "Site links",
         "collectors": "For collectors",
@@ -1236,7 +1236,8 @@
         "title": "Get paid",
         "description": "Cash or mobile banking, plus Green Points for every sale."
       }
-    }
+    },
+    "byPhone": "No smartphone? Call <link>{phone}</link> and our team will book the pickup for you."
   },
   "features": {
     "badge": "Why Circuvo",
@@ -2671,7 +2672,8 @@
     "photoPrompt": {
       "title": "Not sure what to choose?",
       "button": "Add a photo"
-    }
+    },
+    "byPhone": "Prefer to talk? Call <link>{phone}</link> and we will book the pickup for you."
   },
   "mySales": {
     "title": "My sales",
@@ -3526,7 +3528,7 @@
     "helpButtonLabel": "Help",
     "helpButtonAria": "Open help and support",
     "sheetTitle": "Help & support",
-    "hotlineTitle": "Support helpline",
+    "hotlineTitle": "Sell by phone or get help",
     "callNow": "Call now",
     "resolvedBanner": "This conversation was marked resolved. Send a message below to reopen it anytime.",
     "loadingMessages": "Loading messages...",
@@ -3540,7 +3542,7 @@
     "pickupIssueHint": "Problem with a pickup?",
     "reportPickupIssue": "Report pickup issue",
     "needImmediateHelp": "Need quick help?",
-    "hotlineInline": "Call our helpline at {phone} or chat with support.",
+    "hotlineInline": "Call our helpline at {phone} to sell by phone or get help, or chat with support.",
     "callHotlineNumber": "Call {phone}",
     "openLiveChat": "Live support chat",
     "errors": {

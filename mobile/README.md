@@ -26,6 +26,7 @@ cp .env.example .env
 | `EXPO_PUBLIC_API_URL` | API base URL including `/api/v1` |
 | `EXPO_PUBLIC_APP_ORIGIN` | An origin listed in the server's `CLIENT_ORIGIN`. Native requests send it as `Origin` to pass the server's CSRF check |
 | `EXPO_PUBLIC_CLOUDINARY_CLOUD_NAME` | Same value as the web's `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME`; used to render avatars and photos |
+| `EXPO_PUBLIC_SUPPORT_HOTLINE` | Same value as the web's `NEXT_PUBLIC_SUPPORT_HOTLINE`; the helpline households call to sell by phone |
 | `EXPO_PUBLIC_MOCK_API` | `1` runs the app against an in-memory mock API (dev builds only), see below |
 
 Keep `EXPO_PUBLIC_API_URL` on `localhost` for development: on a phone or emulator, dev builds automatically swap `localhost` for the address of the computer Expo is serving from (see `src/lib/env.ts`). Set a real host only for release builds.

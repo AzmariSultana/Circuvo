@@ -90,7 +90,7 @@ Write-heavy flows (create pickup, offers, weighing) need an authenticated test; 
 **Product and legal**
 
 - [ ] Lawyer reviews `/privacy`, `/terms` and `/refund` (drafted from how the app actually works).
-- [ ] Set real contact details (`NEXT_PUBLIC_SUPPORT_HOTLINE`, the default is a placeholder).
+- [ ] Set real contact details (`NEXT_PUBLIC_SUPPORT_HOTLINE` on the web and `EXPO_PUBLIC_SUPPORT_HOTLINE` in the mobile app, the default is a placeholder).
 - [ ] Decide whether e-waste stays enabled (Admin → Settings → Materials & grading). The Hazardous Waste (E-waste) Management Rules 2021 apply; restrict it until a licensed partner is in place.
 - [ ] Platform fees (Admin → Finance) start at 0%. Change only after the pilot shows collector economics can bear it.
 - [ ] Government handovers: only add authorised facilities with a written agreement on file.

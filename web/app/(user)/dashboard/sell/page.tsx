@@ -14,6 +14,7 @@ import {
   ChevronLeft,
   CircleCheck,
   MapPin,
+  PhoneCall,
   Sparkles,
 } from "lucide-react";
 import { Avatar } from "@/components/Avatar";
@@ -39,6 +40,7 @@ import { resolveApiError } from "@/lib/apiError";
 import { cn } from "@/lib/utils";
 import { isValidBangladeshiPhoneNumber } from "@/lib/phoneNumber";
 import { portalType } from "@/components/portalType";
+import { getSupportHotline, getSupportHotlineHref } from "@/lib/support";
 
 type Tile = { key: string; category: WasteCategory; label: string; price?: { pricePerKgMin: number; pricePerKgMax: number } };
 
@@ -874,6 +876,20 @@ function SellPageContent() {
                   </span>
                 </p>
               )}
+              {/* Same helpline the call center answers: staff can book this pickup by phone. */}
+              <p className="mt-4 flex items-center gap-2 border-t border-[#DFECE5] pt-3 text-caption leading-snug text-neutral-600">
+                <PhoneCall className="h-4 w-4 shrink-0 text-[#147D64]" aria-hidden="true" />
+                <span>
+                  {t.rich("byPhone", {
+                    phone: getSupportHotline(),
+                    link: (chunks) => (
+                      <a href={getSupportHotlineHref()} className="font-data font-semibold text-[#147D64] hover:underline">
+                        {chunks}
+                      </a>
+                    ),
+                  })}
+                </span>
+              </p>
             </section>
         )}
         </div>
