@@ -283,7 +283,7 @@ export function SupportInboxTab({ onCountsChanged }: SupportInboxTabProps) {
         <ErrorBanner>{actionError ?? loadErrorMessage}</ErrorBanner>
       )}
 
-      {!isInitialLoading && threads.length === 0 ? (
+      {!isInitialLoading && threads.length === 0 && !selectedThreadId ? (
         <div className="flex items-start gap-3 rounded-3xl border border-[#DFECE5] bg-white px-5 py-6 shadow-sm sm:px-6">
           <Headset className="mt-0.5 h-5 w-5 shrink-0 text-neutral-300" aria-hidden="true" />
           <div>
