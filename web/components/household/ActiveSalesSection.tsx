@@ -8,6 +8,7 @@ import { ReceiptModal } from "@/components/ReceiptModal";
 import { listPickups, type PickupRequestSummary } from "@/lib/api/pickups";
 import { resolveApiError } from "@/lib/apiError";
 import { getTrackingSocket, PICKUP_JOIN_EVENT, PICKUP_STATUS_EVENT, type PickupStatusPayload } from "@/lib/socket";
+import { Truck } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 export function ActiveSalesSection() {
@@ -217,9 +218,15 @@ export function ActiveSalesSection() {
         </div>
       ) : !loadError ? (
         // The page header already has the "Sell" button - no second one here.
-        <p className="rounded-2xl border border-dashed border-neutral-300 bg-white p-8 text-center text-body text-neutral-600">
-          {t("emptyDescription")}
-        </p>
+        <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-neutral-300 bg-white p-10 text-center">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#EAF7F0] text-[#147D64]">
+            <Truck className="h-6 w-6" aria-hidden="true" />
+          </div>
+          <div>
+            <p className="text-body font-semibold text-neutral-900">{t("emptyDescription")}</p>
+            <p className="mt-1 max-w-md text-body-sm text-neutral-600">{t("emptyHint")}</p>
+          </div>
+        </div>
       ) : null}
 
       {receiptModalPickupId && (

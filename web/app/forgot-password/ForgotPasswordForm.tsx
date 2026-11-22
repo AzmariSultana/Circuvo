@@ -16,6 +16,7 @@ import { isValidPin, normalizeDigits, normalizePin } from "@/lib/phoneNumber";
 import { getSupportHotline, getSupportHotlineHref } from "@/lib/support";
 import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
+import { landingType } from "@/components/landingType";
 
 const RESEND_COOLDOWN_SECONDS = 60;
 
@@ -128,8 +129,8 @@ export function ForgotPasswordForm() {
         <Card>
           {step === "email" ? (
             <>
-              <h1 className="text-h3 text-neutral-900">{t("stepEmail.title")}</h1>
-              <p className="mt-1 text-body-sm text-neutral-600">
+              <h1 className={landingType.sectionTitle}>{t("stepEmail.title")}</h1>
+              <p className={`mt-2 ${landingType.sectionSubtitle}`}>
                 {t("stepEmail.description")}
               </p>
 
@@ -172,8 +173,8 @@ export function ForgotPasswordForm() {
             </>
           ) : (
             <>
-              <h1 className="text-h3 text-neutral-900">{t("stepReset.title")}</h1>
-              <p className="mt-1 text-body-sm text-neutral-600">
+              <h1 className={landingType.sectionTitle}>{t("stepReset.title")}</h1>
+              <p className={`mt-2 ${landingType.sectionSubtitle}`}>
                 {t.rich("stepReset.description", {
                   email,
                   highlight: (chunks) => <span className="font-medium text-neutral-700">{chunks}</span>,

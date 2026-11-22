@@ -4,22 +4,11 @@ import { itemKey, useMaterialName } from "@/lib/materials";
 import * as React from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import {
-  AlertTriangle,
-  Banknote,
-  CheckCircle2,
-  ChevronRight,
-  Clock,
-  MapPin,
-  Package,
-  Phone,
-  Route,
-  Search,
-  Star,
-} from "lucide-react";
+import { AlertTriangle, ChevronRight, MapPin, Package, Phone, Route, Search } from "lucide-react";
 import { Avatar } from "@/components/Avatar";
 import { CollectorMain } from "@/components/collector/CollectorMain";
 import { CollectorRecentFeedback } from "@/components/CollectorRecentFeedback";
+import { portalType } from "@/components/portalType";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import {
   CollectorLogisticsArtwork,
@@ -279,17 +268,15 @@ export default function CollectorDashboardPage() {
         <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 items-center gap-4">
           <div className="flex flex-col justify-center gap-4 lg:col-span-6">
             <div className="min-w-0">
-              <h1 className="font-heading text-h1 text-neutral-900 tracking-tight leading-tight">
+              <h1 className={portalType.pageTitle}>
                 {t(`greeting.${greetingKey}`)}, {firstName}
               </h1>
-              <p className="mt-1 max-w-xl text-body-sm sm:text-body text-neutral-600">
-                {t("greeting.subtitle")}
-              </p>
+              <p className={portalType.pageIntro}>{t("greeting.subtitle")}</p>
             </div>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
               {/* Availability Toggle Pill */}
-              <div className="flex items-center gap-3 rounded-2xl border border-white/90 bg-white/95 backdrop-blur-sm px-4 py-3 shadow-sm">
+              <div className="flex min-h-[48px] items-center gap-3 rounded-full border border-[#D4ECE0] bg-white/95 py-2 pl-2.5 pr-5 shadow-sm">
                 <button
                   type="button"
                   role="switch"
@@ -326,7 +313,7 @@ export default function CollectorDashboardPage() {
 
               <Link
                 href={hasDueWork ? "/collector/route" : "/collector/jobs"}
-                className="inline-flex min-h-[48px] shrink-0 items-center justify-center gap-2 rounded-xl bg-primary-700 px-5 text-body font-semibold text-white shadow-sm transition-colors hover:bg-primary-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2"
+                className="inline-flex min-h-[48px] shrink-0 items-center justify-center gap-2 rounded-full bg-[#147D64] px-6 text-body-sm font-bold text-white shadow-sm transition-colors hover:bg-[#0F6550] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2"
               >
                 {hasDueWork ? (
                   <>
@@ -348,109 +335,74 @@ export default function CollectorDashboardPage() {
           </div>
         </div>
 
-        {/* 4 Horizontal Icon-Left KPI Capsules */}
-        <div
-          aria-label={t("kpis.sectionLabel")}
-          className="relative z-10 mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"
-        >
-          <Link
-            href="/collector/payment-history?tab=collections"
-            className="group flex items-start gap-4 rounded-2xl border border-white/90 bg-white/95 backdrop-blur-sm p-4 shadow-[0_4px_18px_-4px_rgba(13,87,71,0.06)] transition-all hover:-translate-y-[1px] hover:border-role-collector-500/40 hover:shadow-md"
-          >
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#E6F6EE] text-[#147D64]">
-              <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <span className="block text-[13px] font-medium text-neutral-500">
-                {t("kpis.completedTitle")}
-              </span>
-              {isLoading ? (
-                <div className="mt-1 h-7 w-16 animate-pulse rounded bg-neutral-200" />
-              ) : (
-                <p className="mt-1 font-data text-[22px] font-extrabold tabular-nums text-neutral-900 leading-none">
-                  {intFmt.format(summary?.completedPickupsCount ?? 0)}
-                </p>
-              )}
-              <p className="mt-1 text-[12px] text-neutral-500 truncate">{t("kpis.completedSub")}</p>
-            </div>
-          </Link>
+      </section>
 
+      {/* Headline numbers: one plain strip with dividers, each opening its page */}
+      <section
+        aria-label={t("kpis.sectionLabel")}
+        className="grid grid-cols-2 overflow-hidden rounded-3xl border border-[#DFECE5] bg-white shadow-sm lg:grid-cols-4"
+      >
+        {[
+          {
+            key: "completed",
+            href: "/collector/payment-history?tab=collections",
+            label: t("kpis.completedTitle"),
+            value: intFmt.format(summary?.completedPickupsCount ?? 0),
+            sub: t("kpis.completedSub"),
+          },
+          {
+            key: "paid",
+            href: "/collector/payment-history?tab=payments",
+            label: t("kpis.paidTitle"),
+            value: `৳${intFmt.format(Math.round(summary?.totalPaidBdt ?? 0))}`,
+            sub:
+              (summary?.awaitingPaymentCount ?? 0) > 0
+                ? t("kpis.paidPendingSub", { count: summary?.awaitingPaymentCount ?? 0 })
+                : t("kpis.paidSub"),
+          },
+          {
+            key: "stock",
+            href: "/collector/stock",
+            label: t("kpis.stockTitle"),
+            value: `${decFmt.format(summary?.currentStockKg ?? 0)} ${t("unitKg")}`,
+            sub:
+              (summary?.pendingHandoverKg ?? 0) > 0
+                ? t("kpis.stockPendingSub", { kg: decFmt.format(summary?.pendingHandoverKg ?? 0) })
+                : t("kpis.stockSub"),
+          },
+          {
+            key: "rating",
+            href: "#collector-recent-feedback",
+            label: t("kpis.ratingTitle"),
+            value:
+              totalRatings > 0 && averageRating != null
+                ? `${ratingFmt.format(averageRating)} / ${intFmt.format(5)}`
+                : "–",
+            sub: totalRatings > 0 ? t("kpis.ratingCount", { count: totalRatings }) : t("kpis.noRatingsYet"),
+          },
+        ].map((k, i) => (
           <Link
-            href="/collector/payment-history?tab=payments"
-            className="group flex items-start gap-4 rounded-2xl border border-white/90 bg-white/95 backdrop-blur-sm p-4 shadow-[0_4px_18px_-4px_rgba(13,87,71,0.06)] transition-all hover:-translate-y-[1px] hover:border-role-collector-500/40 hover:shadow-md"
+            key={k.key}
+            href={k.href}
+            className={cn(
+              "group block px-5 py-5 transition-colors hover:bg-[#F8FCFA] sm:px-6",
+              i % 2 === 0 && "border-r border-neutral-100",
+              i < 2 && "border-b border-neutral-100 lg:border-b-0",
+              i === 1 && "lg:border-r",
+            )}
           >
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#E8F5EF] text-[#15803D]">
-              <Banknote className="h-6 w-6" aria-hidden="true" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <span className="block text-[13px] font-medium text-neutral-500">
-                {t("kpis.paidTitle")}
-              </span>
-              {isLoading ? (
-                <div className="mt-1 h-7 w-24 animate-pulse rounded bg-neutral-200" />
-              ) : (
-                <p className="mt-1 font-data text-[22px] font-extrabold tabular-nums text-neutral-900 leading-none">
-                  ৳{intFmt.format(Math.round(summary?.totalPaidBdt ?? 0))}
-                </p>
-              )}
-              <p className="mt-1 text-[12px] text-neutral-500 truncate">
-                {(summary?.awaitingPaymentCount ?? 0) > 0
-                  ? t("kpis.paidPendingSub", { count: summary?.awaitingPaymentCount ?? 0 })
-                  : t("kpis.paidSub")}
-              </p>
-            </div>
+            <p className="flex items-center justify-between gap-2 text-caption font-medium text-neutral-500">
+              <span className="truncate">{k.label}</span>
+              <ChevronRight className="h-4 w-4 shrink-0 text-neutral-300 transition-colors group-hover:text-[#147D64]" aria-hidden="true" />
+            </p>
+            {isLoading && k.key !== "rating" ? (
+              <div className="mt-2 h-7 w-24 animate-pulse rounded bg-neutral-200" />
+            ) : (
+              <p className={`${portalType.statValue} text-neutral-900`}>{k.value}</p>
+            )}
+            <p className="mt-0.5 truncate text-caption font-semibold text-[#147D64]">{k.sub}</p>
           </Link>
-
-          <Link
-            href="/collector/stock"
-            className="group flex items-start gap-4 rounded-2xl border border-white/90 bg-white/95 backdrop-blur-sm p-4 shadow-[0_4px_18px_-4px_rgba(13,87,71,0.06)] transition-all hover:-translate-y-[1px] hover:border-role-collector-500/40 hover:shadow-md"
-          >
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#EBF3FE] text-[#2563EB]">
-              <Package className="h-6 w-6" aria-hidden="true" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <span className="block text-[13px] font-medium text-neutral-500">
-                {t("kpis.stockTitle")}
-              </span>
-              {isLoading ? (
-                <div className="mt-1 h-7 w-20 animate-pulse rounded bg-neutral-200" />
-              ) : (
-                <p className="mt-1 font-data text-[22px] font-extrabold tabular-nums text-neutral-900 leading-none">
-                  {decFmt.format(summary?.currentStockKg ?? 0)} {t("unitKg")}
-                </p>
-              )}
-              <p className="mt-1 text-[12px] text-neutral-500 truncate">
-                {(summary?.pendingHandoverKg ?? 0) > 0
-                  ? t("kpis.stockPendingSub", { kg: decFmt.format(summary?.pendingHandoverKg ?? 0) })
-                  : t("kpis.stockSub")}
-              </p>
-            </div>
-          </Link>
-
-          <a
-            href="#collector-recent-feedback"
-            className="group flex items-start gap-4 rounded-2xl border border-white/90 bg-white/95 backdrop-blur-sm p-4 shadow-[0_4px_18px_-4px_rgba(13,87,71,0.06)] transition-all hover:-translate-y-[1px] hover:border-role-collector-500/40 hover:shadow-md"
-          >
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#FEF4E6] text-[#D97706]">
-              <Star className="h-6 w-6" aria-hidden="true" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <span className="block text-[13px] font-medium text-neutral-500">
-                {t("kpis.ratingTitle")}
-              </span>
-              <p className="mt-1 font-data text-[22px] font-extrabold tabular-nums text-neutral-900 leading-none">
-                {totalRatings > 0 && averageRating != null
-                  ? `${ratingFmt.format(averageRating)} / ${intFmt.format(5)}`
-                  : "-"}
-              </p>
-              <p className="mt-1 text-[12px] text-neutral-500 truncate">
-                {totalRatings > 0
-                  ? t("kpis.ratingCount", { count: totalRatings })
-                  : t("kpis.noRatingsYet")}
-              </p>
-            </div>
-          </a>
-        </div>
+        ))}
       </section>
 
       {loadError && (
@@ -470,14 +422,11 @@ export default function CollectorDashboardPage() {
       {alerts.length > 0 && (
         <section
           aria-labelledby="collector-alerts-heading"
-          className="rounded-2xl border border-warning-500/40 bg-gradient-to-r from-warning-50 via-[#FFFDF7] to-warning-50 p-4 sm:p-5"
+          className="rounded-3xl border border-warning-500/40 bg-gradient-to-r from-warning-50 via-[#FFFDF7] to-warning-50 p-4 sm:p-5"
         >
           <div className="mb-3 flex items-center gap-2">
             <AlertTriangle className="h-5 w-5 shrink-0 text-warning-700" aria-hidden="true" />
-            <h2
-              id="collector-alerts-heading"
-              className="font-heading text-h4 font-semibold text-neutral-900"
-            >
+            <h2 id="collector-alerts-heading" className={portalType.sectionTitle}>
               {t("alerts.title")}
             </h2>
           </div>
@@ -511,20 +460,12 @@ export default function CollectorDashboardPage() {
       {nextPickup && (
         <section
           aria-labelledby="collector-next-pickup-heading"
-          className="overflow-hidden rounded-3xl border border-[#CBEAD9] bg-gradient-to-br from-[#EAF7F1] via-[#F4FBF7] to-[#E2F3EB] p-5 sm:p-6 shadow-sm"
+          className="rounded-3xl border border-[#DFECE5] bg-white p-5 sm:p-6 shadow-sm"
         >
           <div className="flex items-center justify-between gap-3 mb-4">
-            <div className="flex items-center gap-2 min-w-0">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#D2EDE0] text-[#147D64]">
-                <Clock className="h-5 w-5 shrink-0" aria-hidden="true" />
-              </span>
-              <h2
-                id="collector-next-pickup-heading"
-                className="font-heading text-h3 font-bold text-neutral-900 truncate"
-              >
-                {t("nextPickup.title")}
-              </h2>
-            </div>
+            <h2 id="collector-next-pickup-heading" className={`${portalType.sectionTitle} truncate`}>
+              {t("nextPickup.title")}
+            </h2>
             <Link
               href="/collector/route"
               className="inline-flex min-h-[40px] shrink-0 items-center gap-1 text-body-sm font-semibold text-role-collector-700 hover:text-role-collector-900"
@@ -534,7 +475,7 @@ export default function CollectorDashboardPage() {
             </Link>
           </div>
 
-          <div className="flex flex-col gap-4 rounded-2xl border border-white/80 bg-white/85 backdrop-blur-sm p-4 sm:p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-3 min-w-0">
               <Avatar
                 src={resolveAvatarUrl(nextPickup.requester?.avatarUrl ?? null)}
@@ -544,12 +485,12 @@ export default function CollectorDashboardPage() {
               />
               <div className="min-w-0 flex-1 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-data rounded-md bg-[#E8F5EF] px-2 py-1 text-caption font-bold text-[#147D64]">
-                    PICK-{orderNumber(nextPickup.id)}
+                  <span className="font-data text-caption font-semibold text-neutral-500">
+                    {orderNumber(nextPickup.id)}
                   </span>
                   <span
                     className={cn(
-                      "inline-flex items-center rounded-full border px-3 py-1 text-caption font-semibold",
+                      "inline-flex items-center rounded-full border px-2.5 py-0.5 text-caption font-semibold",
                       STATUS_BADGE_CLASSES[nextPickup.status],
                     )}
                   >
@@ -572,12 +513,8 @@ export default function CollectorDashboardPage() {
                   {describeWhen(nextPickup.pickupDate, (k) => tSell(k), locale)}
                   {" · "}
                   {nextPickup.items.map((item) => categoryLabel(itemKey(item))).join(", ")}
-                  {formatEstimatedWeightRange(
-                    nextPickup.estimatedMinKg,
-                    nextPickup.estimatedMaxKg,
-                    nextPickup.items,
-                  )
-                    ? ` · ${formatEstimatedWeightRange(nextPickup.estimatedMinKg, nextPickup.estimatedMaxKg, nextPickup.items)}`
+                  {formatEstimatedWeightRange(nextPickup.estimatedMinKg, nextPickup.estimatedMaxKg, nextPickup.items, { locale })
+                    ? ` · ${formatEstimatedWeightRange(nextPickup.estimatedMinKg, nextPickup.estimatedMaxKg, nextPickup.items, { locale })}`
                     : ""}
                 </p>
               </div>
@@ -587,7 +524,7 @@ export default function CollectorDashboardPage() {
               {nextPickup.requester?.phone && (
                 <a
                   href={`tel:${nextPickup.requester.phone}`}
-                  className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-role-collector-500/30 bg-white px-4 text-body-sm font-semibold text-role-collector-700 transition-colors hover:bg-role-collector-700 hover:text-white"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-neutral-200 bg-white px-5 text-body-sm font-semibold text-neutral-800 transition-colors hover:border-[#147D64] hover:text-[#147D64]"
                 >
                   <Phone className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>{t("nextPickup.callButton")}</span>
@@ -595,7 +532,7 @@ export default function CollectorDashboardPage() {
               )}
               <Link
                 href="/collector/route"
-                className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-role-collector-700 px-5 text-body-sm font-semibold text-white transition-colors hover:bg-role-collector-900"
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#147D64] px-5 text-body-sm font-semibold text-white transition-colors hover:bg-[#0F6550]"
               >
                 <Route className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>{t("nextPickup.goButton")}</span>
@@ -606,21 +543,18 @@ export default function CollectorDashboardPage() {
       )}
 
       {/* Main 12-Col Bottom Row */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
-        {/* Left: Illustrated Materials Collected List */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-stretch">
+        {/* Scrap collected, by type */}
         <section
           aria-labelledby="collector-materials-heading"
-          className="overflow-hidden rounded-3xl border border-neutral-200/80 bg-white shadow-sm lg:col-span-7 xl:col-span-8"
+          className="flex flex-col overflow-hidden rounded-3xl border border-[#DFECE5] bg-white shadow-sm"
         >
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-100 px-5 sm:px-6 py-4">
             <div>
-              <h2
-                id="collector-materials-heading"
-                className="font-heading text-h3 font-bold text-neutral-900"
-              >
+              <h2 id="collector-materials-heading" className={portalType.sectionTitle}>
                 {t("materials.title")}
               </h2>
-              <p className="mt-1 text-caption text-neutral-500">{t("materials.subtitle")}</p>
+              <p className={portalType.sectionIntro}>{t("materials.subtitle")}</p>
             </div>
             {!isLoading && totalCategoryKg > 0 && (
               <span className="rounded-full border border-role-collector-500/20 bg-role-collector-50 px-3 py-1 font-data text-body-sm font-bold tabular-nums text-role-collector-700">
@@ -663,20 +597,20 @@ export default function CollectorDashboardPage() {
                       ? Math.max(8, Math.round((item.weight / maxCategoryKg) * 100))
                       : 0;
                   return (
-                    <li key={item.category} className="flex items-center gap-4 px-5 sm:px-6 py-4">
-                      <MaterialCategorySticker category={item.category} />
+                    <li key={item.category} className="flex items-center gap-3 px-5 sm:px-6 py-3">
+                      <MaterialCategorySticker category={item.category} className="h-8 w-9 shrink-0" />
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center justify-between gap-3">
-                          <span className="text-body-sm font-bold text-neutral-900">
+                          <span className="truncate text-body-sm font-semibold text-neutral-900">
                             {categoryLabel(itemKey(item))}
                           </span>
-                          <span className="font-data text-body-sm font-extrabold tabular-nums text-primary-700">
+                          <span className="shrink-0 font-data text-body-sm font-semibold tabular-nums text-neutral-900">
                             {decFmt.format(item.weight)} {t("unitKg")}
                           </span>
                         </div>
-                        <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-neutral-100">
+                        <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-neutral-100" aria-hidden="true">
                           <div
-                            className="h-2 rounded-full bg-role-collector-500 transition-all duration-500"
+                            className="h-1.5 rounded-full bg-[#147D64] transition-all duration-500"
                             style={{ width: `${pct}%` }}
                           />
                         </div>
@@ -685,7 +619,7 @@ export default function CollectorDashboardPage() {
                   );
                 })}
               </ul>
-              <div className="border-t border-neutral-100 bg-[#F8FCFA] px-5 sm:px-6 py-3 text-caption font-medium text-neutral-600">
+              <div className="mt-auto border-t border-neutral-100 px-5 sm:px-6 py-3 text-caption font-medium text-neutral-500">
                 {t("materials.footerTotal", {
                   kg: decFmt.format(totalCategoryKg),
                   jobs: intFmt.format(summary?.completedPickupsCount ?? 0),
@@ -696,7 +630,7 @@ export default function CollectorDashboardPage() {
         </section>
 
         {/* Right: Customer Reviews */}
-        <div id="collector-recent-feedback" className="lg:col-span-5 xl:col-span-4">
+        <div id="collector-recent-feedback" className="flex flex-col [&>section]:flex-1">
           <CollectorRecentFeedback />
         </div>
       </div>

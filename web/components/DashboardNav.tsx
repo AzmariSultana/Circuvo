@@ -52,11 +52,11 @@ const sidebarFillClasses: Record<RoleAccent, string> = {
 };
 
 const activePillFillClasses: Record<RoleAccent, string> = {
-  user: "bg-primary-600 shadow-sm ring-1 ring-white/15 relative overflow-hidden before:absolute before:inset-y-2 before:left-0 before:w-1 before:rounded-r-full before:bg-primary-300",
-  collector: "bg-primary-600 shadow-sm ring-1 ring-white/15 relative overflow-hidden before:absolute before:inset-y-2 before:left-0 before:w-1 before:rounded-r-full before:bg-primary-300",
-  dealer: "bg-primary-600 shadow-sm ring-1 ring-white/15 relative overflow-hidden before:absolute before:inset-y-2 before:left-0 before:w-1 before:rounded-r-full before:bg-primary-300",
-  admin: "bg-primary-600 shadow-sm ring-1 ring-white/15 relative overflow-hidden before:absolute before:inset-y-2 before:left-0 before:w-1 before:rounded-r-full before:bg-primary-300",
-  government: "bg-primary-600 shadow-sm ring-1 ring-white/15 relative overflow-hidden before:absolute before:inset-y-2 before:left-0 before:w-1 before:rounded-r-full before:bg-primary-300",
+  user: "bg-white/[0.12] relative overflow-hidden before:absolute before:inset-y-2.5 before:left-0 before:w-[3px] before:rounded-r-full before:bg-primary-300",
+  collector: "bg-white/[0.12] relative overflow-hidden before:absolute before:inset-y-2.5 before:left-0 before:w-[3px] before:rounded-r-full before:bg-primary-300",
+  dealer: "bg-white/[0.12] relative overflow-hidden before:absolute before:inset-y-2.5 before:left-0 before:w-[3px] before:rounded-r-full before:bg-primary-300",
+  admin: "bg-white/[0.12] relative overflow-hidden before:absolute before:inset-y-2.5 before:left-0 before:w-[3px] before:rounded-r-full before:bg-primary-300",
+  government: "bg-white/[0.12] relative overflow-hidden before:absolute before:inset-y-2.5 before:left-0 before:w-[3px] before:rounded-r-full before:bg-primary-300",
 };
 
 const ringOffsetClasses: Record<RoleAccent, string> = {
@@ -201,7 +201,7 @@ export function DashboardNav({
       <nav
         aria-label={tCommon("navPrimary")}
         className={cn(
-          "fixed top-0 bottom-0 left-0 z-50 hidden shrink-0 flex-col overflow-y-auto overflow-x-hidden overscroll-contain",
+          "fixed top-0 bottom-0 left-0 z-50 hidden shrink-0 flex-col overflow-hidden",
           tabletSidebarMode === "expanded" ? "md:flex md:w-[212px] lg:w-sidebar" : "lg:flex w-sidebar",
           sidebarFillClasses[accent],
           className,
@@ -229,15 +229,15 @@ export function DashboardNav({
             </span>
           </div>
         </div>
-        <div className="flex-1 overflow-y-auto overflow-x-hidden pt-6">
+        <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain pb-2 pt-4 [@media(max-height:720px)]:pt-3 [scrollbar-color:rgba(255,255,255,0.18)_transparent] [scrollbar-width:thin]">
           {sections.map((section, sIdx) => (
-            <div key={sIdx} className="mb-6 last:mb-0">
+            <div key={sIdx} className="mb-4 last:mb-0 [@media(max-height:720px)]:mb-3">
               {section.section && (
-                <h3 className="px-6 mb-3 uppercase text-[12px] text-white/60 tracking-wider font-semibold">
+                <h3 className="px-6 mb-1.5 uppercase text-[11px] text-white/50 tracking-wider font-semibold">
                   {section.section}
                 </h3>
               )}
-              <ul className={cn("flex flex-col gap-1", tabletSidebarMode === "expanded" ? "px-3 lg:px-4" : "px-4")}>
+              <ul className={cn("flex flex-col gap-0.5", tabletSidebarMode === "expanded" ? "px-3 lg:px-4" : "px-4")}>
                 {section.items.map((item) => {
                   const globalIndex =
                     sections.slice(0, sIdx).reduce((acc, s) => acc + s.items.length, 0) +
@@ -255,8 +255,8 @@ export function DashboardNav({
                         }}
                         aria-current={isActive ? "page" : undefined}
                         className={cn(
-                          "group flex min-h-[48px] items-center rounded-xl py-3 text-body-sm font-medium transition-colors",
-                          tabletSidebarMode === "expanded" ? "gap-3 lg:gap-4 px-3 lg:px-4" : "gap-4 px-4",
+                          "group flex min-h-[42px] items-center rounded-xl py-1.5 text-body-sm font-medium transition-colors [@media(max-height:720px)]:min-h-[38px] [@media(max-height:720px)]:py-1",
+                          tabletSidebarMode === "expanded" ? "gap-3 px-3 lg:px-4" : "gap-3 px-4",
                           darkSurfaceFocusRing,
                           ringOffsetClasses[accent],
                           isActive
@@ -266,10 +266,8 @@ export function DashboardNav({
                       >
                         <div
                           className={cn(
-                            "flex items-center justify-center h-8 w-8 shrink-0 transition-colors rounded-lg",
-                            isActive
-                              ? "bg-white/15 text-primary-200"
-                              : "text-white/60 group-hover:text-white",
+                            "flex h-6 w-6 shrink-0 items-center justify-center transition-colors",
+                            isActive ? "text-primary-200" : "text-white/55 group-hover:text-white",
                           )}
                         >
                           <Icon icon={item.icon} size="sm" />
@@ -283,8 +281,8 @@ export function DashboardNav({
             </div>
           ))}
         </div>
-        <div className="mt-auto px-3 lg:px-4 pb-12 border-t border-white/10 pt-2">
-          <div className="flex items-center justify-between p-2 lg:p-3 rounded-xl transition-colors group mt-2 border border-transparent hover:bg-white/[0.06] hover:border-white/10">
+        <div className="shrink-0 px-3 lg:px-4 pb-4 border-t border-white/10 pt-2">
+          <div className="flex items-center justify-between p-2 rounded-xl transition-colors group border border-transparent hover:bg-white/[0.06] hover:border-white/10">
             <Link href={resolvedProfileHref} className="flex items-center gap-3 overflow-hidden flex-1 min-h-[48px]">
               <Avatar
                 name={user?.fullName || tCommon("userFallback")}

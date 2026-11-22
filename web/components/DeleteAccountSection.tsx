@@ -13,6 +13,7 @@ import { deleteMyAccount } from "@/lib/api/users";
 import { resolveApiError } from "@/lib/apiError";
 import { isValidPin, normalizeDigits, normalizePin } from "@/lib/phoneNumber";
 import { useTranslations } from "next-intl";
+import { portalType } from "@/components/portalType";
 
 export interface DeleteAccountSectionProps {
   hasPassword: boolean;
@@ -83,75 +84,86 @@ export function DeleteAccountSection({
 
   if (isModern) {
     return (
-      <div className="rounded-2xl border border-error-500/30 bg-error-50/70 p-5 sm:p-6">
-        <p className="text-body-sm font-semibold text-neutral-900 mb-4">
-          {t("permanentWarning")}
-        </p>
+      <section
+        aria-labelledby="section-delete-account"
+        className="rounded-3xl border border-[#DFECE5] bg-white shadow-sm"
+      >
+        <div className="flex flex-col gap-4 px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <div className="min-w-0">
+            <h2 id="section-delete-account" className={portalType.sectionTitle}>
+              {t("title")}
+            </h2>
+            <p className={portalType.sectionIntro}>{t("permanentWarning")}</p>
+          </div>
+          {!isConfirming && (
+            <button
+              type="button"
+              onClick={handleOpen}
+              className="min-h-[44px] w-full shrink-0 rounded-full border border-error-500/60 bg-white px-5 text-body-sm font-semibold text-error-700 transition-colors hover:bg-error-50 sm:w-auto"
+            >
+              {t("deleteButton")}
+            </button>
+          )}
+        </div>
 
-        {!isConfirming ? (
-          <button
-            type="button"
-            onClick={handleOpen}
-            className="flex min-h-[48px] w-full sm:w-auto items-center justify-center rounded-xl border border-error-500 bg-white px-5 text-body-sm font-semibold text-error-700 hover:bg-error-50 transition-colors"
-          >
-            {t("deleteButton")}
-          </button>
-        ) : (
-          <div className="flex flex-col gap-4 rounded-xl border border-error-500/30 bg-white p-4">
-            {needsPin && (
-              <Input
-                key="delete-user-pin"
-                type="password"
-                inputMode="numeric"
-                maxLength={4}
-                label={t("confirmPinLabel")}
-                value={pin}
-                autoComplete="current-password"
-                onChange={(event) =>
-                  setPin(normalizeDigits(event.target.value).replace(/\D/g, "").slice(0, 4))
-                }
-                disabled={isDeleting}
-                comfortable
-                required
-              />
-            )}
-            {needsPassword && (
-              <Input
-                key="delete-user-password"
-                type="password"
-                label={t("confirmPasswordLabel")}
-                value={password}
-                autoComplete="current-password"
-                onChange={(event) => setPassword(event.target.value)}
-                disabled={isDeleting}
-                comfortable
-                required
-              />
+        {isConfirming && (
+          <div className="flex flex-col gap-4 border-t border-neutral-100 px-5 py-5 sm:px-6">
+            {(needsPin || needsPassword) && (
+              <div className="w-full sm:max-w-sm">
+                {needsPin && (
+                  <Input
+                    key="delete-user-pin"
+                    type="password"
+                    inputMode="numeric"
+                    maxLength={4}
+                    label={t("confirmPinLabel")}
+                    value={pin}
+                    autoComplete="current-password"
+                    onChange={(event) =>
+                      setPin(normalizeDigits(event.target.value).replace(/\D/g, "").slice(0, 4))
+                    }
+                    disabled={isDeleting}
+                    required
+                  />
+                )}
+                {needsPassword && (
+                  <Input
+                    key="delete-user-password"
+                    type="password"
+                    label={t("confirmPasswordLabel")}
+                    value={password}
+                    autoComplete="current-password"
+                    onChange={(event) => setPassword(event.target.value)}
+                    disabled={isDeleting}
+                    required
+                  />
+                )}
+              </div>
             )}
 
             {error && <ErrorBanner>{error}</ErrorBanner>}
 
-            <div className="flex flex-col gap-2 pt-1">
-              <button
-                type="button"
-                onClick={() => void handleDelete()}
-                disabled={isDeleting || isMissingSecret}
-                className="flex min-h-[52px] w-full items-center justify-center rounded-xl bg-error-700 px-4 text-[17px] font-semibold text-white hover:bg-error-500 disabled:bg-neutral-200 disabled:text-neutral-600 transition-colors"
-              >
-                {isDeleting ? t("deleting") : t("confirmDeletion")}
-              </button>
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <button
                 type="button"
                 onClick={handleCancel}
                 disabled={isDeleting}
-                className="flex min-h-[48px] w-full items-center justify-center rounded-xl border border-neutral-300 bg-white px-4 text-[16px] font-semibold text-neutral-800 hover:bg-neutral-50 disabled:opacity-50 transition-colors"
+                className="min-h-[44px] rounded-full border border-neutral-200 bg-white px-5 text-body-sm font-semibold text-neutral-800 transition-colors hover:bg-neutral-50 disabled:opacity-50"
               >
                 {t("cancel")}
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleDelete()}
+                disabled={isDeleting || isMissingSecret}
+                className="min-h-[44px] rounded-full bg-error-700 px-5 text-body-sm font-semibold text-white transition-colors hover:bg-error-500 disabled:bg-neutral-100 disabled:text-neutral-500"
+              >
+                {isDeleting ? t("deleting") : t("confirmDeletion")}
               </button>
             </div>
           </div>
         )}
-      </div>
+      </section>
     );
   }
 

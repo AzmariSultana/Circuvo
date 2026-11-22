@@ -7,23 +7,7 @@ import { useL } from "@/lib/useL";
 import * as React from "react";
 import Image from "next/image";
 import Link from "next/link";
-import {
-  AlertTriangle,
-  Ban,
-  Camera,
-  CheckCircle2,
-  ChevronDown,
-  ChevronUp,
-  Compass,
-  CreditCard,
-  MapPin,
-  Navigation,
-  Phone,
-  Scale,
-  Search,
-  ShieldCheck,
-  X,
-} from "lucide-react";
+import { AlertTriangle, Ban, Camera, CheckCircle2, ChevronDown, ChevronUp, Compass, CreditCard, MapPin, Navigation, Phone, Scale, Search, ShieldCheck, X, Check } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Avatar } from "@/components/Avatar";
 import { formatDate } from "@/components/AvailableJobListItem";
@@ -70,8 +54,33 @@ import {
 } from "@/lib/socket";
 import { cn, formatAddressParts } from "@/lib/utils";
 import { isWasteCategory } from "@/lib/wasteCategories";
+import { portalType } from "@/components/portalType";
 
 type LoadState = "loading" | "ready" | "error";
+
+
+/** A scrap photo thumbnail button; if the image can't be loaded it isn't shown at all. */
+function PhotoThumb({ src, alt, onOpen }: { src: string; alt: string; onOpen: () => void }) {
+  const [failed, setFailed] = React.useState(false);
+  const wrapRef = React.useRef<HTMLButtonElement>(null);
+  // A photo can fail before React is listening (server-rendered page); catch that case on mount too.
+  React.useEffect(() => {
+    const img = wrapRef.current?.querySelector("img");
+    if (img && img.complete && img.naturalWidth === 0) setFailed(true);
+  }, [src]);
+  if (failed) return null;
+  return (
+    <button
+      ref={wrapRef}
+      type="button"
+      aria-label={alt}
+      onClick={onOpen}
+      className="h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-neutral-200 bg-neutral-50 transition-opacity hover:opacity-80"
+    >
+      <Image src={src} alt={alt} width={64} height={64} unoptimized onError={() => setFailed(true)} className="h-full w-full object-cover" />
+    </button>
+  );
+}
 
 function isPickupDueToday(pickupDateIso: string): boolean {
   const startOfTomorrow = new Date();
@@ -243,7 +252,7 @@ export function ActiveJobTracker() {
     <div className="flex w-full flex-col gap-6 pb-6">
       {currentJob && (
         <section className="flex flex-col gap-3" aria-labelledby="active-current-stop-heading">
-          <h2 id="active-current-stop-heading" className="font-heading text-h3 font-semibold text-neutral-900">
+          <h2 id="active-current-stop-heading" className={portalType.sectionTitle}>
             {t("currentStop")}
           </h2>
           <ActiveJobCard
@@ -263,10 +272,10 @@ export function ActiveJobTracker() {
 
       {upcomingRouteJobs.length > 0 && (
         <section className="flex flex-col gap-3" aria-labelledby="active-next-up-heading">
-          <h2 id="active-next-up-heading" className="font-heading text-h4 font-semibold text-neutral-900">
+          <h2 id="active-next-up-heading" className={portalType.sectionTitle}>
             {t("nextUp")}
           </h2>
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col divide-y divide-neutral-100 overflow-hidden rounded-3xl border border-[#DFECE5] bg-white shadow-sm">
             {upcomingRouteJobs.map((job) => (
               <ActiveJobCard
                 key={job.id}
@@ -287,10 +296,10 @@ export function ActiveJobTracker() {
 
       {otherJobs.length > 0 && (
         <section className="flex flex-col gap-3 border-t border-neutral-200 pt-5" aria-labelledby="active-other-heading">
-          <h2 id="active-other-heading" className="font-heading text-h4 font-semibold text-neutral-900">
+          <h2 id="active-other-heading" className={portalType.sectionTitle}>
             {t("otherAssignedPickups")}
           </h2>
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col divide-y divide-neutral-100 overflow-hidden rounded-3xl border border-[#DFECE5] bg-white shadow-sm">
             {otherJobs.map((job) => (
               <ActiveJobCard
                 key={job.id}
@@ -307,10 +316,10 @@ export function ActiveJobTracker() {
 
       {notDueJobs.length > 0 && (
         <section className="flex flex-col gap-3 border-t border-neutral-200 pt-5" aria-labelledby="active-not-due-heading">
-          <h2 id="active-not-due-heading" className="font-heading text-h4 font-semibold text-neutral-900">
+          <h2 id="active-not-due-heading" className={portalType.sectionTitle}>
             {t("notDueYet")}
           </h2>
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col divide-y divide-neutral-100 overflow-hidden rounded-3xl border border-[#DFECE5] bg-white shadow-sm">
             {notDueJobs.map((job) => (
               <ActiveJobCard
                 key={job.id}
@@ -844,37 +853,27 @@ function ActiveJobCard({
   const photosAndNotes = (job.photoUrls.length > 0 || conditionNote || job.wasteDescription) && (
     <div className="flex flex-col gap-3">
       {job.photoUrls.length > 0 && (
-        <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
+        <div className="flex gap-2 overflow-x-auto scrollbar-hide empty:hidden">
           {job.photoUrls.map((url, i) => (
-            <button
-              type="button"
+            <PhotoThumb
               key={i}
-              aria-label={t("aiReport.wasteItemAlt")}
-              onClick={() => setSelectedImageUrl(resolvePhotoUrl(url))}
-              className="h-20 w-20 shrink-0 overflow-hidden rounded-xl border border-neutral-200 bg-neutral-50 transition-opacity hover:opacity-80"
-            >
-              <Image
-                src={resolvePhotoUrl(url)}
-                alt={t("aiReport.wasteItemAlt")}
-                width={80}
-                height={80}
-                unoptimized
-                className="h-full w-full object-cover"
-              />
-            </button>
+              src={resolvePhotoUrl(url)}
+              alt={t("aiReport.wasteItemAlt")}
+              onOpen={() => setSelectedImageUrl(resolvePhotoUrl(url))}
+            />
           ))}
         </div>
       )}
       {conditionNote && (
-        <div className="rounded-xl border border-neutral-200 bg-neutral-50 px-4 py-3 text-body-sm text-neutral-700">
-          <span className="font-semibold text-neutral-900">{t("aiReport.conditionLabel")} </span>
+        <p className="text-body-sm leading-relaxed text-neutral-700">
+          <span className="mr-1.5 text-caption font-semibold uppercase tracking-wide text-neutral-500">{t("aiReport.conditionLabel")}</span>
           <span>{conditionNote}</span>
-        </div>
+        </p>
       )}
       {job.wasteDescription && (
-        <div className="rounded-xl border border-neutral-200 bg-neutral-50 px-4 py-3 text-body-sm text-neutral-700">
-          <p className="font-semibold text-neutral-900 mb-1">{t("aiReport.descriptionNotes")}</p>
-          <p>{job.wasteDescription}</p>
+        <div className="text-body-sm leading-relaxed text-neutral-700">
+          <p className="text-caption font-semibold uppercase tracking-wide text-neutral-500">{t("aiReport.descriptionNotes")}</p>
+          <p className="mt-0.5">{job.wasteDescription}</p>
         </div>
       )}
     </div>
@@ -911,7 +910,7 @@ function ActiveJobCard({
   if (!isHero && status !== "COMPLETED") {
     return (
       <>
-        <div className="flex flex-col gap-3 rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm">
+        <div className="flex flex-col gap-3 bg-white px-4 py-3 sm:px-5">
           <div className="flex items-center justify-between gap-2">
             <button
               type="button"
@@ -955,7 +954,7 @@ function ActiveJobCard({
 
             <div className="flex shrink-0 items-center gap-2">
               {!isDueToday && (
-                <span className="rounded-full border border-warning-500/30 bg-warning-50 px-3 py-1 text-caption font-semibold text-warning-700">
+                <span className="rounded-full bg-warning-50 px-2.5 py-0.5 text-caption font-semibold text-warning-700">
                   {t("notDueYetBadge", { date: formatDate(job.pickupDate, locale) })}
                 </span>
               )}
@@ -964,7 +963,7 @@ function ActiveJobCard({
                   type="button"
                   onClick={handleAdvanceStatus}
                   disabled={advancing}
-                  className="min-h-[48px] rounded-xl bg-role-collector-700 px-4 text-body-sm font-semibold text-white transition-colors hover:bg-role-collector-900 disabled:bg-neutral-200 disabled:text-neutral-500"
+                  className="min-h-[40px] rounded-full bg-[#147D64] px-5 text-body-sm font-semibold text-white transition-colors hover:bg-[#0F6550] disabled:bg-neutral-200 disabled:text-neutral-500"
                 >
                   {advancing ? t("startBusy") : t("start")}
                 </button>
@@ -1075,7 +1074,7 @@ function ActiveJobCard({
                     {PICKUP_STATUS_LABEL[status]}
                   </span>
                 </div>
-                <h3 className="font-heading text-h4 font-bold text-neutral-900 truncate">
+                <h3 className={`${portalType.sectionTitle} font-heading  truncate`}>
                   {job.requester ? customerName : t("pickupRequestFallback")}
                 </h3>
                 <p className="flex items-center gap-1 text-body-sm text-neutral-600">
@@ -1096,14 +1095,14 @@ function ActiveJobCard({
             )}
           </div>
 
-          <div className="grid grid-cols-1 gap-3 rounded-xl border border-neutral-200 bg-neutral-50/70 p-4 text-body-sm sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 border-y border-neutral-100 py-4 text-body-sm sm:grid-cols-3">
             <div>
               <p className="text-caption font-medium text-neutral-500">{t("materialsLabel")}</p>
               <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                 {job.items.map((i) => (
                   <span
                     key={i.id ?? i.category}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-2 py-0.5 text-caption font-bold text-neutral-900"
+                    className="inline-flex items-center gap-1.5 text-body-sm font-semibold text-neutral-900"
                   >
                     <MaterialCategorySticker category={i.category} className="h-5 w-6" />
                     <span>{itemLabel(i)}</span>
@@ -1113,7 +1112,7 @@ function ActiveJobCard({
             </div>
             <div>
               <p className="text-caption font-medium text-neutral-500">{t("amount")}</p>
-              <p className="mt-1 font-data font-semibold text-neutral-900">
+              <p className="mt-1 font-semibold tabular-nums text-neutral-900">
                 {formatEstimatedWeightRange(job.estimatedMinKg, job.estimatedMaxKg, job.items, { locale }) || "-"}
               </p>
             </div>
@@ -1126,24 +1125,28 @@ function ActiveJobCard({
           </div>
 
           {/* 4-Step Progress Bar */}
-          <ol aria-label={t("stepsAriaLabel")} className="grid grid-cols-4 gap-2">
+          <ol aria-label={t("stepsAriaLabel")} className="grid grid-cols-4 gap-1.5 rounded-full bg-neutral-100 p-1">
             {steps.map((s) => {
               const done = s.num < currentStep;
               const active = s.num === currentStep;
               return (
                 <li
                   key={s.num}
+                  aria-current={active ? "step" : undefined}
                   className={cn(
-                    "flex flex-col items-center gap-1 rounded-xl border px-2 py-2 text-center",
-                    done
-                      ? "border-success-500/30 bg-success-50 text-success-700"
-                      : active
-                        ? "border-role-collector-700 bg-role-collector-700 text-white"
-                        : "border-neutral-200 bg-neutral-50 text-neutral-500",
+                    "flex min-h-[40px] items-center justify-center gap-2 rounded-full px-2 text-center",
+                    done ? "text-[#147D64]" : active ? "bg-[#147D64] text-white shadow-sm" : "text-neutral-500",
                   )}
                 >
-                  <span className="font-data text-caption font-bold">{intFmt.format(s.num)}</span>
-                  <span className="text-caption font-semibold leading-tight">{s.label}</span>
+                  <span
+                    className={cn(
+                      "flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold",
+                      done ? "bg-[#147D64] text-white" : active ? "bg-white/25 text-white" : "bg-white text-neutral-500",
+                    )}
+                  >
+                    {done ? <Check className="h-3 w-3" aria-hidden="true" /> : intFmt.format(s.num)}
+                  </span>
+                  <span className="truncate text-caption font-semibold leading-tight">{s.label}</span>
                 </li>
               );
             })}
@@ -1167,7 +1170,7 @@ function ActiveJobCard({
           {status === "ASSIGNED" && (
             <div className="flex flex-col items-center justify-center gap-4 bg-neutral-50/70 px-5 py-8 text-center">
               <div>
-                <h4 className="font-heading text-h4 font-semibold text-neutral-900">
+                <h4 className={`${portalType.sectionTitle} font-heading`}>
                   {t("readyToCollectTitle")}
                 </h4>
                 <p className="mt-1 text-body-sm text-neutral-600">{t("readyToCollectDescription")}</p>
@@ -1292,7 +1295,7 @@ function ActiveJobCard({
                       <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-role-collector-500/20 bg-role-collector-50 text-role-collector-700">
                         <ShieldCheck className="h-6 w-6" aria-hidden="true" />
                       </div>
-                      <h4 className="font-heading text-h3 font-semibold text-neutral-900">
+                      <h4 className={`${portalType.sectionTitle} font-heading`}>
                         {t("handover.title")}
                       </h4>
                       <p className="mt-1 max-w-md text-body-sm text-neutral-600">
@@ -1357,7 +1360,7 @@ function ActiveJobCard({
                       <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-role-collector-500/20 bg-role-collector-50 text-role-collector-700">
                         <Scale className="h-6 w-6" aria-hidden="true" />
                       </div>
-                      <h4 className="font-heading text-h3 font-semibold text-neutral-900">
+                      <h4 className={`${portalType.sectionTitle} font-heading`}>
                         {t("recordWeightTitle")}
                       </h4>
                       <p className="mt-1 text-body-sm text-neutral-600">{t("recordWeightSubtitle")}</p>
@@ -1544,16 +1547,14 @@ function ActiveJobCard({
           )}
 
           {status === "VERIFYING_WEIGHTS" && (
-            <div className="flex flex-col items-center justify-center gap-3 bg-neutral-50/70 px-5 py-10 text-center">
-              <div className="flex h-12 w-12 animate-pulse items-center justify-center rounded-2xl border border-role-collector-500/20 bg-role-collector-50 text-role-collector-700">
-                <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
+            <div className="mx-5 mt-4 flex items-start gap-3 rounded-2xl bg-[#F4FBF7] px-4 py-3.5">
+              <span className="flex h-9 w-9 shrink-0 animate-pulse items-center justify-center rounded-full bg-white text-[#147D64]">
+                <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <h4 className="text-body-sm font-semibold text-neutral-900">{t("waitingConfirmationTitle")}</h4>
+                <p className="mt-0.5 text-caption leading-snug text-neutral-600">{t("waitingConfirmationDescription")}</p>
               </div>
-              <h4 className="font-heading text-h3 font-semibold text-neutral-900">
-                {t("waitingConfirmationTitle")}
-              </h4>
-              <p className="max-w-md text-body-sm text-neutral-600">
-                {t("waitingConfirmationDescription")}
-              </p>
             </div>
           )}
 
@@ -1563,7 +1564,7 @@ function ActiveJobCard({
                 <CreditCard className="h-6 w-6" aria-hidden="true" />
               </div>
               <div>
-                <h4 className="font-heading text-h3 font-semibold text-neutral-900">
+                <h4 className={`${portalType.sectionTitle} font-heading`}>
                   {t("completedPayTitle")}
                 </h4>
                 <p className="mt-1 max-w-md text-body-sm text-neutral-700">
@@ -1596,20 +1597,19 @@ function ActiveJobCard({
           targetUserName={customerName}
           isActive={status !== "COMPLETED" && status !== "CANCELLED"}
           showHeader={false}
-          className="rounded-none border-x-0 border-b-0 border-t border-neutral-200 bg-neutral-50/70"
+          className="mt-4 rounded-none border-x-0 border-b-0 border-t border-neutral-100 bg-white"
         />
 
         {status !== "ASSIGNED" && status !== "COMPLETED" && status !== "CANCELLED" && (
-          <div className="flex flex-col items-stretch border-t border-neutral-200 px-5 py-4 sm:items-end">
-            <Button
-              variant="destructive"
-              size="md"
+          <div className="flex justify-end border-t border-neutral-100 px-5 py-3">
+            <button
+              type="button"
               onClick={openStopModal}
-              className="w-full rounded-xl sm:w-auto"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-3 text-body-sm font-semibold text-error-700 transition-colors hover:bg-error-50"
             >
               <Ban className="h-4 w-4" aria-hidden="true" />
               <span>{t("stopPickup")}</span>
-            </Button>
+            </button>
           </div>
         )}
       </div>

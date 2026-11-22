@@ -148,7 +148,7 @@ export default function GovernmentLayout({ children }: { children: React.ReactNo
               <Link href="/government" className="flex items-center gap-2 font-brand text-xl font-bold text-[#152822] shrink-0">
                 <Image
                   src="/images/circuvo.png"
-                  alt={L("Circuvo লোগো", "Circuvo Logo")}
+                  alt={L("সার্কুভো লোগো", "Circuvo Logo")}
                   width={200}
                   height={40}
                   className="h-6 w-auto rounded-sm shrink-0"

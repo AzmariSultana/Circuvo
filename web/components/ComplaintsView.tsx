@@ -2,12 +2,11 @@
 
 import * as React from "react";
 import Image from "next/image";
-import { AlertCircle, Headset, Phone } from "lucide-react";
+import { AlertCircle } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { getMyComplaints, replyToComplaint, type Complaint } from "@/lib/api/complaints";
 import { publicEnv } from "@/lib/env";
 import { resolveApiError } from "@/lib/apiError";
-import { getSupportHotline, getSupportHotlineHref, openSupportChat } from "@/lib/support";
 import { orderNumber, shortOrderCode } from "@/lib/orderNumber";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { cn } from "@/lib/utils";
@@ -20,6 +19,7 @@ import { NewComplaintModal } from "./NewComplaintModal";
 import { PageContainer } from "./PageContainer";
 import { PageHeader } from "./PageHeader";
 import { StatusPill } from "./StatusPill";
+import { portalType } from "@/components/portalType";
 
 interface ComplaintsViewProps {
   limitedOptions?: boolean;
@@ -46,7 +46,6 @@ function ComplaintsSkeleton({ label }: { label: string }) {
 
 export function ComplaintsView({ limitedOptions = false, variant = "default" }: ComplaintsViewProps) {
   const t = useTranslations("complaints.view");
-  const tSupport = useTranslations("support");
   const tErrors = useTranslations("apiErrors");
   const tFields = useTranslations("apiErrorFields");
   const locale = useLocale();
@@ -396,57 +395,22 @@ export function ComplaintsView({ limitedOptions = false, variant = "default" }: 
     return (
       <CollectorMain>
         {/* Header Card */}
-        <section className="flex flex-col gap-4 rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-6">
+        <section className={`${portalType.headerCard} flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between`}>
           <div className="min-w-0">
-            <h1 className="font-heading text-h2 sm:text-h1 font-bold text-neutral-900 tracking-tight">
+            <h1 className={portalType.pageTitle}>
               {t("title")}
             </h1>
-            <p className="mt-1 text-body-sm sm:text-body text-neutral-600">{t("subtitle")}</p>
+            <p className={portalType.pageIntro}>{t("subtitle")}</p>
           </div>
           <button
             type="button"
             onClick={() => setIsModalOpen(true)}
             className={cn(
-              "flex min-h-[48px] shrink-0 items-center justify-center rounded-xl px-5 text-body-sm font-semibold text-white shadow-sm transition-colors",
-              isCollector
-                ? "bg-role-collector-700 hover:bg-role-collector-900"
-                : "bg-primary-700 hover:bg-primary-900",
+              "flex min-h-[46px] shrink-0 items-center justify-center rounded-full bg-[#147D64] px-6 text-body-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#0F6550]",
             )}
           >
             {t("fileComplaint")}
           </button>
-        </section>
-
-        {/* Direct Hotline & Live Chat Support Strip */}
-        <section className="flex flex-col gap-4 rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-6">
-          <div className="min-w-0">
-            <h2 className="font-heading text-h4 font-bold text-neutral-900">{tSupport("needImmediateHelp")}</h2>
-            <p className="mt-1 text-body-sm text-neutral-600">
-              {tSupport("hotlineInline", { phone: getSupportHotline() })}
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-3 shrink-0">
-            <a
-              href={getSupportHotlineHref()}
-              className={cn(
-                "inline-flex min-h-[48px] items-center gap-2 rounded-xl border px-4 text-body-sm font-semibold transition-colors",
-                isCollector
-                  ? "border-role-collector-500/30 bg-role-collector-50 text-role-collector-700 hover:bg-role-collector-50/80"
-                  : "border-primary-200 bg-primary-50 text-primary-800 hover:bg-primary-100",
-              )}
-            >
-              <Phone className="h-4 w-4" aria-hidden="true" />
-              <span>{tSupport("callHotlineNumber", { phone: getSupportHotline() })}</span>
-            </a>
-            <button
-              type="button"
-              onClick={() => openSupportChat()}
-              className="inline-flex min-h-[48px] items-center gap-2 rounded-xl border border-neutral-300 bg-white px-4 text-body-sm font-semibold text-neutral-800 hover:bg-neutral-50 transition-colors"
-            >
-              <Headset className="h-4 w-4" aria-hidden="true" />
-              <span>{tSupport("openLiveChat")}</span>
-            </button>
-          </div>
         </section>
 
         {successMsg && (
@@ -461,20 +425,22 @@ export function ComplaintsView({ limitedOptions = false, variant = "default" }: 
         {error && <ErrorBanner title={t("failedToLoad")}>{error}</ErrorBanner>}
 
         {complaints.length === 0 ? (
-          <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-neutral-300 bg-white px-6 py-12 text-center shadow-sm">
-            <AlertCircle className="mb-3 h-10 w-10 text-neutral-400" aria-hidden="true" />
-            <p className="text-body font-bold text-neutral-900">{t("empty.title")}</p>
-            <p className="mt-1 text-body-sm text-neutral-600">{t("empty.description")}</p>
+          <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-neutral-300 bg-white px-6 py-8 text-center">
+            <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#EAF7F0] text-[#147D64]">
+              <AlertCircle className="h-6 w-6" aria-hidden="true" />
+            </span>
+            <p className="text-body font-semibold text-neutral-900">{t("empty.title")}</p>
+            <p className="mt-1 max-w-md text-body-sm text-neutral-600">{t("empty.description")}</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
-            <div className="flex min-w-0 flex-col gap-4">
-              <div className="rounded-2xl border border-neutral-200 bg-white px-5 py-4 shadow-sm">
-                <h2 className="font-heading text-h4 font-bold text-neutral-900">{t("filedByYouTitle")}</h2>
-                <p className="mt-1 text-body-sm text-neutral-600">{t("filedByYouSubtitle")}</p>
+            <div className="flex min-w-0 flex-col gap-3">
+              <div className="px-1">
+                <h2 className={portalType.sectionTitle}>{t("filedByYouTitle")}</h2>
+                <p className={portalType.sectionIntro}>{t("filedByYouSubtitle")}</p>
               </div>
               {filedByMe.length === 0 ? (
-                <p className="rounded-2xl border border-dashed border-neutral-200 bg-white p-5 text-body-sm text-neutral-600 shadow-sm">
+                <p className="rounded-2xl border border-dashed border-neutral-300 bg-white p-5 text-body-sm text-neutral-600">
                   {t("noneFiledByYou")}
                 </p>
               ) : (
@@ -482,13 +448,13 @@ export function ComplaintsView({ limitedOptions = false, variant = "default" }: 
               )}
             </div>
 
-            <div className="flex min-w-0 flex-col gap-4">
-              <div className="rounded-2xl border border-neutral-200 bg-white px-5 py-4 shadow-sm">
-                <h2 className="font-heading text-h4 font-bold text-neutral-900">{t("againstYouTitle")}</h2>
-                <p className="mt-1 text-body-sm text-neutral-600">{t("againstYouSubtitle")}</p>
+            <div className="flex min-w-0 flex-col gap-3">
+              <div className="px-1">
+                <h2 className={portalType.sectionTitle}>{t("againstYouTitle")}</h2>
+                <p className={portalType.sectionIntro}>{t("againstYouSubtitle")}</p>
               </div>
               {againstMe.length === 0 ? (
-                <p className="rounded-2xl border border-dashed border-neutral-200 bg-white p-5 text-body-sm text-neutral-600 shadow-sm">
+                <p className="rounded-2xl border border-dashed border-neutral-300 bg-white p-5 text-body-sm text-neutral-600">
                   {t("noneAgainstYou")}
                 </p>
               ) : (
@@ -503,6 +469,7 @@ export function ComplaintsView({ limitedOptions = false, variant = "default" }: 
           onClose={() => setIsModalOpen(false)}
           onSuccess={handleSuccess}
           limitedOptions={limitedOptions}
+          role={isCollector ? "collector" : "user"}
         />
       </CollectorMain>
     );
@@ -538,7 +505,7 @@ export function ComplaintsView({ limitedOptions = false, variant = "default" }: 
       ) : (
         <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-2 lg:gap-6">
           <div className="min-w-0">
-            <h2 className="mb-1 text-h4 text-neutral-900">{t("filedByYouTitle")}</h2>
+            <h2 className={`${portalType.sectionTitle} mb-1`}>{t("filedByYouTitle")}</h2>
             <p className="mb-4 text-body-sm text-neutral-600">{t("filedByYouSubtitle")}</p>
             {filedByMe.length === 0 ? (
               <p className="rounded-xl border border-dashed border-neutral-200 bg-neutral-50 p-4 text-body-sm text-neutral-600">
@@ -550,7 +517,7 @@ export function ComplaintsView({ limitedOptions = false, variant = "default" }: 
           </div>
 
           <div className="min-w-0 lg:border-l lg:border-neutral-200 lg:pl-6">
-            <h2 className="mb-1 text-h4 text-neutral-900">{t("againstYouTitle")}</h2>
+            <h2 className={`${portalType.sectionTitle} mb-1`}>{t("againstYouTitle")}</h2>
             <p className="mb-4 text-body-sm text-neutral-600">{t("againstYouSubtitle")}</p>
             {againstMe.length === 0 ? (
               <p className="rounded-xl border border-dashed border-neutral-200 bg-neutral-50 p-4 text-body-sm text-neutral-600">
@@ -568,6 +535,7 @@ export function ComplaintsView({ limitedOptions = false, variant = "default" }: 
         onClose={() => setIsModalOpen(false)}
         onSuccess={handleSuccess}
         limitedOptions={limitedOptions}
+          role={isCollector ? "collector" : "user"}
       />
     </PageContainer>
   );

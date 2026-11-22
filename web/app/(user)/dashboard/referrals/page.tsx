@@ -5,7 +5,8 @@ import { Gift } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { HouseholdMain } from "@/components/household/HouseholdMain";
 import { InviteSection } from "@/components/household/InviteSection";
-import { BotanicalSproutSticker, ImpactHillsArtwork } from "@/components/illustrations/EcoIllustrations";
+import { ReferralInviteArtwork } from "@/components/illustrations/ReferralInviteArtwork";
+import { portalType } from "@/components/portalType";
 
 /** Dedicated Referrals workspace extracted cleanly out of the old Settings/Me page. */
 export default function ReferralsPage() {
@@ -20,14 +21,11 @@ export default function ReferralsPage() {
             <Gift className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{t("badge")}</span>
           </span>
-          <h1 className="font-heading text-h1 font-extrabold text-neutral-900 tracking-tight">{t("title")}</h1>
-          <p className="mt-1 text-body-sm sm:text-body text-neutral-600">{t("subtitle")}</p>
+          <h1 className={portalType.pageTitle}>{t("title")}</h1>
+          <p className={portalType.pageIntro}>{t("subtitle")}</p>
         </div>
-        <div className="relative z-10 flex items-center gap-3">
-          <BotanicalSproutSticker className="h-14 w-16" />
-          <div className="hidden lg:block w-[220px]">
-            <ImpactHillsArtwork className="w-full" />
-          </div>
+        <div className="relative z-10 hidden lg:block w-[240px] xl:w-[280px] shrink-0">
+          <ReferralInviteArtwork label={t("heroVisualAlt")} className="w-full h-auto" />
         </div>
       </section>
 

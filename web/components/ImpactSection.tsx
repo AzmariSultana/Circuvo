@@ -6,6 +6,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { PageContainer } from "@/components/PageContainer";
 import { Recycle, Truck, Banknote, Users, Leaf } from "lucide-react";
 import { parseLandingStats, type LandingStats } from "@/lib/landingStats";
+import { landingType } from "@/components/landingType";
+import { DhakaProgressArtwork } from "@/components/illustrations/DhakaProgressArtwork";
 
 const MIN_PICKUPS_TO_SHOW_STATS = 25;
 
@@ -78,9 +80,11 @@ export function ImpactSection({ initialStats }: { initialStats?: LandingStats | 
     // One full screen below the 73px sticky nav (svh, so phone toolbars don't cause a scroll), content centred.
     <section
       id="impact"
-      className="relative min-h-[calc(100svh-73px)] flex flex-col justify-center overflow-hidden py-10 border-t border-neutral-200 bg-gradient-to-b from-primary-50/70 via-neutral-50 to-neutral-50 scroll-mt-[73px]"
+      className="relative min-h-[calc(100svh-73px)] flex flex-col justify-center overflow-hidden pt-10 pb-[max(2.5rem,11vw)] border-t border-neutral-200 bg-gradient-to-b from-primary-50/70 via-neutral-50 to-neutral-50 scroll-mt-[73px]"
     >
       <div aria-hidden className="pointer-events-none absolute left-1/2 top-0 h-[420px] w-[820px] max-w-full -translate-x-1/2 rounded-full bg-primary-100/40 blur-3xl" />
+      {/* Dhaka street along the bottom (the section's bottom padding scales with it so the pins stay clear of the card). */}
+      <DhakaProgressArtwork className="pointer-events-none absolute inset-x-0 bottom-0 h-auto w-full" />
       <PageContainer className="relative px-6 md:px-12 lg:px-16 max-w-6xl mx-auto">
         <div className="text-center mb-8 md:mb-10 lg:mb-12">
           <span className="mb-3 inline-flex items-center gap-2 rounded-full border border-primary-200 bg-white/80 px-3 py-1 text-[12px] font-semibold text-primary-800">
@@ -90,8 +94,8 @@ export function ImpactSection({ initialStats }: { initialStats?: LandingStats | 
             </span>
             {t("badge")}
           </span>
-          <h2 className="font-heading text-2xl md:text-3xl lg:text-4xl font-bold text-neutral-900 mb-2 lg:mb-3 tracking-tight leading-tight">{t("heading.title")}</h2>
-          <p className="font-body text-[15px] lg:text-base text-neutral-600 max-w-xl mx-auto leading-relaxed">{t("heading.description")}</p>
+          <h2 className={`mb-2 lg:mb-3 ${landingType.sectionTitle}`}>{t("heading.title")}</h2>
+          <p className={`max-w-xl mx-auto ${landingType.sectionSubtitle}`}>{t("heading.description")}</p>
         </div>
 
         {showLaunchNote ? (
@@ -99,8 +103,8 @@ export function ImpactSection({ initialStats }: { initialStats?: LandingStats | 
             <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-primary-200 bg-primary-50 text-primary-700">
               <Leaf size={28} />
             </div>
-            <h3 className="font-heading text-lg font-bold text-neutral-900 mb-2">{t("launching.title")}</h3>
-            <p className="font-body text-[15px] text-neutral-600 leading-relaxed">{t("launching.body")}</p>
+            <h3 className={`mb-2 ${landingType.itemTitle}`}>{t("launching.title")}</h3>
+            <p className={landingType.itemBody}>{t("launching.body")}</p>
           </div>
         ) : (
           <div className={`grid gap-px overflow-hidden rounded-3xl border border-primary-100 bg-primary-100/70 shadow-[0_12px_40px_-16px_rgba(13,87,71,0.25)] ${gridCols}`}>

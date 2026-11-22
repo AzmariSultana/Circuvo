@@ -19,6 +19,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   const { user, isLoading } = useRequireRole(["USER"], { allowedAccountTypes: ["HOUSEHOLD"] });
   const pathname = usePathname() ?? "";
   const t = useTranslations("nav");
+  const tCommon = useTranslations("common");
 
   const dashboardNavSections: DashboardNavSection[] = React.useMemo(
     () => [
@@ -112,8 +113,8 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           hideBrandFrom="md"
           brand={
             <Link href="/dashboard" className="flex items-center gap-2 font-brand text-xl font-bold text-[#152822] shrink-0">
-              <Image src="/images/circuvo.png" alt="Circuvo Logo" width={200} height={40} className="h-6 w-auto rounded-sm shrink-0" />
-              <span className="whitespace-nowrap">Circuvo</span>
+              <Image src="/images/circuvo.png" alt={tCommon("logoAlt")} width={200} height={40} className="h-6 w-auto rounded-sm shrink-0" />
+              <span className="whitespace-nowrap">{tCommon("circuvo")}</span>
             </Link>
           }
           accent="user"

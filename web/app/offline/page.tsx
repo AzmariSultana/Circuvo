@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { Phone, RefreshCw, WifiOff } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/Button";
@@ -19,14 +18,13 @@ export default function OfflinePage() {
           <WifiOff className="h-6 w-6" aria-hidden="true" />
         </div>
 
-        <div className="mb-3 flex items-center justify-center gap-2">
-          <Image
-            src="/images/circuvo.png"
-            alt={tCommon("logoAlt")}
-            width={120}
-            height={28}
-            className="h-6 w-auto rounded-sm"
-          />
+        {/* Logo mark drawn inline: this page shows when the network is down, so an image file could not load
+            (its empty slot used to push the name off-centre). */}
+        <div className="mb-3 flex items-center justify-center gap-2" role="img" aria-label={tCommon("logoAlt")}>
+          <svg viewBox="0 0 34 20" className="h-5 w-auto" aria-hidden="true">
+            <circle cx="11" cy="10" r="7" fill="none" stroke="#3FB08F" strokeWidth="3" />
+            <circle cx="23" cy="10" r="7" fill="none" stroke="#147D64" strokeWidth="3" />
+          </svg>
           <span className="font-bold text-[18px] text-neutral-900">{tCommon("circuvo")}</span>
         </div>
 

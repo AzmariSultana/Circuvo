@@ -5,19 +5,7 @@ import { itemKey, useMaterialName } from "@/lib/materials";
 import * as React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import {
-  AlertTriangle,
-  Banknote,
-  Calendar,
-  CheckCircle2,
-  Clock,
-  CreditCard,
-  FileText,
-  MapPin,
-  Package,
-  Receipt,
-  Wallet,
-} from "lucide-react";
+import { AlertTriangle, Banknote, Calendar, CheckCircle2, Clock, CreditCard, FileText, MapPin, Package, Receipt, Wallet } from "lucide-react";
 import { CollectorMain } from "@/components/collector/CollectorMain";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { LoadMoreButton } from "@/components/LoadMoreButton";
@@ -38,15 +26,46 @@ import {
 import { resolveApiError } from "@/lib/apiError";
 import { useRequireRole } from "@/lib/auth/AuthContext";
 import { orderNumber } from "@/lib/orderNumber";
-import { usePickupStatusLabel } from "@/lib/pickupStatus";
 import { cn, formatAddressParts } from "@/lib/utils";
 import { isWasteCategory } from "@/lib/wasteCategories";
 import { MaterialCategorySticker } from "@/components/illustrations/EcoIllustrations";
+import { portalType } from "@/components/portalType";
 
 type TabId = "payments" | "collections";
 type PaymentFilter = "ALL" | "DUE" | "PAID";
 
 const KNOWN_PAYMENT_STATUSES = new Set(["COMPLETED", "PENDING", "FAILED", "CANCELLED"]);
+
+
+const LIST_PREVIEW = 5;
+
+/** "Show more / Show less" under a list that shows only its latest entries at first. */
+function ShowMoreToggle({
+  show,
+  expanded,
+  onToggle,
+  moreLabel,
+  lessLabel,
+}: {
+  show: boolean;
+  expanded: boolean;
+  onToggle: () => void;
+  moreLabel: string;
+  lessLabel: string;
+}) {
+  if (!show) return null;
+  return (
+    <div className="flex justify-center">
+      <button
+        type="button"
+        onClick={onToggle}
+        className="inline-flex min-h-[40px] items-center rounded-full px-4 text-body-sm font-semibold text-[#147D64] transition-colors hover:bg-[#F4FBF7]"
+      >
+        {expanded ? lessLabel : moreLabel}
+      </button>
+    </div>
+  );
+}
 
 function normalizeTab(raw: string | null): TabId {
   return raw === "collections" ? "collections" : "payments";
@@ -241,7 +260,6 @@ function CollectorMoneyAndJobsContent() {
   const tCommon = useTranslations("common");
   const tErrors = useTranslations("apiErrors");
   const tFields = useTranslations("apiErrorFields");
-  const pickupStatusLabel = usePickupStatusLabel();
   const locale = useLocale();
   const intlLocale = locale === "bn" ? "bn-BD" : "en-BD";
   const nf = new Intl.NumberFormat(intlLocale, { maximumFractionDigits: 2 });
@@ -279,6 +297,9 @@ function CollectorMoneyAndJobsContent() {
           : null;
 
   const [paymentFilter, setPaymentFilter] = React.useState<PaymentFilter>("ALL");
+  // Only the latest entries show until the collector asks for the rest.
+  const [showAllPayments, setShowAllPayments] = React.useState(false);
+  const [showAllHistory, setShowAllHistory] = React.useState(false);
   const [payTarget, setPayTarget] = React.useState<{ pickupId: string; amount: number } | null>(null);
   const [receiptPickupId, setReceiptPickupId] = React.useState<string | null>(null);
   const [selectedRequest, setSelectedRequest] = React.useState<PickupRequestSummary | null>(null);
@@ -375,9 +396,9 @@ function CollectorMoneyAndJobsContent() {
   return (
     <CollectorMain>
       {/* Header Card */}
-      <section className="rounded-3xl border border-[#CBEAD9] bg-gradient-to-br from-[#FFFFFF] via-[#EFF9F4] to-[#D7F0E3] p-5 sm:p-6 shadow-sm">
-        <h1 className="font-heading text-h1 text-[#152822] tracking-tight">{t("title")}</h1>
-        <p className="mt-1 max-w-2xl text-body-sm sm:text-body text-[#526B62]">{t("subtitle")}</p>
+      <section className={portalType.headerCard}>
+        <h1 className={portalType.pageTitle}>{t("title")}</h1>
+        <p className={portalType.pageIntro}>{t("subtitle")}</p>
       </section>
 
       {banner && (
@@ -390,7 +411,7 @@ function CollectorMoneyAndJobsContent() {
       <nav aria-label={t("title")}>
         <div
           role="tablist"
-          className="grid grid-cols-2 gap-2 rounded-2xl border border-neutral-200 bg-white p-2 shadow-sm"
+          className="inline-flex max-w-full flex-wrap gap-1 rounded-full border border-neutral-200 bg-white p-1 shadow-sm"
         >
           <button
             type="button"
@@ -399,10 +420,8 @@ function CollectorMoneyAndJobsContent() {
             aria-selected={activeTab === "payments"}
             onClick={() => selectTab("payments")}
             className={cn(
-              "flex min-h-[48px] items-center justify-center gap-2 rounded-xl px-4 text-body-sm font-semibold transition-all",
-              activeTab === "payments"
-                ? "bg-role-collector-700 text-white shadow-sm"
-                : "text-neutral-700 hover:bg-neutral-50 hover:text-neutral-900",
+              "flex min-h-[40px] items-center justify-center gap-2 rounded-full px-5 text-body-sm font-semibold transition-colors",
+              activeTab === "payments" ? "bg-[#147D64] text-white shadow-sm" : "text-neutral-600 hover:text-neutral-900",
             )}
           >
             <Wallet className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -416,10 +435,8 @@ function CollectorMoneyAndJobsContent() {
             aria-selected={activeTab === "collections"}
             onClick={() => selectTab("collections")}
             className={cn(
-              "flex min-h-[48px] items-center justify-center gap-2 rounded-xl px-4 text-body-sm font-semibold transition-all",
-              activeTab === "collections"
-                ? "bg-role-collector-700 text-white shadow-sm"
-                : "text-neutral-700 hover:bg-neutral-50 hover:text-neutral-900",
+              "flex min-h-[40px] items-center justify-center gap-2 rounded-full px-5 text-body-sm font-semibold transition-colors",
+              activeTab === "collections" ? "bg-[#147D64] text-white shadow-sm" : "text-neutral-600 hover:text-neutral-900",
             )}
           >
             <Package className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -431,76 +448,40 @@ function CollectorMoneyAndJobsContent() {
       {/* Tab 1: Payments */}
       {activeTab === "payments" && (
         <div role="tabpanel" aria-labelledby="collector-tab-payments" className="flex flex-col gap-5">
-          {/* 3 Clean KPI Cards */}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <div className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-body-sm font-medium text-neutral-600">{t("kpis.totalPaid")}</span>
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-success-50 text-success-700">
-                  <Wallet className="h-5 w-5" aria-hidden="true" />
-                </span>
-              </div>
-              <p className="mt-3 font-data text-data-xl font-bold tabular-nums text-neutral-900">
-                ৳{intFmt.format(Math.round(totalPaidAmount))}
-              </p>
+          {/* Three numbers in one plain strip */}
+          <div className="grid grid-cols-1 divide-y divide-neutral-100 rounded-3xl border border-[#DFECE5] bg-white shadow-sm sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+            <div className="px-5 py-5 sm:px-6">
+              <p className={portalType.statLabel}>{t("kpis.totalPaid")}</p>
+              <p className={`${portalType.statValue} text-neutral-900`}>৳{intFmt.format(Math.round(totalPaidAmount))}</p>
             </div>
-
-            <div
-              className={cn(
-                "rounded-2xl border p-5 shadow-sm",
-                dueOrDisputedCount > 0
-                  ? "border-warning-500/40 bg-warning-50/40"
-                  : "border-neutral-200 bg-white",
-              )}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-body-sm font-medium text-neutral-600">{t("kpis.dueOrDisputed")}</span>
-                <span
-                  className={cn(
-                    "flex h-10 w-10 items-center justify-center rounded-xl",
-                    dueOrDisputedCount > 0 ? "bg-warning-50 text-warning-700" : "bg-neutral-100 text-neutral-600",
-                  )}
-                >
-                  <Clock className="h-5 w-5" aria-hidden="true" />
-                </span>
-              </div>
-              <p
-                className={cn(
-                  "mt-3 font-data text-data-xl font-bold tabular-nums",
-                  dueOrDisputedCount > 0 ? "text-warning-700" : "text-neutral-900",
-                )}
-              >
+            <div className="px-5 py-5 sm:px-6">
+              <p className={portalType.statLabel}>{t("kpis.dueOrDisputed")}</p>
+              <p className={`${portalType.statValue} ${dueOrDisputedCount > 0 ? "text-warning-700" : "text-neutral-900"}`}>
                 {intFmt.format(dueOrDisputedCount)}
               </p>
             </div>
-
-            <div className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-body-sm font-medium text-neutral-600">{t("kpis.completedCount")}</span>
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-role-collector-50 text-role-collector-700">
-                  <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
-                </span>
-              </div>
-              <p className="mt-3 font-data text-data-xl font-bold tabular-nums text-neutral-900">
-                {intFmt.format(completedPaymentsCount)}
-              </p>
+            <div className="px-5 py-5 sm:px-6">
+              <p className={portalType.statLabel}>{t("kpis.completedCount")}</p>
+              <p className={`${portalType.statValue} text-neutral-900`}>{intFmt.format(completedPaymentsCount)}</p>
             </div>
           </div>
 
           {/* 3 Simple Filter Pills */}
-          <div className="flex flex-wrap gap-2">
+          <div className="inline-flex flex-wrap gap-1 self-start rounded-full border border-neutral-200 bg-white p-1">
             {(["ALL", "DUE", "PAID"] as const).map((key) => {
               const selected = paymentFilter === key;
               return (
                 <button
                   key={key}
                   type="button"
-                  onClick={() => setPaymentFilter(key)}
+                  onClick={() => {
+                    setPaymentFilter(key);
+                    setShowAllPayments(false);
+                  }}
+                  aria-pressed={selected}
                   className={cn(
-                    "min-h-[48px] rounded-xl border px-4 text-body-sm font-semibold transition-colors",
-                    selected
-                      ? "border-role-collector-700 bg-role-collector-700 text-white"
-                      : "border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50",
+                    "min-h-[36px] rounded-full px-4 text-caption font-semibold transition-colors",
+                    selected ? "bg-[#147D64] text-white" : "text-neutral-600 hover:text-neutral-900",
                   )}
                 >
                   {t(`filters.${key}`)}
@@ -525,17 +506,17 @@ function CollectorMoneyAndJobsContent() {
           {isPaymentsLoading ? (
             <ListSkeleton label={t("loading")} />
           ) : filteredPayments.length === 0 ? (
-            <section className="flex flex-col items-center gap-3 rounded-2xl border border-neutral-200 bg-white px-6 py-12 text-center shadow-sm">
+            <section className="flex flex-col items-center gap-3 rounded-3xl border border-dashed border-neutral-300 bg-white px-6 py-10 text-center">
               <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-neutral-200 bg-neutral-50 text-neutral-500">
                 <Receipt className="h-6 w-6" aria-hidden="true" />
               </div>
-              <h2 className="font-heading text-h4 font-semibold text-neutral-900">{t("empty.title")}</h2>
+              <h2 className="text-body font-semibold text-neutral-900">{t("empty.title")}</h2>
               <p className="max-w-sm text-body-sm text-neutral-600">{t("empty.description")}</p>
             </section>
           ) : (
-            <div className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
-              <ul className="divide-y divide-neutral-200">
-                {filteredPayments.map((payment) => {
+            <div className="overflow-hidden rounded-3xl border border-[#DFECE5] bg-white shadow-sm">
+              <ul className="divide-y divide-neutral-100">
+                {(showAllPayments ? filteredPayments : filteredPayments.slice(0, LIST_PREVIEW)).map((payment) => {
                   const isCompleted = payment.status === "COMPLETED";
                   const isPending = payment.status === "PENDING";
                   const isOnline = payment.paymentMethod === "SSLCOMMERZ";
@@ -546,56 +527,49 @@ function CollectorMoneyAndJobsContent() {
                     : payment.status;
 
                   return (
-                    <li key={payment.id} className="flex flex-col gap-3 p-5">
-                      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                        <div className="min-w-0 space-y-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            {payment.pickupId && (
-                              <span className="font-data rounded-md bg-neutral-100 px-2 py-1 text-caption font-semibold text-neutral-800">
-                                {orderNumber(payment.pickupId)}
-                              </span>
+                    <li key={payment.id} className="flex flex-col gap-3 px-5 py-4 transition-colors hover:bg-[#F8FCFA]">
+                      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+                        <div className="flex min-w-0 items-center gap-3">
+                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EAF7F0] text-[#147D64]">
+                            {isOnline ? (
+                              <CreditCard className="h-5 w-5" aria-hidden="true" />
+                            ) : payment.paymentMethod === "NOT_SELECTED" ? (
+                              <Clock className="h-5 w-5" aria-hidden="true" />
+                            ) : (
+                              <Banknote className="h-5 w-5" aria-hidden="true" />
                             )}
-                            <span
-                              className={cn(
-                                "inline-flex items-center rounded-full border px-3 py-1 text-caption font-semibold",
-                                isCompleted
-                                  ? "border-success-500/30 bg-success-50 text-success-700"
-                                  : isPending
-                                    ? "border-warning-500/40 bg-warning-50 text-warning-700"
-                                    : "border-error-500/30 bg-error-50 text-error-700",
-                              )}
-                            >
-                              {awaitingCash ? t("row.awaitingConfirmation") : localizedStatus}
-                            </span>
-                            <span className="inline-flex items-center gap-1 rounded-full border border-neutral-200 bg-neutral-50 px-3 py-1 text-caption font-medium text-neutral-700">
-                              {isOnline ? (
-                                <CreditCard className="h-4 w-4 shrink-0" aria-hidden="true" />
-                              ) : payment.paymentMethod === "NOT_SELECTED" ? (
-                                <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
-                              ) : (
-                                <Banknote className="h-4 w-4 shrink-0" aria-hidden="true" />
-                              )}
-                              <span>
-                                {isOnline
-                                  ? t("row.methodOnline")
-                                  : payment.paymentMethod === "NOT_SELECTED"
-                                    ? t("row.methodNotSelected")
-                                    : t("row.methodCash")}
-                              </span>
-                            </span>
+                          </span>
+                          <div className="min-w-0">
+                            <p className="truncate text-body-sm font-semibold text-neutral-900">
+                              {t("row.toHousehold", { name: payment.customer.fullName })}
+                            </p>
+                            <p className="mt-0.5 truncate text-caption text-neutral-500">
+                              {payment.pickupId ? `${orderNumber(payment.pickupId)} · ` : ""}
+                              {formatDateTime(payment.createdAt)} ·{" "}
+                              {isOnline
+                                ? t("row.methodOnline")
+                                : payment.paymentMethod === "NOT_SELECTED"
+                                  ? t("row.methodNotSelected")
+                                  : t("row.methodCash")}
+                              {isOnline && payment.transactionId ? ` · ${payment.transactionId}` : ""}
+                            </p>
                           </div>
-
-                          <p className="text-body font-semibold text-neutral-900 truncate">
-                            {t("row.toHousehold", { name: payment.customer.fullName })}
-                          </p>
-                          <p className="text-caption text-neutral-500">
-                            {formatDateTime(payment.createdAt)}
-                            {isOnline && payment.transactionId ? ` · ${payment.transactionId}` : ""}
-                          </p>
                         </div>
 
-                        <div className="flex flex-wrap items-center justify-between gap-3 sm:justify-end">
-                          <span className="font-data text-data-xl font-bold tabular-nums text-neutral-900">
+                        <div className="flex flex-wrap items-center gap-3 sm:shrink-0 sm:justify-end">
+                          <span
+                            className={cn(
+                              "inline-flex items-center rounded-full px-2.5 py-0.5 text-caption font-semibold",
+                              isCompleted
+                                ? "bg-success-50 text-success-700"
+                                : isPending
+                                  ? "bg-warning-50 text-warning-700"
+                                  : "bg-error-50 text-error-700",
+                            )}
+                          >
+                            {awaitingCash ? t("row.awaitingConfirmation") : localizedStatus}
+                          </span>
+                          <span className="min-w-[72px] text-right font-data text-body font-bold tabular-nums text-neutral-900">
                             ৳{nf.format(payment.amount)}
                           </span>
 
@@ -605,7 +579,7 @@ function CollectorMoneyAndJobsContent() {
                               onClick={() =>
                                 setPayTarget({ pickupId: payment.pickupId!, amount: payment.amount })
                               }
-                              className="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-role-collector-700 px-5 text-body-sm font-semibold text-white transition-colors hover:bg-role-collector-900"
+                              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-[#147D64] px-4 text-body-sm font-semibold text-white transition-colors hover:bg-[#0F6550]"
                             >
                               <CreditCard className="h-4 w-4 shrink-0" aria-hidden="true" />
                               <span>{t("row.payNow")}</span>
@@ -616,9 +590,9 @@ function CollectorMoneyAndJobsContent() {
                             <button
                               type="button"
                               onClick={() => setReceiptPickupId(payment.pickupId)}
-                              className="inline-flex min-h-[48px] items-center gap-2 rounded-xl border border-neutral-300 bg-white px-4 text-body-sm font-semibold text-neutral-900 transition-colors hover:bg-neutral-50"
+                              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-4 text-body-sm font-semibold text-neutral-800 transition-colors hover:border-primary-300 hover:text-primary-800"
                             >
-                              <FileText className="h-4 w-4 shrink-0" aria-hidden="true" />
+                              <FileText className="h-4 w-4 shrink-0 text-[#147D64]" aria-hidden="true" />
                               <span>{t("row.receiptButton")}</span>
                             </button>
                           )}
@@ -643,7 +617,14 @@ function CollectorMoneyAndJobsContent() {
             </div>
           )}
 
-          {hasMorePayments && (
+          <ShowMoreToggle
+            show={filteredPayments.length > LIST_PREVIEW || hasMorePayments}
+            expanded={showAllPayments}
+            onToggle={() => setShowAllPayments((v) => !v)}
+            moreLabel={tCommon("showMore")}
+            lessLabel={tCommon("showLess")}
+          />
+          {showAllPayments && hasMorePayments && (
             <div className="flex justify-center">
               <LoadMoreButton
                 hasMore={hasMorePayments}
@@ -674,17 +655,17 @@ function CollectorMoneyAndJobsContent() {
           {isHistoryLoading ? (
             <ListSkeleton label={tHist("loading")} />
           ) : historyRequests.length === 0 ? (
-            <section className="flex flex-col items-center gap-3 rounded-2xl border border-neutral-200 bg-white px-6 py-12 text-center shadow-sm">
+            <section className="flex flex-col items-center gap-3 rounded-3xl border border-dashed border-neutral-300 bg-white px-6 py-10 text-center">
               <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-success-500/20 bg-success-50 text-success-700">
                 <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
               </div>
-              <h2 className="font-heading text-h4 font-semibold text-neutral-900">{tHist("empty.title")}</h2>
+              <h2 className="text-body font-semibold text-neutral-900">{tHist("empty.title")}</h2>
               <p className="max-w-sm text-body-sm text-neutral-600">{tHist("empty.description")}</p>
             </section>
           ) : (
-            <div className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
-              <ul className="divide-y divide-neutral-200">
-                {historyRequests.map((req) => {
+            <div className="overflow-hidden rounded-3xl border border-[#DFECE5] bg-white shadow-sm">
+              <ul className="divide-y divide-neutral-100">
+                {(showAllHistory ? historyRequests : historyRequests.slice(0, LIST_PREVIEW)).map((req) => {
                   const totalEarned = req.bidAmountsPerKg
                     ? req.items.reduce(
                         (sum, item) =>
@@ -696,28 +677,24 @@ function CollectorMoneyAndJobsContent() {
                     req.estimatedMinKg,
                     req.estimatedMaxKg,
                     req.items,
+                    { locale },
                   );
 
                   return (
                     <li
                       key={req.id}
-                      className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between"
+                      className="flex flex-col gap-4 px-5 py-4 transition-colors hover:bg-[#F8FCFA] sm:flex-row sm:items-center sm:justify-between"
                     >
-                      <div className="min-w-0 flex-1 space-y-1">
+                      <div className="min-w-0 flex-1 space-y-0.5">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-data rounded-md bg-neutral-100 px-2 py-1 text-caption font-semibold text-neutral-800">
+                          <span className="font-data text-caption font-semibold text-neutral-500">
                             {orderNumber(req.id)}
-                          </span>
-                          <span className="inline-flex items-center rounded-full border border-success-500/30 bg-success-50 px-3 py-1 text-caption font-semibold text-success-700">
-                            {pickupStatusLabel.COMPLETED}
                           </span>
                           {totalEarned > 0 && (
                             <span
                               className={cn(
-                                "inline-flex items-center rounded-full border px-3 py-1 text-caption font-semibold",
-                                req.hasPayment
-                                  ? "border-success-500/30 bg-success-50 text-success-700"
-                                  : "border-warning-500/40 bg-warning-50 text-warning-700",
+                                "inline-flex items-center rounded-full px-2.5 py-0.5 text-caption font-semibold",
+                                req.hasPayment ? "bg-success-50 text-success-700" : "bg-warning-50 text-warning-700",
                               )}
                             >
                               {req.hasPayment
@@ -729,63 +706,28 @@ function CollectorMoneyAndJobsContent() {
                           )}
                         </div>
 
-                        <p className="text-body font-semibold text-neutral-900 truncate">
+                        <p className="truncate text-body-sm font-semibold text-neutral-900">
                           {formatAddressParts(req.pickupFormattedAddress, req.serviceArea).title ||
                             tHist("card.areaProtected")}
                         </p>
 
-                        <div className="mt-1.5 flex flex-wrap items-center gap-2 text-body-sm text-neutral-600">
-                          <span>{formatShortDate(req.updatedAt)}</span>
-                          <span>·</span>
-                          <span className="inline-flex flex-wrap items-center gap-1.5">
-                            {req.items.map((item, idx) => (
-                              <span
-                                key={idx}
-                                className="inline-flex items-center gap-1 rounded-full border border-[#DFECE5] bg-[#F7FCF9] px-2.5 py-0.5 text-caption font-semibold text-[#152822]"
-                              >
-                                <MaterialCategorySticker category={item.category} className="h-4 w-5 shrink-0" />
-                                <span>{categoryLabel(itemKey(item))}</span>
-                              </span>
-                            ))}
-                          </span>
-                          {weightLabel ? <span>· {weightLabel}</span> : null}
-                        </div>
+                        <p className="mt-0.5 truncate text-caption text-neutral-500">
+                          {formatShortDate(req.updatedAt)} · {req.items.map((item) => categoryLabel(itemKey(item))).join(", ")}
+                          {weightLabel ? ` · ${weightLabel}` : ""}
+                        </p>
                       </div>
 
                       <div className="flex flex-wrap items-center justify-between gap-3 sm:justify-end">
-                        <span className="font-data text-data-lg font-bold tabular-nums text-neutral-900">
+                        <span className="min-w-[72px] text-right font-data text-body font-bold tabular-nums text-neutral-900">
                           {totalEarned > 0 ? `৳${nf.format(totalEarned)}` : tHist("card.na")}
                         </span>
-
-                        <div className="flex flex-wrap items-center gap-2">
-                          {totalEarned > 0 && !req.hasPayment && !req.cashAwaitingConfirmation && (
-                            <button
-                              type="button"
-                              onClick={() => setPayTarget({ pickupId: req.id, amount: totalEarned })}
-                              className="min-h-[48px] rounded-xl bg-role-collector-700 px-4 text-body-sm font-semibold text-white transition-colors hover:bg-role-collector-900"
-                            >
-                              {tHist("modal.makePayment")}
-                            </button>
-                          )}
-
-                          {req.hasPayment && (
-                            <button
-                              type="button"
-                              onClick={() => setReceiptPickupId(req.id)}
-                              className="min-h-[48px] rounded-xl border border-neutral-300 bg-white px-4 text-body-sm font-semibold text-neutral-900 transition-colors hover:bg-neutral-50"
-                            >
-                              {tHist("modal.viewReceipt")}
-                            </button>
-                          )}
-
-                          <button
-                            type="button"
-                            onClick={() => setSelectedRequest(req)}
-                            className="min-h-[48px] rounded-xl border border-neutral-300 bg-white px-4 text-body-sm font-semibold text-neutral-800 transition-colors hover:bg-neutral-50"
-                          >
-                            {tHist("card.viewDetails")}
-                          </button>
-                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedRequest(req)}
+                          className="inline-flex min-h-[40px] items-center rounded-full border border-neutral-200 bg-white px-4 text-body-sm font-semibold text-neutral-800 transition-colors hover:border-primary-300 hover:text-primary-800"
+                        >
+                          {tHist("card.viewDetails")}
+                        </button>
                       </div>
                     </li>
                   );
@@ -794,7 +736,14 @@ function CollectorMoneyAndJobsContent() {
             </div>
           )}
 
-          {hasMoreHistory && (
+          <ShowMoreToggle
+            show={historyRequests.length > LIST_PREVIEW || hasMoreHistory}
+            expanded={showAllHistory}
+            onToggle={() => setShowAllHistory((v) => !v)}
+            moreLabel={tCommon("showMore")}
+            lessLabel={tCommon("showLess")}
+          />
+          {showAllHistory && hasMoreHistory && (
             <div className="flex justify-center">
               <LoadMoreButton
                 hasMore={hasMoreHistory}

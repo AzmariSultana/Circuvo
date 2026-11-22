@@ -121,19 +121,19 @@ export function SupportHelpButton({ variant = "user", className }: SupportHelpBu
         title={t("sheetTitle")}
         maxWidthClassName="max-w-lg"
       >
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-3">
           <SupportChatPanel
             variant={variant}
             showHotlineBanner
             onUnreadCleared={handleUnreadCleared}
           />
 
-          <div className="flex items-center justify-between gap-3 border-t border-neutral-200 pt-3">
-            <span className="text-[14px] text-neutral-600">{t("pickupIssueHint")}</span>
+          <div className="flex items-center justify-between gap-3 px-1">
+            <span className="text-caption text-neutral-500">{t("pickupIssueHint")}</span>
             <Link
               href={isCollector ? "/collector/complaints" : "/dashboard/pickups"}
               onClick={() => setIsOpen(false)}
-              className="inline-flex min-h-[48px] shrink-0 items-center gap-1 text-[14px] font-semibold text-primary-700 hover:underline"
+              className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full px-2 text-caption font-semibold text-primary-700 hover:bg-primary-50"
             >
               <AlertCircle className="h-4 w-4" aria-hidden="true" />
               <span>{t("reportPickupIssue")}</span>

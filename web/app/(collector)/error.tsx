@@ -6,6 +6,7 @@ import { Button } from "@/components/Button";
 import { CollectorMain } from "@/components/collector/CollectorMain";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { useTranslations } from "next-intl";
+import { portalType } from "@/components/portalType";
 
 export default function CollectorRouteError({
   error,
@@ -28,7 +29,7 @@ export default function CollectorRouteError({
         <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-error-500/20 bg-error-50 text-error-700">
           <AlertCircle className="h-6 w-6" aria-hidden="true" />
         </div>
-        <h1 className="font-heading text-h2 text-neutral-900">{t("error.title")}</h1>
+        <h1 className={portalType.pageTitle}>{t("error.title")}</h1>
         <p className="mt-2 text-body-sm text-neutral-600">
           {t("error.description")}
         </p>

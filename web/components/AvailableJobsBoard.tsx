@@ -24,6 +24,7 @@ import { normalizeDigits } from "@/lib/phoneNumber";
 import { getTrackingSocket, PICKUP_CLAIMED_EVENT, type PickupClaimedPayload } from "@/lib/socket";
 import { cn } from "@/lib/utils";
 import { isWasteCategory } from "@/lib/wasteCategories";
+import { portalType } from "@/components/portalType";
 
 type LoadState = "loading" | "ready" | "error" | "unverified";
 
@@ -230,12 +231,12 @@ export function AvailableJobsBoard() {
       )}
 
       {loadState === "unverified" && (
-        <section className="flex flex-col items-center gap-4 rounded-2xl border border-neutral-200 bg-white px-6 py-12 text-center shadow-sm">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-warning-500/30 bg-warning-50 text-warning-700">
-            <ShieldAlert className="h-8 w-8" aria-hidden="true" />
+        <section className="flex flex-col items-center gap-3 rounded-3xl border border-dashed border-neutral-300 bg-white px-6 py-10 text-center">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-warning-50 text-warning-700">
+            <ShieldAlert className="h-6 w-6" aria-hidden="true" />
           </div>
           <div className="max-w-md">
-            <h2 className="font-heading text-h3 font-semibold text-neutral-900">
+            <h2 className="text-body font-semibold text-neutral-900">
               {t("verificationPending.title")}
             </h2>
             <p className="mt-1 text-body-sm text-neutral-600">
@@ -245,14 +246,14 @@ export function AvailableJobsBoard() {
           <div className="flex flex-wrap items-center justify-center gap-3">
             <Link
               href="/collector/profile"
-              className="inline-flex min-h-[48px] items-center justify-center rounded-xl bg-role-collector-700 px-5 text-body-sm font-semibold text-white transition-colors hover:bg-role-collector-900"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#147D64] px-5 text-body-sm font-semibold text-white transition-colors hover:bg-[#0F6550]"
             >
               {t("verificationPending.goToProfile")}
             </Link>
             <button
               type="button"
               onClick={() => void fetchJobs()}
-              className="min-h-[48px] rounded-xl border border-neutral-300 bg-white px-5 text-body-sm font-semibold text-neutral-800 transition-colors hover:bg-neutral-50"
+              className="min-h-[44px] rounded-full border border-neutral-200 bg-white px-5 text-body-sm font-semibold text-neutral-800 transition-colors hover:bg-neutral-50"
             >
               {t("verificationPending.checkAgain")}
             </button>
@@ -261,12 +262,12 @@ export function AvailableJobsBoard() {
       )}
 
       {loadState === "ready" && jobs.length === 0 && (
-        <section className="flex flex-col items-center gap-4 rounded-2xl border border-neutral-200 bg-white px-6 py-12 text-center shadow-sm">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-role-collector-500/20 bg-role-collector-50 text-role-collector-700">
-            <ClipboardX className="h-8 w-8" aria-hidden="true" />
+        <section className="flex flex-col items-center gap-3 rounded-3xl border border-dashed border-neutral-300 bg-white px-6 py-10 text-center">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#EAF7F0] text-[#147D64]">
+            <ClipboardX className="h-6 w-6" aria-hidden="true" />
           </div>
           <div className="max-w-md">
-            <h2 className="font-heading text-h3 font-semibold text-neutral-900">
+            <h2 className="text-body font-semibold text-neutral-900">
               {t("empty.title")}
             </h2>
             <p className="mt-1 text-body-sm text-neutral-600">{t("empty.description")}</p>
@@ -274,7 +275,7 @@ export function AvailableJobsBoard() {
           <button
             type="button"
             onClick={() => void fetchJobs()}
-            className="min-h-[48px] rounded-xl border border-role-collector-700 px-5 text-body-sm font-semibold text-role-collector-700 transition-colors hover:bg-role-collector-50"
+            className="min-h-[44px] rounded-full border border-neutral-200 bg-white px-5 text-body-sm font-semibold text-[#147D64] transition-colors hover:border-[#147D64]"
           >
             {t("empty.refresh")}
           </button>
@@ -353,7 +354,7 @@ export function AvailableJobsBoard() {
                     className="flex flex-col gap-5 rounded-2xl border border-role-collector-500/30 bg-white p-5 shadow-sm"
                   >
                     <div>
-                      <h2 className="font-heading text-h4 font-semibold text-neutral-900">
+                      <h2 className={`${portalType.sectionTitle} font-heading`}>
                         {t("placeBid.title")}
                       </h2>
                       <p className="mt-1 text-body-sm text-neutral-600">{t("placeBid.subtitle")}</p>
@@ -505,7 +506,7 @@ export function AvailableJobsBoard() {
                       <button
                         type="button"
                         onClick={() => setExpandedJobId(null)}
-                        className="min-h-[48px] rounded-xl border border-neutral-300 bg-white px-5 text-body-sm font-semibold text-neutral-800 transition-colors hover:bg-neutral-50"
+                        className="min-h-[44px] rounded-full border border-neutral-200 bg-white px-5 text-body-sm font-semibold text-neutral-800 transition-colors hover:bg-neutral-50"
                       >
                         {t("placeBid.cancel")}
                       </button>

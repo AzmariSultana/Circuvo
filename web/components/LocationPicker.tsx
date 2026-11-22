@@ -85,7 +85,7 @@ export function LocationPicker({
         onClick={() => void locateMe()}
         disabled={disabled || locating}
         className={cn(
-          "flex min-h-[56px] w-full items-center justify-center gap-2 rounded-xl border-2 bg-white px-4 text-[17px] font-semibold focus:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-60 transition-colors",
+          "flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border bg-white px-4 text-body-sm font-semibold focus:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-60 transition-colors",
           accent === "collector"
             ? "border-role-collector-700 text-role-collector-700 hover:bg-role-collector-50 focus-visible:ring-role-collector-500"
             : "border-primary-700 text-primary-800 hover:bg-primary-50 focus-visible:ring-primary-500",
@@ -136,7 +136,7 @@ export function LocationPicker({
                 : "focus:border-primary-500 focus:ring-primary-200",
             )}
           />
-          <span className="text-[14px] text-neutral-600">{forCaller ? t("caller.addressHint") : t("addressHint")}</span>
+          <span className="text-[14px] text-neutral-600">{forCaller ? t("caller.addressHint") : accent === "collector" ? t("addressHintCollector") : t("addressHint")}</span>
         </label>
       )}
     </div>

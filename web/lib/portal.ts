@@ -52,8 +52,24 @@ function rememberedPortal(): Portal | null {
   }
 }
 
-/** The portal for the current page: from the URL, else this tab's last portal, else household. */
+/**
+ * Portal named by a shared page's `?redirect=` target (e.g. /verify-email?redirect=/profile is the
+ * household's page), so it uses the session of the portal the visitor came from.
+ */
+function portalFromRedirect(): Portal | null {
+  try {
+    const target = new URLSearchParams(window.location.search).get("redirect");
+    return target && target.startsWith("/") ? portalFromPath(target) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The portal for the current page: from the URL, else the page it will return to, else this tab's
+ * last portal, else household.
+ */
 export function currentPortal(): Portal {
   if (typeof window === "undefined") return "user";
-  return portalFromPath(window.location.pathname) ?? rememberedPortal() ?? "user";
+  return portalFromPath(window.location.pathname) ?? portalFromRedirect() ?? rememberedPortal() ?? "user";
 }

@@ -98,14 +98,14 @@ export function PushNotificationToggle({
       <div
         className={cn(
           "flex items-center justify-between gap-4",
-          isModern ? "px-5 py-4 sm:px-6 min-h-[64px]" : "p-2 rounded-md border border-transparent hover:border-[#E2E8F0] hover:bg-[#F8FAFC]",
+          isModern ? "px-5 pb-5 pt-3 sm:px-6 sm:pb-6" : "p-2 rounded-md border border-transparent hover:border-[#E2E8F0] hover:bg-[#F8FAFC]",
         )}
       >
         <div className="flex flex-col gap-1 min-w-0">
-          <span className={cn("font-medium text-neutral-900", isModern ? "text-body-sm sm:text-body" : "text-[14px]")}>
+          <span className={cn("font-semibold text-neutral-900", isModern ? "text-body-sm" : "text-[14px]")}>
             {t("label")}
           </span>
-          <span className={cn("text-neutral-600", isModern ? "text-caption sm:text-body-sm" : "text-[14px]")}>
+          <span className={cn(isModern ? "text-caption text-neutral-500" : "text-[14px] text-neutral-600")}>
             {isChecking
               ? t("checking")
               : needsIosInstall
@@ -122,6 +122,11 @@ export function PushNotificationToggle({
           </span>
         </div>
 
+        {isModern && !isChecking && (!isSupported || needsIosInstall || !isConfigured || permission === "denied") ? (
+          <span className="shrink-0 rounded-full bg-neutral-100 px-3 py-1 text-caption font-semibold text-neutral-600">
+            {permission === "denied" ? t("blocked") : t("unavailable")}
+          </span>
+        ) : (
         <button
           type="button"
           role="switch"
@@ -130,16 +135,17 @@ export function PushNotificationToggle({
           onClick={handleToggle}
           className={cn(
             "shrink-0 font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50",
-            isModern ? "min-h-[48px] rounded-xl px-4 text-body-sm" : "min-h-[48px] rounded-md px-3 text-[14px]",
+            isModern ? "min-h-[44px] rounded-full px-5 text-body-sm" : "min-h-[48px] rounded-md px-3 text-[14px]",
             isSubscribed
               ? "border border-neutral-300 bg-white text-neutral-900 hover:bg-neutral-50"
               : isCollector
-                ? "bg-role-collector-700 text-white hover:bg-role-collector-900"
+                ? "bg-[#147D64] text-white hover:bg-[#0F6550]"
                 : "bg-primary-700 text-white hover:bg-primary-800",
           )}
         >
           {isBusy ? t("working") : isSubscribed ? t("disable") : t("enable")}
         </button>
+        )}
       </div>
 
       {errorCode && (
@@ -147,7 +153,7 @@ export function PushNotificationToggle({
           role="alert"
           className={cn(
             "rounded-md border border-error-500 bg-error-50 text-error-700",
-            isModern ? "mx-4 mb-3 p-3 text-[14px]" : "p-2 text-[14px]",
+            isModern ? "mx-5 mb-5 p-3 text-[14px] sm:mx-6" : "p-2 text-[14px]",
           )}
         >
           {errorCode === "PERMISSION_DENIED"

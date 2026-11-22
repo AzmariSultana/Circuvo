@@ -423,6 +423,8 @@ model Notification {
   type                   NotificationType
   title                  String
   message                String
+  /// The template the title and message were rendered from, so they can be shown in either language.
+  template               Json?
   isRead                 Boolean          @default(false)
   relatedPickupRequestId String?
   createdAt              DateTime         @default(now())

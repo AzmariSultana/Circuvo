@@ -7,6 +7,7 @@ import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { Star } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { publicEnv } from "@/lib/env";
+import { landingType } from "@/components/landingType";
 
 type WillUseOption = "YES" | "NO" | "MAYBE";
 
@@ -70,8 +71,8 @@ export default function FeedbackPage() {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
             </svg>
           </div>
-          <h2 className="text-2xl font-bold text-neutral-900 mb-2">{t("successMessage")}</h2>
-          <p className="text-neutral-600 mb-6">{t("pageDescription")}</p>
+          <h2 className={`mb-2 ${landingType.sectionTitle}`}>{t("successMessage")}</h2>
+          <p className={`mb-6 ${landingType.sectionSubtitle}`}>{t("pageDescription")}</p>
         </div>
       </div>
     );
@@ -85,8 +86,8 @@ export default function FeedbackPage() {
         </div>
         <div className="px-6 pb-8 pt-2 sm:px-10 sm:pb-10">
           <div className="text-center mb-10">
-            <h1 className="text-3xl font-extrabold text-neutral-900">{t("pageTitle")}</h1>
-            <p className="mt-2 text-lg text-neutral-600">{t("pageDescription")}</p>
+            <h1 className={landingType.sectionTitle}>{t("pageTitle")}</h1>
+            <p className={`mt-2 ${landingType.sectionSubtitle}`}>{t("pageDescription")}</p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-8">

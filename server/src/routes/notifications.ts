@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { requireCsrf } from "../lib/csrf";
+import { isMissingTemplateColumn, withTexts } from "../lib/notificationText";
 import { prisma } from "../lib/prisma";
 import { requireAuth } from "../lib/rbac";
 import { sendData, sendError } from "../lib/apiResponse";
@@ -17,24 +18,52 @@ import {
 
 export const notificationsRouter = Router();
 
+/** Every notification column except template, for queries that must work before the migration runs. */
+const BASE_FIELDS = {
+  id: true,
+  userId: true,
+  type: true,
+  title: true,
+  message: true,
+  isRead: true,
+  relatedPickupRequestId: true,
+  createdAt: true,
+  updatedAt: true,
+} as const;
+
+/** A page of notifications; still works before the template column exists (it is then just omitted). */
+async function listNotifications(userId: string, query: Parameters<typeof paginationArgs>[0]) {
+  const args = {
+    where: { userId },
+    orderBy: [{ createdAt: "desc" as const }, { id: "desc" as const }],
+    ...paginationArgs(query),
+  };
+  try {
+    return await prisma.notification.findMany(args);
+  } catch (error) {
+    if (!isMissingTemplateColumn(error)) throw error;
+    return prisma.notification.findMany({
+      ...args,
+      select: BASE_FIELDS,
+    });
+  }
+}
+
 notificationsRouter.use(requireAuth);
 
 notificationsRouter.get("/", async (req, res, next) => {
   try {
     const query = paginationQuerySchema.parse(req.query);
     const [notifications, unreadCount] = await Promise.all([
-      prisma.notification.findMany({
-        where: { userId: req.user!.id },
-        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-        ...paginationArgs(query),
-      }),
+      listNotifications(req.user!.id, query),
       prisma.notification.count({
         where: { userId: req.user!.id, isRead: false },
       }),
     ]);
     const { items, nextCursor } = paginateResults(notifications, query.limit);
 
-    sendData(res, 200, { items, nextCursor, unreadCount });
+    // Each item carries both languages (texts.bn / texts.en) when it was built from a template.
+    sendData(res, 200, { items: items.map(withTexts), nextCursor, unreadCount });
   } catch (error) {
     next(error);
   }
@@ -96,6 +125,7 @@ notificationsRouter.patch("/:id/read", requireCsrf, async (req, res, next) => {
 
     const notification = await prisma.notification.findUnique({
       where: { id: notificationId },
+      select: { userId: true },
     });
 
     if (!notification) {
@@ -111,6 +141,7 @@ notificationsRouter.patch("/:id/read", requireCsrf, async (req, res, next) => {
     const updated = await prisma.notification.update({
       where: { id: notificationId },
       data: { isRead: true },
+      select: BASE_FIELDS,
     });
 
     sendData(res, 200, updated);

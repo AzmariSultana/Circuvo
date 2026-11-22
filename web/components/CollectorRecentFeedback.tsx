@@ -8,6 +8,7 @@ import { ErrorBanner } from "@/components/ErrorBanner";
 import { Modal } from "@/components/Modal";
 import { getMyRatings, type CollectorRating } from "@/lib/api/users";
 import { resolveApiError } from "@/lib/apiError";
+import { portalType } from "@/components/portalType";
 
 export function CollectorRecentFeedback() {
   const t = useTranslations("collectorRatings");
@@ -105,20 +106,17 @@ export function CollectorRecentFeedback() {
     <>
       <section
         aria-labelledby="collector-feedback-heading"
-        className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm"
+        className="flex flex-col overflow-hidden rounded-3xl border border-[#DFECE5] bg-white shadow-sm"
       >
-        <div className="flex items-center justify-between gap-3 border-b border-neutral-200 px-5 py-4">
-          <div className="flex items-center gap-2 min-w-0">
-            <MessageSquare className="h-5 w-5 shrink-0 text-role-collector-700" aria-hidden="true" />
-            <h2 id="collector-feedback-heading" className="font-heading text-h3 font-semibold text-neutral-900 truncate">
-              {t("recentHouseholdFeedback")}
-            </h2>
-          </div>
+        <div className="flex items-center justify-between gap-3 border-b border-neutral-100 px-5 py-4 sm:px-6">
+          <h2 id="collector-feedback-heading" className={`${portalType.sectionTitle} truncate font-heading`}>
+            {t("recentHouseholdFeedback")}
+          </h2>
           {allRatings.length > 0 && (
             <button
               type="button"
               onClick={() => setIsModalOpen(true)}
-              className="inline-flex min-h-[48px] shrink-0 items-center gap-1 rounded-xl px-2 text-body-sm font-semibold text-role-collector-700 transition-colors hover:bg-role-collector-50 hover:text-role-collector-900"
+              className="inline-flex min-h-[40px] shrink-0 items-center gap-1 rounded-full px-3 text-body-sm font-semibold text-[#147D64] transition-colors hover:bg-[#F4FBF7]"
             >
               <span>{t("viewAllReviews")}</span>
               <ChevronRight className="h-4 w-4" aria-hidden="true" />
@@ -135,38 +133,18 @@ export function CollectorRecentFeedback() {
             <p className="max-w-xs text-caption text-neutral-500">{t("emptyHint")}</p>
           </div>
         ) : (
-          <ul className="divide-y divide-neutral-200">
-            {topRatings.map((rating) => {
-              const reviewerName = rating.reviewer?.fullName || t("householdUser");
-              return (
-                <li key={rating.id} className="px-5 py-4">
-                  <div className="mb-2 flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-1">
-                      {[0, 1, 2, 3, 4].map((i) => (
-                        <Star
-                          key={i}
-                          className={`h-4 w-4 ${
-                            i < rating.score
-                              ? "fill-amber-400 text-amber-400"
-                              : "fill-neutral-200 text-neutral-200"
-                          }`}
-                          aria-hidden="true"
-                        />
-                      ))}
-                    </div>
-                    <span className="text-caption text-neutral-500">
-                      {shortDateFmt.format(new Date(rating.createdAt))}
-                    </span>
-                  </div>
-                  <p className="text-body-sm text-neutral-800 leading-relaxed line-clamp-3">
-                    &quot;{rating.comment}&quot;
-                  </p>
-                  <p className="mt-2 text-caption font-semibold text-neutral-700">
-                    {reviewerName}
-                  </p>
-                </li>
-              );
-            })}
+          <ul className="divide-y divide-neutral-100 px-5 sm:px-6">
+            {topRatings.map((rating) => (
+              <ReviewRow
+                key={rating.id}
+                name={rating.reviewer?.fullName || t("householdUser")}
+                date={shortDateFmt.format(new Date(rating.createdAt))}
+                score={rating.score}
+                comment={rating.comment}
+                clamp
+                starsLabel={t("starsLabel", { score: rating.score })}
+              />
+            ))}
           </ul>
         )}
       </section>
@@ -176,45 +154,72 @@ export function CollectorRecentFeedback() {
         onClose={() => setIsModalOpen(false)}
         title={t("allHouseholdFeedback")}
       >
-        <div className="flex flex-col divide-y divide-neutral-200 py-1">
-          {allRatings.map((rating) => {
-            const reviewerName = rating.reviewer?.fullName || t("householdUser");
-            return (
-              <div key={rating.id} className="py-4 first:pt-1 last:pb-1">
-                <div className="mb-2 flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1">
-                    {[0, 1, 2, 3, 4].map((i) => (
-                      <Star
-                        key={i}
-                        className={`h-4 w-4 ${
-                          i < rating.score
-                            ? "fill-amber-400 text-amber-400"
-                            : "fill-neutral-200 text-neutral-200"
-                        }`}
-                        aria-hidden="true"
-                      />
-                    ))}
-                  </div>
-                  <span className="text-caption font-medium text-neutral-500">
-                    {fullDateFmt.format(new Date(rating.createdAt))}
-                  </span>
-                </div>
-                <p className="text-body-sm text-neutral-900 leading-relaxed">
-                  &quot;{rating.comment}&quot;
-                </p>
-                <p className="mt-2 text-caption font-semibold text-neutral-700">
-                  {reviewerName}
-                </p>
-              </div>
-            );
-          })}
+        <ul className="flex flex-col divide-y divide-neutral-100">
+          {allRatings.map((rating) => (
+            <ReviewRow
+              key={rating.id}
+              name={rating.reviewer?.fullName || t("householdUser")}
+              date={fullDateFmt.format(new Date(rating.createdAt))}
+              score={rating.score}
+              comment={rating.comment}
+              starsLabel={t("starsLabel", { score: rating.score })}
+            />
+          ))}
+        </ul>
           {allRatings.length === 0 && (
             <div className="py-8 text-center text-body-sm text-neutral-500">
               {t("noFeedbackAvailable")}
             </div>
           )}
-        </div>
       </Modal>
     </>
+  );
+}
+
+/** One household review: initial, name and date, stars on the right, then the comment. */
+function ReviewRow({
+  name,
+  date,
+  score,
+  comment,
+  clamp = false,
+  starsLabel,
+}: {
+  name: string;
+  date: string;
+  score: number;
+  comment?: string | null;
+  clamp?: boolean;
+  starsLabel: string;
+}) {
+  return (
+    <li className="flex gap-3 py-3.5">
+      <span
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#EAF7F0] text-body-sm font-bold text-[#147D64]"
+        aria-hidden="true"
+      >
+        {name.trim().charAt(0).toUpperCase()}
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center justify-between gap-3">
+          <p className="min-w-0 truncate text-body-sm">
+            <span className="font-semibold text-neutral-900">{name}</span>
+            <span className="text-neutral-400"> · {date}</span>
+          </p>
+          <span className="flex shrink-0 items-center gap-0.5" role="img" aria-label={starsLabel}>
+            {[0, 1, 2, 3, 4].map((i) => (
+              <Star
+                key={i}
+                className={`h-3.5 w-3.5 ${i < score ? "fill-amber-400 text-amber-400" : "fill-neutral-200 text-neutral-200"}`}
+                aria-hidden="true"
+              />
+            ))}
+          </span>
+        </div>
+        {comment && (
+          <p className={`mt-1 text-body-sm leading-relaxed text-neutral-700 ${clamp ? "line-clamp-2" : ""}`}>{comment}</p>
+        )}
+      </div>
+    </li>
   );
 }

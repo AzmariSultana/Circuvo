@@ -14,6 +14,7 @@ import { normalizeDigits } from "@/lib/phoneNumber";
 import { useTranslations } from "next-intl";
 
 import Link from "next/link";
+import { landingType } from "@/components/landingType";
 
 const RESEND_COOLDOWN_SECONDS = 60;
 
@@ -105,8 +106,8 @@ export function VerifyEmailForm() {
         </div>
 
         <Card>
-          <h1 className="text-h3 text-neutral-900">{t("title")}</h1>
-          <p className="mt-1 text-body-sm text-neutral-600">
+          <h1 className={landingType.sectionTitle}>{t("title")}</h1>
+          <p className={`mt-2 ${landingType.sectionSubtitle}`}>
             {t.rich("description", {
               email: user.email,
               highlight: (chunks) => <span className="font-medium text-neutral-800">{chunks}</span>,

@@ -64,15 +64,15 @@
     "roles": {
       "HOUSEHOLD": {
         "label": "Household",
-        "description": "Schedule pickups for your home"
+        "description": "Sell scrap from home at today's rates"
       },
       "COLLECTOR": {
         "label": "Collector",
-        "description": "Pick up and deliver waste"
+        "description": "Get verified pickup jobs near you"
       },
       "DEALER": {
         "label": "Scrap dealer / recycler",
-        "description": "Buy sorted scrap in bulk from verified collectors"
+        "description": "Buy sorted scrap from verified collectors"
       }
     },
     "errors": {
@@ -201,12 +201,15 @@
       "permissionDenied": "Notifications are blocked in your browser settings. Allow them from the address bar lock icon.",
       "iosInstallHint": "On iPhone/iPad, tap Share and Add to Home Screen first to enable alerts.",
       "iosInstallShort": "Add to Home Screen in Safari to get alerts.",
-      "errorGeneric": "Could not update push notifications. Try again."
+      "errorGeneric": "Could not update push notifications. Try again.",
+      "unavailable": "Not available",
+      "blocked": "Blocked"
     }
   },
   "activePickupsPage": {
     "loadingLiveData": "Loading live data...",
     "emptyDescription": "You have no ongoing pickups at the moment.",
+    "emptyHint": "Start a sale and collector offers will appear here.",
     "retry": "Try again"
   },
   "wasteCategories": {
@@ -241,12 +244,12 @@
       "submitSuccess": "Your complaint has been submitted successfully.",
       "loading": "Loading complaints...",
       "title": "Complaints",
-      "subtitle": "Track and manage your complaints",
-      "fileComplaint": "File a Complaint",
+      "subtitle": "Report a problem with a pickup, payment or household, and follow what happens.",
+      "fileComplaint": "File a complaint",
       "failedToLoad": "Failed to load",
       "empty": {
-        "title": "No complaints found",
-        "description": "You haven't filed any complaints yet."
+        "title": "No complaints",
+        "description": "If something goes wrong with a pickup or payment, file a complaint and we will look into it."
       },
       "complaintIdLabel": "Complaint ID:",
       "pickupLabel": "Pickup Request #{id}",
@@ -282,34 +285,37 @@
       "respondError": "Failed to send your response. Please try again."
     },
     "newModal": {
-      "title": "File a Complaint",
+      "title": "File a complaint",
       "errorTitle": "Could not submit complaint",
       "cancel": "Cancel",
       "submitting": "Submitting...",
-      "submit": "Submit Complaint",
+      "submit": "Submit complaint",
       "errors": {
-        "requestIdRequired": "A Request ID is required.",
+        "requestIdRequired": "Choose the pickup this is about.",
         "descriptionTooShort": "Description must be at least 10 characters.",
         "submitFailed": "Failed to submit the complaint.",
         "tooManyPhotos": "You can only upload up to 2 photos.",
         "photoTooLarge": "Each photo must be under 2MB."
       },
       "fields": {
-        "requestId": "Request ID",
-        "requestIdPlaceholder": "e.g. PKP-12345",
-        "requestIdHelper": "The ID of the pickup request this relates to.",
-        "againstUserId": "Against User ID",
-        "optional": "(Optional)",
+        "requestId": "Which pickup is this about?",
+        "requestIdPlaceholder": "Choose a pickup",
+        "requestIdHelper": "Your recent pickups, newest first.",
+        "againstUserId": "Against user ID",
+        "optional": "(optional)",
         "againstUserIdPlaceholder": "e.g. USR-54321",
-        "description": "Description",
-        "descriptionPlaceholder": "Please describe the issue in detail...",
-        "attachments": "Attachments (Max 2 photos, 2MB each)",
-        "attachmentsHelper": "Upload clear photos as evidence."
+        "description": "What happened?",
+        "descriptionPlaceholder": "Describe the problem in a few sentences (at least 10 characters).",
+        "attachments": "Photos (optional)",
+        "attachmentsHelper": "Up to 2 photos, 2 MB each.",
+        "noPickups": "You have no pickups yet, so there is nothing to report.",
+        "addPhotos": "Add photos",
+        "removePhoto": "Remove photo"
       }
     }
   },
   "referralsPage": {
-    "title": "Referral Program",
+    "title": "Referral program",
     "subtitle": "Invite your friends to Circuvo. They get 50 Green Points, and you get 100 Green Points after their first verified pickup (≥ 5kg).",
     "loading": "Loading referral program...",
     "errorGeneric": "Something went wrong",
@@ -318,26 +324,26 @@
     "linkCopied": "Referral link copied successfully.",
     "shareLinkTitle": "Join Circuvo",
     "shareLinkText": "Use my referral code to join Circuvo and get 50 Green Points!",
-    "yourReferralCode": "Your Referral Code",
+    "yourReferralCode": "Your referral code",
     "yourReferralCodeSubtitle": "Share this code with your friends when they sign up.",
-    "copyCodeBtn": "Copy Code",
-    "shareLinkBtn": "Share Link",
+    "copyCodeBtn": "Copy code",
+    "shareLinkBtn": "Share link",
     "stats": {
-      "friendsInvited": "Friends Invited",
-      "successfulReferrals": "Successful Referrals",
-      "greenPointsEarned": "Green Points Earned"
+      "friendsInvited": "Friends invited",
+      "successfulReferrals": "Successful referrals",
+      "greenPointsEarned": "Green Points earned"
     },
-    "milestoneRewards": "Milestone Rewards",
+    "milestoneRewards": "Milestone rewards",
     "milestoneClaimed": "Claimed",
-    "milestoneAchieved": "Achieved!",
+    "milestoneAchieved": "Achieved",
     "milestoneMoreToGo": "{count} more to go",
     "rewards": {
       "greenPoints": "{points} Green Points",
-      "toteBag": "Eco-friendly Tote Bag",
-      "treeSapling": "Tree Sapling + Community Recognition Badge"
+      "toteBag": "Eco-friendly tote bag",
+      "treeSapling": "Tree sapling + community recognition badge"
     },
     "history": {
-      "title": "Referral History",
+      "title": "Referral history",
       "empty": "You haven't invited anyone yet. Share your code to get started!",
       "columns": {
         "friendName": "Friend Name",
@@ -356,12 +362,14 @@
         "REWARDED": "Rewarded",
         "PENDING_APPROVAL": "Pending confirmation",
         "WAITING": "Waiting"
-      }
+      },
+      "firstPickup": "First pickup"
     },
     "retry": "Try again",
     "howItWorksTitle": "How the program works",
     "howItWorksDesc": "Friends receive 50 bonus Green Points on signup, and you unlock 100 Green Points automatically once their first verified pickup reaches 5 kg.",
-    "badge": "Community recycling rewards"
+    "badge": "Community recycling rewards",
+    "heroVisualAlt": "A smiling old mobile phone sends an invitation to a newspaper and a glass jar, who wave back"
   },
   "pickupStatus": {
     "PENDING": "Pending",
@@ -373,17 +381,17 @@
     "CANCELLED": "Cancelled"
   },
   "nav": {
-    "userPortal": "Household Portal",
+    "userPortal": "Household portal",
     "loading": "Loading…",
     "home": "Home",
-    "sellScrap": "Sell Scrap",
-    "mySales": "My Sales",
+    "sellScrap": "Sell scrap",
+    "mySales": "My sales",
     "money": "Money",
     "referrals": "Referrals",
     "settings": "Settings",
     "logout": "Log out",
     "more": "More",
-    "quickSell": "Sell Scrap",
+    "quickSell": "Sell scrap",
     "sections": {
       "recycling": "Recycling",
       "earnings": "Earnings & Community",
@@ -405,7 +413,7 @@
       "referrals": "Invite neighbors & unlock rewards",
       "settings": "Profile, address, preferences & security"
     },
-    "impact": "Recycling Impact"
+    "impact": "Recycling impact"
   },
   "collectorRating": {
     "title": "Rate your collector",
@@ -469,7 +477,9 @@
       "collectorLogisticsAlt": "Collector's van carrying sorted recyclables along a route in Dhaka"
     },
     "showPassword": "Show password",
-    "hidePassword": "Hide password"
+    "hidePassword": "Hide password",
+    "showMore": "Show more",
+    "showLess": "Show less"
   },
   "rewardsPage": {
     "title": "Green Rewards",
@@ -554,7 +564,9 @@
       "Weekend Pickup": "Weekend Pickup"
     },
     "retry": "Try again",
-    "unitKg": "kg"
+    "unitKg": "kg",
+    "showMore": "Show more ({count, number})",
+    "showLess": "Show less"
   },
   "platinumGiftModal": {
     "gifts": {
@@ -811,12 +823,12 @@
     "uploading": "Uploading...",
     "changeProfilePhoto": "Change profile photo",
     "uploadProfilePhoto": "Upload profile photo",
-    "changePhoto": "Change Photo",
-    "uploadPhoto": "Upload Photo",
+    "changePhoto": "Change photo",
+    "uploadPhoto": "Upload photo",
     "fileHint": "JPEG, PNG, WEBP, or HEIC, max 10MB"
   },
   "changePinSection": {
-    "updatePinTitle": "Update 4-digit PIN",
+    "updatePinTitle": "Update PIN",
     "setPinTitle": "Set a 4-digit PIN",
     "updatePinDescription": "Change your 4-digit sign-in PIN. Keep it private and easy for you to remember.",
     "setPinFromPasswordDescription": "Add a 4-digit PIN to sign in quickly with just your mobile number.",
@@ -845,9 +857,9 @@
     },
     "passwordsMismatch": "The new passwords do not match.",
     "genericError": "Couldn't update your password. Please try again.",
-    "updatePasswordTitle": "Update Password",
-    "setPasswordTitle": "Set Password",
-    "updatePasswordDescription": "Update your password to keep your account secure. If you forgot your password, sign out and use the 'Forgot Password' link on the login page.",
+    "updatePasswordTitle": "Update password",
+    "setPasswordTitle": "Set password",
+    "updatePasswordDescription": "Forgot your current password? Sign out and use “Forgot PIN or password?” on the sign-in page.",
     "setPasswordDescription": "Set a password so you can also sign in with your email or mobile number and password.",
     "successMessage": "Password updated successfully.",
     "fields": {
@@ -866,7 +878,7 @@
       "INVALID_PASSWORD": "The password you entered is incorrect."
     },
     "genericError": "Couldn't delete your account right now. Please try again.",
-    "permanentWarning": "Deleting your account is permanent and cannot be undone. Please proceed with caution.",
+    "permanentWarning": "This permanently removes your account and personal details. It can't be undone.",
     "details": {
       "loginAccess": "You will immediately lose access to your dashboard.",
       "personalDetails": "Your personal details will be permanently removed.",
@@ -877,7 +889,8 @@
     "confirmPasswordLabel": "Confirm your password",
     "deleting": "Deleting...",
     "confirmDeletion": "Yes, delete my account",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "title": "Delete account"
   },
   "editableField": {
     "notSet": "Not set",
@@ -887,7 +900,7 @@
     "edit": "Edit"
   },
   "profilePage": {
-    "title": "Account Settings",
+    "title": "Account settings",
     "subtitle": "Manage your personal details, saved pickup location, notification preferences, and sign-in security.",
     "errors": {
       "validationError": "Please check that value and try again.",
@@ -912,7 +925,7 @@
     "emailOptionalHint": "Add an email anytime to reset a forgotten PIN or password online and receive email updates.",
     "emailUnverifiedHint": "Email not verified yet.",
     "verifyEmailLink": "Verify now",
-    "personalInformation": "Personal Information",
+    "personalInformation": "Personal information",
     "fields": {
       "fullName": "Full name",
       "phone": "Phone",
@@ -930,8 +943,8 @@
     },
     "notifications": {
       "title": "Notifications",
-      "emailTitle": "Email Updates",
-      "deviceTitle": "Device Alerts",
+      "emailTitle": "Email updates",
+      "deviceTitle": "Device alerts",
       "emailPickupUpdates": "Email me about pickup updates",
       "emailRewardsUpdates": "Email me about rewards & referral updates",
       "loadingPreferences": "Loading your saved preferences..."
@@ -952,14 +965,14 @@
       "openChat": "Chat"
     },
     "tabs": {
-      "profile": "Profile & Address",
+      "profile": "Profile & address",
       "preferences": "Notifications",
-      "security": "Security & Account"
+      "security": "Security & account"
     },
     "badges": {
-      "household": "Household Account",
-      "emailVerified": "Email Verified",
-      "emailUnverified": "Email Unverified"
+      "household": "Household account",
+      "emailVerified": "Email verified",
+      "emailUnverified": "Email unverified"
     },
     "addressSubtitle": "Used as your default doorstep location when requesting collector pickups.",
     "editAddressBtn": "Edit address",
@@ -971,29 +984,29 @@
       "title": "Session & Account",
       "signOutDesc": "Sign out of your active Circuvo session on this browser."
     },
-    "cityCorporation": "City Corporation",
+    "cityCorporation": "City corporation",
     "cityNotSet": "Not selected",
     "cityDncc": "Dhaka North City Corporation (DNCC)",
     "cityDscc": "Dhaka South City Corporation (DSCC)",
     "savingCity": "Saving city corporation..."
   },
   "collectorProfile": {
-    "title": "My Profile & Area",
+    "title": "My profile & area",
     "subtitle": "Keep your phone, NID, vehicle info, and working area up to date.",
     "tabs": {
-      "profile": "Profile & Area",
+      "profile": "Profile & area",
       "preferences": "Alerts",
-      "security": "Password & Account"
+      "security": "Password & account"
     },
     "badges": {
-      "emailVerified": "Email Verified",
-      "emailUnverified": "Email Unverified"
+      "emailVerified": "Email verified",
+      "emailUnverified": "Email not verified"
     },
     "emailOptionalHint": "Add an email anytime to reset a forgotten PIN or password online and receive email updates.",
     "emailUnverifiedHint": "Email not verified yet.",
     "verifyEmailLink": "Verify now",
-    "personalInfo": "Personal Information",
-    "collectorBadge": "Collector Account",
+    "personalInfo": "Personal information",
+    "collectorBadge": "Collector account",
     "fullName": "Full name",
     "phone": "Phone",
     "phoneConfirm": {
@@ -1006,30 +1019,30 @@
     "email": "Email",
     "notSet": "Not set",
     "loadingProfile": "Loading your profile...",
-    "collectorProfileTitle": "Collector Details",
+    "collectorProfileTitle": "Collector details",
     "notSetUpYet": "Not set up yet",
     "loadingEllipsis": "Loading...",
     "setupIntro": "Complete your collector profile to start receiving pickup requests in your area.",
     "reverifyNote": "If you change any of these details, your profile will be <strong>temporarily paused</strong> while we re-verify your new information. You will not receive any new pickup requests until verification is complete.",
     "verificationRejectedTitle": "Verification Rejected",
     "vehicleAndId": "Vehicle & ID",
-    "vehicleType": "Vehicle Type",
-    "vehicleNumber": "Vehicle Reg. Number",
+    "vehicleType": "Vehicle type",
+    "vehicleNumber": "Vehicle registration number",
     "vehicleNumberPlaceholder": "e.g., Dhaka Metro Tha 11 2233",
-    "vehicleNumberHelper": "Must match standard BD format",
-    "licenseNumber": "Driving License",
+    "vehicleNumberHelper": "As written on the plate",
+    "licenseNumber": "Driving license",
     "licenseNumberPlaceholder": "e.g., DK 1234567890123",
-    "licenseNumberHelper": "Must be a valid Bangladeshi driving license",
-    "nidNumber": "NID Number",
+    "licenseNumberHelper": "As on your license card",
+    "nidNumber": "NID number",
     "nidNumberPlaceholder": "e.g., 1234567890",
-    "nidNumberHelper": "Must be 10, 13, or 17 digits",
-    "serviceArea": "Service Area",
-    "serviceAreaBaseLocation": "Base Location",
+    "nidNumberHelper": "10, 13 or 17 digits",
+    "serviceArea": "Service area",
+    "serviceAreaBaseLocation": "Base location",
     "locating": "Locating...",
-    "radius": "Radius:",
+    "radius": "Work radius",
     "radiusValue": "{value} km",
     "saving": "Saving...",
-    "saveCollectorDetails": "Save Details",
+    "saveCollectorDetails": "Save details",
     "detailsSavedDirect": "Collector details saved and submitted for admin verification.",
     "detailsSubmittedUpdateRequest": "Update request submitted for admin approval. Existing operations continue normally until reviewed.",
     "reapplyIntro": "Update any flagged details below and submit again for verification.",
@@ -1038,16 +1051,16 @@
     "updateRejectedFallback": "The requested profile update could not be approved. Please review your details before submitting again.",
     "notifications": "Notifications",
     "emailUpdatesTitle": "Email Updates",
-    "deviceAlertsTitle": "Device Alerts",
+    "deviceAlertsTitle": "Device alerts",
     "emailJobOffers": "Email me about new job offers",
     "emailRatings": "Email me about ratings and performance",
     "loadingPreferences": "Loading your saved preferences...",
     "verificationDoc": {
-      "title": "NID / Verification Document",
+      "title": "NID / verification document",
       "hint": "Upload a clear photo of your NID card (image file, max 5MB).",
       "previewAlt": "Uploaded verification document preview",
-      "upload": "Upload Document",
-      "replace": "Replace Document",
+      "upload": "Upload document",
+      "replace": "Replace document",
       "uploading": "Uploading document...",
       "uploaded": "Verification document uploaded."
     },
@@ -1075,9 +1088,9 @@
       "title": "Language Preferences",
       "description": "Choose your preferred language for the application interface."
     },
-    "pendingApprovalTitle": "Pending Admin Approval",
-    "pendingApprovalBody": "Your profile update request was submitted on {date} and is waiting for admin approval. You cannot make further changes until it is reviewed. The form below shows your currently approved profile.",
-    "cityCorporation": "City Corporation",
+    "pendingApprovalTitle": "Waiting for admin approval",
+    "pendingApprovalBody": "You sent a profile update on {date}. You can make new changes after it is reviewed. Below is your current approved profile.",
+    "cityCorporation": "City corporation",
     "cityNotSet": "Not Set",
     "cityDncc": "Dhaka North City Corporation (DNCC)",
     "cityDscc": "Dhaka South City Corporation (DSCC)",
@@ -1111,23 +1124,14 @@
         "weighedAtDoor": "Weighed in front of you",
         "paidYourWay": "Cash or mobile banking"
       },
-      "mascotAlt": "Circuvo mascot",
-      "floatingConfirmed": {
-        "label": "Pickup confirmed",
-        "value": "Collector arriving in 25 mins"
-      },
-      "floatingEarned": {
-        "label": "You earned",
-        "value": "৳320 · 14.5 kg"
-      },
-      "floatingBottle": {
-        "alt": "Plastic bottle"
-      }
+      "visualAlt": "Smiling cardboard box, tin can and plastic bottle on a weighing scale, with taka coins popping out",
+      "liveRate": "Today's rate"
     },
     "finalCta": {
-      "heading": "Ready to Get Started?",
-      "description": "Take the first step toward making your waste more valuable with Circuvo.",
-      "cta": "Get Started for Free"
+      "heading": "Ready to sell your scrap?",
+      "description": "Book a pickup in a minute. A verified collector comes to your door, weighs everything in front of you and pays you.",
+      "cta": "Request a pickup",
+      "secondary": "See today's prices"
     },
     "footer": {
       "tagline": "Building a cleaner, greener, and smarter Bangladesh.",
@@ -1155,55 +1159,50 @@
       "perKg": "/kg"
     },
     "ecosystem": {
-      "badge": "Connected circular economy",
-      "title": "Built for everyone in the recycling chain",
-      "subtitle": "Connecting households, local collectors, recyclers and city authorities in one verified network.",
+      "title": "Not a household? Circuvo works for you too",
+      "subtitle": "Collectors, recycling businesses and city authorities get their own tools on the same verified network.",
       "cards": {
-        "household": {
-          "badge": "Seller portal",
-          "title": "For households",
-          "points": {
-            "p1": "Schedule doorstep scrap pickups",
-            "p2": "Clear per-kg prices and weighing",
-            "p3": "Get paid in cash or online",
-            "p4": "Earn Green Points and digital receipts"
-          },
-          "cta": "Sell your scrap"
-        },
         "collector": {
-          "badge": "Collector portal",
-          "title": "For scrap collectors",
-          "points": {
-            "p1": "Get verified pickup jobs nearby",
-            "p2": "Plan your daily collection route",
-            "p3": "Sell stock to verified dealers",
-            "p4": "Submit handovers to the city"
-          },
+          "title": "Scrap collectors",
+          "line": "Get verified pickup jobs nearby and plan your daily route.",
           "cta": "Join as collector"
         },
         "dealer": {
-          "badge": "Dealer / recycler portal",
-          "title": "For recycling businesses",
-          "points": {
-            "p1": "Publish live per-kg buying rates",
-            "p2": "Source sorted scrap from collectors",
-            "p3": "Verify weights and issue digital receipts",
-            "p4": "Track stock and supply"
-          },
+          "title": "Recyclers",
+          "line": "Source sorted scrap from collectors at your own per-kg rates.",
           "cta": "Register as dealer"
         },
         "government": {
-          "badge": "Government portal",
-          "title": "For city authorities",
-          "points": {
-            "p1": "Monitor ward-level waste diversion",
-            "p2": "Track authorised collection programmes",
-            "p3": "Verify handover chains",
-            "p4": "Export Solid Waste Rules 2021 reports"
-          },
+          "title": "City authorities",
+          "line": "Track ward-level diversion and verified handovers in one place.",
           "cta": "Municipal login"
         }
       }
+    },
+    "becomes": {
+      "badge": "Why it matters",
+      "title": "What your scrap becomes",
+      "subtitle": "Sold to a collector instead of thrown away, each piece goes back into use.",
+      "becomesLabel": "Becomes",
+      "items": {
+        "bottle": {
+          "name": "Plastic bottle",
+          "quote": "Keep me out of the drains. I can become thread for new clothes.",
+          "becomes": "Polyester fibre for clothing"
+        },
+        "box": {
+          "name": "Cardboard",
+          "quote": "Recycle me into new boxes, so fewer trees are cut.",
+          "becomes": "New cartons and paper"
+        },
+        "tin": {
+          "name": "Tin can",
+          "quote": "Melt me down and I come back as new metal, again and again.",
+          "becomes": "New metal, again and again"
+        }
+      },
+      "alsoLabel": "We also collect",
+      "seeAll": "See all categories and prices"
     }
   },
   "topNav": {
@@ -1215,40 +1214,32 @@
     "dashboard": "Dashboard"
   },
   "howItWorks": {
+    "badge": "How it works",
     "heading": {
-      "title": "How Circuvo Works",
-      "description": "From waste identification to collection, everything happens in a few simple steps."
-    },
-    "stepIndicator": {
-      "step": "STEP",
-      "of": "OF"
+      "title": "How Circuvo works",
+      "description": "Five simple steps, from your door to your pocket."
     },
     "steps": {
       "createRequest": {
-        "title": "Create a Pickup Request",
-        "description": "Pick what you're selling and roughly how much, then choose a day, a time and your address."
+        "title": "Request a pickup",
+        "description": "Choose what you're selling, a time and your address."
       },
       "receiveOffers": {
-        "title": "Receive Offers",
-        "description": "Available collectors review your request and submit offers based on the waste and pickup details."
+        "title": "Collectors send offers",
+        "description": "Verified collectors nearby send you their prices."
       },
       "chooseOffer": {
-        "title": "Choose the Best Offer",
-        "description": "Compare available offers, prices, schedules, and relevant collector information before selecting an offer."
+        "title": "Choose the best offer",
+        "description": "Compare prices and ratings, then pick one."
       },
       "collection": {
-        "title": "Collection & Verification",
-        "description": "The selected collector picks up the waste, verifies the collected weight, and completes the pickup."
+        "title": "Weighed at your door",
+        "description": "The collector weighs everything in front of you."
       },
       "getPaid": {
-        "title": "Get Paid & Track Your Impact",
-        "description": "Receive your payment and track the value and environmental impact generated through your recovered waste."
+        "title": "Get paid",
+        "description": "Cash or mobile banking, plus Green Points for every sale."
       }
-    },
-    "controls": {
-      "previous": "Previous",
-      "continue": "Continue",
-      "getStarted": "Get Started"
     }
   },
   "features": {
@@ -1290,10 +1281,10 @@
       "collectorInitial": "A"
     },
     "phone": {
-      "title": "Sell scrap",
+      "title": "Your pickup",
       "suggested": "AI suggests",
       "chipPlastic": "Plastic",
-      "chipPaper": "Paper",
+      "chipBottle": "Drink bottles",
       "onTheWay": "Collector on the way",
       "cta": "Track live"
     }
@@ -1319,7 +1310,7 @@
     "badge": "Live numbers"
   },
   "authShell": {
-    "headline": "Give Your Waste a <highlight>Second Life.</highlight>",
+    "headline": "Give your waste a <highlight>second life</highlight>",
     "paragraph1": "Every piece of recyclable waste has potential. Circuvo makes it easier to turn that potential into value.",
     "paragraph2": "Waste less. Recover more. Start with Circuvo.",
     "footer": "Building a greener future, together."
@@ -1334,18 +1325,18 @@
   "collectorNav": {
     "core": "Work",
     "dashboard": "Home",
-    "findJobs": "Find Jobs",
-    "myRoute": "Today's Route",
-    "paymentHistory": "Money & Work",
-    "recordsAndBilling": "My Scrap",
-    "stock": "My Stock",
-    "supportAndMore": "Help & Profile",
-    "complaints": "Help",
+    "findJobs": "Find jobs",
+    "myRoute": "Today's route",
+    "paymentHistory": "Money & work",
+    "recordsAndBilling": "My scrap",
+    "stock": "My stock",
+    "supportAndMore": "Support & profile",
+    "complaints": "Complaints",
     "profile": "Profile",
     "logout": "Log out",
     "more": "More",
     "loading": "Loading collector portal...",
-    "portalLabel": "Collector Portal",
+    "portalLabel": "Collector portal",
     "buyers": "Scrap buyers"
   },
   "collectorDashboard": {
@@ -1434,7 +1425,7 @@
     "noFeedbackAvailable": "No customer feedback yet.",
     "emptyHint": "Complete pickups cleanly and on time to get good feedback.",
     "householdUser": "Household",
-    "allHouseholdFeedback": "All Customer Feedback",
+    "allHouseholdFeedback": "All customer feedback",
     "noRatingsYet": "No ratings yet",
     "noRatingsDescription": "Complete pickups to earn ratings from households.",
     "rating": "rating",
@@ -1444,7 +1435,8 @@
     "recentFeedback": "Recent Feedback",
     "noCommentProvided": "No comment written",
     "noReviewsYet": "No feedback yet",
-    "completeToEarnFeedback": "Complete more pickups to get customer feedback."
+    "completeToEarnFeedback": "Complete more pickups to get customer feedback.",
+    "starsLabel": "{score, number} out of 5 stars"
   },
   "makePaymentModal": {
     "title": "Pay Household",
@@ -1461,7 +1453,7 @@
   },
   "collectorRoute": {
     "loading": "Loading today's route...",
-    "title": "Today's Pickups",
+    "title": "Today's pickups",
     "subtitle": "Follow your stops one by one to weigh scrap and pay households."
   },
   "routePlannerView": {
@@ -1516,7 +1508,7 @@
   },
   "collectorJobs": {
     "loading": "Loading jobs...",
-    "title": "Find Jobs",
+    "title": "Find jobs",
     "subtitle": "See pickup requests near you and send your price per kg."
   },
   "availableJobListItem": {
@@ -1616,7 +1608,7 @@
   "collectorPaymentHistory": {
     "loading": "Loading payments and completed pickups...",
     "loadError": "Could not load records right now.",
-    "title": "Money & Work",
+    "title": "Money & work",
     "subtitle": "Pay due pickups, check receipts, and view all finished collections.",
     "statusBanners": {
       "success": "Payment completed successfully.",
@@ -1625,7 +1617,7 @@
     },
     "tabs": {
       "payments": "Payments",
-      "collections": "Completed Pickups"
+      "collections": "Completed pickups"
     },
     "kpis": {
       "totalPaid": "Total paid",
@@ -1653,7 +1645,7 @@
       "methodNotSelected": "Not paid yet",
       "methodCash": "Cash",
       "toHousehold": "To {name}",
-      "payNow": "Pay Now",
+      "payNow": "Pay now",
       "receiptButton": "Receipt",
       "cashDisputedNotice": "Household marked cash not received ({count}x). Pay online or settle with household."
     }
@@ -2117,56 +2109,96 @@
       "about": "About"
     },
     "hero": {
-      "badge": "Platform Solutions",
-      "headline": "Tools Built for <highlight>Smarter Waste Management</highlight>",
-      "description": "From AI-powered waste identification to collection management and material valuation, Circuvo provides purpose-built tools for every stage of waste handling."
-    },
-    "individuals": {
-      "title": "For Individuals",
-      "description": "Recycle easily from your doorstep. Use our user-friendly tools to estimate the value of your waste and get rewarded instantly.",
-      "features": {
-        "aiRecognition": {
-          "title": "AI Waste Recognition",
-          "description": "Snap a photo and our AI instantly categorizes the waste and estimates its market value."
-        },
-        "smartPickup": {
-          "title": "Smart Pickup Request",
-          "description": "Schedule a pickup at your convenience and track the collector live on the map."
-        },
-        "greenRewards": {
-          "title": "Green Rewards",
-          "description": "Earn points for every kilogram recycled. Redeem them for vouchers or eco-friendly gifts."
-        }
-      }
-    },
-    "collectors": {
-      "title": "For Collectors",
-      "description": "Formalize your daily operations. Stop wandering the streets and get guaranteed, scheduled pickups optimized directly for your route.",
-      "features": {
-        "routeOptimization": {
-          "title": "AI Route Optimization",
-          "description": "Our app analyzes multiple pickup requests and plans the shortest, most profitable route."
-        },
-        "earningsTracker": {
-          "title": "Earnings Tracker",
-          "description": "Keep a digital record of all collections, payments, and total weight gathered over time."
-        },
-        "verifiedStatus": {
-          "title": "Verified Status",
-          "description": "Build trust through user ratings and a verified collector badge, ensuring more collection jobs."
-        }
-      }
+      "badge": "Solutions",
+      "headline": "One platform for everyone in <highlight>Dhaka's recycling chain</highlight>",
+      "description": "Households sell scrap from their door, collectors find nearby jobs, recyclers source sorted material and city authorities see verified handovers, all on one shared record.",
+      "imageAlt": "A green three-wheeler loaded with sorted paper, sacks and plastic bottles driving to a pickup point in the city"
     },
     "cta": {
-      "heading": "Ready to Simplify Your Waste Operations?",
-      "description": "Bring your waste activities into one clear, organized system with Circuvo.",
-      "button": "Get Started"
+      "heading": "Find your place in the chain",
+      "description": "Sign up as a household, collector or recycler: you choose your role on the form. City authorities and organisations can contact us to get set up.",
+      "button": "Get started",
+      "secondary": "Contact us"
     },
     "footer": {
       "tagline": "A cleaner world, one pickup at a time.",
       "copyright": "© {year} Circuvo. All rights reserved.",
       "privacy": "Privacy Policy",
       "terms": "Terms of Service"
+    },
+    "portals": {
+      "households": {
+        "title": "Households",
+        "summary": "Sell scrap from your door at today's per-kg prices.",
+        "features": {
+          "photo": {
+            "title": "Photo help",
+            "body": "Add a photo and the AI suggests which scrap categories it sees."
+          },
+          "pickup": {
+            "title": "Doorstep pickup",
+            "body": "Choose a time, then follow your collector live on the map."
+          },
+          "points": {
+            "title": "Green Points and receipts",
+            "body": "Earn points on every sale, with a digital receipt each time."
+          }
+        }
+      },
+      "collectors": {
+        "title": "Collectors",
+        "summary": "Steady, verified pickup jobs near you.",
+        "features": {
+          "route": {
+            "title": "Daily route planning",
+            "body": "Order the day's pickups into an efficient route."
+          },
+          "earnings": {
+            "title": "Earnings record",
+            "body": "Every collection, payment and kilogram kept in one place."
+          },
+          "verified": {
+            "title": "Verified profile",
+            "body": "An ID-checked badge and ratings that help you win more jobs."
+          }
+        }
+      },
+      "recyclers": {
+        "title": "Recyclers",
+        "summary": "Sorted scrap from verified collectors at your own rates.",
+        "features": {
+          "rates": {
+            "title": "Your buying rates",
+            "body": "Publish per-kg rates by category and see what collectors have in stock."
+          },
+          "weights": {
+            "title": "Weighed deliveries",
+            "body": "Confirm delivered weights and get a digital trade receipt."
+          },
+          "stock": {
+            "title": "Stock tracking",
+            "body": "Your inventory updates as each delivery arrives."
+          }
+        }
+      },
+      "authorities": {
+        "title": "City authorities",
+        "summary": "Ward-level waste data you can verify.",
+        "features": {
+          "handovers": {
+            "title": "Verified handovers",
+            "body": "Confirm handovers at transfer stations and recycling centres."
+          },
+          "hotspots": {
+            "title": "Ward hotspots",
+            "body": "See where recyclable waste comes from, ward by ward."
+          },
+          "reports": {
+            "title": "Compliance reports",
+            "body": "Export diversion reports for the Solid Waste Management Rules 2021."
+          }
+        }
+      }
     }
   },
   "about": {
@@ -2177,45 +2209,53 @@
       "about": "About"
     },
     "hero": {
-      "badge": "Our Story",
-      "headline": "Creating a <highlight>Sustainable</highlight> Tomorrow",
-      "description": "Circuvo is building a smarter way to recycle, using AI to identify waste, understand its value, connect people with collectors, and turn everyday recycling into measurable environmental impact."
+      "badge": "Our story",
+      "headline": "Building a fairer way to <highlight>recycle in Dhaka</highlight>",
+      "description": "Circuvo connects households with verified scrap collectors, recyclers and city authorities, so recyclables are weighed honestly, paid for fairly and tracked from the doorstep to the recycler.",
+      "imageAlt": "A household hands a bundle of newspapers to a scrap collector, who weighs a sack of bottles on a hand scale beside his cycle van, at the gate of a Dhaka building"
     },
     "mission": {
-      "title": "Our Mission",
+      "title": "Our mission",
       "description": "To create a culture where waste is no longer seen as something to discard, but as a resource worth recovering, inspiring individuals and communities to make more responsible choices for a cleaner future."
     },
     "vision": {
-      "title": "Our Vision",
+      "title": "Our vision",
       "description": "A future where every piece of recoverable waste finds its way back into the cycle of value, creating cleaner communities, stronger recycling systems, and a world where nothing useful is wasted."
     },
     "goals": {
-      "title": "Environmental & Community Goals",
+      "title": "Our environmental and community goals",
       "subtitle": "Technology is only a tool. Our success is measured by the environmental and community impact we create through a more connected waste recovery system.",
       "carbon": {
         "title": "Honest impact numbers",
         "description": "Circuvo reports what was actually weighed and where it went. We do not publish carbon estimates we cannot verify."
       },
       "collectors": {
-        "title": "Empower Local Collectors",
-        "description": "Circuvo connects households and businesses with local collectors, making collection more organized and helping collectors participate in the recycling network."
+        "title": "Fair work for local collectors",
+        "description": "Collectors get verified pickup jobs near them, a record of what they earn and a fair place in Dhaka's recycling chain."
       },
       "transparency": {
-        "title": "Data Transparency",
-        "description": "Circuvo turns waste activity into measurable data, helping users and partners understand collected materials, their value, and the environmental impact of recovery."
+        "title": "Clear records for everyone",
+        "description": "Every pickup becomes a clear record of what was collected, how much it weighed and what was paid for it, open to the people involved."
       }
     },
     "circularEconomy": {
-      "title": "The Circular Economy Flow",
+      "title": "The circular economy flow",
       "subtitle": "Keeping valuable materials in use through a more efficient recovery cycle.",
       "steps": {
         "waste": "Waste",
         "collection": "Collection",
         "processing": "Processing",
         "recovery": "Recovery",
-        "resourcesReenter": "Resources\nRe-enter"
+        "resourcesReenter": "Back in use"
       },
-      "badge": "Closed-loop traceability"
+      "badge": "Closed-loop traceability",
+      "captions": {
+        "waste": "Sorted at home",
+        "collection": "Picked up and weighed",
+        "processing": "Cleaned and sorted by recyclers",
+        "recovery": "Turned into raw material",
+        "resourcesReenter": "Made into new products"
+      }
     },
     "sdgs": {
       "title": "Our Contribution to the SDGs",
@@ -2360,10 +2400,10 @@
     },
     "stepsAriaLabel": "Pickup steps",
     "steps": {
-      "start": "1. Go",
-      "pin": "2. Code",
-      "weight": "3. Weigh",
-      "pay": "4. Pay"
+      "start": "Go",
+      "pin": "Code",
+      "weight": "Weigh",
+      "pay": "Pay"
     },
     "start": "Start",
     "startBusy": "Starting...",
@@ -2499,6 +2539,7 @@
     "addressLabel": "Your address",
     "addressPlaceholder": "House no., road, area, and a landmark (e.g. near Bashundhara City)",
     "addressHint": "The collector will use this to find your door.",
+    "addressHintCollector": "Your base address. Jobs are matched around this point.",
     "caller": {
       "pinHelpEmpty": "Tap the map where the caller's home is.",
       "pinHelpSet": "Is the pin on the caller's home? If not, tap the right spot.",
@@ -2519,6 +2560,7 @@
       "METAL": "Iron, tin & metal",
       "GLASS": "Glass bottles & jars",
       "ELECTRONIC": "Old electronics",
+      "ORGANIC": "Organic waste",
       "OTHER": "Other"
     },
     "pricePerKg": "৳{min, number}–{max, number} per kg today",
@@ -2612,14 +2654,14 @@
       "3": "Review"
     },
     "summaryPanel": {
-      "title": "Pickup Summary",
-      "empty": "Select one or more scrap categories on the left to preview your estimated payout.",
+      "title": "Pickup summary",
+      "empty": "Pick a category to see your estimated payout.",
       "selectedItems": "Selected items",
       "photosAdded": "{count, number} photo(s) attached",
       "schedule": "Scheduled window",
       "notSelectedYet": "Not selected yet",
       "address": "Pickup address",
-      "photosHint": "Optional photos help collectors send faster and more accurate offers."
+      "photosHint": "A photo helps collectors send better offers."
     },
     "kinds": "{count} kinds",
     "whichKind": "{item}: which kind?",
@@ -2630,6 +2672,7 @@
       "METAL": "Metal",
       "GLASS": "Glass",
       "ELECTRONIC": "Electronics",
+      "ORGANIC": "Organic waste",
       "OTHER": "Other"
     },
     "city": {
@@ -2638,6 +2681,10 @@
       "DNCC": "Dhaka North (DNCC)",
       "DSCC": "Dhaka South (DSCC)",
       "UNSURE": "Elsewhere / not sure"
+    },
+    "photoPrompt": {
+      "title": "Not sure what to choose?",
+      "button": "Add a photo"
     }
   },
   "mySales": {
@@ -2659,12 +2706,13 @@
     "paymentsSubtitle": "Payout history & pending cash confirmations",
     "rewardsSubtitle": "Membership status, perks & Green Points history",
     "summary": {
-      "earned": "Total Earned",
-      "pending": "Awaiting Confirmation",
-      "points": "Available Points",
+      "earned": "Total earned",
+      "pending": "Awaiting confirmation",
+      "points": "Available Green Points",
       "tier": "Membership Tier"
     },
-    "badge": "Cash, online payments & Green Points"
+    "badge": "Cash, online payments & Green Points",
+    "heroVisualAlt": "A smiling plastic bottle, tin can and cardboard box cheer around a wallet of taka notes and coins"
   },
   "home2": {
     "numberLocale": "en-BD",
@@ -2683,7 +2731,7 @@
     "ongoing": "In progress",
     "empty": "No sale in progress. Tap “Sell scrap” whenever you have paper, bottles, metal or old electronics.",
     "earned": "Total earned",
-    "points": "Points",
+    "points": "Green Points",
     "status": {
       "PENDING": "Waiting for collectors' prices",
       "ASSIGNED": "Collector chosen, coming on the set day",
@@ -2698,7 +2746,7 @@
     "subtitle": "Track active pickups, compare collector offers, and earn cash + Green Points for recycling.",
     "earnedSub": "Completed collector payouts",
     "pointsSub": "Redeemable rewards balance",
-    "activePickups": "Active Sales",
+    "activePickups": "Active sales",
     "activeCountSub": "{count, number} ongoing",
     "activeNoneSub": "No open pickups",
     "tierLabel": "Membership Tier",
@@ -2719,9 +2767,9 @@
       "viewLedger": "View money ledger"
     },
     "inviteCard": {
-      "title": "Invite Neighbors & Earn",
+      "title": "Invite neighbors and earn",
       "desc": "Earn 100 Green Points after your friend completes their first verified pickup.",
-      "cta": "Open Referrals"
+      "cta": "Open referrals"
     },
     "tiers": {
       "BRONZE": "Bronze",
@@ -2746,7 +2794,14 @@
       "treesEquivalent": "Equivalent trees in waste reduction (est.)"
     },
     "paidCount": "{count, number} paid",
-    "doneCount": "{count, number} done"
+    "doneCount": "{count, number} done",
+    "heroVisualAlt": "A smiling cardboard box, tin can and plastic bottle ride on a collector's cycle van, waving",
+    "tierMember": "{tier} member",
+    "scrapSold": "Scrap sold",
+    "scrapSoldSub": "Weighed on the scale",
+    "summaryLabel": "Your summary",
+    "orderShort": "Order {number}",
+    "unitKg": "kg"
   },
   "sale": {
     "order": "Order {number}",
@@ -2858,7 +2913,7 @@
     "liveTrackingTitle": "Live Collector Tracking"
   },
   "receiptV2": {
-    "title": "Receipt, scrap sold",
+    "title": "Scrap sale receipt",
     "loading": "Loading receipt…",
     "loadError": "Couldn't load this receipt. Please try again.",
     "household": "Sold by (household)",
@@ -2868,7 +2923,7 @@
     "amount": "Amount",
     "kgAt": "{kg, number} kg × {rate}",
     "total": "Total",
-    "paid": "PAID ({method})",
+    "paid": "Paid ({method})",
     "due": "Payment due",
     "online": "online",
     "cash": "cash",
@@ -2879,9 +2934,9 @@
     "print": "Print / save as PDF",
     "share": "Share",
     "back": "Back",
-    "verifiedReceipt": "Circuvo Verified Digital Receipt",
+    "verifiedReceipt": "Verified by Circuvo",
     "pts": "pts",
-    "printReceipt": "Print Receipt",
+    "printReceipt": "Print receipt",
     "grade": "grade {grade}"
   },
   "pastSales": {
@@ -2893,7 +2948,7 @@
     "cancelled": "Cancelled",
     "receipt": "Receipt",
     "rate": "Rate",
-    "callAgain": "Call same collector again",
+    "callAgain": "Sell to them again",
     "retry": "Try again"
   },
   "moneyList": {
@@ -2917,7 +2972,9 @@
     "onlineSuccess": "Online payment received.",
     "onlineFailed": "The online payment failed. No money was taken.",
     "onlineCancelled": "The online payment was cancelled.",
-    "retry": "Try again"
+    "retry": "Try again",
+    "showMore": "Show more",
+    "showLess": "Show less"
   },
   "adminPickups": {
     "title": "Pickups",
@@ -3485,13 +3542,13 @@
   "support": {
     "helpButtonLabel": "Help",
     "helpButtonAria": "Open help and support",
-    "sheetTitle": "Circuvo Help & Support",
+    "sheetTitle": "Help & support",
     "hotlineTitle": "Support helpline",
     "callNow": "Call now",
     "resolvedBanner": "This conversation was marked resolved. Send a message below to reopen it anytime.",
     "loadingMessages": "Loading messages...",
     "loadOlder": "Load older messages",
-    "emptyTitle": "Chat with Circuvo Support",
+    "emptyTitle": "Chat with Circuvo support",
     "emptyDescription": "Ask about a pickup, payment, or account issue. Our team replies right here.",
     "supportTeamLabel": "Circuvo Support",
     "youLabel": "You",
@@ -3509,7 +3566,7 @@
     }
   },
   "collectorStock": {
-    "title": "My Stock & Handover",
+    "title": "My stock & handover",
     "subtitle": "See scrap you hold and request handover to the collection center.",
     "loading": "Loading stock...",
     "loadFailed": "Could not load your stock right now.",
@@ -3534,7 +3591,7 @@
     "submitting": "Sending...",
     "handoverPending": "Waiting for center check",
     "handoverDisabled": "Handover paused",
-    "requestHandover": "Hand Over to Center",
+    "requestHandover": "Hand over to center",
     "handoversDisabledNote": "Handover requests are paused right now.",
     "alreadyPendingNote": "You already have a handover waiting for center check.",
     "historyTitle": "Past handovers",
@@ -4409,10 +4466,10 @@
     }
   },
   "impactPage": {
-    "badge": "Verified Environmental Impact",
-    "title": "Your Recycling Impact",
+    "badge": "Weighed on the scale",
+    "title": "Your recycling impact",
     "subtitle": "Every completed pickup, by weight and material, as recorded on the scale.",
-    "schedulePickup": "Schedule Another Pickup",
+    "schedulePickup": "Sell scrap",
     "viewPoints": "View Green Points",
     "greenPointsFallback": "Green Points",
     "greenPointsValue": "{points} Green Points",
@@ -4420,44 +4477,44 @@
       "totalRecycled": "Total scrap sold",
       "landfillAvoided": "Landfill waste avoided",
       "treesEquivalent": "Equivalent trees in waste reduction (est.)",
-      "materialTypes": "Material types sold"
+      "materialTypes": "Material types sold",
+      "plasticSold": "Plastic sold"
     },
     "kpi": {
       "waterTitle": "Process Water Saved",
       "waterSub": "Paper & plastic recovery",
-      "pickupsTitle": "Completed Collections",
+      "pickupsTitle": "Completed pickups",
       "pickupsSub": "Doorstep verified batches",
-      "tierTitle": "Sustainability Tier",
+      "tierTitle": "Membership tier",
       "tierSub": "{points} lifetime pts"
     },
     "trend": {
-      "title": "Monthly scrap sold (last 6 months)",
-      "subtitle": "Weighed scrap you sold through Circuvo (kg)",
-      "seriesName": "Sold (kg)"
+      "title": "Monthly scrap sold",
+      "subtitle": "Weighed scrap you sold through Circuvo, by month (kg)",
+      "seriesName": "Sold (kg)",
+      "total": "in 6 months"
     },
     "materials": {
       "title": "What you sold, by material",
-      "subtitle": "Breakdown of verified materials you kept out of landfills",
-      "emptyTitle": "Start Your First Recycling Pickup",
+      "subtitle": "Weight of each material you sold",
+      "emptyTitle": "No completed pickups yet",
       "emptyDescription": "Once your first doorstep pickup is weighed and completed, your category-by-category impact will appear here.",
-      "sellNow": "Sell Scrap Now"
+      "sellNow": "Sell scrap"
     },
+    "loadError": "Couldn't load your recycling impact. Please try again.",
+    "heroVisualAlt": "A smiling newspaper, plastic bottle and tin can each stand on a bar of a small chart, the bars at different heights",
     "sdgs": {
-      "badge": "UN Sustainable Development Goals",
-      "title": "Your Household Contribution to Global UN SDGs",
-      "calculatedFrom": "Calculated from {count} verified pickups",
-      "sdg11Title": "Sustainable Cities",
-      "sdg11Desc": "Municipal landfill waste diverted",
-      "sdg12Title": "Responsible Consumption",
-      "sdg12Desc": "Source-sorted recyclables recovered",
-      "sdg13Title": "Climate Action",
-      "sdg13Desc": "Recyclables kept out of mixed waste",
-      "sdg14Title": "Life Below Water",
-      "sdg14Desc": "Plastic intercepted before waterways",
-      "pickupsUnit": "{count, plural, one {pickup} other {pickups}}",
-      "kgUnit": "kg"
+      "title": "Goals your recycling supports",
+      "subtitle": "UN Sustainable Development Goals your sales contribute to, with your own numbers from the scale.",
+      "sdg12Title": "Responsible consumption and production",
+      "sdg12Target": "Target 12.5: less waste, through recycling and reuse",
+      "sdg12Value": "{kg} kg sorted and sold for recycling",
+      "sdg11Title": "Sustainable cities and communities",
+      "sdg11Target": "Target 11.6: better waste management in cities",
+      "sdg11Value": "{count, plural, one {# doorstep pickup} other {# doorstep pickups}}",
+      "sdgShort": "SDG"
     },
-    "loadError": "Couldn't load your recycling impact. Please try again."
+    "unitKg": "kg"
   },
   "forcePasswordChange": {
     "title": "Set a new password",

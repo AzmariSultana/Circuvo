@@ -1,8 +1,13 @@
-import type { Metadata } from "next";
 import { Bullets, InfoPage } from "@/components/public/InfoPage";
 import { getServerL } from "@/lib/serverL";
+import { localizedMetadata } from "@/lib/pageMeta";
 
-export const metadata: Metadata = { title: "Privacy Policy", description: "What Circuvo collects, who can see it, and your choices." };
+export const generateMetadata = localizedMetadata(
+  {
+    en: { title: "Privacy policy", description: "What Circuvo collects, who can see it, and your choices." },
+    bn: { title: "গোপনীয়তা নীতি", description: "সার্কুভো কী তথ্য সংগ্রহ করে, কে তা দেখতে পারে এবং আপনার কী কী বেছে নেওয়ার সুযোগ আছে।" },
+  },
+);
 
 // Reflects how the app actually handles data (see server routes). Have a lawyer review before launch.
 export default async function PrivacyPage() {
@@ -11,7 +16,7 @@ export default async function PrivacyPage() {
     <InfoPage
       title={L("গোপনীয়তা নীতি", "Privacy Policy")}
       intro={L(
-        "Circuvo আপনার কোন তথ্য রাখে, কে তা দেখতে পায় এবং আপনি কী করতে পারেন, সহজ ভাষায়।",
+        "সার্কুভো আপনার কোন তথ্য রাখে, কে তা দেখতে পায় এবং আপনি কী করতে পারেন, সহজ ভাষায়।",
         "What Circuvo collects, who can see it, and what you can do, in plain words.",
       )}
       updated={L("সংস্করণ ২০২৬-১১", "Version 2026-11")}
@@ -40,7 +45,7 @@ export default async function PrivacyPage() {
                 L("আপনি আপনার কালেক্টরের নাম, ফোন, গাড়ি ও রেটিং দেখেন।", "You see your collector's name, phone, vehicle and rating."),
                 L("ডিলাররা যে কালেক্টরের কাছ থেকে কেনেন তার নাম ও ফোন দেখেন, কোনো পরিবারের তথ্য নয়।", "Dealers see the name and phone of collectors they buy from, never household details."),
                 L("সিটি কর্পোরেশনের অনুমোদিত কর্মকর্তারা শুধু নিজের এলাকার সমষ্টিগত হিসাব দেখেন (যেমন মোট কেজি, এলাকাভিত্তিক সংখ্যা) এবং মাঠপর্যায়ের সমন্বয়ের জন্য কালেক্টরের নাম ও ফোন। পরিবারের নাম, ঠিকানা বা টাকার তথ্য তারা দেখেন না।", "Authorised city-corporation officials see only aggregate figures for their own area (total kg, counts by area) and collectors' names and phones for field coordination. They never see household names, addresses or payments."),
-                L("Circuvo-র অ্যাডমিনরা সহায়তা, যাচাই ও বিরোধ মেটাতে প্রয়োজনীয় তথ্য দেখেন; তাদের প্রতিটি কাজ অডিট লগে থাকে।", "Circuvo admins see what they need for support, verification and disputes; every admin action is recorded in an audit log."),
+                L("সার্কুভোর অ্যাডমিনরা সহায়তা, যাচাই ও বিরোধ মেটাতে প্রয়োজনীয় তথ্য দেখেন; তাদের প্রতিটি কাজ অডিট লগে থাকে।", "Circuvo admins see what they need for support, verification and disputes; every admin action is recorded in an audit log."),
               ]}
             />
           ),

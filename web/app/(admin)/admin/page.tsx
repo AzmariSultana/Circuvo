@@ -411,7 +411,7 @@ export default function AdminOverviewPage() {
           <div>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-700/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-primary-800 mb-2">
               <ShieldCheck className="h-3.5 w-3.5 text-primary-700" aria-hidden="true" />
-              {L("Circuvo কেন্দ্রীয় নিয়ন্ত্রণ", "Circuvo Central Platform Controller")}
+              {L("সার্কুভো কেন্দ্রীয় নিয়ন্ত্রণ", "Circuvo Central Platform Controller")}
             </span>
             <PageHeader title={t("pageTitle")} subtitle={t("pageSubtitle")} className="mb-0" />
           </div>

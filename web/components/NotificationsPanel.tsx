@@ -11,6 +11,7 @@ import {
   getNotifications,
   markAllNotificationsAsRead,
   markNotificationAsRead,
+  notificationText,
   type Notification,
 } from "@/lib/api/notifications";
 import { useLocale, useTranslations } from "next-intl";
@@ -152,16 +153,23 @@ export function NotificationsPanel() {
       </button>
 
       {isOpen && (
-        <div className="fixed inset-x-4 sm:inset-x-auto sm:absolute sm:right-0 top-16 sm:top-12 z-50 w-auto sm:w-[32rem] max-h-[28rem] h-[24rem] overflow-hidden rounded-xl bg-white shadow-xl border border-neutral-200 flex flex-col">
-          <div className="flex items-center justify-between border-b border-neutral-200 px-4 py-3 bg-neutral-50">
-            <h3 className="text-h4 text-neutral-900 font-semibold">{t('title')}</h3>
+        <div className="fixed inset-x-4 top-16 z-50 flex max-h-[min(32rem,calc(100svh-6rem))] w-auto flex-col overflow-hidden rounded-2xl border border-[#DFECE5] bg-white shadow-[0_16px_40px_-12px_rgba(15,60,45,0.22)] sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 sm:w-[26rem]">
+          <div className="flex items-center justify-between gap-3 border-b border-neutral-100 px-4 py-3">
+            <h3 className="flex items-center gap-2 text-body !font-semibold text-neutral-900">
+              {t("title")}
+              {unreadCount > 0 && (
+                <span className="rounded-full bg-[#EAF7F0] px-2 py-0.5 font-data text-caption font-semibold text-[#147D64]">
+                  {unreadCount > 99 ? "99+" : unreadCount}
+                </span>
+              )}
+            </h3>
             {unreadCount > 0 && (
               <button
                 type="button"
                 onClick={handleMarkAllAsRead}
-                className="min-h-[48px] px-2 text-body-sm text-primary-700 hover:text-primary-800 font-semibold transition-colors rounded-md"
+                className="min-h-[36px] rounded-full px-3 text-caption font-semibold text-[#147D64] transition-colors hover:bg-[#F4FBF7]"
               >
-                {t('markAllAsRead')}
+                {t("markAllAsRead")}
               </button>
             )}
           </div>
@@ -170,63 +178,65 @@ export function NotificationsPanel() {
 
           <div className="flex-1 overflow-y-auto">
             {isInitialLoading ? (
-              <div className="px-4 py-8 text-center text-body-sm text-neutral-600">{t('loading')}</div>
+              <div className="px-4 py-8 text-center text-body-sm text-neutral-600">{t("loading")}</div>
             ) : notifications.length === 0 ? (
-              <div className="px-4 py-12 flex flex-col items-center justify-center text-center">
-                <div className="h-12 w-12 rounded-full bg-neutral-100 flex items-center justify-center mb-3">
-                  <Icon icon={Bell} size="md" className="text-neutral-600" />
+              <div className="flex flex-col items-center justify-center px-4 py-12 text-center">
+                <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[#EAF7F0]">
+                  <Icon icon={Bell} size="md" className="text-[#147D64]" />
                 </div>
-                <p className="text-body font-medium text-neutral-900">{t('allCaughtUp')}</p>
-                <p className="text-body-sm text-neutral-600 mt-1">{t('checkBackLater')}</p>
+                <p className="text-body-sm font-semibold text-neutral-900">{t("allCaughtUp")}</p>
+                <p className="mt-1 text-caption text-neutral-500">{t("checkBackLater")}</p>
               </div>
             ) : (
-              <ul className="divide-y divide-neutral-200">
+              <ul className="divide-y divide-neutral-100">
                 {notifications.map((notification) => {
                   const isSecurityAlert = notification.type === "SECURITY_ALERT";
+                  const unread = !notification.isRead;
+                  const text = notificationText(notification, locale);
                   return (
                     <li
                       key={notification.id}
-                      className={`group flex items-start gap-4 p-4 transition-colors hover:bg-neutral-50 ${
-                        isSecurityAlert
-                          ? notification.isRead
-                            ? "bg-amber-50/40"
-                            : "bg-warning-50 border-l-4 border-l-warning-500"
-                          : notification.isRead
-                            ? "bg-white"
-                            : "bg-primary-50"
-                      }`}
+                      className="group flex items-start gap-3 bg-white px-4 py-3 transition-colors hover:bg-[#F8FCFA]"
                     >
-                      <div className="mt-1 flex-shrink-0">
-                        {isSecurityAlert ? (
-                          <Icon icon={ShieldAlert} size="sm" className="text-warning-700" />
-                        ) : !notification.isRead ? (
-                          <div className="h-2 w-2 rounded-full bg-primary-700 mt-1.5" />
-                        ) : (
-                          <Icon icon={Check} size="sm" className="text-neutral-500" />
-                        )}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className={`text-body-sm ${!notification.isRead ? "font-semibold text-neutral-900" : "font-medium text-neutral-700"}`}>
-                          {notification.title}
+                      {/* one small icon per type, the same size for every row */}
+                      <span
+                        className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${
+                          isSecurityAlert ? "bg-warning-50 text-warning-700" : "bg-[#EAF7F0] text-[#147D64]"
+                        }`}
+                        aria-hidden="true"
+                      >
+                        <Icon icon={isSecurityAlert ? ShieldAlert : Bell} size="sm" />
+                      </span>
+
+                      <div className="min-w-0 flex-1">
+                        <p
+                          className={`truncate text-body-sm leading-snug ${
+                            unread ? "font-semibold text-neutral-900" : "font-medium text-neutral-700"
+                          }`}
+                        >
+                          {text.title}
                         </p>
-                        <p className="mt-1 text-body-sm text-neutral-600 leading-snug break-words">
-                          {notification.message}
+                        <p className="mt-0.5 line-clamp-2 break-words text-caption leading-snug text-neutral-600">
+                          {text.message}
                         </p>
-                        <p className="mt-2 text-body-sm font-medium text-neutral-600">
+                        <p className="mt-1 text-caption text-neutral-400">
                           {dateFmt.format(new Date(notification.createdAt))}
                         </p>
                       </div>
 
-                      {!notification.isRead && (
+                      {unread ? (
                         <button
                           type="button"
                           onClick={(e) => void handleMarkAsRead(notification.id, e)}
-                          className="min-h-[48px] min-w-[48px] flex items-center justify-center shrink-0 hover:bg-neutral-200 rounded-md text-neutral-700 transition-colors"
-                          title={t('markAsRead')}
-                          aria-label={t('markAsRead')}
+                          className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-neutral-400 transition-colors hover:bg-[#EAF7F0] hover:text-[#147D64]"
+                          title={t("markAsRead")}
+                          aria-label={t("markAsRead")}
                         >
-                          <Icon icon={Check} size="sm" />
+                          <span className="absolute h-2 w-2 rounded-full bg-[#147D64] transition-opacity group-hover:opacity-0" aria-hidden="true" />
+                          <Icon icon={Check} size="sm" className="opacity-0 transition-opacity group-hover:opacity-100" />
                         </button>
+                      ) : (
+                        <span className="h-8 w-8 shrink-0" aria-hidden="true" />
                       )}
                     </li>
                   );

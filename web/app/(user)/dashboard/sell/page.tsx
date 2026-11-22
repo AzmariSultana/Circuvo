@@ -38,6 +38,7 @@ import { AuthApiError } from "@/lib/api/auth";
 import { resolveApiError } from "@/lib/apiError";
 import { cn } from "@/lib/utils";
 import { isValidBangladeshiPhoneNumber } from "@/lib/phoneNumber";
+import { portalType } from "@/components/portalType";
 
 type Tile = { key: string; category: WasteCategory; label: string; price?: { pricePerKgMin: number; pricePerKgMax: number } };
 
@@ -365,7 +366,7 @@ function SellPageContent() {
           <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary-50 text-primary-700">
             <Icon icon={CircleCheck} size="xl" aria-hidden />
           </div>
-          <h1 className="font-heading text-h2 font-bold text-neutral-900">{t("done.title")}</h1>
+          <h1 className={portalType.pageTitle}>{t("done.title")}</h1>
           <p className="text-body leading-relaxed text-neutral-600">
             {submittedToPreferredName ? t("done.bodyPreferred", { name: submittedToPreferredName }) : t("done.body")}
           </p>
@@ -391,7 +392,7 @@ function SellPageContent() {
   return (
     <HouseholdMain gapClassName="gap-6" bottomPadClassName="pb-[128px] pt-6 lg:pb-10 lg:pt-8">
       {/* Page Header & Stepper */}
-      <header className="relative overflow-hidden rounded-3xl border border-[#CBEAD9] bg-gradient-to-br from-[#FFFFFF] via-[#EFF9F4] to-[#DCF2E7] p-5 sm:p-6 lg:p-8 shadow-[0_12px_36px_-8px_rgba(20,125,100,0.08)]">
+      <header className="relative overflow-hidden rounded-3xl border border-[#CBEAD9] bg-gradient-to-br from-[#FFFFFF] via-[#EFF9F4] to-[#DCF2E7] p-5 sm:p-6 lg:p-7 shadow-[0_12px_36px_-8px_rgba(20,125,100,0.08)]">
         <div
           className="pointer-events-none absolute -right-12 -top-12 h-56 w-56 rounded-full bg-[#A7E3C6]/35 blur-3xl"
           aria-hidden="true"
@@ -409,30 +410,34 @@ function SellPageContent() {
               </button>
             )}
             <div className="min-w-0">
-              <span className="inline-flex items-center rounded-full bg-white/90 px-3 py-1 text-caption font-bold uppercase tracking-wider text-primary-700 border border-[#C6E7D7]">
-                {t("stepOf", { step, total: 3 })}
-              </span>
-              <h1 className="mt-2 font-heading text-h2 font-extrabold text-neutral-900 leading-tight">
+              <h1 className={portalType.pageTitle}>
                 {t(`title${step}`)}
               </h1>
-              <p className="mt-1 hidden sm:block text-body-sm text-neutral-600">{t("subtitle")}</p>
+              <p className={`${portalType.pageIntro} hidden sm:block`}>{t("subtitle")}</p>
             </div>
           </div>
 
           {/* 3-Step Pill Indicator */}
-          <ol className="flex flex-wrap items-center gap-2 sm:gap-3 shrink-0" aria-label={t("stepOf", { step, total: 3 })}>
+          <ol className="flex flex-wrap items-center gap-1.5 shrink-0" aria-label={t("stepOf", { step, total: 3 })}>
             {([1, 2, 3] as const).map((s) => {
               const isCompleted = step > s;
               const isCurrent = step === s;
               const canJump = s < step;
               return (
-                <li key={s}>
+                <li key={s} className="flex items-center gap-1.5">
+                  {s > 1 && (
+                    <span
+                      className={cn("hidden h-px w-4 sm:block", step >= s ? "bg-[#147D64]" : "bg-[#C6E7D7]")}
+                      aria-hidden="true"
+                    />
+                  )}
                   <button
                     type="button"
                     disabled={!canJump}
+                    aria-current={isCurrent ? "step" : undefined}
                     onClick={() => canJump && setStep(s)}
                     className={cn(
-                      "inline-flex min-h-[44px] items-center gap-2 rounded-2xl border px-4 py-2 text-body-sm font-semibold transition-all",
+                      "inline-flex min-h-[40px] items-center gap-2 rounded-full border px-3.5 py-1.5 text-body-sm font-semibold transition-all",
                       isCurrent
                         ? "border-[#147D64] bg-[#147D64] text-white shadow-sm"
                         : isCompleted
@@ -497,14 +502,14 @@ function SellPageContent() {
                     const prices = tiles.map(priceOf).filter((x): x is NonNullable<typeof x> => !!x);
                     const p = groupPrice(prices);
                     return (
-                      <li key={category}>
+                      <li key={category} className="flex">
                         <button
                           type="button"
                           aria-pressed={many ? undefined : on}
                           aria-expanded={many ? open : undefined}
                           onClick={() => (many ? setOpenFamily(open ? null : category) : toggleItem(tiles[0].key))}
                           className={cn(
-                            "relative flex min-h-[156px] w-full flex-col items-center justify-center gap-3 rounded-2xl border-2 p-5 text-center transition-all",
+                            "relative flex min-h-[176px] w-full flex-1 flex-col items-center gap-2 rounded-2xl border-2 px-4 pb-4 pt-5 text-center transition-all",
                             on || open
                               ? "border-[#147D64] bg-gradient-to-br from-[#EAF8F2] via-[#F4FBF7] to-[#DDF1E7] shadow-sm"
                               : "border-[#DFECE5] bg-gradient-to-br from-[#FFFFFF] via-[#FAFDFB] to-[#F1F9F5] hover:-translate-y-[1px] hover:border-primary-300 hover:shadow-sm",
@@ -515,17 +520,17 @@ function SellPageContent() {
                               <Check className="h-4 w-4" aria-hidden="true" />
                             </span>
                           )}
-                          <MaterialCategorySticker category={category} className="h-12 w-14" />
-                          <span className="text-body-sm sm:text-body font-bold text-neutral-900">
+                          <MaterialCategorySticker category={category} className="mb-1 h-12 w-14" />
+                          <span className="text-body-sm sm:text-body !font-semibold leading-snug text-neutral-900">
                             {many ? t(`groups.${category as WasteCategory}`) : tiles[0].label}
                           </span>
                           {p && (
-                            <span className="text-caption font-bold leading-snug text-[#15803D] tabular-nums">
+                            <span className="text-caption !font-semibold leading-snug text-[#15803D] tabular-nums">
                               {t("pricePerKg", { min: p.min, max: p.max })}
                             </span>
                           )}
                           {many && (
-                            <span className="inline-flex items-center gap-1 text-caption font-semibold text-primary-800">
+                            <span className="mt-auto inline-flex items-center gap-1 rounded-full bg-[#EAF7F0] px-2.5 py-0.5 text-caption !font-semibold text-primary-800">
                               {t("kinds", { count: tiles.length })}
                               <ChevronDown className={cn("h-4 w-4 transition-transform", open && "rotate-180")} aria-hidden="true" />
                             </span>
@@ -620,51 +625,18 @@ function SellPageContent() {
                   ))}
                 </div>
               )}
-
-              <section className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
-                {showPhotos ? (
-                  <WastePhotoUpload value={photos} onChange={setPhotos} />
-                ) : (
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <p className="text-body-sm text-neutral-600">{t("summaryPanel.photosHint")}</p>
-                    <button
-                      type="button"
-                      onClick={() => setShowPhotos(true)}
-                      className="inline-flex min-h-[48px] shrink-0 items-center justify-center gap-2 rounded-xl border border-primary-200 bg-primary-50 px-4 text-body-sm font-semibold text-primary-800 hover:bg-primary-100 transition-colors"
-                    >
-                      <Camera className="h-4 w-4" aria-hidden="true" />
-                      <span>{t("addPhotos")}</span>
-                    </button>
-                  </div>
-                )}
-                {aiState.status !== "idle" && (
-                  <p
-                    role="status"
-                    className="mt-3 flex items-center gap-2 rounded-xl bg-primary-50 px-4 py-3 text-body-sm font-medium text-primary-900"
-                  >
-                    <Sparkles className="h-4 w-4 shrink-0 text-primary-700" aria-hidden="true" />
-                    <span>
-                      {aiState.status === "looking" && t("ai.looking")}
-                      {aiState.status === "picked" &&
-                        t("ai.picked", { item: items.filter((i) => aiState.keys?.includes(i.key)).map((i) => i.label).join(", ") })}
-                      {aiState.status === "none" && t("ai.none")}
-                      {aiState.status === "failed" && t("ai.failed")}
-                    </span>
-                  </p>
-                )}
-              </section>
             </>
           )}
 
           {step === 2 && (
             <>
               <section className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
-                <h2 className="mb-3 font-heading text-h4 font-semibold text-neutral-900">{t("whichDay")}</h2>
+                <h2 className={`${portalType.sectionTitle} mb-3`}>{t("whichDay")}</h2>
                 <WhenPicker value={when} onChange={setWhen} />
               </section>
 
               <section className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
-                <h2 className="mb-3 font-heading text-h4 font-semibold text-neutral-900">{t("where")}</h2>
+                <h2 className={`${portalType.sectionTitle} mb-3`}>{t("where")}</h2>
                 {savedPlace && !changingPlace ? (
                   <div className="flex flex-col gap-3 rounded-xl border border-primary-300 bg-primary-50/70 p-4 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex items-start gap-3 min-w-0">
@@ -751,9 +723,10 @@ function SellPageContent() {
         </div>
 
         {/* Sticky Desktop Live Estimate & Action Card */}
-        <aside className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm lg:sticky lg:top-24 lg:col-span-4">
-          <div className="flex items-center justify-between gap-2 border-b border-neutral-200 pb-4">
-            <h2 className="font-heading text-h4 font-semibold text-neutral-900">
+        <div className={cn("flex flex-col gap-5 lg:col-span-4", !showPhotos && "lg:sticky lg:top-24")}>
+        <aside className="rounded-3xl border border-[#DFECE5] bg-white p-5 sm:p-6 shadow-sm">
+          <div className="flex items-center justify-between gap-2 border-b border-neutral-200 pb-3">
+            <h2 className={portalType.sectionTitle}>
               {t("summaryPanel.title")}
             </h2>
             {selected.length > 0 && (
@@ -763,9 +736,9 @@ function SellPageContent() {
             )}
           </div>
 
-          <div className="mt-4 flex flex-col gap-4">
+          <div className="mt-3 flex flex-col gap-4">
             {selected.length === 0 ? (
-              <p className="rounded-xl bg-neutral-50 p-4 text-body-sm text-neutral-600 leading-relaxed">
+              <p className="rounded-xl bg-neutral-50 px-4 py-3 text-body-sm text-neutral-600 leading-snug">
                 {t("summaryPanel.empty")}
               </p>
             ) : (
@@ -856,6 +829,51 @@ function SellPageContent() {
             </div>
           </div>
         </aside>
+
+        {/* Photo help sits beside the categories it helps choose (step 1 only) */}
+        {step === 1 && (
+            <section className="rounded-3xl border border-[#DFECE5] bg-white p-4 sm:p-5 shadow-sm">
+              {showPhotos ? (
+                <WastePhotoUpload value={photos} onChange={setPhotos} />
+              ) : (
+                <div className="flex flex-col gap-3">
+                  <div className="flex min-w-0 items-start gap-3">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EAF7F0] text-[#147D64]">
+                      <Camera className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-body-sm font-semibold text-neutral-900">{t("photoPrompt.title")}</p>
+                      <p className="mt-0.5 text-caption leading-snug text-neutral-600">{t("summaryPanel.photosHint")}</p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowPhotos(true)}
+                    className="inline-flex min-h-[40px] w-full items-center justify-center gap-2 rounded-full border border-primary-200 bg-white px-5 text-body-sm font-semibold text-primary-800 hover:bg-primary-50 transition-colors"
+                  >
+                    <Camera className="h-4 w-4" aria-hidden="true" />
+                    <span>{t("photoPrompt.button")}</span>
+                  </button>
+                </div>
+              )}
+              {aiState.status !== "idle" && (
+                <p
+                  role="status"
+                  className="mt-3 flex items-center gap-2 rounded-xl bg-primary-50 px-4 py-3 text-body-sm font-medium text-primary-900"
+                >
+                  <Sparkles className="h-4 w-4 shrink-0 text-primary-700" aria-hidden="true" />
+                  <span>
+                    {aiState.status === "looking" && t("ai.looking")}
+                    {aiState.status === "picked" &&
+                      t("ai.picked", { item: items.filter((i) => aiState.keys?.includes(i.key)).map((i) => i.label).join(", ") })}
+                    {aiState.status === "none" && t("ai.none")}
+                    {aiState.status === "failed" && t("ai.failed")}
+                  </span>
+                </p>
+              )}
+            </section>
+        )}
+        </div>
       </div>
 
       {/* Mobile & Tablet Thumb-Friendly Floating Action Bar */}

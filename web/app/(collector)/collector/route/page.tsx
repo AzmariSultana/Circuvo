@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { CollectorMain } from "@/components/collector/CollectorMain";
 import { RoutePlannerView } from "@/components/RoutePlannerView";
 import { useRequireRole } from "@/lib/auth/AuthContext";
+import { portalType } from "@/components/portalType";
 
 function RoutePageSkeleton({ label }: { label: string }) {
   return (
@@ -32,9 +33,9 @@ export default function CollectorRoutePage() {
 
   return (
     <CollectorMain>
-      <section className="rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6 shadow-sm">
-        <h1 className="font-heading text-h1 text-neutral-900 tracking-tight">{t("title")}</h1>
-        <p className="mt-1 max-w-2xl text-body-sm sm:text-body text-neutral-600">{t("subtitle")}</p>
+      <section className={portalType.headerCard}>
+        <h1 className={portalType.pageTitle}>{t("title")}</h1>
+        <p className={portalType.pageIntro}>{t("subtitle")}</p>
       </section>
 
       <section className="flex w-full flex-col gap-4" aria-label={t("title")}>

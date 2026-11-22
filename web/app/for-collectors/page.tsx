@@ -1,9 +1,14 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { Bullets, InfoPage } from "@/components/public/InfoPage";
 import { getServerL } from "@/lib/serverL";
+import { localizedMetadata } from "@/lib/pageMeta";
 
-export const metadata: Metadata = { title: "For collectors", description: "Find nearby pickups, plan your route and sell to verified buyers." };
+export const generateMetadata = localizedMetadata(
+  {
+    en: { title: "For collectors", description: "Find nearby pickups, plan your route and sell to verified buyers." },
+    bn: { title: "কালেক্টরদের জন্য", description: "কাছের পিকআপ খুঁজুন, রুট সাজান এবং যাচাইকৃত ক্রেতার কাছে বিক্রি করুন।" },
+  },
+);
 
 export default async function ForCollectorsPage() {
   const L = await getServerL();
@@ -32,7 +37,7 @@ export default async function ForCollectorsPage() {
             <Bullets
               items={[
                 L("মোবাইল নম্বর দিয়ে কালেক্টর অ্যাকাউন্ট খুলুন।", "Sign up as a collector with your mobile number."),
-                L("জাতীয় পরিচয়পত্র ও গাড়ির তথ্য দিন, Circuvo যাচাই করবে।", "Add your national ID and vehicle details, Circuvo verifies them."),
+                L("জাতীয় পরিচয়পত্র ও গাড়ির তথ্য দিন, সার্কুভো যাচাই করবে।", "Add your national ID and vehicle details, Circuvo verifies them."),
                 L("যাচাইয়ের পর কাজ নেওয়া শুরু করুন। রিকশা-ভ্যান, সাইকেল বা পায়ে হেঁটেও চলবে।", "Start taking jobs once verified. Rickshaw-van, bicycle or on foot all work."),
               ]}
             />

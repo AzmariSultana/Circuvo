@@ -22,6 +22,13 @@ export interface Notification {
   relatedPickupRequestId: string | null;
   createdAt: string;
   updatedAt: string;
+  /** The same notification in both languages, when the server knows how it was built. */
+  texts?: { bn: { title: string; message: string }; en: { title: string; message: string } };
+}
+
+/** Title and message in the site's current language; older notifications keep the text they were sent with. */
+export function notificationText(n: Notification, locale: string): { title: string; message: string } {
+  return n.texts?.[locale === "en" ? "en" : "bn"] ?? { title: n.title, message: n.message };
 }
 
 export interface WebPushPublicConfig {

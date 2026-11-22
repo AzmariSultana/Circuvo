@@ -147,7 +147,7 @@ function GovernmentHotspotsContent() {
           <p className="text-caption text-neutral-600 mt-1">
             {L("বিভাগ: ঢাকা · জেলা: ঢাকা · ", "Division: Dhaka · District: Dhaka · ")}
             {user?.cityCorporation === "DSCC" ? L("ঢাকা দক্ষিণ সিটি কর্পোরেশন", "Dhaka South City Corporation") : L("ঢাকা উত্তর সিটি কর্পোরেশন", "Dhaka North City Corporation")}
-            {L(" · শুধু Circuvo-তে রেকর্ড হওয়া তথ্য", " · Circuvo-recorded activity only")}
+            {L(" · শুধু সার্কুভোতে রেকর্ড হওয়া তথ্য", " · Circuvo-recorded activity only")}
           </p>
         </div>
 

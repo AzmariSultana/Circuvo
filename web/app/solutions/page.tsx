@@ -1,10 +1,12 @@
+import Image from "next/image";
 import { SiteNavBar } from "@/components/SiteNavBar";
 import { SiteFooter } from "@/components/SiteFooter";
 import { PageContainer } from "@/components/PageContainer";
 import { Button } from "@/components/Button";
-import { BangladeshMapArtwork, RecyclingHeroArtwork } from "@/components/illustrations/EcoIllustrations";
 import {
   UserCircle2,
+  MapPin,
+  Package,
   ScanLine,
   Gift,
   Map,
@@ -15,291 +17,133 @@ import {
   Building2,
   Landmark,
   CheckCircle2,
-  Sparkles,
   Scale,
   FileCheck2,
   ShieldCheck,
 } from "lucide-react";
-import { getLocale, getTranslations } from "next-intl/server";
-import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
+import { landingType } from "@/components/landingType";
+import { localizedMetadata } from "@/lib/pageMeta";
 
-export const metadata: Metadata = {
-  title: "Solutions",
-  description: "Circuvo for households, scrap collectors, commercial recyclers, and municipal authorities.",
-};
+export const generateMetadata = localizedMetadata(
+  {
+    en: { title: "Solutions", description: "Circuvo for households, scrap collectors, commercial recyclers, and municipal authorities." },
+    bn: { title: "সমাধান", description: "পরিবার, ভাঙারি কালেক্টর, বাণিজ্যিক রিসাইক্লার ও পৌর কর্তৃপক্ষের জন্য সার্কুভো।" },
+  },
+);
 
 export default async function SolutionsPage() {
   const t = await getTranslations("solutions");
-  const isBn = (await getLocale()) === "bn";
 
   return (
     <>
       <SiteNavBar />
       <main className="flex flex-col min-h-screen bg-[#F8FAF9]">
-        {/* HEADER SECTION */}
-        <section className="relative bg-gradient-to-br from-[#FFFFFF] via-[#EFF9F4] to-[#DCF2E7] py-12 md:py-16 lg:py-20 border-b border-[#DFECE5] overflow-hidden">
-          <PageContainer className="px-6 md:px-12 lg:px-16 max-w-7xl mx-auto">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-              <div className="lg:col-span-7 flex flex-col items-start text-left">
-                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/90 text-[#147D64] text-[13px] font-bold uppercase tracking-wider mb-4 shadow-sm border border-[#B6E2CC]">
-                  <Sparkles className="h-3.5 w-3.5" />
-                  <span>{t("hero.badge")}</span>
-                </div>
-                <h1 className="font-heading text-3xl md:text-4xl lg:text-5xl font-extrabold text-[#152822] mb-4 tracking-tight leading-tight">
+        {/* HERO: text on the left, the collector illustration large on the right (no audience
+            list here: the four portal cards right below already introduce each audience). */}
+        <section className="relative overflow-hidden min-h-[calc(100svh-73px)] flex flex-col justify-center py-8 sm:py-12 bg-gradient-to-br from-white via-[#F2FAF6] to-[#E3F4EB] border-b border-[#DFECE5]">
+          <div aria-hidden className="pointer-events-none absolute -right-24 -top-24 h-[420px] w-[420px] rounded-full bg-primary-100/60 blur-3xl" />
+          <PageContainer className="relative px-6 md:px-12 lg:px-16 max-w-7xl mx-auto">
+            <div className="grid grid-cols-1 lg:grid-cols-[1fr_1.05fr] gap-8 lg:gap-14 items-center">
+              <div className="flex flex-col items-start text-left">
+                <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-primary-200 bg-white/80 px-3 py-1 text-[12px] font-semibold text-primary-800">
+                  <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-primary-500" />
+                  {t("hero.badge")}
+                </span>
+                <h1 className={`mb-4 text-balance ${landingType.pageTitle}`}>
                   {t.rich("hero.headline", {
-                    highlight: (chunks) => (
-                      <span className="text-[#147D64]">{chunks}</span>
-                    ),
+                    highlight: (chunks) => <span className="text-primary-700 sm:whitespace-nowrap">{chunks}</span>,
                   })}
                 </h1>
-                <p className="font-body text-[15px] md:text-lg text-[#526B62] leading-relaxed max-w-2xl">
+                <p className={`max-w-xl text-pretty ${landingType.pageIntro}`}>
                   {t("hero.description")}
                 </p>
               </div>
-              <div className="lg:col-span-5 flex justify-center lg:justify-end">
-                <div className="rounded-3xl border border-[#CBEAD9] bg-white/85 p-4 shadow-sm flex items-center gap-4">
-                  <RecyclingHeroArtwork className="h-32 w-40 sm:h-36 sm:w-48" />
-                  <BangladeshMapArtwork className="hidden sm:block h-28 w-28" />
-                </div>
+
+              {/* No card: the illustration's light backdrop multiplies into the section gradient and its
+                  edges fade out, so the truck and skyline sit inside the hero rather than on top of it. */}
+              <div className="relative lg:-mr-8">
+                <Image
+                  src="/images/collector-logistics-banner.png"
+                  alt={t("hero.imageAlt")}
+                  width={1376}
+                  height={768}
+                  priority
+                  sizes="(max-width: 1024px) 100vw, 680px"
+                  className="h-auto w-full mix-blend-multiply [mask-image:linear-gradient(to_right,transparent,black_14%,black_86%,transparent),linear-gradient(to_bottom,transparent,black_16%,black_82%,transparent)] [-webkit-mask-image:linear-gradient(to_right,transparent,black_14%,black_86%,transparent),linear-gradient(to_bottom,transparent,black_16%,black_82%,transparent)] [mask-composite:intersect] [-webkit-mask-composite:source-in]"
+                />
               </div>
             </div>
           </PageContainer>
         </section>
 
-        {/* 4-PORTAL SOLUTIONS GRID */}
-        <section className="py-14 md:py-18 lg:py-20 bg-[#F8FAF9] border-b border-[#DFECE5]">
+        {/* FOUR PORTALS: identical structure for balance. One brand colour, a short one-line
+            title, one summary line and exactly three features each, every one of them real. */}
+        <section className="pt-14 md:pt-20 pb-6 md:pb-8 bg-[#F8FAF9]">
           <PageContainer className="px-6 md:px-12 lg:px-16 max-w-7xl mx-auto">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
-              {/* Card 1: Households */}
-              <div className="rounded-3xl bg-gradient-to-br from-[#FFFFFF] via-[#F7FCF9] to-[#E6F6EE] p-7 sm:p-8 shadow-sm border border-[#CBEAD9] flex flex-col h-full">
-                <div className="flex items-center justify-between gap-3 mb-5">
-                  <div className="w-14 h-14 rounded-2xl bg-white border border-[#CBEAD9] text-[#147D64] flex items-center justify-center shadow-sm">
-                    <UserCircle2 size={28} />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 lg:gap-6">
+              {([
+                { id: "households", icon: UserCircle2, features: [["photo", ScanLine], ["pickup", MapPin], ["points", Gift]] },
+                { id: "collectors", icon: Truck, features: [["route", Route], ["earnings", BarChart3], ["verified", ShieldCheck]] },
+                { id: "recyclers", icon: Building2, features: [["rates", Scale], ["weights", FileCheck2], ["stock", Package]] },
+                { id: "authorities", icon: Landmark, features: [["handovers", ShieldCheck], ["hotspots", Map], ["reports", FileCheck2]] },
+              ] as const).map(({ id, icon: CardIcon, features }) => (
+                <div
+                  key={id}
+                  id={id}
+                  className="scroll-mt-24 flex flex-col rounded-3xl border border-neutral-200/80 bg-white p-6 sm:p-8 shadow-[0_2px_10px_-4px_rgba(13,87,71,0.08)]"
+                >
+                  <div className="flex items-center gap-4">
+                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary-50 text-primary-700 ring-1 ring-primary-100">
+                      <CardIcon size={24} />
+                    </span>
+                    <h3 className={landingType.sectionTitle}>{t(`portals.${id}.title`)}</h3>
                   </div>
-                  <span className="rounded-full bg-white border border-[#CBEAD9] px-3.5 py-1 text-[12px] font-bold text-[#147D64]">
-                    {isBn ? "হোম ও সিটিজেন পোর্টাল" : "Household Portal"}
-                  </span>
-                </div>
-                <h3 className="font-heading text-xl md:text-2xl font-bold text-[#152822] mb-2 tracking-tight">
-                  {t("individuals.title")}
-                </h3>
-                <p className="text-[15px] text-[#526B62] leading-relaxed mb-6">
-                  {t("individuals.description")}
-                </p>
-                <ul className="space-y-4 mt-auto">
-                  <li className="flex items-start gap-3 rounded-2xl bg-white/90 border border-[#DFECE5] p-3.5">
-                    <ScanLine className="text-[#147D64] shrink-0 mt-0.5" size={20} />
-                    <div>
-                      <h4 className="font-heading text-[15px] font-bold text-[#152822]">
-                        {t("individuals.features.aiRecognition.title")}
-                      </h4>
-                      <p className="text-[#526B62] text-[13px] mt-0.5 leading-relaxed">
-                        {t("individuals.features.aiRecognition.description")}
-                      </p>
-                    </div>
-                  </li>
-                  <li className="flex items-start gap-3 rounded-2xl bg-white/90 border border-[#DFECE5] p-3.5">
-                    <Map className="text-[#147D64] shrink-0 mt-0.5" size={20} />
-                    <div>
-                      <h4 className="font-heading text-[15px] font-bold text-[#152822]">
-                        {t("individuals.features.smartPickup.title")}
-                      </h4>
-                      <p className="text-[#526B62] text-[13px] mt-0.5 leading-relaxed">
-                        {t("individuals.features.smartPickup.description")}
-                      </p>
-                    </div>
-                  </li>
-                  <li className="flex items-start gap-3 rounded-2xl bg-white/90 border border-[#DFECE5] p-3.5">
-                    <Gift className="text-[#147D64] shrink-0 mt-0.5" size={20} />
-                    <div>
-                      <h4 className="font-heading text-[15px] font-bold text-[#152822]">
-                        {t("individuals.features.greenRewards.title")}
-                      </h4>
-                      <p className="text-[#526B62] text-[13px] mt-0.5 leading-relaxed">
-                        {t("individuals.features.greenRewards.description")}
-                      </p>
-                    </div>
-                  </li>
-                </ul>
-              </div>
+                  <p className={`mt-3 ${landingType.sectionSubtitle}`}>{t(`portals.${id}.summary`)}</p>
 
-              {/* Card 2: Collectors */}
-              <div className="rounded-3xl bg-gradient-to-br from-[#FFFFFF] via-[#F7FCF9] to-[#E6F6EE] p-7 sm:p-8 shadow-sm border border-[#CBEAD9] flex flex-col h-full">
-                <div className="flex items-center justify-between gap-3 mb-5">
-                  <div className="w-14 h-14 rounded-2xl bg-white border border-[#CBEAD9] text-[#147D64] flex items-center justify-center shadow-sm">
-                    <Truck size={28} />
-                  </div>
-                  <span className="rounded-full bg-white border border-[#CBEAD9] px-3.5 py-1 text-[12px] font-bold text-[#147D64]">
-                    {isBn ? "কালেক্টর পোর্টাল" : "Collector Portal"}
-                  </span>
+                  <ul className="mt-6 divide-y divide-neutral-100 border-t border-neutral-100">
+                    {features.map(([key, FeatureIcon]) => (
+                      <li key={key} className="flex gap-3.5 py-4 last:pb-0">
+                        <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-700">
+                          <FeatureIcon size={18} />
+                        </span>
+                        <div className="min-w-0">
+                          <h4 className={landingType.itemTitle}>{t(`portals.${id}.features.${key}.title`)}</h4>
+                          <p className={`mt-0.5 ${landingType.itemBody}`}>{t(`portals.${id}.features.${key}.body`)}</p>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
-                <h3 className="font-heading text-xl md:text-2xl font-bold text-[#152822] mb-2 tracking-tight">
-                  {t("collectors.title")}
-                </h3>
-                <p className="text-[15px] text-[#526B62] leading-relaxed mb-6">
-                  {t("collectors.description")}
-                </p>
-                <ul className="space-y-4 mt-auto">
-                  <li className="flex items-start gap-3 rounded-2xl bg-white/90 border border-[#DFECE5] p-3.5">
-                    <Route className="text-[#147D64] shrink-0 mt-0.5" size={20} />
-                    <div>
-                      <h4 className="font-heading text-[15px] font-bold text-[#152822]">
-                        {t("collectors.features.routeOptimization.title")}
-                      </h4>
-                      <p className="text-[#526B62] text-[13px] mt-0.5 leading-relaxed">
-                        {t("collectors.features.routeOptimization.description")}
-                      </p>
-                    </div>
-                  </li>
-                  <li className="flex items-start gap-3 rounded-2xl bg-white/90 border border-[#DFECE5] p-3.5">
-                    <BarChart3 className="text-[#147D64] shrink-0 mt-0.5" size={20} />
-                    <div>
-                      <h4 className="font-heading text-[15px] font-bold text-[#152822]">
-                        {t("collectors.features.earningsTracker.title")}
-                      </h4>
-                      <p className="text-[#526B62] text-[13px] mt-0.5 leading-relaxed">
-                        {t("collectors.features.earningsTracker.description")}
-                      </p>
-                    </div>
-                  </li>
-                  <li className="flex items-start gap-3 rounded-2xl bg-white/90 border border-[#DFECE5] p-3.5">
-                    <Star className="text-[#147D64] shrink-0 mt-0.5" size={20} />
-                    <div>
-                      <h4 className="font-heading text-[15px] font-bold text-[#152822]">
-                        {t("collectors.features.verifiedStatus.title")}
-                      </h4>
-                      <p className="text-[#526B62] text-[13px] mt-0.5 leading-relaxed">
-                        {t("collectors.features.verifiedStatus.description")}
-                      </p>
-                    </div>
-                  </li>
-                </ul>
-              </div>
-
-              {/* Card 3: Commercial Recyclers & Scrap Dealers */}
-              <div className="rounded-3xl bg-gradient-to-br from-[#FFFFFF] via-[#F5F9FF] to-[#EBF3FF] p-7 sm:p-8 shadow-sm border border-[#D4E3FC] flex flex-col h-full">
-                <div className="flex items-center justify-between gap-3 mb-5">
-                  <div className="w-14 h-14 rounded-2xl bg-white border border-[#D4E3FC] text-[#2563EB] flex items-center justify-center shadow-sm">
-                    <Building2 size={28} />
-                  </div>
-                  <span className="rounded-full bg-white border border-[#D4E3FC] px-3.5 py-1 text-[12px] font-bold text-[#2563EB]">
-                    {isBn ? "ডিলার ও রিসাইক্লার পোর্টাল" : "Dealer & Recycler Portal"}
-                  </span>
-                </div>
-                <h3 className="font-heading text-xl md:text-2xl font-bold text-[#152822] mb-2 tracking-tight">
-                  {isBn ? "রিসাইক্লিং কারখানা ও পাইকারি ডিলার" : "Commercial Recyclers & Scrap Dealers"}
-                </h3>
-                <p className="text-[15px] text-[#526B62] leading-relaxed mb-6">
-                  {isBn
-                    ? "যাচাইকৃত সংগ্রাহকদের কাছ থেকে সরাসরি বাছাইকৃত স্ক্র্যাপ কিনুন, লাইভ বাজার দর প্রকাশ করুন এবং ডিজিটাল রশিদ ইস্যু করুন।"
-                    : "Source clean, pre-segregated materials directly from verified field collectors with transparent per-kg pricing and automated stock ledgers."}
-                </p>
-                <ul className="space-y-4 mt-auto">
-                  <li className="flex items-start gap-3 rounded-2xl bg-white/90 border border-[#D4E3FC] p-3.5">
-                    <Scale className="text-[#2563EB] shrink-0 mt-0.5" size={20} />
-                    <div>
-                      <h4 className="font-heading text-[15px] font-bold text-[#152822]">
-                        {isBn ? "লাইভ ক্রয় দর ও ইনভেন্টরি ম্যাচিং" : "Live Buying Rates & Supply Matching"}
-                      </h4>
-                      <p className="text-[#526B62] text-[13px] mt-0.5 leading-relaxed">
-                        {isBn
-                          ? "কাগজ, প্লাস্টিক, ধাতু ও ই-বর্জ্যের প্রতি কেজি দর প্রকাশ করুন এবং সংগ্রাহকদের স্টকের সাথে তাৎক্ষণিক ম্যাচিং পান।"
-                          : "Publish real-time per-kg buying rates by category and browse available collector stock across your service zones."}
-                      </p>
-                    </div>
-                  </li>
-                  <li className="flex items-start gap-3 rounded-2xl bg-white/90 border border-[#D4E3FC] p-3.5">
-                    <FileCheck2 className="text-[#2563EB] shrink-0 mt-0.5" size={20} />
-                    <div>
-                      <h4 className="font-heading text-[15px] font-bold text-[#152822]">
-                        {isBn ? "দ্বিপাক্ষিক ওজন যাচাই ও ট্রেড রশিদ" : "Verified Weight Settlement & Trade Receipts"}
-                      </h4>
-                      <p className="text-[#526B62] text-[13px] mt-0.5 leading-relaxed">
-                        {isBn
-                          ? "প্রতিটি লেনদেনে প্রকৃত ওজন যাচাই, স্বয়ংক্রিয় স্টক সমন্বয় এবং অডিটযোগ্য ডিজিটাল রশিদ।"
-                          : "Confirm delivered weights, automatically deduct collector inventory, and generate auditable B2B trade receipts."}
-                      </p>
-                    </div>
-                  </li>
-                </ul>
-              </div>
-
-              {/* Card 4: Municipal Authorities (DNCC / DSCC) */}
-              <div className="rounded-3xl bg-gradient-to-br from-[#FFFFFF] via-[#FBF7FF] to-[#F3EBFF] p-7 sm:p-8 shadow-sm border border-[#E4D4FC] flex flex-col h-full">
-                <div className="flex items-center justify-between gap-3 mb-5">
-                  <div className="w-14 h-14 rounded-2xl bg-white border border-[#E4D4FC] text-[#7C3AED] flex items-center justify-center shadow-sm">
-                    <Landmark size={28} />
-                  </div>
-                  <span className="rounded-full bg-white border border-[#E4D4FC] px-3.5 py-1 text-[12px] font-bold text-[#7C3AED]">
-                    {isBn ? "সিটি কর্পোরেশন পোর্টাল" : "Government & Municipal Portal"}
-                  </span>
-                </div>
-                <h3 className="font-heading text-xl md:text-2xl font-bold text-[#152822] mb-2 tracking-tight">
-                  {isBn ? "সিটি কর্পোরেশন ও পৌর কর্তৃপক্ষ (DNCC / DSCC)" : "Municipal Authorities & City Corporations"}
-                </h3>
-                <p className="text-[15px] text-[#526B62] leading-relaxed mb-6">
-                  {isBn
-                    ? "কঠিন বর্জ্য ব্যবস্থাপনা বিধিমালা ২০২১ অনুযায়ী ওয়ার্ডভিত্তিক রিসাইক্লিং, কালেকশন প্রোগ্রাম এবং হ্যান্ডওভার চেইন মনিটর করুন।"
-                    : "Monitor city-wide waste diversion, ward hotspots, municipal collection programs, and Solid Waste Management Rules 2021 compliance."}
-                </p>
-                <ul className="space-y-4 mt-auto">
-                  <li className="flex items-start gap-3 rounded-2xl bg-white/90 border border-[#E4D4FC] p-3.5">
-                    <ShieldCheck className="text-[#7C3AED] shrink-0 mt-0.5" size={20} />
-                    <div>
-                      <h4 className="font-heading text-[15px] font-bold text-[#152822]">
-                        {isBn ? "হ্যান্ডওভার চেইন ও হটস্পট অ্যানালিটিক্স" : "Handover Chain & Ward Hotspot Analytics"}
-                      </h4>
-                      <p className="text-[#526B62] text-[13px] mt-0.5 leading-relaxed">
-                        {isBn
-                          ? "সংগ্রাহকদের জমা দেওয়া বর্জ্য যাচাই করুন এবং কোন এলাকায় কোন ধরনের স্ক্র্যাপ বেশি তৈরি হচ্ছে তা রিয়েল-টাইমে দেখুন।"
-                          : "Verify material handovers at STS/recycling centers and track category-level waste generation across every zone."}
-                      </p>
-                    </div>
-                  </li>
-                  <li className="flex items-start gap-3 rounded-2xl bg-white/90 border border-[#E4D4FC] p-3.5">
-                    <CheckCircle2 className="text-[#7C3AED] shrink-0 mt-0.5" size={20} />
-                    <div>
-                      <h4 className="font-heading text-[15px] font-bold text-[#152822]">
-                        {isBn ? "UN SDG ও সরকারি কমপ্লায়েন্স রিপোর্ট" : "UN SDG & Regulatory Compliance Reporting"}
-                      </h4>
-                      <p className="text-[#526B62] text-[13px] mt-0.5 leading-relaxed">
-                        {isBn
-                          ? "SDG 11, SDG 12 ও SDG 13 লক্ষ্যমাত্রার অগ্রগতি এবং CSV/PDF কমপ্লায়েন্স রিপোর্ট এক ক্লিকেই ডাউনলোড করুন।"
-                          : "Export ward-by-ward diversion tables, CO₂ savings, and official compliance reports aligned with UN SDG targets."}
-                      </p>
-                    </div>
-                  </li>
-                </ul>
-              </div>
+              ))}
             </div>
           </PageContainer>
         </section>
 
-        {/* CTA SECTION */}
-        <section className="py-14 md:py-18 bg-white relative overflow-hidden">
-          <PageContainer className="px-6 md:px-12 lg:px-16 max-w-4xl mx-auto text-center relative z-10">
-            <h2 className="font-heading text-2xl md:text-3xl lg:text-4xl font-bold text-[#152822] mb-3 tracking-tight leading-tight">
-              {t("cta.heading")}
-            </h2>
-            <p className="font-body text-[15px] md:text-base text-[#526B62] max-w-xl mx-auto mb-8 leading-relaxed">
-              {t("cta.description")}
-            </p>
-            <div className="flex flex-wrap justify-center gap-3">
-              <Button
-                size="lg"
-                href="/signup?role=USER"
-                className="bg-[#147D64] hover:bg-[#0F6550] text-white rounded-full px-7 h-12 font-semibold border-none shadow-sm"
-              >
-                {t("cta.button")}
-              </Button>
-              <Button
-                size="lg"
-                variant="secondary"
-                href="/signup?role=DEALER"
-                className="rounded-full px-7 h-12 border border-[#CBEAD9] bg-[#EFF9F4] text-[#147D64] hover:bg-[#DCF2E7] font-semibold"
-              >
-                {isBn ? "ডিলার হিসেবে যোগ দিন" : "Register as Recycler / Dealer"}
-              </Button>
+        {/* CLOSING CARD: same look as the homepage's closing card, sitting right under the portal
+            cards (no empty band). Sign-up asks for the role, so one button serves every audience;
+            the second path is for organisations that want to talk first. */}
+        <section className="pb-14 md:pb-20 bg-[#F8FAF9]">
+          <PageContainer className="px-6 md:px-12 lg:px-16 max-w-7xl mx-auto">
+            <div className="relative overflow-hidden rounded-3xl border border-primary-100 bg-gradient-to-br from-primary-50 via-[#F4FBF7] to-white px-6 py-10 sm:px-12 sm:py-12">
+              <div aria-hidden className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-primary-100/70 blur-3xl" />
+              <div className="relative flex flex-col items-center gap-8 text-center md:flex-row md:text-left">
+                <div className="relative h-28 w-28 shrink-0 sm:h-36 sm:w-36">
+                  <Image src="/images/circuvo-bin.png" alt="" fill sizes="144px" className="object-contain" />
+                </div>
+                <div className="flex-1">
+                  <h2 className={`mb-2 text-balance ${landingType.sectionTitle}`}>{t("cta.heading")}</h2>
+                  <p className={`max-w-2xl text-pretty ${landingType.sectionSubtitle}`}>{t("cta.description")}</p>
+                  <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center md:justify-start">
+                    <Button size="lg" href="/signup" className="whitespace-nowrap bg-primary-600 hover:bg-primary-700 text-white rounded-[12px] !px-8 h-[52px] !text-[15px] font-semibold border-none shadow-sm">
+                      {t("cta.button")}
+                    </Button>
+                    <Button size="lg" variant="secondary" href="/contact" className="whitespace-nowrap rounded-[12px] !px-8 h-[52px] border border-primary-600/30 text-primary-700 !text-[15px] font-semibold bg-white hover:bg-primary-50 shadow-none">
+                      {t("cta.secondary")}
+                    </Button>
+                  </div>
+                </div>
+              </div>
             </div>
           </PageContainer>
         </section>

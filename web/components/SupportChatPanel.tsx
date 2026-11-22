@@ -186,26 +186,35 @@ export function SupportChatPanel({
       {showHotlineBanner && (
         <div
           className={cn(
-            "flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3",
+            "flex items-center justify-between gap-3 rounded-2xl border px-4 py-2.5",
             isCollector
               ? "border-role-collector-500/30 bg-role-collector-50"
               : "border-primary-200 bg-primary-50",
           )}
         >
-          <div className="min-w-0">
-            <p className="text-[14px] font-semibold text-neutral-800">{t("hotlineTitle")}</p>
-            <p className="font-data text-[18px] font-bold text-neutral-900">{hotline}</p>
+          <div className="flex min-w-0 items-center gap-3">
+            <span
+              className={cn(
+                "flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white",
+                isCollector ? "text-role-collector-700" : "text-[#147D64]",
+              )}
+            >
+              <Phone className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-caption font-medium text-neutral-600">{t("hotlineTitle")}</p>
+              <p className="font-data text-body font-bold tabular-nums text-neutral-900">{hotline}</p>
+            </div>
           </div>
           <a
             href={hotlineHref}
             className={cn(
-              "inline-flex min-h-[48px] shrink-0 items-center justify-center gap-2 rounded-lg px-4 text-[16px] font-semibold text-white transition-colors",
+              "inline-flex min-h-[40px] shrink-0 items-center justify-center gap-2 rounded-full px-4 text-body-sm font-semibold text-white transition-colors",
               isCollector
                 ? "bg-role-collector-500 hover:bg-role-collector-700"
                 : "bg-primary-700 hover:bg-primary-800",
             )}
           >
-            <Phone className="h-4 w-4" aria-hidden="true" />
             <span>{t("callNow")}</span>
           </a>
         </div>
@@ -217,10 +226,10 @@ export function SupportChatPanel({
         </div>
       )}
 
-      <div className="flex flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white">
+      <div className="flex flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white">
         <div
           ref={scrollRef}
-          className="flex h-[320px] flex-col gap-3 overflow-y-auto bg-white p-4"
+          className="flex h-[300px] flex-col gap-3 overflow-y-auto bg-white p-4 [@media(max-height:800px)]:h-[240px] [@media(max-height:700px)]:h-[190px]"
         >
           {nextCursor && (
             <div className="flex justify-center pb-2">
@@ -241,8 +250,8 @@ export function SupportChatPanel({
             </div>
           ) : messages.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center text-center px-4">
-              <p className="text-[16px] font-semibold text-neutral-900">{t("emptyTitle")}</p>
-              <p className="mt-1 text-[14px] text-neutral-600">{t("emptyDescription")}</p>
+              <p className="text-body-sm font-semibold text-neutral-900">{t("emptyTitle")}</p>
+              <p className="mt-1 max-w-xs text-caption leading-relaxed text-neutral-500">{t("emptyDescription")}</p>
             </div>
           ) : (
             messages.map((msg) => {
@@ -278,7 +287,7 @@ export function SupportChatPanel({
           )}
         </div>
 
-        <div className="border-t border-neutral-200 bg-neutral-50 p-3">
+        <div className="border-t border-neutral-100 bg-white p-2.5">
           {error && <ErrorBanner className="mb-3">{error}</ErrorBanner>}
           <form onSubmit={(e) => void handleSend(e)} className="flex items-center gap-2">
             <input
@@ -289,18 +298,18 @@ export function SupportChatPanel({
               disabled={isSending}
               placeholder={t("inputPlaceholder")}
               aria-label={t("inputPlaceholder")}
-              className="min-h-[48px] flex-1 rounded-full border border-neutral-300 bg-white px-4 text-[16px] text-neutral-900 focus:border-primary-700 focus:outline-none"
+              className="min-h-[44px] flex-1 rounded-full border border-neutral-200 bg-neutral-50 px-4 text-body-sm text-neutral-900 placeholder:text-neutral-400 focus:border-primary-700 focus:bg-white focus:outline-none"
             />
             <Button
               type="submit"
               disabled={!draft.trim() || isSending}
               aria-label={t("send")}
               className={cn(
-                "min-h-[48px] min-w-[48px] rounded-full px-4 shrink-0",
+                "h-11 w-11 min-h-0 rounded-full p-0 shrink-0",
                 isCollector && "bg-role-collector-500 hover:bg-role-collector-700 text-white border-0",
               )}
             >
-              <Send className="h-5 w-5" aria-hidden="true" />
+              <Send className="h-4 w-4" aria-hidden="true" />
             </Button>
           </form>
         </div>

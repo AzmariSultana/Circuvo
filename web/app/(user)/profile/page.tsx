@@ -4,15 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import {
-  AlertTriangle,
-  Bell,
-  CheckCircle2,
-  MapPin,
-  Shield,
-  Smartphone,
-  User,
-} from "lucide-react";
+import { AlertTriangle, Bell, CheckCircle2, Shield, User } from "lucide-react";
 import { AvatarUpload } from "@/components/AvatarUpload";
 import { ChangePasswordSection } from "@/components/ChangePasswordSection";
 import { ChangePinSection } from "@/components/ChangePinSection";
@@ -36,6 +28,7 @@ import {
   type UpdateProfileInput,
 } from "@/lib/api/users";
 import { cn } from "@/lib/utils";
+import { portalType } from "@/components/portalType";
 
 type SettingsTab = "profile" | "preferences" | "security";
 
@@ -418,12 +411,48 @@ function ProfileViewInner() {
 
   return (
     <HouseholdMain>
-      {/* Page Header Card */}
-      <section className="rounded-3xl border border-[#CBEAD9] bg-gradient-to-br from-[#FFFFFF] via-[#EFF9F4] to-[#D7F0E3] p-5 sm:p-6 shadow-sm">
-        <h1 className="font-heading text-h1 text-[#152822] tracking-tight">{t("title")}</h1>
-        <p className="mt-1 text-body-sm sm:text-body text-[#526B62] max-w-2xl">
-          {t("subtitle")}
-        </p>
+      {/* Header: title, then who this account is (photo, name, badges) in the same card */}
+      <section className="rounded-3xl border border-[#CBEAD9] bg-gradient-to-br from-[#FFFFFF] via-[#EFF9F4] to-[#D7F0E3] p-5 sm:p-6 lg:p-7 shadow-sm">
+        <h1 className={portalType.pageTitle}>{t("title")}</h1>
+        <p className={portalType.pageIntro}>{t("subtitle")}</p>
+        <div className="mt-5 border-t border-[#CBEAD9]/70 pt-5">
+          <AvatarUpload
+            name={user.fullName}
+            currentSrc={extras?.avatarUrl ?? null}
+            accent="user"
+            size="lg"
+            layout="horizontal"
+            isUploading={avatarUploadState.isUploading}
+            error={avatarUploadState.error}
+            onFileSelected={handleAvatarFileSelected}
+            comfortable
+            title={
+              <h2 className={`${portalType.sectionTitle} truncate`}>
+                {user.fullName}
+              </h2>
+            }
+            subtitle={
+              <div className="flex flex-wrap items-center gap-2 mt-1">
+                <span className="inline-flex items-center rounded-full border border-primary-200 bg-primary-50 px-3 py-1 text-caption font-semibold text-primary-800">
+                  {t("badges.household")}
+                </span>
+                {user.email && (
+                  user.isEmailVerified ? (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-success-500/30 bg-success-50 px-3 py-1 text-caption font-semibold text-success-700">
+                      <CheckCircle2 className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      <span>{t("badges.emailVerified")}</span>
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-warning-500/40 bg-warning-50 px-3 py-1 text-caption font-semibold text-warning-700">
+                      <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      <span>{t("badges.emailUnverified")}</span>
+                    </span>
+                  )
+                )}
+              </div>
+            }
+        />
+        </div>
       </section>
 
       {extrasError && (
@@ -442,51 +471,12 @@ function ProfileViewInner() {
         </div>
       )}
 
-      {/* Horizontal Avatar & Identity Hero */}
-      <section className="rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6 shadow-sm">
-        <AvatarUpload
-          name={user.fullName}
-          currentSrc={extras?.avatarUrl ?? null}
-          accent="user"
-          size="lg"
-          layout="horizontal"
-          isUploading={avatarUploadState.isUploading}
-          error={avatarUploadState.error}
-          onFileSelected={handleAvatarFileSelected}
-          comfortable
-          title={
-            <h2 className="font-heading text-h3 font-bold text-neutral-900 truncate">
-              {user.fullName}
-            </h2>
-          }
-          subtitle={
-            <div className="flex flex-wrap items-center gap-2 mt-1">
-              <span className="inline-flex items-center rounded-full border border-primary-200 bg-primary-50 px-3 py-1 text-caption font-semibold text-primary-800">
-                {t("badges.household")}
-              </span>
-              {user.email && (
-                user.isEmailVerified ? (
-                  <span className="inline-flex items-center gap-1 rounded-full border border-success-500/30 bg-success-50 px-3 py-1 text-caption font-semibold text-success-700">
-                    <CheckCircle2 className="h-3 w-3 shrink-0" aria-hidden="true" />
-                    <span>{t("badges.emailVerified")}</span>
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center gap-1 rounded-full border border-warning-500/40 bg-warning-50 px-3 py-1 text-caption font-semibold text-warning-700">
-                    <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
-                    <span>{t("badges.emailUnverified")}</span>
-                  </span>
-                )
-              )}
-            </div>
-          }
-        />
-      </section>
 
       {/* Segmented Settings Tabs */}
       <nav aria-label={t("title")}>
         <div
           role="tablist"
-          className="grid grid-cols-1 gap-2 rounded-2xl border border-neutral-200 bg-white p-2 shadow-sm sm:grid-cols-3"
+          className="inline-flex max-w-full flex-wrap gap-1 rounded-full border border-neutral-200 bg-white p-1 shadow-sm"
         >
           {tabs.map((tab) => {
             const TabIcon = tab.icon;
@@ -501,10 +491,8 @@ function ProfileViewInner() {
                 aria-controls={`settings-panel-${tab.id}`}
                 onClick={() => selectTab(tab.id)}
                 className={cn(
-                  "flex min-h-[48px] items-center justify-center gap-2 rounded-xl px-4 text-body-sm font-semibold transition-all",
-                  selected
-                    ? "bg-primary-700 text-white shadow-sm"
-                    : "text-neutral-700 hover:bg-neutral-50 hover:text-neutral-900",
+                  "flex min-h-[40px] items-center justify-center gap-2 rounded-full px-4 text-body-sm font-semibold transition-colors",
+                  selected ? "bg-[#147D64] text-white shadow-sm" : "text-neutral-600 hover:text-neutral-900",
                 )}
               >
                 <TabIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -521,24 +509,19 @@ function ProfileViewInner() {
           role="tabpanel"
           id="settings-panel-profile"
           aria-labelledby="settings-tab-profile"
-          className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start"
+          className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-stretch"
         >
-          {/* Personal Information Card */}
+          {/* Personal information */}
           <section
             aria-labelledby="section-personal"
-            className="lg:col-span-6 overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm"
+            className="rounded-3xl border border-[#DFECE5] bg-white px-5 pt-5 sm:px-6 sm:pt-6 shadow-sm"
           >
-            <div className="flex items-center gap-3 border-b border-neutral-200 bg-neutral-50/70 px-5 py-4 sm:px-6">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-primary-100 bg-primary-50 text-primary-700">
-                <User className="h-5 w-5" aria-hidden="true" />
-              </div>
-              <h2 id="section-personal" className="font-heading text-h4 font-bold text-neutral-900">
-                {t("personalInformation")}
-              </h2>
-            </div>
+            <h2 id="section-personal" className={portalType.sectionTitle}>
+              {t("personalInformation")}
+            </h2>
 
-            <div className="flex flex-col divide-y divide-neutral-200">
-              <div className="p-5 sm:px-6">
+            <div className="mt-2 flex flex-col divide-y divide-neutral-100">
+              <div className="py-4">
                 <EditableField
                   label={t("fields.fullName")}
                   value={fullName}
@@ -549,7 +532,7 @@ function ProfileViewInner() {
                 />
               </div>
 
-              <div className="p-5 sm:px-6">
+              <div className="py-4">
                 {pendingPhoneChange ? (
                   <form
                     onSubmit={(event) => void handleConfirmPhoneChange(event)}
@@ -634,7 +617,7 @@ function ProfileViewInner() {
                 )}
               </div>
 
-              <div className="p-5 sm:px-6">
+              <div className="py-4">
                 <EditableField
                   label={t("fields.email")}
                   value={email}
@@ -665,27 +648,20 @@ function ProfileViewInner() {
             </div>
           </section>
 
-          {/* Saved Pickup Address Card */}
+          {/* Saved pickup address and city corporation */}
           <section
             aria-labelledby="section-address"
-            className="lg:col-span-6 overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm"
+            className="rounded-3xl border border-[#DFECE5] bg-white p-5 sm:p-6 shadow-sm"
           >
-            <div className="flex items-start gap-3 border-b border-neutral-200 bg-neutral-50/70 px-5 py-4 sm:px-6">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-primary-100 bg-primary-50 text-primary-700">
-                <MapPin className="h-5 w-5" aria-hidden="true" />
-              </div>
-              <div className="min-w-0">
-                <h2 id="section-address" className="font-heading text-h4 font-bold text-neutral-900">
-                  {t("fields.address")}
-                </h2>
-                <p className="text-caption text-neutral-600 mt-1">{t("addressSubtitle")}</p>
-              </div>
-            </div>
+            <h2 id="section-address" className={portalType.sectionTitle}>
+              {t("fields.address")}
+            </h2>
+            <p className="mt-0.5 text-caption text-neutral-500">{t("addressSubtitle")}</p>
 
-            <div className="p-5 sm:p-6">
+            <div className="mt-2">
               {!isEditingAddress ? (
-                <div className="flex items-start justify-between gap-4 rounded-xl border border-neutral-200 bg-neutral-50/60 p-4">
-                  <p className="min-w-0 flex-1 text-[17px] font-medium text-neutral-900 break-words leading-relaxed">
+                <div className="flex items-start justify-between gap-4 py-4">
+                  <p className="min-w-0 flex-1 text-body font-medium text-neutral-900 break-words leading-relaxed">
                     {extras?.formattedAddress || (
                       <span className="text-neutral-600">
                         {extras ? t("fields.notSet") : t("fields.loading")}
@@ -728,7 +704,7 @@ function ProfileViewInner() {
                 </>
               )}
 
-              <div className="mt-5 pt-5 border-t border-neutral-200">
+              <div className="border-t border-neutral-100 pt-4">
                 <Select
                   label={t("cityCorporation")}
                   value={extras?.cityCorporation ?? ""}
@@ -763,16 +739,11 @@ function ProfileViewInner() {
           {/* Device Push Alerts Card */}
           <section
             aria-labelledby="section-device-notifs"
-            className="lg:col-span-12 overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm"
+            className="lg:col-span-12 overflow-hidden rounded-3xl border border-[#DFECE5] bg-white shadow-sm"
           >
-            <div className="flex items-center gap-3 border-b border-neutral-200 bg-neutral-50/70 px-5 py-4 sm:px-6">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-primary-100 bg-primary-50 text-primary-700">
-                <Smartphone className="h-5 w-5" aria-hidden="true" />
-              </div>
-              <h2 id="section-device-notifs" className="font-heading text-h4 font-bold text-neutral-900">
-                {t("notifications.deviceTitle")}
-              </h2>
-            </div>
+            <h2 id="section-device-notifs" className={`${portalType.sectionTitle} px-5 pt-5  sm:px-6 sm:pt-6`}>
+              {t("notifications.deviceTitle")}
+            </h2>
 
             <PushNotificationToggle variant="user" />
           </section>
