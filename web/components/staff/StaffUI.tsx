@@ -141,7 +141,7 @@ export function useFormat() {
       kg: (n: number) => `${nf.format(Math.round(n * 100) / 100)} ${bn ? "কেজি" : "kg"}`,
       date: (iso: string | null | undefined) => (iso ? df.format(new Date(iso)) : "-"),
       month: (ym: string) =>
-        new Intl.DateTimeFormat(bn ? "bn-BD" : "en-BD", { month: "short", year: "2-digit", timeZone: "UTC" }).format(new Date(`${ym}-01T00:00:00Z`)),
+        new Intl.DateTimeFormat(bn ? "bn-BD" : "en-BD", { month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${ym}-01T00:00:00Z`)),
     };
   }, [bn]);
 }

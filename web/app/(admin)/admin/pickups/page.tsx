@@ -4,7 +4,6 @@ import { itemKey, useMaterialName } from "@/lib/materials";
 import * as React from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
-  AlertTriangle,
   Archive,
   ClipboardList,
   RefreshCw,
@@ -23,16 +22,11 @@ import { useCursorPagination } from "@/hooks/useCursorPagination";
 import { useIsLargeScreen } from "@/hooks/useIsLargeScreen";
 import { orderNumber } from "@/lib/orderNumber";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/Button";
-import { Card } from "@/components/Card";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { FilterPillSelect } from "@/components/FilterPillSelect";
-import { Input } from "@/components/Input";
-import { LoadMoreButton } from "@/components/LoadMoreButton";
 import { Modal } from "@/components/Modal";
 import { PageContainer } from "@/components/PageContainer";
-import { PageHeader } from "@/components/PageHeader";
-import { StatusPill } from "@/components/StatusPill";
+import { portalType } from "@/components/portalType";
 import {
   formatAdminDate,
   formatAdminNumber,
@@ -51,6 +45,18 @@ const PICKUP_STATUSES = [
   "COMPLETED",
   "CANCELLED",
 ] as const;
+
+function toneCls(tone: string): string {
+  return tone === "success"
+    ? "bg-[#EAF7F0] text-[#147D64]"
+    : tone === "error"
+      ? "bg-error-50 text-error-700"
+      : tone === "warning"
+        ? "bg-warning-50 text-warning-700"
+        : tone === "info"
+          ? "bg-info-50 text-info-700"
+          : "bg-neutral-100 text-neutral-600";
+}
 
 const HANDOVER_STATUSES: HandoverStatusFilter[] = ["ALL", "PENDING", "ACCEPTED", "REJECTED"];
 
@@ -86,20 +92,18 @@ function SearchFilterForm({
         e.preventDefault();
         onSubmitSearch(draft.trim());
       }}
-      className="flex flex-1 min-w-[240px] max-w-md items-center gap-2"
+      className="relative w-full sm:w-72"
+      role="search"
     >
-      <Input
+      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" aria-hidden="true" />
+      <input
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
         placeholder={placeholder}
         aria-label={ariaLabel}
-        icon={<Search className="h-4 w-4 text-neutral-400" />}
-        wrapperClassName="flex-1"
-        className="min-h-[48px]"
+        className="h-10 w-full rounded-full border border-neutral-200 bg-white pl-9 pr-3 text-body-sm text-neutral-900 outline-none focus:border-[#147D64] focus:ring-2 focus:ring-[#147D64]/15"
       />
-      <Button type="submit" variant="secondary" className="min-h-[48px] bg-white shrink-0">
-        {submitLabel}
-      </Button>
+      <button type="submit" className="sr-only">{submitLabel}</button>
     </form>
   );
 }
@@ -119,7 +123,7 @@ function AdminPickupsLedgerView({
   const isLargeScreen = useIsLargeScreen();
   const t = useTranslations("adminPickups");
   const tStatus = useTranslations("pickupStatus");
-  const tWaste = useTranslations("wasteCategories");
+  const tCommon = useTranslations("common");
 
   const rawStatus = searchParams.get("status") ?? "";
   const statusFilter = PICKUP_STATUSES.includes(rawStatus as (typeof PICKUP_STATUSES)[number])
@@ -242,14 +246,11 @@ function AdminPickupsLedgerView({
           <span
             key={b.key}
             className={cn(
-              "inline-flex items-center gap-1 rounded-md border px-2 py-0 text-caption font-medium",
-              b.tone === "error"
-                ? "border-error-500 bg-error-50 text-error-700"
-                : "border-warning-500 bg-warning-50 text-warning-700",
+              "inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold",
+              b.tone === "error" ? "bg-error-50 text-error-700" : "bg-warning-50 text-warning-700",
             )}
           >
-            <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
-            <span>{b.label}</span>
+            {b.label}
           </span>
         ))}
       </div>
@@ -284,101 +285,75 @@ function AdminPickupsLedgerView({
 
   return (
     <>
-      {/* Filters Toolbar */}
-      <div className="rounded-xl border border-neutral-200 bg-white p-4 mb-6 flex flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <SearchFilterForm
-            key={committedSearch}
-            initialValue={committedSearch}
-            placeholder={t("searchPlaceholder")}
-            ariaLabel={t("filters.searchLabel")}
-            submitLabel={t("filters.apply")}
-            onSubmitSearch={(value) => updateUrlParams({ search: value || null })}
+      {/* Filters */}
+      <div className="mb-6 flex flex-wrap items-center gap-2">
+        <SearchFilterForm
+          key={committedSearch}
+          initialValue={committedSearch}
+          placeholder={t("searchPlaceholder")}
+          ariaLabel={t("filters.searchLabel")}
+          submitLabel={t("filters.apply")}
+          onSubmitSearch={(value) => updateUrlParams({ search: value || null })}
+        />
+        <FilterPillSelect
+          label={t("filters.attentionLabel")}
+          value={attentionFilter}
+          options={attentionOptions}
+          onChange={(value) => updateUrlParams({ attention: value })}
+          active={attentionFilter !== "ALL"}
+        />
+        <FilterPillSelect
+          label={t("filters.statusLabel")}
+          value={statusFilter}
+          options={statusOptions}
+          onChange={(value) => updateUrlParams({ status: value })}
+          active={statusFilter !== "ALL"}
+        />
+        <FilterPillSelect
+          label={t("filters.cityLabel")}
+          value={cityFilter}
+          options={cityOptions}
+          onChange={(value) => updateUrlParams({ city: value })}
+          active={cityFilter !== "ALL"}
+        />
+        <label className="inline-flex h-10 items-center gap-2 rounded-full border border-neutral-200 bg-white pl-4 pr-2 text-body-sm">
+          <span className="text-neutral-500">{t("filters.dateFrom")}</span>
+          <input
+            type="date"
+            value={dateFrom}
+            onChange={(e) => updateUrlParams({ dateFrom: e.target.value || null })}
+            className="bg-transparent text-body-sm text-neutral-900 outline-none"
           />
-
-          <FilterPillSelect
-            label={t("filters.attentionLabel")}
-            value={attentionFilter}
-            options={attentionOptions}
-            onChange={(value) => updateUrlParams({ attention: value })}
-            active={attentionFilter !== "ALL"}
+        </label>
+        <label className="inline-flex h-10 items-center gap-2 rounded-full border border-neutral-200 bg-white pl-4 pr-2 text-body-sm">
+          <span className="text-neutral-500">{t("filters.dateTo")}</span>
+          <input
+            type="date"
+            value={dateTo}
+            onChange={(e) => updateUrlParams({ dateTo: e.target.value || null })}
+            className="bg-transparent text-body-sm text-neutral-900 outline-none"
           />
-
-          <FilterPillSelect
-            label={t("filters.statusLabel")}
-            value={statusFilter}
-            options={statusOptions}
-            onChange={(value) => updateUrlParams({ status: value })}
-            active={statusFilter !== "ALL"}
-          />
-
-          <FilterPillSelect
-            label={t("filters.cityLabel")}
-            value={cityFilter}
-            options={cityOptions}
-            onChange={(value) => updateUrlParams({ city: value })}
-            active={cityFilter !== "ALL"}
-          />
-
-          <Button
-            variant="secondary"
-            className="min-h-[48px] bg-white gap-2 ml-auto"
-            onClick={() => void reload()}
-            disabled={isInitialLoading}
+        </label>
+        {hasActiveFilters && (
+          <button
+            type="button"
+            onClick={() => updateUrlParams({ search: null, status: null, city: null, attention: null, dateFrom: null, dateTo: null })}
+            className="inline-flex h-10 items-center gap-1 rounded-full px-3 text-body-sm font-semibold text-neutral-600 hover:bg-neutral-100"
           >
-            <RefreshCw
-              className={cn("h-4 w-4", isInitialLoading && "animate-spin")}
-              aria-hidden="true"
-            />
-            <span>{t("filters.refresh")}</span>
-          </Button>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3">
-          <label className="flex items-center gap-2 text-body-sm text-neutral-700">
-            <span className="text-caption font-semibold text-neutral-600">
-              {t("filters.dateFrom")}
-            </span>
-            <input
-              type="date"
-              value={dateFrom}
-              onChange={(e) => updateUrlParams({ dateFrom: e.target.value || null })}
-              className="min-h-[48px] rounded-lg border border-neutral-300 bg-white px-3 text-body-sm text-neutral-900 focus:border-primary-500 focus:outline-none focus-visible:shadow-focus"
-            />
-          </label>
-
-          <label className="flex items-center gap-2 text-body-sm text-neutral-700">
-            <span className="text-caption font-semibold text-neutral-600">
-              {t("filters.dateTo")}
-            </span>
-            <input
-              type="date"
-              value={dateTo}
-              onChange={(e) => updateUrlParams({ dateTo: e.target.value || null })}
-              className="min-h-[48px] rounded-lg border border-neutral-300 bg-white px-3 text-body-sm text-neutral-900 focus:border-primary-500 focus:outline-none focus-visible:shadow-focus"
-            />
-          </label>
-
-          {hasActiveFilters && (
-            <Button
-              variant="ghost"
-              className="min-h-[48px] gap-1 text-neutral-700"
-              onClick={() =>
-                updateUrlParams({
-                  search: null,
-                  status: null,
-                  city: null,
-                  attention: null,
-                  dateFrom: null,
-                  dateTo: null,
-                })
-              }
-            >
-              <X className="h-4 w-4" aria-hidden="true" />
-              <span>{t("filters.clear")}</span>
-            </Button>
-          )}
-        </div>
+            <X className="h-4 w-4" aria-hidden="true" />
+            {t("filters.clear")}
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => void reload()}
+          disabled={isInitialLoading}
+          aria-label={t("filters.refresh")}
+          title={t("filters.refresh")}
+          className="ml-auto inline-flex h-10 w-10 items-center justify-center rounded-full border border-neutral-200 bg-white text-neutral-600 transition-colors hover:text-[#147D64] disabled:opacity-60"
+        >
+          <RefreshCw className={cn("h-4 w-4", isInitialLoading && "animate-spin")} aria-hidden="true" />
+        </button>
       </div>
 
       {errorBannerText && <ErrorBanner className="mb-6">{errorBannerText}</ErrorBanner>}
@@ -392,23 +367,23 @@ function AdminPickupsLedgerView({
       >
         <div className="min-w-0">
           {isInitialLoading ? (
-            <div className="rounded-xl border border-neutral-200 bg-white p-8 text-center text-neutral-600">
+            <div className="rounded-3xl border border-[#DFECE5] bg-white px-5 py-6 text-body-sm text-neutral-500 shadow-sm sm:px-6">
               {t("loading")}
             </div>
           ) : pickups.length === 0 ? (
-            <Card className="py-16 text-center flex flex-col items-center justify-center bg-white border border-dashed border-neutral-300 shadow-none rounded-xl">
-              <ClipboardList className="w-12 h-12 text-neutral-400 mb-4" aria-hidden="true" />
-              <p className="text-body font-medium text-neutral-900">{t("empty.title")}</p>
-              <p className="text-body-sm text-neutral-600 mt-1 max-w-md">
-                {t("empty.description")}
-              </p>
-            </Card>
+            <div className="flex items-start gap-3 rounded-3xl border border-[#DFECE5] bg-white px-5 py-6 shadow-sm sm:px-6">
+              <ClipboardList className="mt-0.5 h-5 w-5 shrink-0 text-neutral-300" aria-hidden="true" />
+              <div>
+                <p className="text-body-sm font-semibold text-neutral-800">{t("empty.title")}</p>
+                <p className="text-caption text-neutral-500">{t("empty.description")}</p>
+              </div>
+            </div>
           ) : (
             <>
               {/* Mobile & Split-pane Compact Ledger Cards */}
               <div
                 className={cn(
-                  "flex flex-col gap-3",
+                  "flex flex-col divide-y divide-neutral-100 overflow-hidden rounded-3xl border border-[#DFECE5] bg-white shadow-sm",
                   hasSidePanel ? "xl:hidden" : "md:hidden",
                 )}
               >
@@ -417,85 +392,45 @@ function AdminPickupsLedgerView({
                   return (
                     <div
                       key={pickup.id}
-                      className={cn(
-                        "rounded-xl border bg-white p-4 flex flex-col gap-3",
-                        isSelected
-                          ? "border-role-admin-700 bg-role-admin-50"
-                          : "border-neutral-200",
-                      )}
+                      className={cn("flex items-start justify-between gap-3 px-5 py-3.5", isSelected ? "bg-[#F4FBF7]" : "bg-white")}
                     >
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <div className="font-data text-body font-bold text-neutral-900">
-                            {orderNumber(pickup.id)}
-                          </div>
-                          <div className="text-caption text-neutral-600">
-                            {formatAdminDate(pickup.pickupDate, locale)}
-                            {pickup.requester.cityCorporation
-                              ? ` / ${pickup.requester.cityCorporation}`
-                              : ""}
-                          </div>
-                        </div>
-                        <StatusPill tone={pickupStatusTone(pickup.status)}>
-                          {getStatusLabel(pickup.status)}
-                        </StatusPill>
+                      <div className="min-w-0">
+                        <p className="flex flex-wrap items-center gap-2">
+                          <span className="text-body-sm font-semibold text-neutral-900">{orderNumber(pickup.id)}</span>
+                          <span className={cn("inline-flex shrink-0 rounded-full px-2 py-0.5 text-caption font-semibold", toneCls(pickupStatusTone(pickup.status)))}>
+                            {getStatusLabel(pickup.status)}
+                          </span>
+                        </p>
+                        <p className="text-caption text-neutral-500">
+                          {[formatAdminDate(pickup.pickupDate, locale), pickup.requester.cityCorporation].filter(Boolean).join(" · ")}
+                        </p>
+                        <p className="mt-1 truncate text-caption text-neutral-700">
+                          <span className="text-neutral-500">{t("table.household")}:</span> {pickup.requester.fullName}
+                          <span className="text-neutral-300"> · </span>
+                          <span className="text-neutral-500">{t("table.collector")}:</span>{" "}
+                          {pickup.assignedCollector?.fullName ?? t("table.unassigned")}
+                        </p>
+                        <p className="truncate text-caption text-neutral-500">
+                          {formatItemsSummary(pickup.items)} ({formatWeightSummary(pickup)})
+                          <span className="text-neutral-300"> · </span>
+                          <span className="font-semibold text-neutral-900">
+                            {pickup.payment ? formatCurrencyBdt(pickup.payment.amount, locale) : t("table.noPayment")}
+                          </span>
+                        </p>
+                        {renderAttentionBadges(pickup)}
                       </div>
-
-                      {renderAttentionBadges(pickup)}
-
-                      <dl className="grid grid-cols-2 gap-2 text-body-sm">
-                        <div className="min-w-0">
-                          <dt className="text-caption text-neutral-600">
-                            {t("table.household")}
-                          </dt>
-                          <dd className="font-medium text-neutral-900 truncate">
-                            {pickup.requester.fullName}
-                          </dd>
-                          <dd className="text-caption text-neutral-600 truncate">
-                            {pickup.requester.phone || pickup.requester.email}
-                          </dd>
-                        </div>
-                        <div className="min-w-0">
-                          <dt className="text-caption text-neutral-600">
-                            {t("table.collector")}
-                          </dt>
-                          <dd className="font-medium text-neutral-900 truncate">
-                            {pickup.assignedCollector?.fullName ?? t("table.unassigned")}
-                          </dd>
-                          {pickup.assignedCollector?.phone && (
-                            <dd className="text-caption text-neutral-600 truncate">
-                              {pickup.assignedCollector.phone}
-                            </dd>
-                          )}
-                        </div>
-                      </dl>
-
-                      <div className="flex items-center justify-between gap-2 border-t border-neutral-200 pt-3">
-                        <div className="min-w-0">
-                          <div className="text-caption text-neutral-700 truncate">
-                            {formatItemsSummary(pickup.items)} ({formatWeightSummary(pickup)})
-                          </div>
-                          <div className="font-data tabular-nums text-body-sm font-semibold text-neutral-900">
-                            {pickup.payment
-                              ? formatCurrencyBdt(pickup.payment.amount, locale)
-                              : t("table.noPayment")}
-                          </div>
-                        </div>
-                        <Button
-                          variant={isSelected ? "primary" : "secondary"}
-                          onClick={() =>
-                            updateUrlParams({ id: isSelected ? null : pickup.id })
-                          }
-                          className={cn(
-                            "min-h-[48px] shrink-0",
-                            isSelected
-                              ? "bg-role-admin-700 hover:bg-role-admin-900"
-                              : "bg-white",
-                          )}
-                        >
-                          {isSelected ? t("table.inspecting") : t("table.inspect")}
-                        </Button>
-                      </div>
+                      <button
+                        type="button"
+                        onClick={() => updateUrlParams({ id: isSelected ? null : pickup.id })}
+                        className={cn(
+                          "inline-flex min-h-[36px] shrink-0 items-center rounded-full px-4 text-body-sm font-semibold transition-colors",
+                          isSelected
+                            ? "bg-[#147D64] text-white"
+                            : "border border-neutral-200 bg-white text-neutral-700 hover:border-[#147D64] hover:text-[#147D64]",
+                        )}
+                      >
+                        {isSelected ? t("table.inspecting") : t("table.inspect")}
+                      </button>
                     </div>
                   );
                 })}
@@ -504,45 +439,45 @@ function AdminPickupsLedgerView({
               {/* Desktop / Tablet Dense Tabular Operations Ledger */}
               <div
                 className={cn(
-                  "rounded-xl border border-neutral-200 bg-white overflow-hidden",
+                  "overflow-hidden rounded-3xl border border-[#DFECE5] bg-white shadow-sm",
                   hasSidePanel ? "hidden xl:block" : "hidden md:block",
                 )}
               >
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse">
                     <thead>
-                      <tr className="border-b border-neutral-200 bg-neutral-50 text-caption font-semibold uppercase text-neutral-600">
-                        <th scope="col" className="px-4 py-3">
+                      <tr className="border-b border-neutral-100 bg-neutral-50 text-caption font-semibold text-neutral-500">
+                        <th scope="col" className="px-3 py-2.5">
                           {t("table.order")}
                         </th>
-                        <th scope="col" className="px-4 py-3">
+                        <th scope="col" className="px-3 py-2.5">
                           {t("table.scheduled")}
                         </th>
-                        <th scope="col" className="px-4 py-3">
+                        <th scope="col" className="px-3 py-2.5">
                           {t("table.household")}
                         </th>
                         {!hasSidePanel && (
-                          <th scope="col" className="px-4 py-3">
+                          <th scope="col" className="px-3 py-2.5">
                             {t("table.collector")}
                           </th>
                         )}
                         {!hasSidePanel && (
-                          <th scope="col" className="px-4 py-3 hidden xl:table-cell">
+                          <th scope="col" className="px-3 py-2.5 hidden xl:table-cell">
                             {t("table.scrap")}
                           </th>
                         )}
-                        <th scope="col" className="px-4 py-3 text-right">
+                        <th scope="col" className="px-3 py-2.5 text-right">
                           {t("table.payment")}
                         </th>
-                        <th scope="col" className="px-4 py-3">
+                        <th scope="col" className="px-3 py-2.5">
                           {t("table.status")}
                         </th>
-                        <th scope="col" className="px-4 py-3 text-right">
+                        <th scope="col" className="px-3 py-2.5 text-right">
                           {t("table.action")}
                         </th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-neutral-200 text-body-sm">
+                    <tbody className="divide-y divide-neutral-100 text-body-sm">
                       {pickups.map((pickup) => {
                         const isSelected = selectedId === pickup.id;
                         return (
@@ -550,11 +485,11 @@ function AdminPickupsLedgerView({
                             key={pickup.id}
                             className={cn(
                               "transition-colors",
-                              isSelected ? "bg-role-admin-50" : "hover:bg-neutral-50",
+                              isSelected ? "bg-[#F4FBF7]" : "hover:bg-[#FAFCFB]",
                             )}
                           >
-                            <td className="px-4 py-3 align-top">
-                              <div className="font-data tabular-nums font-bold text-neutral-900">
+                            <td className="px-3 py-3 align-top">
+                              <div className="font-semibold tabular-nums text-neutral-900">
                                 {orderNumber(pickup.id)}
                               </div>
                               <div className="text-caption text-neutral-600">
@@ -564,7 +499,7 @@ function AdminPickupsLedgerView({
                               </div>
                             </td>
 
-                            <td className="px-4 py-3 align-top whitespace-nowrap">
+                            <td className="px-3 py-3 align-top whitespace-nowrap">
                               <div className="font-medium text-neutral-900">
                                 {formatAdminDate(pickup.pickupDate, locale)}
                               </div>
@@ -575,7 +510,7 @@ function AdminPickupsLedgerView({
                               )}
                             </td>
 
-                            <td className="px-4 py-3 align-top max-w-[200px]">
+                            <td className="px-3 py-3 align-top max-w-[200px]">
                               <div className="font-medium text-neutral-900 truncate">
                                 {pickup.requester.fullName}
                               </div>
@@ -590,7 +525,7 @@ function AdminPickupsLedgerView({
                             </td>
 
                             {!hasSidePanel && (
-                              <td className="px-4 py-3 align-top max-w-[180px]">
+                              <td className="px-3 py-3 align-top max-w-[180px]">
                                 {pickup.assignedCollector ? (
                                   <>
                                     <div className="font-medium text-neutral-900 truncate">
@@ -609,19 +544,19 @@ function AdminPickupsLedgerView({
                             )}
 
                             {!hasSidePanel && (
-                              <td className="px-4 py-3 align-top hidden xl:table-cell max-w-[180px]">
+                              <td className="px-3 py-3 align-top hidden xl:table-cell max-w-[180px]">
                                 <div className="font-medium text-neutral-900 truncate">
                                   {formatItemsSummary(pickup.items)}
                                 </div>
-                                <div className="text-caption font-data tabular-nums text-neutral-600">
+                                <div className="text-caption tabular-nums text-neutral-500">
                                   {formatWeightSummary(pickup)}
                                 </div>
                               </td>
                             )}
 
-                            <td className="px-4 py-3 align-top text-right whitespace-nowrap">
+                            <td className="px-3 py-3 align-top text-right whitespace-nowrap">
                               {pickup.payment ? (
-                                <div className="font-data tabular-nums font-semibold text-neutral-900">
+                                <div className="font-semibold tabular-nums text-neutral-900">
                                   {formatCurrencyBdt(pickup.payment.amount, locale)}
                                 </div>
                               ) : (
@@ -638,28 +573,24 @@ function AdminPickupsLedgerView({
                               )}
                             </td>
 
-                            <td className="px-4 py-3 align-top">
-                              <StatusPill tone={pickupStatusTone(pickup.status)}>
+                            <td className="px-3 py-3 align-top">
+                              <span className={cn("inline-flex rounded-full px-2 py-0.5 text-caption font-semibold", toneCls(pickupStatusTone(pickup.status)))}>
                                 {getStatusLabel(pickup.status)}
-                              </StatusPill>
+                              </span>
                               {renderAttentionBadges(pickup)}
                             </td>
 
-                            <td className="px-4 py-3 align-top text-right">
-                              <Button
-                                variant={isSelected ? "primary" : "secondary"}
-                                onClick={() =>
-                                  updateUrlParams({ id: isSelected ? null : pickup.id })
-                                }
+                            <td className="px-3 py-3 align-top text-right">
+                              <button
+                                type="button"
+                                onClick={() => updateUrlParams({ id: isSelected ? null : pickup.id })}
                                 className={cn(
-                                  "min-h-[48px]",
-                                  isSelected
-                                    ? "bg-role-admin-700 hover:bg-role-admin-900"
-                                    : "bg-white",
+                                  "inline-flex min-h-[36px] items-center rounded-full px-4 text-body-sm font-semibold transition-colors",
+                                  isSelected ? "bg-[#147D64] text-white" : "border border-neutral-200 bg-white text-neutral-700 hover:border-[#147D64] hover:text-[#147D64]",
                                 )}
                               >
                                 {isSelected ? t("table.inspecting") : t("table.inspect")}
-                              </Button>
+                              </button>
                             </td>
                           </tr>
                         );
@@ -670,12 +601,15 @@ function AdminPickupsLedgerView({
               </div>
 
               {hasMore && (
-                <div className="flex justify-center mt-6">
-                  <LoadMoreButton
-                    hasMore={hasMore}
-                    isLoading={isLoadingMore}
+                <div className="mt-3 flex justify-center">
+                  <button
+                    type="button"
                     onClick={loadMore}
-                  />
+                    disabled={isLoadingMore}
+                    className="inline-flex min-h-[40px] items-center rounded-full px-4 text-body-sm font-semibold text-[#147D64] transition-colors hover:bg-[#F4FBF7] disabled:opacity-60"
+                  >
+                    {isLoadingMore ? tCommon("loadingMore") : tCommon("showMore")}
+                  </button>
                 </div>
               )}
             </>
@@ -684,7 +618,7 @@ function AdminPickupsLedgerView({
 
         {/* Desktop (lg+) sticky side panel */}
         {selectedId && isLargeScreen && (
-          <aside className="sticky top-6 rounded-xl border border-neutral-200 bg-white overflow-hidden max-h-[calc(100vh-3rem)] overflow-y-auto">
+          <aside className="sticky top-6 max-h-[calc(100vh-3rem)] overflow-hidden overflow-y-auto rounded-3xl border border-[#DFECE5] bg-white shadow-sm">
             <PickupDetailPanel
               key={selectedId}
               pickupId={selectedId}
@@ -761,19 +695,17 @@ function AdminPickupsContent() {
 
   return (
     <PageContainer className="py-8 lg:py-10 max-w-7xl">
-      <div className="relative overflow-hidden rounded-3xl border border-[#D4ECE0] bg-gradient-to-br from-[#FFFFFF] via-[#F2FAF6] to-[#E2F4EB] p-5 sm:p-6 lg:p-7 shadow-[0_8px_28px_rgba(11,36,24,0.06)] flex flex-wrap items-center justify-between gap-4 mb-6">
-        <div className="max-w-2xl">
-          <PageHeader
-            title={view === "handovers" ? tHandovers("title") : t("title")}
-            subtitle={view === "handovers" ? tHandovers("subtitle") : t("subtitle")}
-            className="mb-0"
-          />
+      <section className={cn(portalType.headerCard, "mb-6")}>
+        <div className="relative z-10 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+        <div className="min-w-0">
+          <h1 className={portalType.pageTitle}>{view === "handovers" ? tHandovers("title") : t("title")}</h1>
+          <p className={portalType.pageIntro}>{view === "handovers" ? tHandovers("subtitle") : t("subtitle")}</p>
         </div>
 
         <div
           role="tablist"
           aria-label={t("views.label")}
-          className="inline-flex rounded-xl border border-[#D4ECE0] bg-white p-1 shadow-sm"
+          className="inline-flex shrink-0 self-start rounded-full border border-[#DFECE5] bg-white p-1 md:self-auto"
         >
           <button
             type="button"
@@ -790,10 +722,10 @@ function AdminPickupsContent() {
               })
             }
             className={cn(
-              "inline-flex min-h-[48px] items-center gap-2 rounded-lg px-4 text-body-sm font-semibold transition-colors focus:outline-none focus-visible:shadow-focus",
+              "inline-flex min-h-[36px] items-center gap-2 rounded-full px-4 text-body-sm font-semibold transition-colors focus:outline-none focus-visible:shadow-focus",
               view === "pickups"
-                ? "bg-role-admin-700 text-white"
-                : "text-neutral-700 hover:bg-neutral-50",
+                ? "bg-[#147D64] text-white"
+                : "text-neutral-600 hover:bg-[#F4FBF7]",
             )}
           >
             <ClipboardList className="h-4 w-4" aria-hidden="true" />
@@ -815,17 +747,18 @@ function AdminPickupsContent() {
               })
             }
             className={cn(
-              "inline-flex min-h-[48px] items-center gap-2 rounded-lg px-4 text-body-sm font-semibold transition-colors focus:outline-none focus-visible:shadow-focus",
+              "inline-flex min-h-[36px] items-center gap-2 rounded-full px-4 text-body-sm font-semibold transition-colors focus:outline-none focus-visible:shadow-focus",
               view === "handovers"
-                ? "bg-role-admin-700 text-white"
-                : "text-neutral-700 hover:bg-neutral-50",
+                ? "bg-[#147D64] text-white"
+                : "text-neutral-600 hover:bg-[#F4FBF7]",
             )}
           >
             <Archive className="h-4 w-4" aria-hidden="true" />
             <span>{t("views.handovers")}</span>
           </button>
         </div>
-      </div>
+        </div>
+      </section>
 
       {view === "handovers" ? (
         <AdminHandoversView

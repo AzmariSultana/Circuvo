@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowUpRight, Building2, KeyRound, Plus, RefreshCw, ShieldCheck, Trash2 } from "lucide-react";
+import { Building2, KeyRound, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import {
   getGovernmentAccounts,
@@ -20,8 +20,8 @@ import { ErrorBanner } from "@/components/ErrorBanner";
 import { InlineConfirm } from "@/components/InlineConfirm";
 import { Input } from "@/components/Input";
 import { Modal } from "@/components/Modal";
-import { StatusPill } from "@/components/StatusPill";
 import { cn } from "@/lib/utils";
+import { portalType } from "@/components/portalType";
 import { formatAdminDateTime } from "../../_lib/format";
 
 type DataSharingField = Exclude<keyof DataSharingSettings, "updatedAt">;
@@ -146,7 +146,7 @@ function CreateAccountModal({
         />
 
         <div className="flex justify-end gap-3 mt-2">
-          <Button type="button" variant="secondary" onClick={onClose} disabled={isSubmitting} className="min-h-[48px]">
+          <Button type="button" variant="secondary" onClick={onClose} disabled={isSubmitting} className="min-h-[40px] rounded-full">
             {t("cancel")}
           </Button>
           <Button type="submit" disabled={isSubmitting} className="min-h-[48px]">
@@ -214,7 +214,7 @@ function ResetPasswordModal({
           <Button type="button" variant="secondary" onClick={onClose} disabled={isSubmitting} className="min-h-[48px]">
             {t("cancel")}
           </Button>
-          <Button type="submit" disabled={isSubmitting} className="min-h-[48px]">
+          <Button type="submit" disabled={isSubmitting} className="min-h-[40px] rounded-full bg-[#147D64] hover:bg-[#0F6550]">
             {isSubmitting ? t("resetModal.submitting") : t("resetModal.submit")}
           </Button>
         </div>
@@ -253,64 +253,54 @@ function GovernmentAccountRow({
     }
   }
 
+  const cityLabel = t(`cityCorporations.${account.cityCorporation}` as Parameters<typeof t>[0]);
   return (
-    <div className="rounded-2xl border border-neutral-200 bg-white p-4 space-y-3 shadow-sm">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex items-start gap-3 min-w-0">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-role-admin-50 text-role-admin-700">
-            <Building2 className="w-5 h-5" aria-hidden="true" />
-          </div>
-          <div className="min-w-0">
-            <p className="text-body font-semibold text-neutral-900 truncate">{account.fullName}</p>
-            <p className="text-body-sm text-neutral-600 truncate">{account.email}</p>
-            <p className="text-caption font-semibold uppercase text-role-admin-700 mt-1">
-              {t(`cityCorporations.${account.cityCorporation}` as Parameters<typeof t>[0])}
-            </p>
-          </div>
+    <li className="px-5 py-3.5 sm:px-6">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <p className="flex flex-wrap items-center gap-2">
+            <span className="text-body-sm font-semibold text-neutral-900">{account.fullName}</span>
+            {account.mustChangePassword && (
+              <span className="rounded-full bg-warning-50 px-2 py-0.5 text-caption font-semibold text-warning-700">{t("awaitingFirstLogin")}</span>
+            )}
+          </p>
+          <p className="truncate text-caption text-neutral-500">
+            {account.email}
+            {cityLabel !== account.fullName && <> · {cityLabel}</>}
+          </p>
         </div>
-
-        {account.mustChangePassword && (
-          <StatusPill tone="warning">{t("awaitingFirstLogin")}</StatusPill>
-        )}
+        <div className="flex shrink-0 flex-wrap items-center gap-1">
+          <button type="button" onClick={() => onOpenReset(account)} className={cn("inline-flex min-h-[34px] items-center gap-1.5 rounded-full px-3.5 text-body-sm font-semibold transition-colors disabled:opacity-50", "text-[#147D64] hover:bg-[#F4FBF7]")}>
+            <KeyRound className="h-4 w-4" aria-hidden="true" />
+            {t("resetPasswordButton")}
+          </button>
+          <InlineConfirm
+            confirming={confirming}
+            isConfirmPending={isDeleting}
+            message={t("deleteConfirmMessage", { name: account.fullName })}
+            confirmLabel={t("deleteButton")}
+            cancelLabel={t("cancel")}
+            buttonSize="sm"
+            buttonClassName="min-h-[34px] rounded-full"
+            onConfirm={handleDelete}
+            onCancel={() => setConfirming(false)}
+            triggerRef={deleteTriggerRef}
+            trigger={
+              <button
+                ref={deleteTriggerRef as React.Ref<HTMLButtonElement>}
+                type="button"
+                onClick={() => setConfirming(true)}
+                className={cn("inline-flex min-h-[34px] items-center gap-1.5 rounded-full px-3.5 text-body-sm font-semibold transition-colors disabled:opacity-50", "text-error-700 hover:bg-error-50")}
+              >
+                <Trash2 className="h-4 w-4" aria-hidden="true" />
+                {t("deleteButton")}
+              </button>
+            }
+          />
+        </div>
       </div>
-
-      {error && <ErrorBanner>{error}</ErrorBanner>}
-
-      <div className="flex flex-wrap justify-end gap-2">
-        <Button
-          variant="secondary"
-          onClick={() => onOpenReset(account)}
-          className="min-h-[48px]"
-        >
-          <KeyRound className="w-4 h-4" aria-hidden="true" />
-          <span>{t("resetPasswordButton")}</span>
-        </Button>
-
-        <InlineConfirm
-          confirming={confirming}
-          isConfirmPending={isDeleting}
-          message={t("deleteConfirmMessage", { name: account.fullName })}
-          confirmLabel={t("deleteButton")}
-          cancelLabel={t("cancel")}
-          buttonSize="md"
-          buttonClassName="min-h-[48px]"
-          onConfirm={handleDelete}
-          onCancel={() => setConfirming(false)}
-          triggerRef={deleteTriggerRef}
-          trigger={
-            <Button
-              ref={deleteTriggerRef}
-              variant="destructive"
-              onClick={() => setConfirming(true)}
-              className="min-h-[48px]"
-            >
-              <Trash2 className="w-4 h-4" aria-hidden="true" />
-              <span>{t("deleteButton")}</span>
-            </Button>
-          }
-        />
-      </div>
-    </div>
+      {error && <ErrorBanner className="mt-2">{error}</ErrorBanner>}
+    </li>
   );
 }
 
@@ -434,146 +424,109 @@ export function GovernmentTab({ accountsOnly = false }: { accountsOnly?: boolean
     }
   }
 
+  const SECTION = "overflow-hidden rounded-3xl border border-[#DFECE5] bg-white shadow-sm";
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       {!accountsOnly && (
-      <section className="rounded-2xl border border-neutral-200 bg-white overflow-hidden shadow-sm">
-        <div className="border-b border-neutral-200 bg-neutral-50 p-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-start gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-role-admin-50 text-role-admin-700">
-              <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+        <section className={SECTION}>
+          <div className="flex flex-col gap-1 px-5 pt-5 sm:flex-row sm:items-start sm:justify-between sm:gap-4 sm:px-6 sm:pt-6">
+            <div className="min-w-0">
+              <h2 className={portalType.sectionTitle}>{t("dataSharing.title")}</h2>
+              <p className={portalType.sectionIntro}>{t("dataSharing.subtitle")}</p>
             </div>
-            <div>
-              <h2 className="text-h4 font-semibold text-neutral-900">{t("dataSharing.title")}</h2>
-              <p className="text-body-sm text-neutral-600 mt-1">{t("dataSharing.subtitle")}</p>
-            </div>
+            {settings?.updatedAt && (
+              <span className="shrink-0 text-caption text-neutral-400">
+                {t("dataSharing.lastUpdated", { date: formatAdminDateTime(settings.updatedAt, locale) })}
+              </span>
+            )}
           </div>
-          {settings?.updatedAt && (
-            <span className="text-caption font-medium text-neutral-600 shrink-0">
-              {t("dataSharing.lastUpdated", {
-                date: formatAdminDateTime(settings.updatedAt, locale),
-              })}
-            </span>
-          )}
-        </div>
-
-        <div className="p-5 space-y-4">
-          {settingsLoadError && <ErrorBanner>{settingsLoadError}</ErrorBanner>}
-          {settingsSaveError && <ErrorBanner>{settingsSaveError}</ErrorBanner>}
-
+          <div className="px-5 sm:px-6">
+            {settingsLoadError && <ErrorBanner className="mt-3">{settingsLoadError}</ErrorBanner>}
+            {settingsSaveError && <ErrorBanner className="mt-3">{settingsSaveError}</ErrorBanner>}
+          </div>
           {!settings ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 animate-pulse" role="status" aria-label={t("dataSharing.loading")}>
-              {Array.from({ length: 6 }).map((_, idx) => (
-                <div key={idx} className="h-[136px] rounded-2xl border border-neutral-200 bg-neutral-50 p-4" />
-              ))}
-            </div>
+            <p className="px-5 py-6 text-body-sm text-neutral-500 sm:px-6" role="status">{t("dataSharing.loading")}</p>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <ul className="mt-4 divide-y divide-neutral-100 border-t border-neutral-100">
               {DATA_SHARING_OPTIONS.map(({ key, translationKey, adminHref }) => {
                 const isEnabled = settings[key];
                 const isSaving = savingField === key;
                 const label = t(`dataSharing.${translationKey}.label` as Parameters<typeof t>[0]);
                 const description = t(`dataSharing.${translationKey}.description` as Parameters<typeof t>[0]);
                 return (
-                  <div
-                    key={key}
-                    className={cn(
-                      "flex flex-col justify-between gap-4 rounded-2xl border p-4 transition-colors",
-                      isEnabled
-                        ? "border-neutral-200 bg-white"
-                        : "border-neutral-200 bg-neutral-50",
-                      isSaving && "opacity-75",
-                    )}
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="text-body-sm font-semibold text-neutral-900">{label}</h3>
-                          <StatusPill tone={isEnabled ? "success" : "neutral"}>
-                            {isEnabled ? t("dataSharing.sharedBadge") : t("dataSharing.hiddenBadge")}
-                          </StatusPill>
-                        </div>
-                        <p className="text-caption text-neutral-600 mt-2 leading-relaxed">{description}</p>
-                      </div>
-
-                      <button
-                        type="button"
-                        role="switch"
-                        aria-checked={isEnabled}
-                        aria-label={label}
-                        disabled={isSaving}
-                        onClick={() => void handleToggle(key)}
-                        className={cn(
-                          "relative inline-flex h-8 w-14 shrink-0 items-center rounded-full border p-1 transition-colors focus:outline-none focus-visible:shadow-focus",
-                          isEnabled
-                            ? "border-role-admin-700 bg-role-admin-700"
-                            : "border-neutral-300 bg-neutral-200",
-                          isSaving ? "cursor-wait" : "cursor-pointer",
-                        )}
-                      >
-                        <span
-                          className={cn(
-                            "inline-block h-6 w-6 rounded-full bg-white shadow-sm transition-transform",
-                            isEnabled ? "translate-x-6" : "translate-x-0",
-                          )}
-                        />
-                      </button>
+                  <li key={key} className={cn("flex items-center justify-between gap-4 px-5 py-3.5 sm:px-6", isSaving && "opacity-70")}>
+                    <div className="min-w-0">
+                      <p className="flex flex-wrap items-center gap-2">
+                        <span className={cn("text-body-sm font-semibold", isEnabled ? "text-neutral-900" : "text-neutral-500")}>{label}</span>
+                        {!isEnabled && <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-semibold text-neutral-500">{t("dataSharing.hiddenBadge")}</span>}
+                      </p>
+                      <p className="text-caption text-neutral-500">
+                        {description}{" "}
+                        <Link href={adminHref} className="whitespace-nowrap font-semibold text-[#147D64] hover:underline">
+                          {t("dataSharing.viewInAdmin")}
+                        </Link>
+                      </p>
                     </div>
-
-                    <div className="flex items-center justify-end border-t border-neutral-100 pt-3">
-                      <Link
-                        href={adminHref}
-                        className="inline-flex min-h-[36px] items-center gap-1 text-caption font-semibold text-role-admin-700 hover:underline focus:outline-none focus-visible:shadow-focus rounded"
-                      >
-                        <span>{t("dataSharing.viewInAdmin")}</span>
-                        <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-                      </Link>
-                    </div>
-                  </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={isEnabled}
+                      aria-label={label}
+                      disabled={isSaving}
+                      onClick={() => void handleToggle(key)}
+                      className={cn(
+                        "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition-colors focus:outline-none focus-visible:shadow-focus",
+                        isEnabled ? "bg-[#147D64]" : "bg-neutral-300",
+                        isSaving ? "cursor-wait" : "cursor-pointer",
+                      )}
+                    >
+                      <span className={cn("inline-block h-5 w-5 rounded-full bg-white shadow-sm transition-transform", isEnabled ? "translate-x-5" : "translate-x-0")} />
+                    </button>
+                  </li>
                 );
               })}
-            </div>
+            </ul>
           )}
-        </div>
-      </section>
+        </section>
       )}
 
-      <section className="space-y-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h2 className="text-h4 font-semibold text-neutral-900">{t("title")}</h2>
-            <p className="text-body-sm text-neutral-600 mt-1">{t("subtitle")}</p>
+      <section className={SECTION}>
+        <div className="flex items-start justify-between gap-3 px-5 pt-5 sm:px-6 sm:pt-6">
+          <div className="min-w-0">
+            <h2 className={portalType.sectionTitle}>{t("title")}</h2>
+            <p className={portalType.sectionIntro}>{t("subtitle")}</p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              variant="secondary"
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
               onClick={() => void refreshAll()}
               disabled={isRefreshing}
-              className="min-h-[48px]"
+              aria-label={t("refresh")}
+              title={t("refresh")}
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-neutral-200 bg-white text-neutral-600 transition-colors hover:text-[#147D64] disabled:opacity-60"
             >
               <RefreshCw className={cn("h-4 w-4", isRefreshing && "animate-spin")} aria-hidden="true" />
-              <span>{isRefreshing ? t("refreshing") : t("refresh")}</span>
-            </Button>
-            <Button onClick={() => setIsCreateOpen(true)} className="min-h-[48px]">
-              <Plus className="w-4 h-4" aria-hidden="true" />
-              <span>{t("createAccount")}</span>
-            </Button>
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsCreateOpen(true)}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-[#147D64] px-4 text-body-sm font-semibold text-white hover:bg-[#0F6550]"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              {t("createAccount")}
+            </button>
           </div>
         </div>
-
-        {accountsError && <ErrorBanner>{accountsError}</ErrorBanner>}
-
+        <div className="px-5 sm:px-6">{accountsError && <ErrorBanner className="mt-3">{accountsError}</ErrorBanner>}</div>
         {accounts === null ? (
-          <div className="rounded-2xl border border-neutral-200 bg-white p-8 text-center text-body-sm text-neutral-600">
-            {t("loadingAccounts")}
-          </div>
+          <p className="px-5 py-6 text-body-sm text-neutral-500 sm:px-6">{t("loadingAccounts")}</p>
         ) : accounts.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-neutral-300 bg-neutral-50 py-12 px-4 text-center">
-            <Building2 className="w-10 h-10 text-neutral-400 mx-auto mb-3" aria-hidden="true" />
-            <p className="text-body-sm text-neutral-600">{t("emptyAccounts")}</p>
-          </div>
+          <p className="flex items-center gap-3 px-5 py-6 text-body-sm text-neutral-600 sm:px-6">
+            <Building2 className="h-5 w-5 shrink-0 text-neutral-300" aria-hidden="true" />
+            {t("emptyAccounts")}
+          </p>
         ) : (
-          <div className="flex flex-col gap-3">
+          <ul className="mt-4 divide-y divide-neutral-100 border-t border-neutral-100">
             {accounts.map((account) => (
               <GovernmentAccountRow
                 key={account.id}
@@ -582,7 +535,7 @@ export function GovernmentTab({ accountsOnly = false }: { accountsOnly?: boolean
                 onOpenReset={(acc) => setResetTarget(acc)}
               />
             ))}
-          </div>
+          </ul>
         )}
       </section>
 

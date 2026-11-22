@@ -6,8 +6,7 @@ import { Banknote, Building2, MessageSquare, Layers } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRequireRole } from "@/lib/auth/AuthContext";
 import { PageContainer } from "@/components/PageContainer";
-import { PageHeader } from "@/components/PageHeader";
-import { RecyclingHeroArtwork } from "@/components/illustrations/EcoIllustrations";
+import { portalType } from "@/components/portalType";
 import { cn } from "@/lib/utils";
 import { MarketPricesTab } from "./_components/MarketPricesTab";
 import { CategoriesTab } from "./_components/CategoriesTab";
@@ -47,21 +46,16 @@ function AdminSettingsContent() {
   };
 
   return (
-    <PageContainer className="py-6 lg:py-8 max-w-6xl space-y-6">
-      <div className="relative overflow-hidden rounded-3xl border border-[#D4ECE0] bg-gradient-to-br from-[#FFFFFF] via-[#F2FAF6] to-[#E2F4EB] p-6 lg:p-7 shadow-[0_8px_28px_rgba(11,36,24,0.06)] flex flex-col gap-5">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between relative z-10">
-          <div className="max-w-xl">
-            <PageHeader title={t("title")} subtitle={t("subtitle")} className="mb-0" />
-          </div>
-          <div className="hidden lg:block w-[220px] shrink-0 -my-3 pointer-events-none select-none">
-            <RecyclingHeroArtwork className="w-full h-auto" />
-          </div>
+    <PageContainer className="py-8 lg:py-10 max-w-7xl space-y-6">
+      <section className={portalType.headerCard}>
+        <div className="relative z-10">
+          <h1 className={portalType.pageTitle}>{t("title")}</h1>
+          <p className={portalType.pageIntro}>{t("subtitle")}</p>
         </div>
-
         <div
           role="tablist"
           aria-label={t("title")}
-          className="flex flex-wrap items-center gap-2 border-t border-[#D4ECE0]/80 pt-4 relative z-10"
+          className="relative z-10 mt-4 flex w-fit max-w-full overflow-x-auto rounded-full border border-[#DFECE5] bg-white p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {tabs.map((tab) => {
             const IconComponent = tab.icon;
@@ -74,10 +68,8 @@ function AdminSettingsContent() {
                 aria-selected={isActive}
                 onClick={() => handleSelectTab(tab.id)}
                 className={cn(
-                  "inline-flex min-h-[48px] items-center gap-2 rounded-xl border px-4 text-body-sm font-semibold transition-colors focus:outline-none focus-visible:shadow-focus",
-                  isActive
-                    ? "border-role-admin-700 bg-role-admin-700 text-white shadow-sm"
-                    : "border-[#D4ECE0] bg-white text-neutral-800 hover:bg-[#F2FAF6]",
+                  "inline-flex min-h-[36px] shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3.5 text-body-sm font-semibold transition-colors focus:outline-none focus-visible:shadow-focus",
+                  isActive ? "bg-[#147D64] text-white" : "text-neutral-600 hover:bg-[#F4FBF7]",
                 )}
               >
                 <IconComponent className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -86,7 +78,7 @@ function AdminSettingsContent() {
             );
           })}
         </div>
-      </div>
+      </section>
 
       <div role="tabpanel">
         {activeTab === "prices" && <MarketPricesTab />}

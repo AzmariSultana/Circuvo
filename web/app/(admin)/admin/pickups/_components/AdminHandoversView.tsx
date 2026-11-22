@@ -5,14 +5,9 @@ import * as React from "react";
 import Link from "next/link";
 import {
   Archive,
-  ArrowUpRight,
-  CheckCircle2,
-  Clock,
   RefreshCw,
-  Scale,
   Search,
   X,
-  XCircle,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import {
@@ -30,25 +25,11 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/Button";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { FilterPillSelect } from "@/components/FilterPillSelect";
-import { Input } from "@/components/Input";
-import { LoadMoreButton } from "@/components/LoadMoreButton";
 import { Modal } from "@/components/Modal";
-import { StatusPill } from "@/components/StatusPill";
+import { portalType } from "@/components/portalType";
 import { formatAdminDateTime, formatAdminNumber } from "../../_lib/format";
 
 export type HandoverStatusFilter = "ALL" | "PENDING" | "ACCEPTED" | "REJECTED";
-
-function handoverStatusTone(status: AdminHandoverItem["status"]): "warning" | "success" | "error" {
-  switch (status) {
-    case "ACCEPTED":
-      return "success";
-    case "REJECTED":
-      return "error";
-    case "PENDING":
-    default:
-      return "warning";
-  }
-}
 
 function HandoverSearchForm({
   initialValue,
@@ -71,20 +52,18 @@ function HandoverSearchForm({
         e.preventDefault();
         onSubmitSearch(draft.trim());
       }}
-      className="flex flex-1 min-w-[240px] max-w-md items-center gap-2"
+      className="relative w-full sm:w-72"
+      role="search"
     >
-      <Input
+      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" aria-hidden="true" />
+      <input
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
         placeholder={placeholder}
         aria-label={ariaLabel}
-        icon={<Search className="h-4 w-4 text-neutral-400" />}
-        wrapperClassName="flex-1"
-        className="min-h-[48px]"
+        className="h-10 w-full rounded-full border border-neutral-200 bg-white pl-9 pr-3 text-body-sm text-neutral-900 outline-none focus:border-[#147D64] focus:ring-2 focus:ring-[#147D64]/15"
       />
-      <Button type="submit" variant="secondary" className="min-h-[48px] bg-white shrink-0">
-        {submitLabel}
-      </Button>
+      <button type="submit" className="sr-only">{submitLabel}</button>
     </form>
   );
 }
@@ -104,6 +83,7 @@ export function AdminHandoversView({
   const t = useTranslations("adminHandovers");
   const tWaste = useTranslations("wasteCategories");
   const tVehicle = useTranslations("adminCollectors.vehicleTypes");
+  const tCommon = useTranslations("common");
   const tErrors = useTranslations("apiErrors");
   const tFields = useTranslations("apiErrorFields");
 
@@ -113,6 +93,7 @@ export function AdminHandoversView({
   const [rejectionReason, setRejectionReason] = React.useState("");
   const [modalError, setModalError] = React.useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const [expanded, setExpanded] = React.useState<Set<string>>(new Set());
   const [feedback, setFeedback] = React.useState<{ type: "success" | "error"; message: string } | null>(null);
 
   const fetchPage = React.useCallback(
@@ -212,74 +193,129 @@ export function AdminHandoversView({
 
   const hasActiveFilters = Boolean(committedSearch || cityFilter !== "ALL" || statusFilter !== "ALL");
 
-  return (
-    <div className="space-y-6">
-      {/* 4 Summary KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm flex items-start justify-between gap-3">
-          <div>
-            <p className="text-caption font-semibold uppercase tracking-wider text-neutral-600">
-              {t("summary.pendingRequests")}
-            </p>
-            <p className="text-data-xl font-bold font-data tabular-nums text-warning-700 mt-1">
-              {summary ? formatNum(summary.pendingCount) : "-"}
-            </p>
-          </div>
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-warning-50 text-warning-700">
-            <Clock className="h-5 w-5" aria-hidden="true" />
-          </div>
-        </div>
+  const kg = (v: number) => t("units.kg", { value: formatNum(v, 1) });
+  const shortArea = (a: string | null | undefined) => (a ?? "").replace(/,\s*(Bangladesh|বাংলাদেশ)\s*$/i, "");
+  const statusCls = (st: AdminHandoverItem["status"]) =>
+    st === "ACCEPTED" ? "bg-[#EAF7F0] text-[#147D64]" : st === "REJECTED" ? "bg-error-50 text-error-700" : "bg-warning-50 text-warning-700";
+  const hasPending = handovers.some((h) => h.status === "PENDING");
+  const pill = "inline-flex min-h-[36px] items-center rounded-full px-4 text-body-sm font-semibold transition-colors";
+  const MATERIAL_PREVIEW = 3;
 
-        <div className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm flex items-start justify-between gap-3">
-          <div>
-            <p className="text-caption font-semibold uppercase tracking-wider text-neutral-600">
-              {t("summary.pendingKg")}
-            </p>
-            <p className="text-data-xl font-bold font-data tabular-nums text-neutral-900 mt-1">
-              {summary ? t("units.kg", { value: formatNum(summary.pendingKg, 1) }) : "-"}
-            </p>
-          </div>
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-neutral-100 text-neutral-700">
-            <Scale className="h-5 w-5" aria-hidden="true" />
-          </div>
-        </div>
+  const metaLine = (item: AdminHandoverItem) => {
+    const vehicle = formatVehicleType(item.collector.collectorProfile?.vehicleType);
+    const plate = item.collector.collectorProfile?.vehicleNumber?.trim();
+    return [
+      item.collector.cityCorporation,
+      shortArea(item.collector.collectorProfile?.serviceArea),
+      vehicle ? (plate ? `${vehicle} · ${plate}` : vehicle) : null,
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  };
 
-        <div className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm flex items-start justify-between gap-3">
-          <div>
-            <p className="text-caption font-semibold uppercase tracking-wider text-neutral-600">
-              {t("summary.acceptedVolume")}
-            </p>
-            <p className="text-data-xl font-bold font-data tabular-nums text-success-700 mt-1">
-              {summary ? t("units.kg", { value: formatNum(summary.acceptedKg, 1) }) : "-"}
-            </p>
-            {summary && (
-              <p className="text-caption text-neutral-600 mt-1">
-                {t("summary.acceptedCountSub", { count: formatNum(summary.acceptedCount) })}
-              </p>
-            )}
-          </div>
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-success-50 text-success-700">
-            <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
-          </div>
-        </div>
-
-        <div className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm flex items-start justify-between gap-3">
-          <div>
-            <p className="text-caption font-semibold uppercase tracking-wider text-neutral-600">
-              {t("summary.rejected")}
-            </p>
-            <p className="text-data-xl font-bold font-data tabular-nums text-error-700 mt-1">
-              {summary ? formatNum(summary.rejectedCount) : "-"}
-            </p>
-          </div>
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-error-50 text-error-700">
-            <XCircle className="h-5 w-5" aria-hidden="true" />
-          </div>
-        </div>
+  const materialsLine = (item: AdminHandoverItem) => {
+    const sorted = [...item.materials].sort((x, y) => y.weightKg - x.weightKg);
+    const open = expanded.has(item.id);
+    const shown = open ? sorted : sorted.slice(0, MATERIAL_PREVIEW);
+    const rest = sorted.length - MATERIAL_PREVIEW;
+    return (
+      <div className="space-y-0.5 text-caption text-neutral-600">
+        {shown.map((m, idx) => (
+          <p key={idx} className="flex justify-between gap-3">
+            <span>{formatMaterialName(m.material)}</span>
+            <span className="whitespace-nowrap tabular-nums font-semibold text-neutral-900">{kg(m.weightKg)}</span>
+          </p>
+        ))}
+        {rest > 0 && (
+          <button
+            type="button"
+            onClick={() =>
+              setExpanded((prev) => {
+                const next = new Set(prev);
+                if (next.has(item.id)) next.delete(item.id);
+                else next.add(item.id);
+                return next;
+              })
+            }
+            className="font-semibold text-[#147D64] hover:underline"
+          >
+            {open ? t("table.showLess") : t("table.moreCount", { count: rest })}
+          </button>
+        )}
       </div>
+    );
+  };
 
-      {/* Toolbar */}
-      <div className="rounded-2xl border border-neutral-200 bg-white p-4 flex flex-wrap items-center gap-3 shadow-sm">
+  const actionButtons = (item: AdminHandoverItem) => (
+    <div className="flex items-center gap-2">
+      <button
+        type="button"
+        onClick={() => {
+          setModalError(null);
+          setRejectionReason("");
+          setRejectTarget(item);
+        }}
+        className={cn(pill, "border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50")}
+      >
+        {t("actions.reject")}
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          setModalError(null);
+          setAcceptTarget(item);
+        }}
+        className={cn(pill, "bg-[#147D64] text-white hover:bg-[#0F6550]")}
+      >
+        {t("actions.accept")}
+      </button>
+    </div>
+  );
+
+  const collectorLink = (item: AdminHandoverItem) => (
+    <Link
+      href={`/admin/people?tab=collectors&id=${encodeURIComponent(item.collectorId)}`}
+      className="text-body-sm font-semibold text-neutral-900 hover:text-[#147D64] hover:underline"
+    >
+      {item.collector.fullName || t("unknownCollector")}
+    </Link>
+  );
+
+  const stats = [
+    { label: t("summary.pendingRequests"), value: summary ? formatNum(summary.pendingCount) : "-", cls: summary && summary.pendingCount > 0 ? "text-warning-700" : "text-neutral-900" },
+    { label: t("summary.pendingKg"), value: summary ? kg(summary.pendingKg) : "-", cls: "text-neutral-900" },
+    {
+      label: t("summary.acceptedVolume"),
+      value: summary ? kg(summary.acceptedKg) : "-",
+      cls: "text-[#147D64]",
+      sub: summary ? t("summary.acceptedCountSub", { count: summary.acceptedCount }) : undefined,
+    },
+    { label: t("summary.rejected"), value: summary ? formatNum(summary.rejectedCount) : "-", cls: summary && summary.rejectedCount > 0 ? "text-error-700" : "text-neutral-900" },
+  ];
+
+  return (
+    <div>
+      {/* Numbers */}
+      <section className="mb-6 grid grid-cols-2 overflow-hidden rounded-3xl border border-[#DFECE5] bg-white shadow-sm lg:grid-cols-4">
+        {stats.map((st, idx) => (
+          <div
+            key={st.label}
+            className={cn(
+              "px-5 py-4 sm:px-6",
+              idx % 2 === 1 && "border-l border-neutral-100",
+              idx >= 2 && "border-t border-neutral-100 lg:border-t-0",
+              idx === 2 && "lg:border-l",
+            )}
+          >
+            <p className={portalType.statLabel}>{st.label}</p>
+            <p className={cn(portalType.statValue, st.cls)}>{st.value}</p>
+            {st.sub && <p className="text-caption text-neutral-500">{st.sub}</p>}
+          </div>
+        ))}
+      </section>
+
+      {/* Filters */}
+      <div className="mb-4 flex flex-wrap items-center gap-2">
         <HandoverSearchForm
           key={committedSearch}
           initialValue={committedSearch}
@@ -288,7 +324,6 @@ export function AdminHandoversView({
           submitLabel={t("filters.searchSubmit")}
           onSubmitSearch={(val) => onUpdateParams({ search: val || null })}
         />
-
         <FilterPillSelect
           label={t("filters.cityLabel")}
           value={cityFilter}
@@ -296,7 +331,6 @@ export function AdminHandoversView({
           onChange={(value) => onUpdateParams({ city: value === "ALL" ? null : value })}
           active={cityFilter !== "ALL"}
         />
-
         <FilterPillSelect
           label={t("filters.statusLabel")}
           value={statusFilter}
@@ -304,37 +338,34 @@ export function AdminHandoversView({
           onChange={(value) => onUpdateParams({ status: value === "ALL" ? null : value })}
           active={statusFilter !== "ALL"}
         />
-
         {hasActiveFilters && (
-          <Button
-            variant="ghost"
-            className="min-h-[48px] gap-1 text-neutral-700"
+          <button
+            type="button"
             onClick={() => onUpdateParams({ search: null, city: null, status: null })}
+            className="inline-flex h-10 items-center gap-1 rounded-full px-3 text-body-sm font-semibold text-neutral-600 hover:bg-neutral-100"
           >
             <X className="h-4 w-4" aria-hidden="true" />
-            <span>{t("filters.clear")}</span>
-          </Button>
+            {t("filters.clear")}
+          </button>
         )}
-
-        <Button
-          variant="secondary"
-          className="min-h-[48px] bg-white gap-2 ml-auto"
+        <button
+          type="button"
           onClick={() => void reload()}
           disabled={isInitialLoading}
+          aria-label={t("filters.refresh")}
+          title={t("filters.refresh")}
+          className="ml-auto inline-flex h-10 w-10 items-center justify-center rounded-full border border-neutral-200 bg-white text-neutral-600 transition-colors hover:text-[#147D64] disabled:opacity-60"
         >
           <RefreshCw className={cn("h-4 w-4", isInitialLoading && "animate-spin")} aria-hidden="true" />
-          <span>{t("filters.refresh")}</span>
-        </Button>
+        </button>
       </div>
 
       {feedback && (
         <div
           role="status"
           className={cn(
-            "flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-body-sm font-medium",
-            feedback.type === "success"
-              ? "border-success-500 bg-success-50 text-success-700"
-              : "border-error-500 bg-error-50 text-error-700",
+            "mb-4 flex items-center justify-between gap-3 rounded-2xl px-4 py-2.5 text-body-sm font-semibold",
+            feedback.type === "success" ? "bg-[#EAF7F0] text-[#147D64]" : "bg-error-50 text-error-700",
           )}
         >
           <span>{feedback.message}</span>
@@ -342,7 +373,7 @@ export function AdminHandoversView({
             type="button"
             onClick={() => setFeedback(null)}
             aria-label={t("feedback.dismiss")}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg hover:bg-black/5"
+            className="inline-flex h-7 w-7 items-center justify-center rounded-full hover:bg-black/5"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -350,258 +381,120 @@ export function AdminHandoversView({
       )}
 
       {loadError && (
-        <ErrorBanner>
+        <ErrorBanner className="mb-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span>{t("errors.loadFailed")}</span>
-            <Button variant="secondary" className="min-h-[48px] bg-white" onClick={() => void reload()}>
+            <button type="button" onClick={() => void reload()} className="font-semibold underline">
               {t("filters.retry")}
-            </Button>
+            </button>
           </div>
         </ErrorBanner>
       )}
 
       {isInitialLoading ? (
-        <div className="space-y-3 animate-pulse" role="status" aria-busy="true">
-          {Array.from({ length: 4 }).map((_, idx) => (
-            <div key={idx} className="h-[112px] rounded-2xl border border-neutral-200 bg-white p-4" />
-          ))}
+        <div className="rounded-3xl border border-[#DFECE5] bg-white px-5 py-6 text-body-sm text-neutral-500 shadow-sm sm:px-6">
+          {t("loading")}
         </div>
       ) : handovers.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-neutral-300 bg-white py-16 px-4 text-center">
-          <Archive className="h-12 w-12 text-neutral-400 mx-auto mb-3" aria-hidden="true" />
-          <p className="text-body font-semibold text-neutral-900">{t("empty.title")}</p>
-          <p className="text-body-sm text-neutral-600 mt-1 max-w-md mx-auto">{t("empty.description")}</p>
+        <div className="flex items-start gap-3 rounded-3xl border border-[#DFECE5] bg-white px-5 py-6 shadow-sm sm:px-6">
+          <Archive className="mt-0.5 h-5 w-5 shrink-0 text-neutral-300" aria-hidden="true" />
+          <div>
+            <p className="text-body-sm font-semibold text-neutral-800">{t("empty.title")}</p>
+            <p className="text-caption text-neutral-500">{t("empty.description")}</p>
+          </div>
         </div>
       ) : (
-        <>
-          {/* Mobile Cards */}
-          <div className="flex flex-col gap-3 md:hidden">
-            {handovers.map((item) => {
-              const vehicle = formatVehicleType(item.collector.collectorProfile?.vehicleType);
-              return (
-                <div
-                  key={item.id}
-                  className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm space-y-3"
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <Link
-                        href={`/admin/people?tab=collectors&id=${encodeURIComponent(item.collectorId)}`}
-                        className="inline-flex items-center gap-1 text-body font-semibold text-role-admin-700 hover:underline"
-                      >
-                        <span className="truncate">{item.collector.fullName || t("unknownCollector")}</span>
-                        <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      </Link>
-                      <p className="text-caption text-neutral-600 truncate">
-                        {item.collector.phone || item.collector.email || "-"}
-                      </p>
-                      <p className="text-caption text-neutral-600 mt-1">
-                        {[item.collector.cityCorporation, item.collector.collectorProfile?.serviceArea]
-                          .filter(Boolean)
-                          .join(" / ") || "-"}
-                      </p>
-                      {vehicle && (
-                        <p className="text-caption text-neutral-600">
-                          {vehicle}
-                          {item.collector.collectorProfile?.vehicleNumber
-                            ? ` (${item.collector.collectorProfile.vehicleNumber})`
-                            : ""}
-                        </p>
-                      )}
-                    </div>
-                    <StatusPill tone={handoverStatusTone(item.status)}>
+        <div className="overflow-hidden rounded-3xl border border-[#DFECE5] bg-white shadow-sm">
+          {/* Phone: rows */}
+          <ul className="divide-y divide-neutral-100 md:hidden">
+            {handovers.map((item) => (
+              <li key={item.id} className="px-5 py-3.5">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    {collectorLink(item)}
+                    <p className="truncate text-caption text-neutral-500">{item.collector.phone || item.collector.email || "-"}</p>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <p className="tabular-nums text-body-sm font-bold text-neutral-900">{kg(item.totalWeightKg)}</p>
+                    <span className={cn("inline-flex rounded-full px-2 py-0.5 text-caption font-semibold", statusCls(item.status))}>
                       {t(`statuses.${item.status}` as Parameters<typeof t>[0])}
-                    </StatusPill>
-                  </div>
-
-                  <div className="rounded-xl border border-neutral-100 bg-neutral-50 p-3 space-y-1">
-                    {item.materials.map((m, idx) => (
-                      <div key={idx} className="flex justify-between text-caption">
-                        <span className="text-neutral-700">{formatMaterialName(m.material)}</span>
-                        <span className="font-data tabular-nums font-semibold text-neutral-900">
-                          {t("units.kg", { value: formatNum(m.weightKg, 2) })}
-                        </span>
-                      </div>
-                    ))}
-                    <div className="border-t border-neutral-200 pt-2 mt-2 flex justify-between text-body-sm font-bold text-neutral-900">
-                      <span>{t("table.totalWeight")}</span>
-                      <span className="font-data tabular-nums">
-                        {t("units.kg", { value: formatNum(item.totalWeightKg, 2) })}
-                      </span>
-                    </div>
-                  </div>
-
-                  {item.status === "REJECTED" && item.rejectionReason && (
-                    <p className="rounded-xl border border-error-500 bg-error-50 px-3 py-2 text-caption text-error-700">
-                      {t("table.reasonPrefix", { reason: item.rejectionReason })}
-                    </p>
-                  )}
-
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-caption text-neutral-600 border-t border-neutral-100 pt-3">
-                    <span>{formatAdminDateTime(item.createdAt, locale)}</span>
-                    {item.status === "PENDING" && (
-                      <div className="flex items-center gap-2">
-                        <Button
-                          variant="secondary"
-                          onClick={() => {
-                            setModalError(null);
-                            setAcceptTarget(item);
-                          }}
-                          className="min-h-[48px] border-success-500 text-success-700 bg-success-50 hover:bg-success-50"
-                        >
-                          {t("actions.accept")}
-                        </Button>
-                        <Button
-                          variant="destructive"
-                          onClick={() => {
-                            setModalError(null);
-                            setRejectionReason("");
-                            setRejectTarget(item);
-                          }}
-                          className="min-h-[48px]"
-                        >
-                          {t("actions.reject")}
-                        </Button>
-                      </div>
-                    )}
+                    </span>
                   </div>
                 </div>
-              );
-            })}
-          </div>
+                <p className="mt-1 text-caption text-neutral-500">{metaLine(item)}</p>
+                <div className="mt-1">{materialsLine(item)}</div>
+                {item.status === "REJECTED" && item.rejectionReason && (
+                  <p className="mt-1 text-caption text-error-700">{t("table.reasonPrefix", { reason: item.rejectionReason })}</p>
+                )}
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-caption text-neutral-500">{formatAdminDateTime(item.createdAt, locale)}</span>
+                  {item.status === "PENDING" && actionButtons(item)}
+                </div>
+              </li>
+            ))}
+          </ul>
 
-          {/* Desktop Table */}
-          <div className="hidden md:block rounded-2xl border border-neutral-200 bg-white overflow-hidden shadow-sm">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="border-b border-neutral-200 bg-neutral-50 text-caption font-semibold uppercase text-neutral-600">
-                    <th scope="col" className="px-4 py-3">{t("table.collector")}</th>
-                    <th scope="col" className="px-4 py-3">{t("table.areaVehicle")}</th>
-                    <th scope="col" className="px-4 py-3">{t("table.materials")}</th>
-                    <th scope="col" className="px-4 py-3 text-right">{t("table.totalWeight")}</th>
-                    <th scope="col" className="px-4 py-3">{t("table.submitted")}</th>
-                    <th scope="col" className="px-4 py-3">{t("table.status")}</th>
-                    <th scope="col" className="px-4 py-3 text-right">{t("table.actions")}</th>
+          {/* Tablet and up: table */}
+          <div className="hidden overflow-x-auto md:block">
+            <table className="w-full border-collapse text-left">
+              <thead>
+                <tr className="border-b border-neutral-100 bg-neutral-50 text-caption font-semibold text-neutral-500">
+                  <th scope="col" className="px-4 py-2.5">{t("table.collector")}</th>
+                  <th scope="col" className="px-4 py-2.5">{t("table.materials")}</th>
+                  <th scope="col" className="px-4 py-2.5 text-right">{t("table.totalWeight")}</th>
+                  <th scope="col" className="px-4 py-2.5">{t("table.submitted")}</th>
+                  <th scope="col" className="px-4 py-2.5">{t("table.status")}</th>
+                  {hasPending && <th scope="col" className="px-4 py-2.5 text-right">{t("table.actions")}</th>}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-neutral-100 text-body-sm">
+                {handovers.map((item) => (
+                  <tr key={item.id} className="transition-colors hover:bg-[#FAFCFB]">
+                    <td className="max-w-[260px] px-4 py-3 align-top">
+                      {collectorLink(item)}
+                      <p className="truncate text-caption text-neutral-500">{item.collector.phone || item.collector.email || "-"}</p>
+                      <p className="text-caption text-neutral-500">{metaLine(item)}</p>
+                    </td>
+                    <td className="w-[240px] min-w-[200px] px-4 py-3 align-top">{materialsLine(item)}</td>
+                    <td className="whitespace-nowrap px-4 py-3 text-right align-top tabular-nums font-bold text-neutral-900">{kg(item.totalWeightKg)}</td>
+                    <td className="whitespace-nowrap px-4 py-3 align-top text-caption text-neutral-700">
+                      <p>{formatAdminDateTime(item.createdAt, locale)}</p>
+                      {item.reviewedAt && (
+                        <p className="text-neutral-500">{t("table.reviewedAt", { date: formatAdminDateTime(item.reviewedAt, locale) })}</p>
+                      )}
+                    </td>
+                    <td className="px-4 py-3 align-top">
+                      <span className={cn("inline-flex rounded-full px-2 py-0.5 text-caption font-semibold", statusCls(item.status))}>
+                        {t(`statuses.${item.status}` as Parameters<typeof t>[0])}
+                      </span>
+                      {item.status === "REJECTED" && item.rejectionReason && (
+                        <p className="mt-1 max-w-[200px] text-caption text-error-700">{t("table.reasonPrefix", { reason: item.rejectionReason })}</p>
+                      )}
+                    </td>
+                    {hasPending && (
+                      <td className="whitespace-nowrap px-4 py-3 text-right align-top">
+                        {item.status === "PENDING" ? <div className="inline-flex">{actionButtons(item)}</div> : null}
+                      </td>
+                    )}
                   </tr>
-                </thead>
-                <tbody className="divide-y divide-neutral-200 text-body-sm">
-                  {handovers.map((item) => {
-                    const vehicle = formatVehicleType(item.collector.collectorProfile?.vehicleType);
-                    return (
-                      <tr key={item.id} className="hover:bg-neutral-50 transition-colors">
-                        <td className="px-4 py-3 align-top">
-                          <Link
-                            href={`/admin/people?tab=collectors&id=${encodeURIComponent(item.collectorId)}`}
-                            className="inline-flex items-center gap-1 font-semibold text-role-admin-700 hover:underline"
-                          >
-                            <span>{item.collector.fullName || t("unknownCollector")}</span>
-                            <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-                          </Link>
-                          <div className="text-caption text-neutral-600 mt-1">
-                            {item.collector.phone || item.collector.email || "-"}
-                          </div>
-                        </td>
-
-                        <td className="px-4 py-3 align-top max-w-[200px]">
-                          <div className="font-medium text-neutral-900">
-                            {item.collector.cityCorporation || "-"}
-                          </div>
-                          {item.collector.collectorProfile?.serviceArea && (
-                            <div className="text-caption text-neutral-600 truncate">
-                              {item.collector.collectorProfile.serviceArea}
-                            </div>
-                          )}
-                          {vehicle && (
-                            <div className="text-caption text-neutral-600 mt-1">
-                              {vehicle}
-                              {item.collector.collectorProfile?.vehicleNumber
-                                ? ` · ${item.collector.collectorProfile.vehicleNumber}`
-                                : ""}
-                            </div>
-                          )}
-                        </td>
-
-                        <td className="px-4 py-3 align-top">
-                          <div className="space-y-1 text-caption tabular-nums">
-                            {item.materials.map((m, idx) => (
-                              <div key={idx}>
-                                <span className="text-neutral-700">{formatMaterialName(m.material)}:</span>{" "}
-                                <span className="font-data font-semibold text-neutral-900">
-                                  {t("units.kg", { value: formatNum(m.weightKg, 2) })}
-                                </span>
-                              </div>
-                            ))}
-                          </div>
-                        </td>
-
-                        <td className="px-4 py-3 align-top text-right whitespace-nowrap font-data tabular-nums font-bold text-neutral-900">
-                          {t("units.kg", { value: formatNum(item.totalWeightKg, 2) })}
-                        </td>
-
-                        <td className="px-4 py-3 align-top whitespace-nowrap text-caption text-neutral-700">
-                          <div>{formatAdminDateTime(item.createdAt, locale)}</div>
-                          {item.reviewedAt && (
-                            <div className="text-neutral-600 mt-1">
-                              {t("table.reviewedAt", { date: formatAdminDateTime(item.reviewedAt, locale) })}
-                            </div>
-                          )}
-                        </td>
-
-                        <td className="px-4 py-3 align-top">
-                          <StatusPill tone={handoverStatusTone(item.status)}>
-                            {t(`statuses.${item.status}` as Parameters<typeof t>[0])}
-                          </StatusPill>
-                          {item.status === "REJECTED" && item.rejectionReason && (
-                            <p className="text-caption text-error-700 mt-1 max-w-[200px]">
-                              {t("table.reasonPrefix", { reason: item.rejectionReason })}
-                            </p>
-                          )}
-                        </td>
-
-                        <td className="px-4 py-3 align-top text-right whitespace-nowrap">
-                          {item.status === "PENDING" ? (
-                            <div className="inline-flex items-center gap-2">
-                              <Button
-                                variant="secondary"
-                                onClick={() => {
-                                  setModalError(null);
-                                  setAcceptTarget(item);
-                                }}
-                                className="min-h-[48px] border-success-500 text-success-700 bg-success-50 hover:bg-success-50"
-                              >
-                                {t("actions.accept")}
-                              </Button>
-                              <Button
-                                variant="destructive"
-                                onClick={() => {
-                                  setModalError(null);
-                                  setRejectionReason("");
-                                  setRejectTarget(item);
-                                }}
-                                className="min-h-[48px]"
-                              >
-                                {t("actions.reject")}
-                              </Button>
-                            </div>
-                          ) : (
-                            <span className="text-caption text-neutral-500">-</span>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                ))}
+              </tbody>
+            </table>
           </div>
 
           {hasMore && (
-            <div className="flex justify-center pt-2">
-              <LoadMoreButton hasMore={hasMore} isLoading={isLoadingMore} onClick={loadMore} />
+            <div className="flex justify-center border-t border-neutral-100 py-2">
+              <button
+                type="button"
+                onClick={loadMore}
+                disabled={isLoadingMore}
+                className="inline-flex min-h-[40px] items-center rounded-full px-4 text-body-sm font-semibold text-[#147D64] transition-colors hover:bg-[#F4FBF7] disabled:opacity-60"
+              >
+                {isLoadingMore ? tCommon("loadingMore") : tCommon("showMore")}
+              </button>
             </div>
           )}
-        </>
+        </div>
       )}
 
       {/* Accept Confirmation Modal */}
@@ -617,16 +510,16 @@ export function AdminHandoversView({
             <p className="text-body-sm text-neutral-700">
               {t("acceptModal.description", {
                 name: acceptTarget.collector.fullName || t("unknownCollector"),
-                kg: formatNum(acceptTarget.totalWeightKg, 2),
+                kg: formatNum(acceptTarget.totalWeightKg, 1),
               })}
             </p>
 
-            <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-3 space-y-1">
+            <div className="space-y-1 rounded-2xl bg-neutral-50 px-4 py-3">
               {acceptTarget.materials.map((m, idx) => (
                 <div key={idx} className="flex justify-between text-caption">
                   <span className="text-neutral-700">{formatMaterialName(m.material)}</span>
-                  <span className="font-data tabular-nums font-semibold text-neutral-900">
-                    {t("units.kg", { value: formatNum(m.weightKg, 2) })}
+                  <span className="tabular-nums font-semibold text-neutral-900">
+                    {t("units.kg", { value: formatNum(m.weightKg, 1) })}
                   </span>
                 </div>
               ))}
@@ -639,14 +532,14 @@ export function AdminHandoversView({
                 variant="secondary"
                 onClick={() => setAcceptTarget(null)}
                 disabled={isSubmitting}
-                className="min-h-[48px] bg-white"
+                className="min-h-[40px] rounded-full bg-white"
               >
                 {t("acceptModal.cancel")}
               </Button>
               <Button
                 onClick={() => void handleConfirmAccept()}
                 disabled={isSubmitting}
-                className="min-h-[48px]"
+                className="min-h-[40px] rounded-full bg-[#147D64] hover:bg-[#0F6550]"
               >
                 {isSubmitting ? t("acceptModal.submitting") : t("acceptModal.confirm")}
               </Button>
@@ -671,7 +564,7 @@ export function AdminHandoversView({
             <p className="text-body-sm text-neutral-700">
               {t("rejectModal.description", {
                 name: rejectTarget.collector.fullName || t("unknownCollector"),
-                kg: formatNum(rejectTarget.totalWeightKg, 2),
+                kg: formatNum(rejectTarget.totalWeightKg, 1),
               })}
             </p>
 
@@ -686,7 +579,7 @@ export function AdminHandoversView({
                 placeholder={t("rejectModal.placeholder")}
                 rows={4}
                 required
-                className="w-full rounded-xl border border-neutral-300 bg-white p-3 text-body-sm text-neutral-900 focus:border-role-admin-700 focus:outline-none focus-visible:shadow-focus"
+                className="w-full rounded-xl border border-neutral-300 bg-white p-3 text-body-sm text-neutral-900 focus:border-[#147D64] focus:outline-none focus-visible:shadow-focus"
               />
             </div>
 
@@ -701,7 +594,7 @@ export function AdminHandoversView({
                   setRejectionReason("");
                 }}
                 disabled={isSubmitting}
-                className="min-h-[48px] bg-white"
+                className="min-h-[40px] rounded-full bg-white"
               >
                 {t("rejectModal.cancel")}
               </Button>
@@ -709,7 +602,7 @@ export function AdminHandoversView({
                 type="submit"
                 variant="destructive"
                 disabled={isSubmitting || !rejectionReason.trim()}
-                className="min-h-[48px]"
+                className="min-h-[40px] rounded-full"
               >
                 {isSubmitting ? t("rejectModal.submitting") : t("rejectModal.confirm")}
               </Button>

@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import Image from "next/image";
 import { RefreshCw, Search, Users } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import {
@@ -17,14 +16,11 @@ import { useCursorPagination } from "@/hooks/useCursorPagination";
 import { cn } from "@/lib/utils";
 import { Avatar } from "@/components/Avatar";
 import { Button } from "@/components/Button";
-import { Card } from "@/components/Card";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { FilterPillSelect } from "@/components/FilterPillSelect";
 import { InlineConfirm } from "@/components/InlineConfirm";
 import { Input } from "@/components/Input";
-import { LoadMoreButton } from "@/components/LoadMoreButton";
 import { Modal } from "@/components/Modal";
-import { StatusPill } from "@/components/StatusPill";
 import { formatAdminNumber, resolvePhotoUrl } from "../../_lib/format";
 import {
   PhotoPreviewModal,
@@ -63,34 +59,19 @@ function CollectorSearchBar({
         e.preventDefault();
         onSubmitSearch(draft.trim());
       }}
-      className="flex flex-1 min-w-[220px] max-w-md items-center gap-2"
+      className="relative w-full sm:w-72"
+      role="search"
     >
-      <Input
+      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" aria-hidden="true" />
+      <input
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
         placeholder={placeholder}
         aria-label={placeholder}
-        icon={<Search className="h-4 w-4 text-neutral-400" />}
-        wrapperClassName="flex-1"
-        className="min-h-[48px]"
+        className="h-10 w-full rounded-full border border-neutral-200 bg-white pl-9 pr-3 text-body-sm text-neutral-900 outline-none focus:border-[#147D64] focus:ring-2 focus:ring-[#147D64]/15"
       />
-      <Button type="submit" variant="secondary" className="min-h-[48px] bg-white shrink-0">
-        {submitLabel}
-      </Button>
+      <button type="submit" className="sr-only">{submitLabel}</button>
     </form>
-  );
-}
-
-function PropertyItem({ label, value }: { label: string; value: React.ReactNode }) {
-  return (
-    <div className="flex flex-col justify-center gap-2 bg-neutral-50 p-4 rounded-xl border border-neutral-100 h-full min-w-0 min-h-[84px]">
-      <span className="text-caption font-semibold uppercase text-neutral-500 truncate block">
-        {label}
-      </span>
-      <span className="text-body-sm font-medium text-neutral-900 break-words [word-break:break-word] leading-snug">
-        {value || "-"}
-      </span>
-    </div>
   );
 }
 
@@ -124,17 +105,13 @@ function CollectorCard({
   const isBanned = !!item.user.isBanned;
 
   const getVehicleLabel = (vehicleType: string) =>
-    KNOWN_VEHICLES.has(vehicleType)
-      ? t(`vehicleTypes.${vehicleType}` as Parameters<typeof t>[0])
-      : vehicleType;
+    KNOWN_VEHICLES.has(vehicleType) ? t(`vehicleTypes.${vehicleType}` as Parameters<typeof t>[0]) : vehicleType;
 
   const getRequestedFieldLabel = (key: string) => {
     if (KNOWN_REQUESTED_FIELDS.has(key)) {
       return t(`requestedFields.${key}` as Parameters<typeof t>[0]);
     }
-    return t("card.requestedFieldFallback", {
-      field: key.replace(/([A-Z])/g, " $1").trim(),
-    });
+    return t("card.requestedFieldFallback", { field: key.replace(/([A-Z])/g, " $1").trim() });
   };
 
   const runApprove = async () => {
@@ -147,296 +124,189 @@ function CollectorCard({
     }
   };
 
+  const status =
+    item.verificationStatus === "APPROVED"
+      ? { text: t("card.approved"), cls: "bg-[#EAF7F0] text-[#147D64]" }
+      : item.verificationStatus === "REJECTED"
+        ? { text: t("card.rejected"), cls: "bg-error-50 text-error-700" }
+        : { text: t("card.pendingVerification"), cls: "bg-warning-50 text-warning-700" };
+
+  const shortArea = (a: string | null | undefined) => (a ?? "").replace(/\\/g, "/").replace(/,\s*(Bangladesh|বাংলাদেশ)\s*$/i, "");
+  const meta = [
+    item.vehicleNumber?.trim() ? `${getVehicleLabel(item.vehicleType)} · ${item.vehicleNumber}` : getVehicleLabel(item.vehicleType),
+    item.serviceArea ? shortArea(item.serviceArea) : null,
+    item.user.cityCorporation ?? null,
+    item.serviceAreaRadiusKm != null ? `${formatAdminNumber(item.serviceAreaRadiusKm, locale)} ${t("card.kmUnit")}` : null,
+  ].filter(Boolean);
+  const facts = [
+    t("card.pickupsShort", { count: item.completedPickups }),
+    `${formatAdminNumber(item.currentStockKg, locale, 1)} ${t("card.kgUnit")}`,
+    item.totalRatings > 0
+      ? t("card.ratingValue", { value: formatAdminNumber(item.averageRating ?? 0, locale, 1), count: item.totalRatings })
+      : t("card.noRatingsYet"),
+  ];
+
+  // Profile update: only the fields that really change, as old -> new.
+  const currentValue = (key: string): string => {
+    const map: Record<string, unknown> = {
+      vehicleType: item.vehicleType,
+      vehicleNumber: item.vehicleNumber,
+      licenseNumber: item.licenseNumber,
+      nidNumber: item.nidNumber,
+      serviceArea: item.serviceArea,
+      serviceAreaRadiusKm: item.serviceAreaRadiusKm,
+      cityCorporation: item.user.cityCorporation,
+    };
+    const v = map[key];
+    return v === null || v === undefined || v === "" ? "" : String(v);
+  };
+  const changes = item.pendingProfileUpdate
+    ? Object.entries(item.pendingProfileUpdate.requestedChanges)
+        .filter(([key]) => !["serviceAreaPlaceId", "serviceAreaLatitude", "serviceAreaLongitude"].includes(key))
+        .map(([key, val]) => {
+          const from = currentValue(key);
+          const to = String(val ?? "");
+          const show = (v: string) => (key === "vehicleType" ? getVehicleLabel(v) : key === "serviceArea" ? shortArea(v) : v);
+          return { key, label: getRequestedFieldLabel(key), from: from ? show(from) : "", to: show(to), changed: from !== to };
+        })
+        .filter((c) => c.changed)
+    : [];
+
+  const pill = "inline-flex min-h-[36px] items-center rounded-full px-4 text-body-sm font-semibold transition-colors";
+
   return (
-    <Card
-      className={cn(
-        "flex flex-col p-0 bg-white shadow-none rounded-xl overflow-hidden border",
-        isSelected
-          ? "border-role-admin-700 ring-1 ring-role-admin-500"
-          : isBanned
-            ? "border-error-500"
-            : item.verificationStatus === "APPROVED"
-              ? "border-neutral-200"
-              : item.verificationStatus === "REJECTED"
-                ? "border-error-500"
-                : "border-warning-500",
-      )}
-    >
-      <div
-        className={cn(
-          "border-b px-6 py-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4",
-          isBanned
-            ? "bg-error-50 border-error-500"
-            : item.verificationStatus === "APPROVED"
-              ? "bg-neutral-50 border-neutral-200"
-              : item.verificationStatus === "REJECTED"
-                ? "bg-error-50 border-error-500"
-                : "bg-warning-50 border-warning-500",
-        )}
-      >
-        <div className="flex items-start md:items-center gap-4 flex-1 min-w-0">
-          <div className="shrink-0">
-            <Avatar
-              src={resolveAvatarUrl(item.user.avatarUrl)}
-              name={item.user.fullName}
-              size="lg"
-              accent="admin"
-            />
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2 mb-1">
-              <h3 className="text-h4 font-bold text-neutral-900 break-words">
-                {item.user.fullName}
-              </h3>
-              <StatusPill
-                tone={
-                  item.verificationStatus === "APPROVED"
-                    ? "success"
-                    : item.verificationStatus === "REJECTED"
-                      ? "error"
-                      : "warning"
-                }
-              >
-                {item.verificationStatus === "APPROVED"
-                  ? t("card.approved")
-                  : item.verificationStatus === "REJECTED"
-                    ? t("card.rejected")
-                    : t("card.pendingVerification")}
-              </StatusPill>
-              {isBanned && <StatusPill tone="error">{t("card.banned")}</StatusPill>}
-            </div>
-            <div className="text-body-sm text-neutral-600 flex flex-wrap gap-x-4 gap-y-1">
-              <span className="break-all">{item.user.email}</span>
-              {item.user.phone && <span className="break-words">{item.user.phone}</span>}
-            </div>
+    <li className={cn("px-5 py-4 sm:px-6", isSelected && "bg-[#F4FBF7]")}>
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex min-w-0 items-start gap-3">
+          <Avatar src={resolveAvatarUrl(item.user.avatarUrl)} name={item.user.fullName} size="md" accent="admin" className="shrink-0" />
+          <div className="min-w-0">
+            <p className="flex flex-wrap items-center gap-2">
+              <span className="text-body-sm font-semibold text-neutral-900">{item.user.fullName}</span>
+              <span className={cn("rounded-full px-2 py-0.5 text-caption font-semibold", status.cls)}>{status.text}</span>
+              {isBanned && <span className="rounded-full bg-error-50 px-2 py-0.5 text-caption font-semibold text-error-700">{t("card.banned")}</span>}
+              {item.complaintCount > 0 && (
+                <span className="rounded-full bg-error-50 px-2 py-0.5 text-caption font-semibold text-error-700">
+                  {t("card.complaintsCount", { count: item.complaintCount })}
+                </span>
+              )}
+            </p>
+            <p className="truncate text-caption text-neutral-500">{[item.user.email, item.user.phone].filter(Boolean).join(" · ")}</p>
+            <p className="mt-1 text-caption text-neutral-600">
+              {meta.join(" · ")}
+              <span className="text-neutral-300"> | </span>
+              {facts.join(" · ")}
+              <span className="text-neutral-300"> | </span>
+              {item.verificationDocumentUrl ? (
+                <button
+                  type="button"
+                  onClick={() => onPreviewPhoto(resolvePhotoUrl(item.verificationDocumentUrl!))}
+                  className="font-semibold text-[#147D64] hover:underline"
+                >
+                  {t("card.viewDocument")}
+                </button>
+              ) : (
+                <span className="text-neutral-400">{t("card.noDocument")}</span>
+              )}
+            </p>
             {item.verificationRejectionReason && (
-              <div className="mt-2 text-body-sm text-error-700 bg-error-50 p-3 rounded-lg border border-error-500 max-w-lg break-words">
-                <strong className="font-semibold block mb-1">
-                  {t("card.previousRejectionReason")}
-                </strong>
-                {item.verificationRejectionReason}
-              </div>
+              <p className="mt-1 text-caption text-error-700">
+                {t("card.previousRejectionReason")}: {item.verificationRejectionReason}
+              </p>
             )}
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-end gap-3 w-full lg:w-auto mt-2 lg:mt-0">
-          <Button
-            variant={isSelected ? "primary" : "secondary"}
-            className={cn(
-              "min-h-[48px]",
-              isSelected ? "bg-role-admin-700 hover:bg-role-admin-900" : "bg-white",
-            )}
+        <div className="flex shrink-0 flex-wrap items-center gap-2 pl-[52px] lg:pl-0">
+          <button
+            type="button"
             onClick={() => onInspect(item.user.id)}
+            className={cn(pill, isSelected ? "bg-[#147D64] text-white" : "border border-neutral-200 bg-white text-neutral-700 hover:border-[#147D64] hover:text-[#147D64]")}
           >
             {t("card.viewDetails")}
-          </Button>
-
+          </button>
           {item.verificationStatus === "PENDING" ? (
             <>
-              <Button
-                variant="secondary"
-                className="min-h-[48px] bg-white"
-                onClick={() => onReject(item.user.id)}
-              >
+              <button type="button" onClick={() => onReject(item.user.id)} className={cn(pill, "border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50")}>
                 {t("card.reject")}
-              </Button>
+              </button>
               <InlineConfirm
                 confirming={confirmApproveOpen}
                 isConfirmPending={isSubmitting}
                 message={t("confirmApprove", { name: item.user.fullName })}
                 confirmLabel={t("confirm")}
                 cancelLabel={t("cancel")}
-                buttonSize="md"
-                buttonClassName="min-h-[48px]"
+                buttonSize="sm"
+                buttonClassName="min-h-[36px] rounded-full"
                 onConfirm={runApprove}
                 onCancel={() => setConfirmApproveOpen(false)}
                 triggerRef={approveTriggerRef}
                 trigger={
-                  <Button
-                    ref={approveTriggerRef}
-                    variant="primary"
-                    className="min-h-[48px]"
-                    onClick={() => setConfirmApproveOpen(true)}
-                  >
+                  <Button ref={approveTriggerRef} variant="primary" size="sm" className="min-h-[36px] rounded-full bg-[#147D64] px-4 hover:bg-[#0F6550]" onClick={() => setConfirmApproveOpen(true)}>
                     {t("card.approve")}
                   </Button>
                 }
               />
             </>
           ) : (
-            <Button
-              variant="secondary"
-              className="min-h-[48px] bg-white"
+            <button
+              type="button"
               disabled={isSubmitting}
-              onClick={() =>
-                item.verificationStatus === "APPROVED"
-                  ? onReject(item.user.id)
-                  : void runApprove()
-              }
+              onClick={() => (item.verificationStatus === "APPROVED" ? onReject(item.user.id) : void runApprove())}
+              className={cn(pill, "border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50 disabled:opacity-50")}
             >
-              {item.verificationStatus === "APPROVED"
-                ? t("card.revokeApproval")
-                : t("card.approveNow")}
-            </Button>
+              {item.verificationStatus === "APPROVED" ? t("card.revokeApproval") : t("card.approveNow")}
+            </button>
           )}
-
-          <Button
-            variant={isBanned ? "secondary" : "destructive"}
-            className={cn("min-h-[48px]", isBanned && "bg-white")}
-            onClick={() =>
-              onRequestBanToggle({
-                id: item.user.id,
-                fullName: item.user.fullName,
-                isBanned,
-              })
-            }
+          <button
+            type="button"
+            onClick={() => onRequestBanToggle({ id: item.user.id, fullName: item.user.fullName, isBanned })}
+            className={cn(pill, "px-3 text-error-700 hover:bg-error-50", isBanned && "text-neutral-700 hover:bg-neutral-50")}
           >
             {isBanned ? t("card.unban") : t("card.ban")}
-          </Button>
+          </button>
         </div>
       </div>
 
-      <div className="p-6 bg-white">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-          <PropertyItem
-            label={t("card.vehicle")}
-            value={
-              item.vehicleNumber?.trim()
-                ? `${getVehicleLabel(item.vehicleType)} (${item.vehicleNumber})`
-                : getVehicleLabel(item.vehicleType)
-            }
-          />
-          <PropertyItem label={t("card.driverLicense")} value={item.licenseNumber} />
-          <PropertyItem label={t("card.nidNumber")} value={item.nidNumber} />
-          <PropertyItem label={t("card.serviceArea")} value={item.serviceArea} />
-          {item.serviceAreaRadiusKm != null && (
-            <PropertyItem
-              label={t("card.serviceAreaRadius")}
-              value={`${formatAdminNumber(item.serviceAreaRadiusKm, locale)} km`}
-            />
-          )}
-          {item.user.cityCorporation && (
-            <PropertyItem label={t("card.cityCorporation")} value={item.user.cityCorporation} />
-          )}
-          <PropertyItem
-            label={t("card.completedPickups")}
-            value={
-              <span className="font-data tabular-nums">
-                {formatAdminNumber(item.completedPickups, locale)}
-              </span>
-            }
-          />
-          <PropertyItem
-            label={t("card.currentStockKg")}
-            value={
-              <span className="font-data tabular-nums">
-                {`${formatAdminNumber(item.currentStockKg, locale, 1)} ${t("card.kgUnit")}`}
-              </span>
-            }
-          />
-          <PropertyItem
-            label={t("card.verificationDocument")}
-            value={
-              item.verificationDocumentUrl ? (
-                <button
-                  type="button"
-                  onClick={() => onPreviewPhoto(resolvePhotoUrl(item.verificationDocumentUrl!))}
-                  className="inline-flex min-h-[48px] items-center gap-2 rounded-lg border border-neutral-200 bg-white p-1.5 hover:bg-neutral-100 focus-visible:outline-none focus-visible:shadow-focus"
-                >
-                  <Image
-                    src={resolvePhotoUrl(item.verificationDocumentUrl)}
-                    alt={t("card.verificationDocument")}
-                    width={48}
-                    height={36}
-                    unoptimized
-                    className="h-9 w-12 rounded object-cover"
-                  />
-                  <span className="text-caption font-semibold text-role-admin-700 pr-1.5">
-                    {t("card.viewDocument")}
-                  </span>
-                </button>
+      {item.pendingProfileUpdate && (
+        <div className="ml-[52px] mt-3 rounded-2xl bg-warning-50 px-4 py-3">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+            <div className="min-w-0">
+              <p className="text-body-sm font-semibold text-warning-700">{t("card.pendingProfileUpdate")}</p>
+              {changes.length === 0 ? (
+                <p className="text-caption text-neutral-600">{t("card.noVisibleChanges")}</p>
               ) : (
-                <span className="text-neutral-500">{t("card.noDocument")}</span>
-              )
-            }
-          />
-          <PropertyItem
-            label={t("card.rating")}
-            value={
-              item.totalRatings > 0
-                ? t("card.ratingValue", {
-                    value: formatAdminNumber(item.averageRating ?? 0, locale, 1),
-                    count: item.totalRatings,
-                  })
-                : t("card.noRatingsYet")
-            }
-          />
-          {item.complaintCount > 0 && (
-            <PropertyItem
-              label={t("card.complaints")}
-              value={
-                <span className="text-error-700">
-                  {t("card.complaintsCount", { count: item.complaintCount })}
-                </span>
-              }
-            />
-          )}
-        </div>
-
-        {item.pendingProfileUpdate && (
-          <div className="mt-6 border-t border-neutral-200 pt-6">
-            <h4 className="text-body font-bold text-neutral-900 mb-4">
-              {t("card.pendingProfileUpdate")}
-            </h4>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 mb-4">
-              {Object.entries(item.pendingProfileUpdate.requestedChanges)
-                .filter(
-                  ([key]) =>
-                    !["serviceAreaPlaceId", "serviceAreaLatitude", "serviceAreaLongitude"].includes(
-                      key,
-                    ),
-                )
-                .map(([key, val]) => {
-                  const displayVal =
-                    key === "vehicleType" && typeof val === "string"
-                      ? getVehicleLabel(val)
-                      : String(val);
-                  return (
-                    <PropertyItem
-                      key={key}
-                      label={getRequestedFieldLabel(key)}
-                      value={<span className="text-primary-700 font-semibold">{displayVal}</span>}
-                    />
-                  );
-                })}
+                <ul className="mt-1 space-y-0.5 text-caption text-neutral-700">
+                  {changes.map((c) => (
+                    <li key={c.key}>
+                      <span className="text-neutral-500">{c.label}:</span>{" "}
+                      {c.from && <span className="text-neutral-400 line-through">{c.from}</span>}
+                      {c.from && <span className="text-neutral-400"> → </span>}
+                      <span className="font-semibold text-neutral-900">{c.to}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
-            <div className="flex flex-wrap gap-3">
-              <Button
-                variant="primary"
-                className="min-h-[48px]"
-                onClick={() => void onApproveUpdate(item.user.id, item.pendingProfileUpdate!.id)}
-              >
-                {t("card.approveUpdate")}
-              </Button>
-              <Button
-                variant="secondary"
-                className="min-h-[48px] bg-white"
-                onClick={() =>
-                  onRejectUpdate({
-                    collectorId: item.user.id,
-                    requestId: item.pendingProfileUpdate!.id,
-                    collectorName: item.user.fullName,
-                  })
-                }
+            <div className="flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                onClick={() => onRejectUpdate({ collectorId: item.user.id, requestId: item.pendingProfileUpdate!.id, collectorName: item.user.fullName })}
+                className={cn(pill, "border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50")}
               >
                 {t("card.rejectUpdate")}
-              </Button>
+              </button>
+              <button
+                type="button"
+                onClick={() => void onApproveUpdate(item.user.id, item.pendingProfileUpdate!.id)}
+                className={cn(pill, "bg-[#147D64] text-white hover:bg-[#0F6550]")}
+              >
+                {t("card.approveUpdate")}
+              </button>
             </div>
           </div>
-        )}
-      </div>
-    </Card>
+        </div>
+      )}
+    </li>
   );
 }
 
@@ -459,6 +329,7 @@ export function CollectorsTab({
 }) {
   const locale = useLocale();
   const t = useTranslations("adminCollectors");
+  const tCommon = useTranslations("common");
   const tErrors = useTranslations("apiErrors");
   const tFields = useTranslations("apiErrorFields");
   const [bannedFilter, setBannedFilter] = React.useState<"ALL" | "BANNED" | "ACTIVE">("ALL");
@@ -578,7 +449,7 @@ export function CollectorsTab({
   return (
     <>
       {successMsg && (
-        <div className="mb-6 p-4 bg-success-50 text-success-700 rounded-xl border border-success-500">
+        <div role="status" className="mb-4 rounded-2xl bg-[#EAF7F0] px-4 py-2.5 text-body-sm font-semibold text-[#147D64]">
           {successMsg}
         </div>
       )}
@@ -588,7 +459,7 @@ export function CollectorsTab({
         </ErrorBanner>
       )}
 
-      <div className="flex flex-wrap items-center gap-3 mb-8">
+      <div className="mb-6 flex flex-wrap items-center gap-2">
         <CollectorSearchBar
           key={committedSearch}
           initialValue={committedSearch}
@@ -610,48 +481,57 @@ export function CollectorsTab({
           onChange={(v) => setBannedFilter(v as typeof bannedFilter)}
           active={bannedFilter !== "ALL"}
         />
-        <Button
-          variant="secondary"
-          className="min-h-[48px] bg-white gap-2"
+        <button
+          type="button"
           onClick={() => reload()}
           disabled={isInitialLoading}
+          aria-label={t("refresh")}
+          title={t("refresh")}
+          className="ml-auto inline-flex h-10 w-10 items-center justify-center rounded-full border border-neutral-200 bg-white text-neutral-600 transition-colors hover:text-[#147D64] disabled:opacity-60"
         >
-          <RefreshCw
-            className={cn("h-4 w-4", isInitialLoading && "animate-spin")}
-            aria-hidden="true"
-          />
-          <span>{t("refresh")}</span>
-        </Button>
+          <RefreshCw className={cn("h-4 w-4", isInitialLoading && "animate-spin")} aria-hidden="true" />
+        </button>
       </div>
 
       {isInitialLoading ? (
-        <div className="p-8 text-center text-neutral-600">{t("loading")}</div>
+        <div className="rounded-3xl border border-[#DFECE5] bg-white px-5 py-6 text-body-sm text-neutral-500 shadow-sm sm:px-6">{t("loading")}</div>
       ) : collectors.length === 0 ? (
-        <Card className="py-16 text-center flex flex-col items-center justify-center bg-neutral-50 border border-dashed border-neutral-300 shadow-none rounded-xl">
-          <Users className="w-12 h-12 text-neutral-400 mb-4" aria-hidden="true" />
-          <p className="text-body font-medium text-neutral-900">{t("empty.title")}</p>
-          <p className="text-body-sm text-neutral-600 mt-1">{t("empty.description")}</p>
-        </Card>
+        <div className="flex items-start gap-3 rounded-3xl border border-[#DFECE5] bg-white px-5 py-6 shadow-sm sm:px-6">
+          <Users className="mt-0.5 h-5 w-5 shrink-0 text-neutral-300" aria-hidden="true" />
+          <div>
+            <p className="text-body-sm font-semibold text-neutral-800">{t("empty.title")}</p>
+            <p className="text-caption text-neutral-500">{t("empty.description")}</p>
+          </div>
+        </div>
       ) : (
-        <div className="flex flex-col gap-6">
-          {collectors.map((item) => (
-            <CollectorCard
-              key={item.user.id}
-              item={item}
-              locale={locale}
-              isSelected={selectedId === item.user.id}
-              onInspect={onSelectPerson}
-              onApprove={handleApprove}
-              onReject={setRejectCollectorId}
-              onRequestBanToggle={setBanTarget}
-              onApproveUpdate={handleApproveUpdate}
-              onRejectUpdate={setProfileUpdateRejectTarget}
-              onPreviewPhoto={setPreviewPhotoUrl}
-            />
-          ))}
+        <div className="overflow-hidden rounded-3xl border border-[#DFECE5] bg-white shadow-sm">
+          <ul className="divide-y divide-neutral-100">
+            {collectors.map((item) => (
+              <CollectorCard
+                key={item.user.id}
+                item={item}
+                locale={locale}
+                isSelected={selectedId === item.user.id}
+                onInspect={onSelectPerson}
+                onApprove={handleApprove}
+                onReject={setRejectCollectorId}
+                onRequestBanToggle={setBanTarget}
+                onApproveUpdate={handleApproveUpdate}
+                onRejectUpdate={setProfileUpdateRejectTarget}
+                onPreviewPhoto={setPreviewPhotoUrl}
+              />
+            ))}
+          </ul>
           {hasMore && (
-            <div className="flex justify-center mt-2">
-              <LoadMoreButton hasMore={hasMore} isLoading={isLoadingMore} onClick={loadMore} />
+            <div className="flex justify-center border-t border-neutral-100 py-2">
+              <button
+                type="button"
+                onClick={loadMore}
+                disabled={isLoadingMore}
+                className="inline-flex min-h-[40px] items-center rounded-full px-4 text-body-sm font-semibold text-[#147D64] transition-colors hover:bg-[#F4FBF7] disabled:opacity-60"
+              >
+                {isLoadingMore ? tCommon("loadingMore") : tCommon("showMore")}
+              </button>
             </div>
           )}
         </div>

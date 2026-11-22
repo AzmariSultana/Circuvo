@@ -1,20 +1,20 @@
 "use client";
 
 import * as React from "react";
-import { Check, Eye, EyeOff, RefreshCw } from "lucide-react";
+import { Check, Eye, EyeOff, MessageSquare, QrCode, RefreshCw } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { QRCodeSVG } from "qrcode.react";
 import { listFeedback, getFeedbackStats, type FeedbackStats } from "@/lib/api/feedback";
 import { useCursorPagination } from "@/hooks/useCursorPagination";
-import { Button } from "@/components/Button";
+import { portalType } from "@/components/portalType";
 import { ErrorBanner } from "@/components/ErrorBanner";
-import { LoadMoreButton } from "@/components/LoadMoreButton";
 import { cn } from "@/lib/utils";
 
 const FOCUS_REFRESH_THROTTLE_MS = 10_000;
 
 export function FeedbackTab() {
   const t = useTranslations("adminFeedback");
+  const tCommon = useTranslations("common");
   const locale = useLocale();
   const numberLocale = locale === "bn" ? "bn-BD" : "en-US";
 
@@ -160,64 +160,56 @@ export function FeedbackTab() {
     }
   };
 
-  const willUseBadgeClass = (willUse: "YES" | "NO" | "MAYBE") => {
-    if (willUse === "YES") return "border-success-500 bg-success-50 text-success-700";
-    if (willUse === "NO") return "border-error-500 bg-error-50 text-error-700";
-    return "border-warning-500 bg-warning-50 text-warning-700";
-  };
-
-  const averageScoreRows = stats
-    ? [
-        { label: t("helpfulLabel"), value: stats.averages.helpful, color: "bg-info-500" },
-        { label: t("impactLabel"), value: stats.averages.impact, color: "bg-success-500" },
-        { label: t("ratingLabel"), value: stats.averages.rating, color: "bg-warning-500" },
-      ]
-    : [];
-
-  const writtenItems = feedbackList.filter((item) => item.suggestions || item.dislikes);
+  const willUseCls = (willUse: "YES" | "NO" | "MAYBE") =>
+    willUse === "YES" ? "bg-[#EAF7F0] text-[#147D64]" : willUse === "NO" ? "bg-error-50 text-error-700" : "bg-warning-50 text-warning-700";
+  const pill = "inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-4 text-body-sm font-semibold transition-colors";
+  const nothingYet = !isInitialLoading && !listError && feedbackList.length === 0 && (!stats || stats.total === 0);
+  const score = (v: number) => t("scoreOutOfFive", { score: formatNum(v, 0) });
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h2 className="text-h4 font-semibold text-neutral-900">{t("title")}</h2>
-          <p className="text-body-sm text-neutral-600 mt-1">{t("subtitle")}</p>
+    <section className="overflow-hidden rounded-3xl border border-[#DFECE5] bg-white shadow-sm">
+      <div className="flex flex-col gap-3 px-5 pt-5 sm:flex-row sm:items-start sm:justify-between sm:px-6 sm:pt-6">
+        <div className="min-w-0">
+          <h2 className={portalType.sectionTitle}>{t("title")}</h2>
+          <p className={portalType.sectionIntro}>{t("subtitle")}</p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            variant="secondary"
+        <div className="flex shrink-0 items-center gap-2">
+          <button
+            type="button"
             onClick={() => void handleManualRefresh()}
             disabled={isRefreshing}
-            className="min-h-[48px]"
+            aria-label={t("refresh")}
+            title={t("refresh")}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-neutral-200 bg-white text-neutral-600 transition-colors hover:text-[#147D64] disabled:opacity-60"
           >
             <RefreshCw className={cn("h-4 w-4", isRefreshing && "animate-spin")} aria-hidden="true" />
-            <span>{isRefreshing ? t("refreshing") : t("refresh")}</span>
-          </Button>
-          <Button
+          </button>
+          <button
+            type="button"
             onClick={() => setShowQR((prev) => !prev)}
-            variant={showQR ? "secondary" : "primary"}
-            className="min-h-[48px]"
+            className={cn(pill, showQR ? "border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50" : "bg-[#147D64] text-white hover:bg-[#0F6550]")}
           >
+            <QrCode className="h-4 w-4" aria-hidden="true" />
             {showQR ? t("hideQR") : t("generateQR")}
-          </Button>
+          </button>
         </div>
       </div>
 
       {showQR && (
-        <div className="rounded-xl border border-neutral-200 bg-white p-6 flex flex-col md:flex-row items-center gap-6">
-          <div className="rounded-xl border border-neutral-200 bg-white p-3 shrink-0">
-            <QRCodeSVG value={feedbackUrl} size={192} level="H" includeMargin />
+        <div className="mx-5 mt-4 flex flex-col items-center gap-5 rounded-2xl bg-neutral-50 p-4 sm:mx-6 md:flex-row md:items-start">
+          <div className="shrink-0 rounded-2xl bg-white p-2">
+            <QRCodeSVG value={feedbackUrl} size={160} level="H" includeMargin />
           </div>
-          <div className="flex-1 min-w-0 space-y-4 w-full">
+          <div className="w-full min-w-0 space-y-3">
             <div>
-              <h3 className="text-body font-semibold text-neutral-900">{t("qrTitle")}</h3>
-              <p className="text-body-sm text-neutral-600 mt-1">{t("qrDescription")}</p>
+              <h3 className="text-body-sm font-semibold text-neutral-900">{t("qrTitle")}</h3>
+              <p className="text-caption text-neutral-500">{t("qrDescription")}</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <code
                 className={cn(
-                  "flex-1 min-w-[200px] min-h-[48px] flex items-center rounded-lg border border-neutral-200 bg-neutral-50 px-3 text-body-sm text-neutral-800 truncate",
-                  isLinkVisible ? "select-all" : "blur-sm select-none",
+                  "flex h-10 min-w-[200px] flex-1 items-center truncate rounded-full border border-neutral-200 bg-white px-4 font-body text-body-sm text-neutral-800",
+                  isLinkVisible ? "select-all" : "select-none blur-sm",
                 )}
               >
                 {feedbackUrl}
@@ -226,218 +218,112 @@ export function FeedbackTab() {
                 type="button"
                 onClick={() => setIsLinkVisible((v) => !v)}
                 aria-label={isLinkVisible ? t("hideLink") : t("showLink")}
-                className="flex min-h-[48px] min-w-[48px] shrink-0 items-center justify-center rounded-lg border border-neutral-200 bg-white text-neutral-600 hover:text-neutral-900 hover:bg-neutral-50 focus:outline-none focus-visible:shadow-focus"
+                title={isLinkVisible ? t("hideLink") : t("showLink")}
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-neutral-200 bg-white text-neutral-600 hover:text-neutral-900"
               >
-                {isLinkVisible ? (
-                  <EyeOff className="h-5 w-5" aria-hidden="true" />
-                ) : (
-                  <Eye className="h-5 w-5" aria-hidden="true" />
-                )}
+                {isLinkVisible ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
               </button>
-              <Button variant="secondary" onClick={() => void handleCopy()} className="min-h-[48px]">
+              <button type="button" onClick={() => void handleCopy()} className={cn(pill, "border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50")}>
                 {copied ? (
                   <>
-                    <Check className="h-4 w-4 text-success-700" aria-hidden="true" />
-                    <span>{t("copied")}</span>
+                    <Check className="h-4 w-4 text-[#147D64]" aria-hidden="true" />
+                    {t("copied")}
                   </>
                 ) : (
-                  <span>{t("copy")}</span>
+                  t("copy")
                 )}
-              </Button>
+              </button>
             </div>
-            <p className="text-caption text-neutral-600">{t("linkHiddenHint")}</p>
+            <p className="text-caption text-neutral-500">{t("linkHiddenHint")}</p>
           </div>
         </div>
       )}
 
-      {statsError ? (
-        <ErrorBanner>{statsError}</ErrorBanner>
-      ) : stats && stats.total > 0 ? (
-        <div className="rounded-xl border border-neutral-200 bg-white p-6">
-          <div className="flex justify-between items-baseline mb-5 gap-4">
-            <h3 className="text-body font-semibold text-neutral-900">{t("averageScores")}</h3>
-            <p className="font-data tabular-nums text-body-sm text-neutral-600">
-              {t("submissions", { count: stats.total })}
-            </p>
-          </div>
-          <div className="flex flex-col gap-4">
-            {averageScoreRows.map((row) => (
-              <div key={row.label}>
-                <div className="flex justify-between items-baseline mb-2">
-                  <span className="text-body-sm font-medium text-neutral-800">{row.label}</span>
-                  <span className="font-data tabular-nums text-body-sm font-semibold text-neutral-900">
-                    {t("scoreOutOfFive", { score: formatNum(row.value, 1) })}
-                  </span>
-                </div>
-                <div className="h-2 w-full rounded-full bg-neutral-100 overflow-hidden">
-                  <div
-                    className={cn("h-full rounded-full", row.color)}
-                    style={{ width: `${Math.min(100, Math.max(0, (row.value / 5) * 100))}%` }}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      ) : stats ? (
-        <div className="rounded-xl border border-dashed border-neutral-300 bg-neutral-50 p-10 text-center text-body-sm text-neutral-600">
-          {t("noFeedback")}
-        </div>
-      ) : null}
+      <div className="px-5 sm:px-6">
+        {statsError && <ErrorBanner className="mt-4">{statsError}</ErrorBanner>}
+        {listError && <ErrorBanner className="mt-4">{t("errorLoading")}</ErrorBanner>}
+      </div>
 
       {isInitialLoading ? (
-        <div className="rounded-xl border border-neutral-200 bg-white p-8 text-center text-body-sm text-neutral-600">
-          {t("loading")}
-        </div>
-      ) : listError ? (
-        <ErrorBanner>{t("errorLoading")}</ErrorBanner>
+        <p className="px-5 py-6 text-body-sm text-neutral-500 sm:px-6">{t("loading")}</p>
+      ) : nothingYet ? (
+        <p className="flex items-center gap-3 px-5 py-6 text-body-sm text-neutral-600 sm:px-6">
+          <MessageSquare className="h-5 w-5 shrink-0 text-neutral-300" aria-hidden="true" />
+          {t("noFeedback")}
+        </p>
       ) : (
         <>
-          <div className="md:hidden rounded-xl border border-neutral-200 bg-white divide-y divide-neutral-200">
-            {feedbackList.length === 0 ? (
-              <div className="p-8 text-center text-body-sm text-neutral-600">{t("noFeedback")}</div>
-            ) : (
-              feedbackList.map((item) => (
-                <div key={item.id} className="p-4 space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <div>
-                      <p className="text-body-sm font-semibold text-neutral-900">{formatDate(item.createdAt)}</p>
-                      <p className="text-caption text-neutral-600">{formatTime(item.createdAt)}</p>
-                    </div>
-                    <span
-                      className={cn(
-                        "rounded-full border px-3 py-1 text-caption font-semibold",
-                        willUseBadgeClass(item.willUse),
-                      )}
-                    >
-                      {t(`willUseOptions.${item.willUse}` as Parameters<typeof t>[0])}
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-3 gap-2 pt-2 border-t border-neutral-200 text-center">
-                    <div>
-                      <p className="text-caption text-neutral-600">{t("table.help")}</p>
-                      <p className="font-data tabular-nums text-body-sm font-semibold text-neutral-900">
-                        {t("scoreOutOfFive", { score: formatNum(item.helpInRealLife, 0) })}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-caption text-neutral-600">{t("table.impact")}</p>
-                      <p className="font-data tabular-nums text-body-sm font-semibold text-neutral-900">
-                        {t("scoreOutOfFive", { score: formatNum(item.positiveImpact, 0) })}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-caption text-neutral-600">{t("table.rating")}</p>
-                      <p className="font-data tabular-nums text-body-sm font-semibold text-warning-700">
-                        {t("scoreOutOfFive", { score: formatNum(item.rating, 0) })}
-                      </p>
-                    </div>
+          {stats && stats.total > 0 && (
+            <div className="mt-4 grid grid-cols-2 border-y border-neutral-100 lg:grid-cols-4">
+              <div className="px-5 py-4 sm:px-6">
+                <p className={portalType.statLabel}>{t("averageScores")}</p>
+                <p className={cn(portalType.statValue, "text-neutral-900")}>{formatNum(stats.total)}</p>
+                <p className="text-caption text-neutral-500">{t("submissions", { count: stats.total })}</p>
+              </div>
+              {[
+                { label: t("helpfulLabel"), value: stats.averages.helpful },
+                { label: t("impactLabel"), value: stats.averages.impact },
+                { label: t("ratingLabel"), value: stats.averages.rating },
+              ].map((row, i) => (
+                <div key={row.label} className={cn("border-l border-neutral-100 px-5 py-4 sm:px-6", i === 1 && "border-l-0 border-t lg:border-l lg:border-t-0", i === 2 && "border-t lg:border-t-0")}>
+                  <p className={portalType.statLabel}>{row.label}</p>
+                  <p className={cn(portalType.statValue, "text-neutral-900")}>{t("scoreOutOfFive", { score: formatNum(row.value, 1) })}</p>
+                  <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-neutral-100">
+                    <div className="h-full rounded-full bg-[#147D64]" style={{ width: `${Math.min(100, Math.max(0, (row.value / 5) * 100))}%` }} />
                   </div>
                 </div>
-              ))
-            )}
-          </div>
-
-          <div className="hidden md:block rounded-xl border border-neutral-200 bg-white overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left">
-                <thead className="bg-neutral-50 border-b border-neutral-200 text-caption font-semibold uppercase text-neutral-600">
-                  <tr>
-                    <th className="px-4 py-3">{t("table.date")}</th>
-                    <th className="px-4 py-3">{t("table.willUse")}</th>
-                    <th className="px-4 py-3 text-right">{t("table.help")}</th>
-                    <th className="px-4 py-3 text-right">{t("table.impact")}</th>
-                    <th className="px-4 py-3 text-right">{t("table.rating")}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-neutral-200">
-                  {feedbackList.length === 0 ? (
-                    <tr>
-                      <td colSpan={5} className="px-4 py-10 text-center text-body-sm text-neutral-600">
-                        {t("noFeedback")}
-                      </td>
-                    </tr>
-                  ) : (
-                    feedbackList.map((item) => (
-                      <tr key={item.id} className="hover:bg-neutral-50">
-                        <td className="px-4 py-3 whitespace-nowrap">
-                          <div className="text-body-sm font-medium text-neutral-900">{formatDate(item.createdAt)}</div>
-                          <div className="text-caption text-neutral-600">{formatTime(item.createdAt)}</div>
-                        </td>
-                        <td className="px-4 py-3">
-                          <span
-                            className={cn(
-                              "inline-flex rounded-full border px-3 py-1 text-caption font-semibold",
-                              willUseBadgeClass(item.willUse),
-                            )}
-                          >
-                            {t(`willUseOptions.${item.willUse}` as Parameters<typeof t>[0])}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3 text-right font-data tabular-nums text-body-sm font-medium text-neutral-900">
-                          {t("scoreOutOfFive", { score: formatNum(item.helpInRealLife, 0) })}
-                        </td>
-                        <td className="px-4 py-3 text-right font-data tabular-nums text-body-sm font-medium text-neutral-900">
-                          {t("scoreOutOfFive", { score: formatNum(item.positiveImpact, 0) })}
-                        </td>
-                        <td className="px-4 py-3 text-right font-data tabular-nums text-body-sm font-semibold text-warning-700">
-                          {t("scoreOutOfFive", { score: formatNum(item.rating, 0) })}
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
+              ))}
             </div>
-          </div>
+          )}
+
+          <ul className="divide-y divide-neutral-100">
+            {feedbackList.map((item) => (
+              <li key={item.id} className="px-5 py-3.5 sm:px-6">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="flex flex-wrap items-center gap-2">
+                    <span className="text-body-sm font-semibold text-neutral-900">{formatDateTime(item.createdAt)}</span>
+                    <span className={cn("rounded-full px-2 py-0.5 text-caption font-semibold", willUseCls(item.willUse))}>
+                      {t("table.willUse")}: {t(`willUseOptions.${item.willUse}` as Parameters<typeof t>[0])}
+                    </span>
+                  </p>
+                  <p className="text-caption tabular-nums text-neutral-600">
+                    {t("table.help")} <span className="font-semibold text-neutral-900">{score(item.helpInRealLife)}</span>
+                    <span className="text-neutral-300"> · </span>
+                    {t("table.impact")} <span className="font-semibold text-neutral-900">{score(item.positiveImpact)}</span>
+                    <span className="text-neutral-300"> · </span>
+                    {t("table.rating")} <span className="font-semibold text-warning-700">★ {score(item.rating)}</span>
+                  </p>
+                </div>
+                {item.suggestions && (
+                  <p className="mt-1 whitespace-pre-wrap text-caption text-neutral-700">
+                    <span className="font-semibold text-[#147D64]">{t("suggestionsHeading")}: </span>
+                    {item.suggestions}
+                  </p>
+                )}
+                {item.dislikes && (
+                  <p className="mt-1 whitespace-pre-wrap text-caption text-neutral-700">
+                    <span className="font-semibold text-error-700">{t("dislikesHeading")}: </span>
+                    {item.dislikes}
+                  </p>
+                )}
+              </li>
+            ))}
+          </ul>
 
           {hasMore && (
-            <div className="flex justify-center">
-              <LoadMoreButton hasMore={hasMore} isLoading={isLoadingMore} onClick={loadMore} className="min-h-[48px]" />
+            <div className="flex justify-center border-t border-neutral-100 py-2">
+              <button
+                type="button"
+                onClick={loadMore}
+                disabled={isLoadingMore}
+                className="inline-flex min-h-[40px] items-center rounded-full px-4 text-body-sm font-semibold text-[#147D64] transition-colors hover:bg-[#F4FBF7] disabled:opacity-60"
+              >
+                {isLoadingMore ? tCommon("loadingMore") : tCommon("showMore")}
+              </button>
             </div>
           )}
         </>
       )}
-
-      <div className="space-y-4 pt-2">
-        <h3 className="text-h4 font-semibold text-neutral-900">{t("writtenFeedback")}</h3>
-        {writtenItems.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {writtenItems.map((item) => (
-              <div key={`written-${item.id}`} className="rounded-xl border border-neutral-200 bg-white p-5 space-y-4">
-                <div className="flex items-center justify-between pb-3 border-b border-neutral-200">
-                  <span className="text-body-sm font-medium text-neutral-600">{formatDateTime(item.createdAt)}</span>
-                  <span className="font-data tabular-nums text-body-sm font-semibold text-warning-700">
-                    ★ {t("scoreOutOfFive", { score: formatNum(item.rating, 0) })}
-                  </span>
-                </div>
-
-                {item.suggestions && (
-                  <div>
-                    <h4 className="text-caption font-semibold uppercase text-success-700 mb-1">
-                      {t("suggestionsHeading")}
-                    </h4>
-                    <p className="text-body-sm text-neutral-800 whitespace-pre-wrap">{item.suggestions}</p>
-                  </div>
-                )}
-
-                {item.dislikes && (
-                  <div>
-                    <h4 className="text-caption font-semibold uppercase text-error-700 mb-1">
-                      {t("dislikesHeading")}
-                    </h4>
-                    <p className="text-body-sm text-neutral-800 whitespace-pre-wrap">{item.dislikes}</p>
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="rounded-xl border border-dashed border-neutral-300 bg-neutral-50 p-10 text-center text-body-sm text-neutral-600">
-            {t("noWrittenFeedback")}
-          </div>
-        )}
-      </div>
-    </div>
+    </section>
   );
 }

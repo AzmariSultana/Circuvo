@@ -1648,19 +1648,29 @@
     }
   },
   "adminLayout": {
-    "portalLabel": "Admin Portal",
+    "portalLabel": "Admin portal",
     "nav": {
-      "overview": "Overview",
+      "overview": "Home",
       "analytics": "Analytics",
       "pickups": "Pickups",
       "people": "People",
-      "money": "Money",
-      "inbox": "Inbox",
-      "settings": "Settings"
+      "money": "Payments",
+      "inbox": "Decisions inbox",
+      "settings": "Settings",
+      "dealers": "Dealers & recyclers",
+      "requests": "Contact requests",
+      "finance": "Fees & accounts",
+      "auditLogs": "Audit log"
     },
     "logOut": "Log out",
     "more": "More",
-    "profileLabel": "Settings"
+    "profileLabel": "Settings",
+    "sections": {
+      "overview": "Overview",
+      "operations": "Operations",
+      "money": "Money",
+      "system": "System"
+    }
   },
   "adminLogin": {
     "errorFallback": "Login failed.",
@@ -1674,8 +1684,8 @@
   },
   "adminOverview": {
     "loading": "Loading operations overview...",
-    "pageTitle": "Operations Overview",
-    "pageSubtitle": "Period figures and items waiting on action.",
+    "pageTitle": "Operations overview",
+    "pageSubtitle": "What happened in the chosen period, and what is waiting on you.",
     "actionFailed": "Failed to load overview",
     "refresh": "Refresh",
     "refreshing": "Refreshing...",
@@ -1705,22 +1715,22 @@
       "loadFailed": "Could not load overview figures. Please try again."
     },
     "needsAttention": {
-      "title": "Needs Attention",
+      "title": "Needs attention",
       "subtitle": "Active items requiring operator follow-up.",
-      "allClear": "0 active items waiting across queues.",
-      "waitingNoOffer24h": "Waiting > 24 h with no offer",
-      "pastDateIncomplete": "Past scheduled date, incomplete",
-      "pendingCollectors": "Collectors waiting approval",
+      "allClear": "Nothing is waiting right now.",
+      "waitingNoOffer24h": "No offer after 24 h",
+      "pastDateIncomplete": "Past date, not done",
+      "pendingCollectors": "Collectors to approve",
       "openComplaints": "Open complaints",
-      "cashDisputes": "Cash disputes (not received)",
-      "pendingWasteReviews": "AI scans flagged for review",
-      "supportOpen": "Open support conversations",
+      "cashDisputes": "Cash disputes",
+      "pendingWasteReviews": "AI scans to review",
+      "supportOpen": "Open support chats",
       "supportUnreadTag": "{count} unread",
       "pendingHandovers": "Pending handovers"
     },
     "sections": {
       "operations": {
-        "title": "Live Operations & Stock Flow",
+        "title": "Operations",
         "activePickups": "In-flight pickups",
         "activeBreakdown": "Pending {pending} · Assigned {assigned} · En route {enRoute} · Arrived {arrived} · Weighing {verifyingWeights}",
         "stoppedPickups": "Stopped pickups",
@@ -1748,7 +1758,7 @@
         "pastDateIncomplete": "Past date, not completed"
       },
       "scrap": {
-        "title": "Scrap Collected",
+        "title": "Scrap collected",
         "totalKg": "Total weight collected",
         "categoryHeading": "Category",
         "weightHeading": "Weight",
@@ -1780,7 +1790,7 @@
         "cashDisputesInPeriod": "{count} raised in period"
       },
       "quality": {
-        "title": "Quality & Speed",
+        "title": "Quality and speed",
         "averageRating": "Average collector rating",
         "ratingValue": "{value} / 5 ({count} ratings)",
         "ratingEmpty": "No ratings in period",
@@ -1795,7 +1805,7 @@
         "noCompletedPickups": "No completed pickups"
       },
       "platformCost": {
-        "title": "Platform Cost Proxies",
+        "title": "Platform usage",
         "aiScansPeriod": "AI waste scans (period)",
         "aiScansTodayMonth": "AI scans today / this month",
         "todayMonthValue": "{today} today · {month} this month",
@@ -1894,7 +1904,10 @@
       "kgUnit": "kg",
       "verificationDocument": "Verification document",
       "viewDocument": "View NID / document",
-      "noDocument": "Not uploaded"
+      "noDocument": "Not uploaded",
+      "pickupsShort": "{count, plural, one {# pickup} other {# pickups}}",
+      "kmUnit": "km",
+      "noVisibleChanges": "Same values as now."
     },
     "rejectModal": {
       "title": "Reject Collector",
@@ -1907,8 +1920,8 @@
   },
   "adminMarketPrices": {
     "loading": "Loading market prices...",
-    "pageTitle": "Market Prices",
-    "pageSubtitle": "Update base per-kg price ranges shown to households and collectors.",
+    "pageTitle": "Market prices",
+    "pageSubtitle": "Per-kg price ranges shown to households and collectors.",
     "actionFailed": "Action Failed",
     "refresh": "Refresh",
     "refreshing": "Refreshing...",
@@ -1979,31 +1992,31 @@
       "unknown": "Unknown User",
       "pickupRequestAgainst": "Related To / Against",
       "pickupLabel": "Smart Pickup #{id}",
-      "generalComplaint": "General System Complaint",
+      "generalComplaint": "General complaint",
       "against": "Against: {name} ({email})",
       "description": "Description",
-      "collectorStopReasons": "Collector's Stated Reason",
+      "collectorStopReasons": "Collector's reason",
       "stopReasonBy": "Reported by {name} on {date}",
-      "resolutionNotes": "Resolution Notes",
+      "resolutionNotes": "Resolution",
       "resolvedBy": "Resolved by {name} on {date}",
-      "updateStatus": "Update Status",
+      "updateStatus": "Update status",
       "targetReply": "Other party's response"
     },
     "modal": {
-      "title": "Update Complaint",
+      "title": "Update complaint",
       "statusLabel": "Status",
-      "notesLabel": "Resolution Notes",
+      "notesLabel": "Resolution note",
       "notesPlaceholder": "Explain how this was resolved or why it was dismissed...",
       "notesHelper": "These notes will be visible to the user who filed the complaint.",
       "cancel": "Cancel",
       "saving": "Saving...",
-      "save": "Save Changes"
+      "save": "Save"
     }
   },
   "adminPayments": {
     "loadError": "Failed to load payments ledger.",
-    "pageTitle": "Money & Payments",
-    "pageSubtitle": "Track collector payouts, settle open cash disputes, and export bounded payment logs.",
+    "pageTitle": "Payments",
+    "pageSubtitle": "Payouts to households, open cash disputes and payment exports.",
     "refresh": "Refresh",
     "exportCsv": "Export CSV",
     "exporting": "Exporting...",
@@ -2024,13 +2037,13 @@
     },
     "summary": {
       "ariaLabel": "Filtered payment totals",
-      "totalRecords": "Matching payments",
-      "completed": "Completed payouts",
-      "pending": "Pending payments",
-      "paymentsCount": "{count} payments",
+      "totalRecords": "Payments",
+      "completed": "Paid out",
+      "pending": "Waiting",
+      "paymentsCount": "{count, plural, one {# payment} other {# payments}}",
       "openDisputes": "Open cash disputes",
-      "showingDisputes": "Showing disputed cash only",
-      "filterDisputesHint": "Tap to filter open disputes"
+      "showingDisputes": "Showing disputes only",
+      "filterDisputesHint": "Show disputes"
     },
     "filters": {
       "searchPlaceholder": "Search order #XXXXXX, phone, name, or txn ID",
@@ -2046,8 +2059,8 @@
       "disputeLabel": "Cash dispute",
       "disputeAll": "All records",
       "disputeOnly": "Disputed only",
-      "dateFrom": "Created from",
-      "dateTo": "Created to",
+      "dateFrom": "From",
+      "dateTo": "To",
       "invalidDateRange": "Start date cannot be after end date.",
       "clear": "Clear filters"
     },
@@ -2966,7 +2979,7 @@
   },
   "adminPickups": {
     "title": "Pickups",
-    "subtitle": "Search, inspect, and moderate pickup orders across the network.",
+    "subtitle": "Search every pickup, check its details and step in when something is wrong.",
     "loading": "Loading pickups...",
     "searchPlaceholder": "Search #code, ID, phone, name, or email",
     "actionFailed": "Action Failed",
@@ -2985,8 +2998,8 @@
       "attentionAll": "All pickups",
       "waitingNoOffer24h": "No offer > 24h",
       "pastDateIncomplete": "Past date incomplete",
-      "dateFrom": "Scheduled from",
-      "dateTo": "Scheduled to",
+      "dateFrom": "From",
+      "dateTo": "To",
       "invalidDateRange": "Start date cannot be after end date.",
       "cityNone": "City corporation not set"
     },
@@ -3044,7 +3057,7 @@
       "working": "Applying..."
     },
     "detail": {
-      "title": "Pickup Detail",
+      "title": "Pickup",
       "loading": "Loading pickup details...",
       "close": "Close pickup details",
       "copyId": "Copy ID",
@@ -3059,8 +3072,8 @@
       "photos": "Uploaded photos",
       "photoAlt": "Pickup photo {index}",
       "householdSection": "Household",
-      "collectorSection": "Assigned Collector",
-      "viewPerson": "Inspect person",
+      "collectorSection": "Collector",
+      "viewPerson": "View profile",
       "bannedTag": "Banned",
       "unassignedCollector": "No collector assigned yet.",
       "itemsSection": "Scrap items and weights",
@@ -3101,12 +3114,14 @@
       "aiReportSection": "Vision AI check",
       "aiConfidence": "Confidence: {pct}%",
       "auditSection": "Admin audit log",
-      "previewPhotoTitle": "Pickup photo"
+      "previewPhotoTitle": "Pickup photo",
+      "kgValue": "{kg} kg",
+      "noAuditShort": "None yet"
     },
     "views": {
       "label": "Pickups workspace view",
-      "pickups": "Pickups ledger",
-      "handovers": "Collector handovers"
+      "pickups": "All pickups",
+      "handovers": "Handovers"
     }
   },
   "adminPeople": {
@@ -3149,11 +3164,11 @@
       "unverifiedEmail": "Unverified",
       "active": "Active",
       "banned": "Banned",
-      "viewDetails": "Inspect",
+      "viewDetails": "Details",
       "ban": "Ban",
       "unban": "Unban",
       "completedOfTotal": "{completed} / {total}",
-      "complaintsSummary": "{filed} filed / {against} against"
+      "complaintsSummary": "{filed} filed, {against} against"
     },
     "banModal": {
       "banTitle": "Ban {name}",
@@ -3267,8 +3282,8 @@
     }
   },
   "adminInbox": {
-    "title": "Admin Inbox",
-    "subtitle": "Oldest waiting decisions across complaints, cash disputes, AI waste reviews, collector approvals, and profile updates.",
+    "title": "Decisions inbox",
+    "subtitle": "Decisions waiting on an admin: complaints, cash disputes, photo checks, collector approvals and profile changes.",
     "loading": "Loading inbox queue...",
     "refresh": "Refresh",
     "errors": {
@@ -3280,34 +3295,34 @@
       "wasteReviewed": "AI report marked as reviewed."
     },
     "queues": {
-      "ALL": "All queues",
+      "ALL": "All",
       "complaints": "Complaints",
       "cashDisputes": "Cash disputes",
-      "wasteReviews": "AI waste reviews",
+      "wasteReviews": "Photo checks",
       "verifications": "Collector approvals",
       "profileUpdates": "Profile changes",
       "support": "Support chat"
     },
     "sla": {
-      "legend": "Items are ordered oldest-first across queues. Warning at 24h; overdue SLA breach at 48h.",
+      "legend": "Oldest first. Amber after 24 hours, red after 48 hours.",
       "waitingDaysHours": "Waiting {days}d {hours}h",
       "waitingHoursMinutes": "Waiting {hours}h {minutes}m",
       "waitingMinutes": "Waiting {minutes}m",
       "waitingJustNow": "Waiting <1m",
-      "warnTag": "24h+ aging",
-      "breachTag": "48h+ overdue"
+      "warnTag": "over 24h",
+      "breachTag": "overdue"
     },
     "complaintsView": {
-      "openQueue": "Open SLA queue",
-      "historySearch": "History & search"
+      "openQueue": "Open",
+      "historySearch": "History"
     },
     "complaintsCard": {
-      "againstLabel": "Against account",
-      "pickupLabel": "Related pickup",
-      "awaitingReply": "Waiting on the other party to submit a response."
+      "againstLabel": "Against",
+      "pickupLabel": "Pickup",
+      "awaitingReply": "Waiting for the other person to reply."
     },
     "disputeCard": {
-      "openInMoney": "Inspect in Money",
+      "openInMoney": "Open in Payments",
       "detailsLabel": "Dispute metadata",
       "disputedAt": "Escalated {date}"
     },
@@ -3317,12 +3332,12 @@
       "confidencePercent": "{value}% confidence",
       "reviewAction": "Review & decide",
       "requester": "Requester",
-      "relatedPickup": "Linked pickup",
+      "relatedPickup": "Pickup",
       "standaloneScan": "Standalone photo check",
       "classificationMeta": "Detected details",
       "objectType": "Object",
       "condition": "Condition",
-      "whyNeedsReview": "Why flagged for review",
+      "whyNeedsReview": "Why flagged",
       "aiSummary": "AI summary",
       "userDescription": "Household note"
     },
@@ -3346,8 +3361,9 @@
     },
     "verificationCard": {
       "documentLabel": "Verification document",
-      "viewDocument": "View NID / document",
-      "noDocument": "Not uploaded"
+      "viewDocument": "View document",
+      "noDocument": "not uploaded",
+      "missing": "Missing: {fields}"
     },
     "profileUpdateRejectModal": {
       "title": "Reject Profile Update",
@@ -3362,7 +3378,8 @@
       "attachmentAlt": "Attachment {index}",
       "previewTitle": "Uploaded photo preview",
       "previewAlt": "Enlarged uploaded photo",
-      "kmUnit": "km"
+      "kmUnit": "km",
+      "photoUnavailable": "Photo unavailable"
     },
     "empty": {
       "ALL": {
@@ -3433,25 +3450,25 @@
   },
   "adminSettings": {
     "title": "Settings",
-    "subtitle": "Manage daily market prices, government accounts, data sharing, and feedback.",
+    "subtitle": "Market prices, materials, government accounts and feedback.",
     "loading": "Loading settings...",
     "tabs": {
-      "marketPrices": "Market Prices",
-      "government": "Government & Data Sharing",
-      "feedback": "Survey & Feedback",
+      "marketPrices": "Market prices",
+      "government": "Government & data sharing",
+      "feedback": "Survey & feedback",
       "categories": "Materials & grading"
     },
     "government": {
-      "title": "Government Accounts",
+      "title": "Government accounts",
       "subtitle": "Create and manage login access for city corporation offices.",
       "refresh": "Refresh",
       "refreshing": "Refreshing...",
-      "createAccount": "Create Account",
+      "createAccount": "Create account",
       "loadingAccounts": "Loading government accounts...",
       "emptyAccounts": "No government accounts yet.",
       "loadError": "Couldn't load government accounts.",
       "awaitingFirstLogin": "Awaiting first login",
-      "resetPasswordButton": "Reset Password",
+      "resetPasswordButton": "Reset password",
       "deleteButton": "Delete",
       "deleteConfirmMessage": "Delete {name}'s account? This cannot be undone. Use Reset Password instead if they forgot their login password.",
       "deleteError": "Couldn't delete the account. Try again.",
@@ -3461,37 +3478,37 @@
         "DSCC": "Dhaka South City Corporation"
       },
       "dataSharing": {
-        "title": "Data Shared with Government Accounts",
-        "subtitle": "Control exactly which municipal datasets, collector records, and handover tools city corporation accounts can access.",
+        "title": "Data shared with government accounts",
+        "subtitle": "Choose what city corporation accounts can see and use.",
         "loading": "Loading sharing policy...",
         "loadError": "Couldn't load data sharing settings.",
         "saveError": "Couldn't save that change. Try again.",
         "lastUpdated": "Last updated {date}",
         "sharedBadge": "Shared",
         "hiddenBadge": "Hidden",
-        "viewInAdmin": "View in Admin",
+        "viewInAdmin": "Open",
         "overviewSummary": {
-          "label": "Municipal Overview Summary",
+          "label": "Municipal overview summary",
           "description": "Headline household participation, pickup completion, fulfillment speed, and automated insights scoped to the office's city."
         },
         "wasteAnalysisReport": {
-          "label": "Waste Analysis & Impact",
+          "label": "Waste analysis & impact",
           "description": "Category weight breakdown and recovered tonnage."
         },
         "hotspotsAndTrends": {
-          "label": "Hotspots & Daily Trends",
+          "label": "Hotspots & daily trends",
           "description": "Daily pickup and tonnage trends plus neighborhood hotspot demand rankings for municipal route planning."
         },
         "collectorDetails": {
-          "label": "Collector Directory & Fleet",
+          "label": "Collector directory & fleet",
           "description": "Approved collector names, service areas, vehicle metadata, completed pickups, ratings, and stock on hand."
         },
         "handovers": {
-          "label": "Material Handovers Queue",
+          "label": "Material handovers queue",
           "description": "Access to inspect, accept, or reject recyclable stock handover submissions from city collectors."
         },
         "reportsExport": {
-          "label": "Official Reports & Exports",
+          "label": "Official reports & exports",
           "description": "Generates printable PDF briefings and CSV downloads filtered dynamically to the sections shared above."
         }
       },
@@ -4178,14 +4195,14 @@
     }
   },
   "adminHandovers": {
-    "title": "Collector Handovers",
+    "title": "Collector handovers",
     "subtitle": "Review and confirm recyclable material handovers submitted by verified collectors across Dhaka.",
     "unknownCollector": "Unnamed collector",
     "summary": {
-      "pendingRequests": "Pending Handovers",
-      "pendingKg": "Pending Weight",
-      "acceptedVolume": "Accepted Volume",
-      "acceptedCountSub": "{count} accepted handovers",
+      "pendingRequests": "Waiting",
+      "pendingKg": "Waiting weight",
+      "acceptedVolume": "Accepted weight",
+      "acceptedCountSub": "{count, plural, one {# handover} other {# handovers}}",
       "rejected": "Rejected"
     },
     "units": {
@@ -4229,39 +4246,42 @@
       "collector": "Collector",
       "areaVehicle": "Area & Vehicle",
       "materials": "Materials",
-      "totalWeight": "Total Weight",
+      "totalWeight": "Total",
       "submitted": "Submitted",
       "reviewedAt": "Reviewed {date}",
       "status": "Status",
-      "actions": "Actions",
-      "reasonPrefix": "Reason: {reason}"
+      "actions": "Action",
+      "reasonPrefix": "Reason: {reason}",
+      "showLess": "Show less",
+      "moreCount": "+{count} more"
     },
     "actions": {
       "accept": "Accept",
       "reject": "Reject"
     },
     "acceptModal": {
-      "title": "Confirm Handover Acceptance",
+      "title": "Accept handover",
       "description": "Confirm receiving {kg} kg of recyclables submitted by {name}? Accepted stock is deducted from collector inventory.",
       "cancel": "Cancel",
       "submitting": "Accepting...",
-      "confirm": "Accept Handover"
+      "confirm": "Accept handover"
     },
     "rejectModal": {
-      "title": "Reject Handover Request",
+      "title": "Reject handover",
       "description": "Provide a reason for rejecting {name}'s {kg} kg handover submission so the collector can review and resubmit.",
       "reasonLabel": "Rejection reason",
       "placeholder": "e.g. Delivered weight did not match listed materials",
       "reasonRequired": "Please enter a rejection reason.",
       "cancel": "Cancel",
       "submitting": "Rejecting...",
-      "confirm": "Reject Handover"
-    }
+      "confirm": "Reject handover"
+    },
+    "loading": "Loading handovers..."
   },
   "adminAnalytics": {
     "loading": "Loading municipal analytics...",
-    "title": "Municipal Analytics",
-    "subtitle": "Full city-corporation superset of household participation, waste recovery, hotspots, fleet capacity, and handovers.",
+    "title": "Analytics",
+    "subtitle": "Households, pickups, weight collected, areas and handovers across both city corporations.",
     "notAvailable": "N/A",
     "controls": {
       "refresh": "Refresh",
@@ -4304,17 +4324,17 @@
     "kpis": {
       "allAreasTag": "All areas",
       "households": {
-        "title": "Participating Households",
+        "title": "Participating households",
         "registered": "{count} registered",
         "avgPerHome": "{avg} pickups/home"
       },
       "pickups": {
-        "title": "Completed Pickups",
+        "title": "Completed pickups",
         "completionRate": "{rate}% completion",
         "breakdown": "{requested} req / {inFlight} active / {cancelled} canc"
       },
       "waste": {
-        "title": "Waste Recovered",
+        "title": "Waste recovered",
         "avgPerPickup": "Avg {kg} kg/pickup",
         "avgHours": "Avg {hours} hrs",
         "noHours": "No completed timing"
@@ -4325,21 +4345,21 @@
         "weighedSub": "Recorded on the scale at pickup"
       },
       "collectors": {
-        "title": "Approved Collectors",
+        "title": "Approved collectors",
         "rating": "{rating}/5 ({count})",
         "noRating": "No ratings yet",
         "stock": "{kg} kg stock",
         "link": "View fleet"
       },
       "handovers": {
-        "title": "Pending Handovers",
+        "title": "Pending handovers",
         "pendingHeadline": "{count} ({kg} kg)",
         "acceptedRejected": "{acceptedKg} kg accepted ({acceptedCount}) / {rejectedCount} rejected",
         "link": "Review handovers"
       }
     },
     "periodStrip": {
-      "title": "Period Benchmark Comparison",
+      "title": "This month and all time",
       "activeWindow": "Selected window: {start} to {end}",
       "thisMonth": "Current Calendar Month (Dhaka)",
       "allTime": "Cumulative All-Time",
@@ -4349,14 +4369,14 @@
       "handoversKg": "Handovers (kg)"
     },
     "trends": {
-      "title": "Daily Collection Trend",
+      "title": "Daily collection",
       "windowLabel": "{days}d",
       "metricPickups": "Completed pickups",
       "metricWeight": "Recovered weight (kg)",
       "empty": "No completed collections recorded in this window."
     },
     "insights": {
-      "title": "Municipal Highlights",
+      "title": "Highlights",
       "codes": {
         "PICKUPS_INCREASED": "Completed pickups increased by {percent}% compared to the previous period.",
         "PICKUPS_DECREASED": "Completed pickups decreased by {percent}% compared to the previous period.",
@@ -4369,14 +4389,14 @@
       }
     },
     "hotspots": {
-      "title": "Collection Hotspots",
+      "title": "Most active areas",
       "subtitle": "Top areas ranked by pickup request volume and completion rate.",
       "requests": "Pickup requests",
       "rowMeta": "{total} requests · {rate}% completed · {inFlight} active",
       "empty": "No neighborhood request activity in this timeframe."
     },
     "categories": {
-      "title": "Waste Composition",
+      "title": "By material",
       "subtitle": "Verified material weights across completed collections.",
       "byWeight": "Weight",
       "byItems": "Items",

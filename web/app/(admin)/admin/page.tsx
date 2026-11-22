@@ -4,19 +4,7 @@ import { useL } from "@/lib/useL";
 
 import * as React from "react";
 import Link from "next/link";
-import {
-  RefreshCw,
-  ArrowUpRight,
-  Users,
-  Truck,
-  Clock,
-  CheckCircle2,
-  Factory,
-  TrendingUp,
-  Building2,
-  ShieldCheck,
-  Scale,
-} from "lucide-react";
+import { ChevronRight, RefreshCw } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import {
   Area,
@@ -35,11 +23,8 @@ import {
   type PeriodDelta,
   type NullablePeriodDelta,
 } from "@/lib/api/admin";
-import { PageHeader } from "@/components/PageHeader";
-import {
-  MaterialCategorySticker,
-  RecyclingHeroArtwork,
-} from "@/components/illustrations/EcoIllustrations";
+import { portalType } from "@/components/portalType";
+import { MaterialCategorySticker } from "@/components/illustrations/EcoIllustrations";
 import { resolveApiError } from "@/lib/apiError";
 import { PageContainer } from "@/components/PageContainer";
 import { ErrorBanner } from "@/components/ErrorBanner";
@@ -99,26 +84,26 @@ function deltaToneClass(delta: number | null, invertGood?: boolean): string {
   return isGood ? "text-success-700" : "text-error-700";
 }
 
+const SECTION = "rounded-3xl border border-[#DFECE5] bg-white shadow-sm";
+
 function LedgerSection({
   title,
   tag,
   children,
+  className,
 }: {
   title: string;
   tag?: string;
   children: React.ReactNode;
+  className?: string;
 }) {
   return (
-    <section className="rounded-2xl border border-[#DFECE5] bg-white overflow-hidden shadow-[0_4px_18px_-4px_rgba(13,87,71,0.04)]">
-      <div className="flex items-center justify-between gap-2 border-b border-neutral-100 bg-[#F8FCFA] px-5 py-3.5">
-        <h2 className="text-h4 font-semibold text-neutral-900">{title}</h2>
-        {tag && (
-          <span className="rounded-lg border border-neutral-200 bg-white px-2.5 py-1 text-caption font-medium text-neutral-600">
-            {tag}
-          </span>
-        )}
+    <section className={cn(SECTION, "overflow-hidden", className)}>
+      <div className="flex items-center justify-between gap-2 px-5 pt-5 sm:px-6 sm:pt-6">
+        <h2 className={portalType.sectionTitle}>{title}</h2>
+        {tag && <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-600">{tag}</span>}
       </div>
-      <dl className="divide-y divide-neutral-100">{children}</dl>
+      <dl className="mt-2 divide-y divide-neutral-100 px-5 pb-2 sm:px-6">{children}</dl>
     </section>
   );
 }
@@ -142,24 +127,18 @@ function LedgerRow({
     neutral: "text-neutral-900",
     warning: "text-warning-700",
     error: "text-error-700",
-    success: "text-success-700",
+    success: "text-neutral-900",
   }[valueTone];
 
   return (
-    <div className="flex flex-col gap-1 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4 hover:bg-neutral-50/50 transition-colors">
-      <dt className="min-w-0 text-body-sm font-medium text-neutral-700">
-        <div>{label}</div>
-        {subText && <div className="text-caption text-neutral-500 mt-0.5">{subText}</div>}
+    <div className="flex items-start justify-between gap-4 py-3">
+      <dt className="min-w-0">
+        <p className="text-body-sm text-neutral-700">{label}</p>
+        {subText && <p className="mt-0.5 text-caption text-neutral-500">{subText}</p>}
       </dt>
-      <dd className="shrink-0 sm:text-right">
-        <div className={cn("font-data tabular-nums text-data-base font-semibold", valueToneClass)}>
-          {value}
-        </div>
-        {deltaText && (
-          <div className={cn("font-data tabular-nums text-caption mt-0.5", deltaClassName ?? "text-neutral-600")}>
-            {deltaText}
-          </div>
-        )}
+      <dd className="shrink-0 text-right">
+        <p className={cn("text-body-sm font-semibold tabular-nums", valueToneClass)}>{value}</p>
+        {deltaText && <p className={cn("mt-0.5 text-caption tabular-nums", deltaClassName ?? "text-neutral-500")}>{deltaText}</p>}
       </dd>
     </div>
   );
@@ -181,40 +160,19 @@ function AttentionLink({
   tag?: string;
 }) {
   const active = count > 0;
-  const badgeClasses = !active
-    ? "bg-neutral-100 text-neutral-700 border-neutral-200"
-    : severity === "error"
-      ? "bg-error-50 text-error-700 border-error-500"
-      : "bg-warning-50 text-warning-700 border-warning-500";
-
+  const badge = !active ? "bg-neutral-100 text-neutral-500" : severity === "error" ? "bg-error-50 text-error-700" : "bg-warning-50 text-warning-700";
   return (
     <Link
       href={href}
-      className={cn(
-        "flex min-h-[48px] items-center justify-between gap-3 rounded-xl border px-4 py-2.5 transition-all focus:outline-none focus-visible:shadow-focus",
-        active
-          ? "border-[#CDE5DA] bg-white shadow-sm hover:border-primary-500 hover:bg-[#F9FCFA]"
-          : "border-neutral-200/80 bg-neutral-50/70 hover:bg-white",
-      )}
+      className="group flex min-h-[48px] items-center justify-between gap-3 py-2.5 focus:outline-none focus-visible:shadow-focus"
     >
-      <span className="flex min-w-0 items-center gap-2 text-body-sm font-medium text-neutral-900">
-        <span className="truncate">{label}</span>
-        {tag && (
-          <span className="shrink-0 rounded border border-neutral-200 bg-white px-2 py-0 text-caption text-neutral-600">
-            {tag}
-          </span>
-        )}
+      <span className="flex min-w-0 items-center gap-2">
+        <span className={cn("truncate text-body-sm", active ? "font-medium text-neutral-900" : "text-neutral-500")}>{label}</span>
+        {tag && <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-caption text-neutral-500">{tag}</span>}
       </span>
-      <span className="flex shrink-0 items-center gap-2">
-        <span
-          className={cn(
-            "inline-flex min-w-[36px] items-center justify-center rounded-lg border px-2 py-1 font-data tabular-nums text-data-sm font-semibold",
-            badgeClasses,
-          )}
-        >
-          {formattedCount}
-        </span>
-        <ArrowUpRight className="h-4 w-4 text-neutral-600" aria-hidden="true" />
+      <span className="flex shrink-0 items-center gap-1.5">
+        <span className={cn("inline-flex min-w-[32px] items-center justify-center rounded-full px-2 py-0.5 text-caption font-semibold tabular-nums", badge)}>{formattedCount}</span>
+        <ChevronRight className="h-4 w-4 text-neutral-300 transition-colors group-hover:text-[#147D64]" aria-hidden="true" />
       </span>
     </Link>
   );
@@ -403,455 +361,277 @@ export default function AdminOverviewPage() {
     : null;
 
   const trendSeries = overview?.trends ?? [];
+  const kgUnit = L("কেজি", "kg");
+  const kgSuffix = ` ${kgUnit}`;
+  const pillGroup = "inline-flex flex-wrap rounded-full border border-[#DFECE5] bg-white p-1";
+  const pillBtn = (active: boolean) =>
+    cn(
+      "min-h-[32px] rounded-full px-3 text-caption font-semibold transition-colors focus:outline-none focus-visible:shadow-focus",
+      active ? "bg-[#147D64] text-white" : "text-neutral-600 hover:bg-[#F4FBF7]",
+    );
+
+  // Waiting items, with what needs doing first.
+  const attention = overview
+    ? [
+        { key: "complaints", href: "/admin/inbox?queue=complaints", label: t("needsAttention.openComplaints"), count: overview.needsAttention.openComplaints, severity: "error" as const },
+        { key: "pastDate", href: city === "ALL" ? "/admin/pickups?attention=pastDateIncomplete" : `/admin/pickups?attention=pastDateIncomplete&city=${city}`, label: t("needsAttention.pastDateIncomplete"), count: overview.needsAttention.pastDateIncomplete, severity: "error" as const },
+        { key: "disputes", href: "/admin/money?disputed=true", label: t("needsAttention.cashDisputes"), count: overview.needsAttention.cashDisputes, severity: "error" as const },
+        { key: "support", href: "/admin/inbox?queue=support", label: t("needsAttention.supportOpen"), count: overview.needsAttention.supportOpen, severity: overview.needsAttention.supportUnread > 0 ? ("error" as const) : ("warning" as const), tag: supportTag },
+        { key: "collectors", href: "/admin/people?status=PENDING", label: t("needsAttention.pendingCollectors"), count: overview.needsAttention.pendingCollectors, severity: "warning" as const },
+        { key: "dealers", href: "/admin/dealers", label: L("যাচাইয়ের অপেক্ষায় ডিলার ও রিসাইক্লার", "Dealers and recyclers to verify"), count: pendingDealersCount, severity: "warning" as const },
+        { key: "waste", href: "/admin/inbox?queue=wasteReviews", label: t("needsAttention.pendingWasteReviews"), count: overview.needsAttention.pendingWasteReviews, severity: "warning" as const, tag: allAreasTag },
+        { key: "handovers", href: city === "ALL" ? "/admin/pickups?view=handovers&status=PENDING" : `/admin/pickups?view=handovers&status=PENDING&city=${city}`, label: t("needsAttention.pendingHandovers"), count: overview.operations.handovers.pendingCount, severity: "warning" as const },
+        { key: "noOffer", href: "/admin/pickups?attention=waitingNoOffer24h", label: t("needsAttention.waitingNoOffer24h"), count: overview.needsAttention.waitingNoOffer24h, severity: "warning" as const, tag: !overview.pickups.waitingNoOffer24h.scopedToCity ? allAreasTag : undefined },
+      ].sort((a, b) => Number(b.count > 0) - Number(a.count > 0))
+    : [];
 
   return (
     <PageContainer className="py-6 lg:py-8">
-      <div className="relative overflow-hidden rounded-3xl border border-[#D4ECE0] bg-gradient-to-br from-[#FFFFFF] via-[#F2FAF6] to-[#E2F4EB] p-5 sm:p-6 lg:p-8 shadow-[0_12px_36px_-8px_rgba(20,125,100,0.08)] flex flex-col gap-4 mb-6">
-        <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-          <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-700/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-primary-800 mb-2">
-              <ShieldCheck className="h-3.5 w-3.5 text-primary-700" aria-hidden="true" />
-              {L("সার্কুভো কেন্দ্রীয় নিয়ন্ত্রণ", "Circuvo Central Platform Controller")}
-            </span>
-            <PageHeader title={t("pageTitle")} subtitle={t("pageSubtitle")} className="mb-0" />
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
-            {updatedTimeLabel && (
-              <span className="font-data tabular-nums text-caption text-neutral-600">
-                {t("updatedAt", { time: updatedTimeLabel })}
-              </span>
-            )}
-            <button
-              type="button"
-              onClick={() => void loadOverview()}
-              disabled={isRefreshing}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#C5E3D4] bg-white/95 px-4 text-body-sm font-semibold text-neutral-900 hover:bg-white disabled:opacity-60 focus:outline-none focus-visible:shadow-focus"
-            >
-              <RefreshCw className={cn("h-4 w-4", isRefreshing && "animate-spin")} aria-hidden="true" />
-              <span>{isRefreshing ? t("refreshing") : t("refresh")}</span>
-            </button>
-            <div className="hidden xl:block w-[150px] shrink-0">
-              <RecyclingHeroArtwork className="h-[76px] w-full" />
+      <div className="flex flex-col gap-6">
+        <section className={portalType.headerCard}>
+          <div className="relative z-10 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+            <div className="min-w-0">
+              <h1 className={portalType.pageTitle}>{t("pageTitle")}</h1>
+              <p className={portalType.pageIntro}>{t("pageSubtitle")}</p>
             </div>
-          </div>
-        </div>
-
-        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-          <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t("ranges.label")}>
-            {RANGES.map((item) => (
+            <div className="flex shrink-0 items-center gap-2">
+              {updatedTimeLabel && <span className="text-caption tabular-nums text-neutral-500">{t("updatedAt", { time: updatedTimeLabel })}</span>}
               <button
-                key={item}
                 type="button"
-                aria-pressed={range === item}
-                onClick={() => setRange(item)}
-                className={cn(
-                  "min-h-[40px] rounded-xl border px-4 text-body-sm font-semibold transition-colors focus:outline-none focus-visible:shadow-focus",
-                  range === item
-                    ? "border-role-admin-700 bg-role-admin-700 text-white shadow-sm"
-                    : "border-[#C5E3D4] bg-white/90 text-neutral-800 hover:bg-white",
-                )}
+                onClick={() => void loadOverview()}
+                disabled={isRefreshing}
+                aria-label={isRefreshing ? t("refreshing") : t("refresh")}
+                title={t("refresh")}
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#DFECE5] bg-white text-neutral-600 transition-colors hover:text-[#147D64] disabled:opacity-60 focus:outline-none focus-visible:shadow-focus"
               >
-                {t(`ranges.${item}`)}
+                <RefreshCw className={cn("h-4 w-4", isRefreshing && "animate-spin")} aria-hidden="true" />
               </button>
-            ))}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t("cities.label")}>
-            {CITIES.map((item) => (
-              <button
-                key={item}
-                type="button"
-                aria-pressed={city === item}
-                onClick={() => setCity(item)}
-                className={cn(
-                  "min-h-[40px] rounded-xl border px-4 text-body-sm font-semibold transition-colors focus:outline-none focus-visible:shadow-focus",
-                  city === item
-                    ? "border-neutral-900 bg-neutral-900 text-white shadow-sm"
-                    : "border-[#C5E3D4] bg-white/90 text-neutral-800 hover:bg-white",
-                )}
-              >
-                {t(`cities.${item}`)}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* 5 Horizontal Icon-Left KPI Capsules covering all 5 Ecosystem Stakeholders */}
-        {overview && (
-          <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
-            <div className="flex items-start gap-3.5 rounded-2xl border border-white/90 bg-white/95 backdrop-blur-sm p-4 shadow-[0_4px_18px_-4px_rgba(13,87,71,0.06)]">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#FEF4E6] text-[#D97706]">
-                <Users className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <div className="min-w-0 flex-1">
-                <span className="block text-[12px] font-semibold text-neutral-500">
-                  {t("sections.people.households")}
-                </span>
-                <p className="mt-1 font-data text-[22px] font-extrabold tabular-nums text-neutral-900 leading-none">
-                  {formatNum(overview.people.households.total)}
-                </p>
-                <span className="mt-1 block text-[11px] text-neutral-500">
-                  +{formatNum(overview.people.households.newInPeriod.value)} in period
-                </span>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-3.5 rounded-2xl border border-white/90 bg-white/95 backdrop-blur-sm p-4 shadow-[0_4px_18px_-4px_rgba(13,87,71,0.06)]">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#E6F6EE] text-[#147D64]">
-                <Truck className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <div className="min-w-0 flex-1">
-                <span className="block text-[12px] font-semibold text-neutral-500">
-                  {t("sections.people.collectorsApproved")}
-                </span>
-                <p className="mt-1 font-data text-[22px] font-extrabold tabular-nums text-neutral-900 leading-none">
-                  {formatNum(overview.people.collectorsApproved.total)}
-                </p>
-                <span className="mt-1 block text-[11px] text-neutral-500">
-                  {formatNum(overview.people.collectorsWaitingApproval)} pending review
-                </span>
-              </div>
-            </div>
-
-            <Link
-              href="/admin/dealers"
-              className="flex items-start gap-3.5 rounded-2xl border border-white/90 bg-white/95 backdrop-blur-sm p-4 shadow-[0_4px_18px_-4px_rgba(13,87,71,0.06)] hover:border-primary-400 transition-colors"
-            >
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#EDF5FF] text-[#2563EB]">
-                <Factory className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <div className="min-w-0 flex-1">
-                <span className="block text-[12px] font-semibold text-neutral-500">
-                  {L("ডিলার ও রিসাইক্লার", "Dealers & Recyclers")}
-                </span>
-                <p className="mt-1 font-data text-[22px] font-extrabold tabular-nums text-neutral-900 leading-none">
-                  {formatNum(overview.people.dealersApproved?.total ?? 0)}
-                </p>
-                <span className="mt-1 block text-[11px] text-neutral-500">
-                  {formatNum(overview.people.dealersApproved?.recyclersCount ?? 0)} recyclers ·{" "}
-                  {formatNum(overview.people.dealersWaitingApproval ?? 0)} pending
-                </span>
-              </div>
-            </Link>
-
-            <div className="flex items-start gap-3.5 rounded-2xl border border-white/90 bg-white/95 backdrop-blur-sm p-4 shadow-[0_4px_18px_-4px_rgba(13,87,71,0.06)]">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#F3EEFF] text-[#6D28D9]">
-                <Clock className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <div className="min-w-0 flex-1">
-                <span className="block text-[12px] font-semibold text-neutral-500">
-                  {t("sections.operations.activePickups")}
-                </span>
-                <p className="mt-1 font-data text-[22px] font-extrabold tabular-nums text-neutral-900 leading-none">
-                  {formatNum(overview.operations.inFlightPickups.total)}
-                </p>
-                <span className="mt-1 block text-[11px] text-neutral-500">
-                  {formatNum(overview.operations.collectorStock.totalKg, 1)} {L("কেজি কালেক্টরদের কাছে মজুদ", "kg in collector stock")}
-                </span>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-3.5 rounded-2xl border border-white/90 bg-white/95 backdrop-blur-sm p-4 shadow-[0_4px_18px_-4px_rgba(13,87,71,0.06)]">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#E8F5EF] text-[#15803D]">
-                <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <div className="min-w-0 flex-1">
-                <span className="block text-[12px] font-semibold text-neutral-500">
-                  {t("sections.pickups.completed")}
-                </span>
-                <p className="mt-1 font-data text-[22px] font-extrabold tabular-nums text-neutral-900 leading-none">
-                  {formatNum(overview.pickups.completed.value)}
-                </p>
-                <span className="mt-1 block text-[11px] text-primary-700 font-semibold">
-                  {formatNum(overview.scrap.totalKg.value, 1)} {L("কেজি সংগ্রহ হয়েছে", "kg recovered")}
-                </span>
-              </div>
             </div>
           </div>
+          <div className="relative z-10 mt-4 flex flex-wrap items-center gap-2">
+            <div className={pillGroup} role="group" aria-label={t("ranges.label")}>
+              {RANGES.map((item) => (
+                <button key={item} type="button" aria-pressed={range === item} onClick={() => setRange(item)} className={pillBtn(range === item)}>
+                  {t(`ranges.${item}`)}
+                </button>
+              ))}
+            </div>
+            <div className={pillGroup} role="group" aria-label={t("cities.label")}>
+              {CITIES.map((item) => (
+                <button key={item} type="button" aria-pressed={city === item} onClick={() => setCity(item)} className={pillBtn(city === item)}>
+                  {t(`cities.${item}`)}
+                </button>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {error && (
+          <ErrorBanner>
+            <strong className="mr-2 font-semibold">{t("actionFailed")}:</strong>
+            {error}
+          </ErrorBanner>
         )}
-      </div>
 
-      {error && (
-        <ErrorBanner className="mb-6">
-          <strong className="font-semibold mr-2">{t("actionFailed")}:</strong>
-          {error}
-        </ErrorBanner>
-      )}
-
-      {overview && (
-        <div className="flex flex-col gap-6">
-          {/* Visual Row: 14-Day Collection Volume Area Chart + End-to-End Downstream Material Flow (Pathway A vs Pathway B) */}
-          <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
-            <section className="xl:col-span-7 rounded-2xl border border-[#DFECE5] bg-white overflow-hidden shadow-[0_4px_18px_-4px_rgba(13,87,71,0.04)] flex flex-col">
-              <div className="border-b border-neutral-100 bg-[#F8FCFA] px-5 py-4 flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <TrendingUp className="h-5 w-5 text-primary-700" aria-hidden="true" />
-                  <div>
-                    <h2 className="text-h4 font-semibold text-neutral-900">
-                      {L("সংগ্রহের পরিমাণ (শেষ ১৪ দিন)", "Collection Volume Trend (Last 14 Days)")}
-                    </h2>
-                    <p className="text-caption text-neutral-500">
-                      {L("প্রতিদিনের যাচাইকৃত ভাঙারির ওজন (কেজি) ও সম্পন্ন পিকআপ", "Daily verified household scrap weight (kg) and completed pickups")}
-                    </p>
-                  </div>
-                </div>
+        {overview && (
+          <>
+            {/* Headline numbers */}
+            <section aria-label={L("মূল হিসাব", "Key numbers")} className={cn(SECTION, "grid grid-cols-2 overflow-hidden lg:grid-cols-5")}>
+              {[
+                {
+                  key: "homes",
+                  href: "/admin/people",
+                  label: t("sections.people.households"),
+                  value: formatNum(overview.people.households.total),
+                  sub: L(`এই সময়ে নতুন ${formatNum(overview.people.households.newInPeriod.value)}`, `${formatNum(overview.people.households.newInPeriod.value)} new in period`),
+                },
+                {
+                  key: "collectors",
+                  href: "/admin/people",
+                  label: t("sections.people.collectorsApproved"),
+                  value: formatNum(overview.people.collectorsApproved.total),
+                  sub: L(`এই সময়ে নতুন ${formatNum(overview.people.collectorsApproved.newInPeriod.value)}`, `${formatNum(overview.people.collectorsApproved.newInPeriod.value)} new in period`),
+                },
+                {
+                  key: "dealers",
+                  href: "/admin/dealers",
+                  label: L("ডিলার ও রিসাইক্লার", "Dealers & recyclers"),
+                  value: formatNum(overview.people.dealersApproved?.total ?? 0),
+                  sub: L(
+                    `${formatNum(overview.people.dealersApproved?.recyclersCount ?? 0)} রিসাইক্লার · ${formatNum(overview.people.dealersApproved?.scrapDealersCount ?? 0)} ডিলার`,
+                    `${formatNum(overview.people.dealersApproved?.recyclersCount ?? 0)} recyclers · ${formatNum(overview.people.dealersApproved?.scrapDealersCount ?? 0)} dealers`,
+                  ),
+                },
+                {
+                  key: "inflight",
+                  href: "/admin/pickups",
+                  label: t("sections.operations.activePickups"),
+                  value: formatNum(overview.operations.inFlightPickups.total),
+                  sub: L(`কালেক্টরদের কাছে ${formatNum(overview.operations.collectorStock.totalKg, 1)} কেজি`, `${formatNum(overview.operations.collectorStock.totalKg, 1)} kg with collectors`),
+                },
+                {
+                  key: "done",
+                  href: "/admin/pickups",
+                  label: t("sections.pickups.completed"),
+                  value: formatNum(overview.pickups.completed.value),
+                  sub: L(`${formatNum(overview.scrap.totalKg.value, 1)} কেজি সংগ্রহ`, `${formatNum(overview.scrap.totalKg.value, 1)} kg collected`),
+                },
+              ].map((k, i) => (
                 <Link
-                  href="/admin/analytics"
-                  className="inline-flex items-center gap-1 text-caption font-semibold text-primary-700 hover:underline"
+                  key={k.key}
+                  href={k.href}
+                  className={cn(
+                    "group block border-neutral-100 px-5 py-5 transition-colors hover:bg-[#F8FCFA] sm:px-6",
+                    i % 2 === 0 && "border-r",
+                    i < 4 && "border-b lg:border-b-0",
+                    i % 2 === 1 && i < 4 && "lg:border-r",
+                    i === 4 && "col-span-2 lg:col-span-1",
+                  )}
                 >
-                  <span>{L("বিস্তারিত বিশ্লেষণ", "Full Analytics")}</span>
-                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                  <p className="truncate text-caption font-medium text-neutral-500 group-hover:text-[#147D64]">{k.label}</p>
+                  <p className={`${portalType.statValue} text-neutral-900`}>{k.value}</p>
+                  <p className="mt-0.5 truncate text-caption font-semibold text-[#147D64]">{k.sub}</p>
                 </Link>
-              </div>
+              ))}
+            </section>
 
-              <div className="p-5 h-[260px]">
-                {trendSeries.length > 0 ? (
-                  <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart data={trendSeries} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
-                      <defs>
-                        <linearGradient id="adminVolumeFill" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="5%" stopColor="#147D64" stopOpacity={0.28} />
-                          <stop offset="95%" stopColor="#147D64" stopOpacity={0.02} />
-                        </linearGradient>
-                      </defs>
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E8F0EC" />
-                      <XAxis
-                        dataKey="date"
-                        tickFormatter={(val: string) => {
-                          const d = new Date(`${val}T00:00:00+06:00`);
-                          return Number.isNaN(d.getTime())
-                            ? val
-                            : d.toLocaleDateString(numberLocale, { month: "short", day: "numeric" });
-                        }}
-                        tick={{ fontSize: 12, fill: "#475569", fontWeight: 500 }}
-                        axisLine={false}
-                        tickLine={false}
-                        dy={8}
-                      />
-                      <YAxis
-                        tickFormatter={(val: number) => formatNum(val, 1)}
-                        tick={{ fontSize: 12, fill: "#475569", fontWeight: 500 }}
-                        axisLine={false}
-                        tickLine={false}
-                        dx={-4}
-                      />
-                      <RechartsTooltip
-                        contentStyle={{
-                          borderRadius: "12px",
-                          border: "1px solid #D4ECE0",
-                          boxShadow: "0 4px 12px rgba(20,125,100,0.08)",
-                          fontSize: "13px",
-                        }}
-                        formatter={(value: unknown, _name: unknown, item: { payload?: { completedCount?: number } }) => [
-                          L(`${formatNum(Number(value ?? 0), 1)} কেজি (${formatNum(item?.payload?.completedCount ?? 0)}টি পিকআপ)`, `${formatNum(Number(value ?? 0), 1)} ${L("কেজি", "kg")} (${formatNum(item?.payload?.completedCount ?? 0)} pickups)`),
-                          L("উদ্ধার হওয়া পরিমাণ", "Recovered Volume"),
-                        ]}
-                      />
-                      <Area
-                        type="monotone"
-                        dataKey="weightKg"
-                        stroke="#147D64"
-                        strokeWidth={2.5}
-                        fillOpacity={1}
-                        fill="url(#adminVolumeFill)"
-                        dot={{ r: 3, fill: "#147D64", strokeWidth: 0 }}
-                        activeDot={{ r: 5, fill: "#147D64", stroke: "#FFFFFF", strokeWidth: 2 }}
-                      />
-                    </AreaChart>
-                  </ResponsiveContainer>
-                ) : (
-                  <div className="h-full flex items-center justify-center text-body-sm text-neutral-500">
-                    {L("এখনো কোনো তথ্য নেই।", "No trend data available yet.")}
-                  </div>
-                )}
+            {/* Needs attention: one list, waiting items first */}
+            <section aria-labelledby="needs-attention-heading" className={SECTION}>
+              <div className="flex flex-wrap items-start justify-between gap-2 px-5 pt-5 sm:px-6 sm:pt-6">
+                <div className="min-w-0">
+                  <h2 id="needs-attention-heading" className={portalType.sectionTitle}>{t("needsAttention.title")}</h2>
+                  <p className={portalType.sectionIntro}>
+                    {totalAttentionCount === 0
+                      ? t("needsAttention.allClear")
+                      : L(`মোট ${formatNum(totalAttentionCount)}টি কাজ অপেক্ষায়`, `${formatNum(totalAttentionCount)} items waiting`)}
+                  </p>
+                </div>
+              </div>
+              <div className="mt-2 grid grid-cols-1 gap-x-8 px-5 pb-3 sm:px-6 md:grid-cols-2 xl:grid-cols-3 [&>a]:border-b [&>a]:border-neutral-100">
+                {attention.map((a) => (
+                  <AttentionLink key={a.key} href={a.href} label={a.label} count={a.count} formattedCount={formatNum(a.count)} severity={a.severity} tag={a.tag} />
+                ))}
               </div>
             </section>
 
-            {/* End-to-End Material Traceability Card (Household -> Collector -> Pathway A / Pathway B) */}
-            <section className="xl:col-span-5 rounded-2xl border border-[#DFECE5] bg-white overflow-hidden shadow-[0_4px_18px_-4px_rgba(13,87,71,0.04)] flex flex-col">
-              <div className="border-b border-neutral-100 bg-[#F8FCFA] px-5 py-4 flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <Scale className="h-5 w-5 text-primary-700" aria-hidden="true" />
-                  <div>
-                    <h2 className="text-h4 font-semibold text-neutral-900">
-                      {L("মাল কোথায় গেল তার হিসাব", "Downstream Material Traceability")}
-                    </h2>
-                    <p className="text-caption text-neutral-500">
-                      {L("পথ ক (বাণিজ্যিক) বনাম পথ খ (সিটি কর্পোরেশন)", "Pathway A (Commercial) vs. Pathway B (Municipal)")}
-                    </p>
+            {/* Trend + where the scrap went */}
+            <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+              <section className={cn(SECTION, "flex flex-col xl:col-span-8")}>
+                <div className="flex items-start justify-between gap-3 px-5 pt-5 sm:px-6 sm:pt-6">
+                  <div className="min-w-0">
+                    <h2 className={portalType.sectionTitle}>{L("শেষ ১৪ দিনের সংগ্রহ", "Collection, last 14 days")}</h2>
+                    <p className={portalType.sectionIntro}>{L("প্রতিদিনের যাচাই করা ওজন (কেজি)", "Verified weight collected each day (kg)")}</p>
+                  </div>
+                  <Link href="/admin/analytics" className="inline-flex shrink-0 items-center gap-1 text-body-sm font-semibold text-[#147D64] hover:underline">
+                    {L("বিশ্লেষণ", "Analytics")}
+                    <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                  </Link>
+                </div>
+                <div className="h-[240px] px-3 pb-4 pt-4 sm:px-4 xl:h-auto xl:min-h-[240px] xl:flex-1">
+                  {trendSeries.length > 0 ? (
+                    <ResponsiveContainer width="100%" height="100%">
+                      <AreaChart data={trendSeries} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
+                        <defs>
+                          <linearGradient id="adminVolumeFill" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="5%" stopColor="#147D64" stopOpacity={0.2} />
+                            <stop offset="95%" stopColor="#147D64" stopOpacity={0.02} />
+                          </linearGradient>
+                        </defs>
+                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E8F0EC" />
+                        <XAxis
+                          dataKey="date"
+                          tickFormatter={(val: string) => {
+                            const d = new Date(`${val}T00:00:00+06:00`);
+                            return Number.isNaN(d.getTime()) ? val : d.toLocaleDateString(numberLocale, { month: "short", day: "numeric" });
+                          }}
+                          tick={{ fontSize: 12, fill: "#64748B" }}
+                          axisLine={false}
+                          tickLine={false}
+                          dy={8}
+                          minTickGap={16}
+                        />
+                        <YAxis tickFormatter={(val: number) => formatNum(val, 1)} tick={{ fontSize: 12, fill: "#64748B" }} axisLine={false} tickLine={false} />
+                        <RechartsTooltip
+                          contentStyle={{ borderRadius: "12px", border: "1px solid #D4ECE0", fontSize: "13px" }}
+                          formatter={(value: unknown, _name: unknown, item: { payload?: { completedCount?: number } }) => [
+                            L(
+                              `${formatNum(Number(value ?? 0), 1)} কেজি (${formatNum(item?.payload?.completedCount ?? 0)}টি পিকআপ)`,
+                              `${formatNum(Number(value ?? 0), 1)} kg (${formatNum(item?.payload?.completedCount ?? 0)} pickups)`,
+                            ),
+                            L("সংগ্রহ", "Collected"),
+                          ]}
+                        />
+                        <Area type="monotone" dataKey="weightKg" stroke="#147D64" strokeWidth={2} fillOpacity={1} fill="url(#adminVolumeFill)" dot={false} activeDot={{ r: 4, fill: "#147D64", stroke: "#FFFFFF", strokeWidth: 2 }} />
+                      </AreaChart>
+                    </ResponsiveContainer>
+                  ) : (
+                    <div className="flex h-full items-center justify-center text-body-sm text-neutral-500">{L("এখনো কোনো তথ্য নেই।", "No collection data yet.")}</div>
+                  )}
+                </div>
+              </section>
+
+              <section className={cn(SECTION, "xl:col-span-4")}>
+                <div className="flex items-start justify-between gap-3 px-5 pt-5 sm:px-6 sm:pt-6">
+                  <div className="min-w-0">
+                    <h2 className={portalType.sectionTitle}>{L("মাল কোথায় গেল", "Where the scrap went")}</h2>
+                    <p className={portalType.sectionIntro}>{L("এই সময়ে যাচাই করা হস্তান্তর", "Verified transfers in this period")}</p>
                   </div>
                 </div>
-                <Link
-                  href="/admin/dealers"
-                  className="inline-flex items-center gap-1 text-caption font-semibold text-primary-700 hover:underline"
-                >
-                  <span>{L("ক্রেতা পরিচালনা", "Manage Buyers")}</span>
-                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
-              </div>
-
-              <div className="p-5 flex-1 flex flex-col justify-between gap-3">
-                <div className="rounded-xl border border-[#D4ECE0] bg-[#F4FAF7] p-3.5 flex items-center justify-between">
-                  <div>
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-primary-800">
-                      {L("পথ ক · রিসাইক্লারের কাছে বিক্রি", "Pathway A · Sold to recyclers")}
-                    </p>
-                    <p className="text-caption text-neutral-600">
-                      {L("নিবন্ধিত রিসাইক্লার / কারখানার কাছে বিক্রি (প্রক্রিয়াকরণ নিশ্চিত নয়)", "Sold to registered recyclers / manufacturers (processing not confirmed)")}
-                    </p>
-                  </div>
-                  <span className="font-data text-h4 font-extrabold text-primary-800">
-                    {formatNum(overview.operations.dealerTransactions?.verifiedRecycledKg ?? 0, 1)} {L("কেজি", "kg")}
-                  </span>
-                </div>
-
-                <div className="rounded-xl border border-[#DCE6F5] bg-[#F5F9FF] p-3.5 flex items-center justify-between">
-                  <div>
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-info-700">
-                      {L("পথ ক · পাইকারি ও বেচাকেনা", "Pathway A · Aggregated & Traded")}
-                    </p>
-                    <p className="text-caption text-neutral-600">
-                      {L("ভাঙারি ডিলার / পাইকারের কাছে বিক্রি (রিসাইক্লিংয়ের আগে)", "Sold to Scrap Dealers / Aggregators (pre-recycling)")}
-                    </p>
-                  </div>
-                  <span className="font-data text-h4 font-extrabold text-neutral-900">
-                    {formatNum(overview.operations.dealerTransactions?.aggregatedTradedKg ?? 0, 1)} {L("কেজি", "kg")}
-                  </span>
-                </div>
-
-                <div className="rounded-xl border border-[#FCE3C0] bg-[#FFFDF7] p-3.5 flex items-center justify-between">
-                  <div>
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-warning-700">
-                      {L("পথ খ · সরকারি হস্তান্তর", "Pathway B · Government Handovers")}
-                    </p>
-                    <p className="text-caption text-neutral-600">
-                      {L("সিটি কর্পোরেশনের সংগ্রহকেন্দ্রে যাচাইকৃত হস্তান্তর", "Verified transfers to municipal collection points")}
-                    </p>
-                  </div>
-                  <span className="font-data text-h4 font-extrabold text-neutral-900">
-                    {formatNum(overview.operations.handovers.acceptedKgInPeriod.value, 1)} {L("কেজি", "kg")}
-                  </span>
-                </div>
-
-                <div className="rounded-xl border border-[#E2D6FA] bg-[#FAF8FF] p-3.5 flex items-center justify-between">
-                  <div className="flex items-center gap-2.5">
-                    <Building2 className="h-4 w-4 text-[#7C3AED]" aria-hidden="true" />
-                    <div>
-                      <p className="text-[11px] font-bold uppercase tracking-wider text-[#6D28D9]">
-                        {L("সরকারি সংগ্রহ কার্যক্রম", "Government Collection Drives")}
-                      </p>
-                      <p className="text-caption text-neutral-600">
-                        {formatNum(overview.operations.governmentPrograms?.activeCount ?? 0)} active ·{" "}
-                        {formatNum(overview.people.governmentAccounts?.total ?? 0)} gov accounts
-                      </p>
-                    </div>
-                  </div>
-                  <span className="font-data text-body-sm font-bold text-[#6D28D9]">
-                    {formatNum(overview.operations.governmentPrograms?.totalCollectedKg ?? 0, 1)} /{" "}
-                    {formatNum(overview.operations.governmentPrograms?.totalTargetKg ?? 0, 0)} {L("কেজি", "kg")}
-                  </span>
-                </div>
-              </div>
-            </section>
-          </div>
-
-          <section
-            aria-labelledby="needs-attention-heading"
-            className="rounded-2xl border border-[#DFECE5] bg-white p-5 shadow-[0_4px_18px_-4px_rgba(13,87,71,0.04)]"
-          >
-            <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3">
-              <div>
-                <h2 id="needs-attention-heading" className="text-h4 font-semibold text-neutral-900">
-                  {t("needsAttention.title")}
-                </h2>
-                <p className="text-caption text-neutral-600">{t("needsAttention.subtitle")}</p>
-              </div>
-              {totalAttentionCount === 0 && (
-                <span className="text-caption font-medium text-success-700">{t("needsAttention.allClear")}</span>
-              )}
+                <dl className="mt-2 divide-y divide-neutral-100 px-5 pb-2 sm:px-6">
+                  <LedgerRow
+                    label={L("রিসাইক্লারের কাছে বিক্রি", "Sold to recyclers")}
+                    subText={L("পথ ক · প্রক্রিয়াকরণ নিশ্চিত নয়", "Pathway A · processing not confirmed")}
+                    value={`${formatNum(overview.operations.dealerTransactions?.verifiedRecycledKg ?? 0, 1)}${kgSuffix}`}
+                  />
+                  <LedgerRow
+                    label={L("ভাঙারি ডিলারের কাছে বিক্রি", "Sold to scrap dealers")}
+                    subText={L(
+                      `পথ ক · ${formatNum(pendingDealerTxCount)}টি অপেক্ষমাণ`,
+                      `Pathway A · ${formatNum(pendingDealerTxCount)} pending`,
+                    )}
+                    value={`${formatNum(overview.operations.dealerTransactions?.aggregatedTradedKg ?? 0, 1)}${kgSuffix}`}
+                  />
+                  <LedgerRow
+                    label={L("সিটি কর্পোরেশনে হস্তান্তর", "Handed to the city")}
+                    subText={L(`পথ খ · ${formatNum(overview.operations.handovers.pendingKg, 1)} কেজি অপেক্ষমাণ`, `Pathway B · ${formatNum(overview.operations.handovers.pendingKg, 1)} kg pending`)}
+                    value={`${formatNum(overview.operations.handovers.acceptedKgInPeriod.value, 1)}${kgSuffix}`}
+                    deltaText={formatDeltaText(overview.operations.handovers.acceptedKgInPeriod, t, formatNum, { suffix: kgSuffix, decimals: 1 })}
+                    deltaClassName={deltaToneClass(overview.operations.handovers.acceptedKgInPeriod.delta)}
+                  />
+                  <LedgerRow
+                    label={L("সরকারি সংগ্রহ কার্যক্রম", "Government programs")}
+                    subText={L(
+                      `${formatNum(overview.operations.governmentPrograms?.activeCount ?? 0)}টি চলমান · ${formatNum(overview.people.governmentAccounts?.total ?? 0)}টি সরকারি অ্যাকাউন্ট`,
+                      `${formatNum(overview.operations.governmentPrograms?.activeCount ?? 0)} active · ${formatNum(overview.people.governmentAccounts?.total ?? 0)} government accounts`,
+                    )}
+                    value={`${formatNum(overview.operations.governmentPrograms?.totalCollectedKg ?? 0, 1)} / ${formatNum(overview.operations.governmentPrograms?.totalTargetKg ?? 0, 0)}${kgSuffix}`}
+                  />
+                </dl>
+              </section>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
-              <AttentionLink
-                href="/admin/pickups?attention=waitingNoOffer24h"
-                label={t("needsAttention.waitingNoOffer24h")}
-                count={overview.needsAttention.waitingNoOffer24h}
-                formattedCount={formatNum(overview.needsAttention.waitingNoOffer24h)}
-                severity="warning"
-                tag={!overview.pickups.waitingNoOffer24h.scopedToCity ? allAreasTag : undefined}
-              />
-              <AttentionLink
-                href={
-                  city === "ALL"
-                    ? "/admin/pickups?attention=pastDateIncomplete"
-                    : `/admin/pickups?attention=pastDateIncomplete&city=${city}`
-                }
-                label={t("needsAttention.pastDateIncomplete")}
-                count={overview.needsAttention.pastDateIncomplete}
-                formattedCount={formatNum(overview.needsAttention.pastDateIncomplete)}
-                severity="error"
-              />
-              <AttentionLink
-                href="/admin/people?status=PENDING"
-                label={t("needsAttention.pendingCollectors")}
-                count={overview.needsAttention.pendingCollectors}
-                formattedCount={formatNum(overview.needsAttention.pendingCollectors)}
-                severity="warning"
-              />
-              <AttentionLink
-                href="/admin/dealers"
-                label={L("যাচাইয়ের অপেক্ষায় ডিলার ও রিসাইক্লার", "Dealers & Recyclers awaiting verification")}
-                count={pendingDealersCount}
-                formattedCount={formatNum(pendingDealersCount)}
-                severity="warning"
-              />
-              <AttentionLink
-                href="/admin/inbox?queue=complaints"
-                label={t("needsAttention.openComplaints")}
-                count={overview.needsAttention.openComplaints}
-                formattedCount={formatNum(overview.needsAttention.openComplaints)}
-                severity="error"
-              />
-              <AttentionLink
-                href="/admin/money?disputed=true"
-                label={t("needsAttention.cashDisputes")}
-                count={overview.needsAttention.cashDisputes}
-                formattedCount={formatNum(overview.needsAttention.cashDisputes)}
-                severity="error"
-              />
-              <AttentionLink
-                href="/admin/inbox?queue=wasteReviews"
-                label={t("needsAttention.pendingWasteReviews")}
-                count={overview.needsAttention.pendingWasteReviews}
-                formattedCount={formatNum(overview.needsAttention.pendingWasteReviews)}
-                severity="warning"
-                tag={allAreasTag}
-              />
-              <AttentionLink
-                href="/admin/inbox?queue=support"
-                label={t("needsAttention.supportOpen")}
-                count={overview.needsAttention.supportOpen}
-                formattedCount={formatNum(overview.needsAttention.supportOpen)}
-                severity={overview.needsAttention.supportUnread > 0 ? "error" : "warning"}
-                tag={supportTag}
-              />
-              <AttentionLink
-                href={
-                  city === "ALL"
-                    ? "/admin/pickups?view=handovers&status=PENDING"
-                    : `/admin/pickups?view=handovers&status=PENDING&city=${city}`
-                }
-                label={t("needsAttention.pendingHandovers")}
-                count={overview.operations.handovers.pendingCount}
-                formattedCount={formatNum(overview.operations.handovers.pendingCount)}
-                severity="warning"
-              />
-            </div>
-          </section>
-
-          <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start">
-            <div className="xl:col-span-2">
-              <LedgerSection title={t("sections.operations.title")}>
+            {/* Details: only figures not shown above */}
+            <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-2">
+              <LedgerSection title={t("sections.pickups.title")}>
+                <LedgerRow
+                  label={t("sections.pickups.requested")}
+                  value={formatNum(overview.pickups.requested.value)}
+                  deltaText={formatDeltaText(overview.pickups.requested, t, formatNum)}
+                  deltaClassName={deltaToneClass(overview.pickups.requested.delta)}
+                />
+                <LedgerRow
+                  label={t("sections.pickups.cancelled")}
+                  value={formatNum(overview.pickups.cancelled.value)}
+                  valueTone={overview.pickups.cancelled.value > 0 ? "error" : "neutral"}
+                  deltaText={formatDeltaText(overview.pickups.cancelled, t, formatNum)}
+                  deltaClassName={deltaToneClass(overview.pickups.cancelled.delta, true)}
+                />
+                <LedgerRow
+                  label={t("sections.pickups.completionRate")}
+                  value={`${formatNum(overview.pickups.completionRatePercent.value, 1)}%`}
+                  deltaText={formatDeltaText(overview.pickups.completionRatePercent, t, formatNum, { suffix: "%", decimals: 1 })}
+                  deltaClassName={deltaToneClass(overview.pickups.completionRatePercent.delta)}
+                />
                 <LedgerRow
                   label={t("sections.operations.activePickups")}
                   subText={t("sections.operations.activeBreakdown", {
@@ -870,350 +650,154 @@ export default function AdminOverviewPage() {
                 />
                 <LedgerRow
                   label={t("sections.operations.collectorStock")}
-                  subText={t("sections.operations.collectorStockSub", {
-                    count: formatNum(overview.operations.collectorStock.collectorsWithStock),
-                  })}
-                  value={`${formatNum(overview.operations.collectorStock.totalKg, 1)} ${L("কেজি", "kg")}`}
+                  subText={t("sections.operations.collectorStockSub", { count: formatNum(overview.operations.collectorStock.collectorsWithStock) })}
+                  value={`${formatNum(overview.operations.collectorStock.totalKg, 1)}${kgSuffix}`}
+                />
+              </LedgerSection>
+
+              <LedgerSection title={t("sections.money.title")}>
+                <LedgerRow
+                  label={t("sections.money.paidBdt")}
+                  subText={t("sections.money.payoutCountSub", { count: formatNum(overview.money.paidCount.value) })}
+                  value={formatCurrency(overview.money.paidBdt.value)}
+                  deltaText={formatDeltaText(overview.money.paidBdt, t, formatNum, { prefix: "৳" })}
+                  deltaClassName={deltaToneClass(overview.money.paidBdt.delta)}
                 />
                 <LedgerRow
-                  label={L("পথ ক · ডিলার ও রিসাইক্লারের কাছে হস্তান্তর", "Pathway A · Commercial Dealer & Recycler Transfers")}
-                  subText={`${formatNum(pendingDealerTxCount)} ${L("অপেক্ষমাণ", "pending")} (${formatNum(overview.operations.dealerTransactions?.pendingKg ?? 0, 1)} ${L("কেজি", "kg")}) · ${formatCurrency(overview.operations.dealerTransactions?.acceptedValueBdtInPeriod.value ?? 0)} ${L("এই সময়ে বেচাকেনা", "traded in period")}`}
-                  value={`${formatNum(overview.operations.dealerTransactions?.acceptedKgInPeriod.value ?? 0, 1)} ${L("কেজি", "kg")}`}
-                  valueTone="success"
-                  deltaText={
-                    overview.operations.dealerTransactions
-                      ? formatDeltaText(overview.operations.dealerTransactions.acceptedKgInPeriod, t, formatNum, {
-                          suffix: " kg",
-                          decimals: 1,
+                  label={L("ডিলার ও রিসাইক্লারের কেনা", "Dealer and recycler purchases")}
+                  subText={L(
+                    `${formatNum(overview.operations.dealerTransactions?.acceptedCountInPeriod.value ?? 0)}টি যাচাই করা কেনা`,
+                    `${formatNum(overview.operations.dealerTransactions?.acceptedCountInPeriod.value ?? 0)} verified purchases`,
+                  )}
+                  value={formatCurrency(overview.operations.dealerTransactions?.acceptedValueBdtInPeriod.value ?? 0)}
+                />
+                <LedgerRow
+                  label={t("sections.money.avgBdtPerPickup")}
+                  value={formatCurrency(overview.money.avgBdtPerPickup.value)}
+                  deltaText={formatDeltaText(overview.money.avgBdtPerPickup, t, formatNum, { prefix: "৳" })}
+                  deltaClassName={deltaToneClass(overview.money.avgBdtPerPickup.delta)}
+                />
+                <LedgerRow
+                  label={t("sections.money.onlineVsCash")}
+                  subText={t("sections.money.onlineVsCashSub", {
+                    online: formatNum(overview.money.onlineVsCash.onlineBdt),
+                    onlineCount: formatNum(overview.money.onlineVsCash.onlineCount),
+                    cash: formatNum(overview.money.onlineVsCash.cashBdt),
+                    cashCount: formatNum(overview.money.onlineVsCash.cashCount),
+                  })}
+                  value={t("sections.money.onlineVsCashValue", {
+                    onlinePct: formatNum(overview.money.onlineVsCash.onlinePercent, 1),
+                    cashPct: formatNum(overview.money.onlineVsCash.cashPercent, 1),
+                  })}
+                />
+                <LedgerRow
+                  label={t("sections.money.pendingPayments")}
+                  value={t("sections.money.pendingPaymentsValue", {
+                    count: formatNum(overview.money.pendingPayments.count),
+                    amount: formatNum(overview.money.pendingPayments.amountBdt),
+                  })}
+                  valueTone={overview.money.pendingPayments.count > 0 ? "warning" : "neutral"}
+                />
+              </LedgerSection>
+
+              <LedgerSection title={t("sections.scrap.title")}>
+                <LedgerRow
+                  label={t("sections.scrap.totalKg")}
+                  value={`${formatNum(overview.scrap.totalKg.value, 1)}${kgSuffix}`}
+                  deltaText={formatDeltaText(overview.scrap.totalKg, t, formatNum, { suffix: kgSuffix, decimals: 1 })}
+                  deltaClassName={deltaToneClass(overview.scrap.totalKg.delta)}
+                />
+                {overview.scrap.byCategory.length === 0 ? (
+                  <p className="py-3 text-body-sm text-neutral-500">{t("sections.scrap.empty")}</p>
+                ) : (
+                  overview.scrap.byCategory.map((row) => (
+                    <div key={row.category} className="py-3">
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="flex min-w-0 items-center gap-2.5">
+                          <MaterialCategorySticker category={row.category} className="h-6 w-7 shrink-0" />
+                          <span className="truncate text-body-sm text-neutral-800">
+                            {KNOWN_SCRAP_CATEGORIES.has(row.category) ? t(`sections.scrap.categories.${row.category}` as Parameters<typeof t>[0]) : row.category}
+                          </span>
+                        </span>
+                        <span className="shrink-0 text-right text-body-sm tabular-nums">
+                          <span className="font-semibold text-neutral-900">{formatNum(row.kg, 1)}{kgSuffix}</span>
+                          <span className="ml-2 text-caption text-neutral-500">{formatNum(row.percent, 1)}%</span>
+                        </span>
+                      </div>
+                      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-neutral-100">
+                        <div className="h-full rounded-full bg-[#147D64]" style={{ width: `${Math.max(2, Math.min(100, row.percent))}%` }} />
+                      </div>
+                    </div>
+                  ))
+                )}
+              </LedgerSection>
+
+              <LedgerSection title={t("sections.quality.title")}>
+                <LedgerRow
+                  label={t("sections.quality.averageRating")}
+                  subText={
+                    overview.quality.averageRating.overall !== null
+                      ? t("sections.quality.ratingOverallSub", {
+                          value: formatNum(overview.quality.averageRating.overall, 2),
+                          count: formatNum(overview.quality.averageRating.overallCount),
                         })
                       : undefined
                   }
-                  deltaClassName={deltaToneClass(
-                    overview.operations.dealerTransactions?.acceptedKgInPeriod.delta ?? null,
-                  )}
-                />
-                <LedgerRow
-                  label={t("sections.operations.pendingHandovers")}
-                  subText={t("sections.operations.pendingHandoversSub", {
-                    kg: formatNum(overview.operations.handovers.pendingKg, 1),
-                  })}
                   value={
-                    <Link
-                      href={
-                        city === "ALL"
-                          ? "/admin/pickups?view=handovers&status=PENDING"
-                          : `/admin/pickups?view=handovers&status=PENDING&city=${city}`
-                      }
-                      className="inline-flex items-center gap-2 hover:underline focus:outline-none focus-visible:shadow-focus rounded"
-                    >
-                      <span>{formatNum(overview.operations.handovers.pendingCount)}</span>
-                      <span className="font-body text-caption font-semibold text-role-admin-700">
-                        {t("sections.operations.reviewHandoversLink")}
-                      </span>
-                    </Link>
+                    overview.quality.averageRating.value !== null
+                      ? t("sections.quality.ratingValue", {
+                          value: formatNum(overview.quality.averageRating.value, 2),
+                          count: formatNum(overview.quality.averageRating.countInPeriod),
+                        })
+                      : t("sections.quality.ratingEmpty")
                   }
-                  valueTone={overview.operations.handovers.pendingCount > 0 ? "warning" : "neutral"}
+                  deltaText={formatDeltaText(overview.quality.averageRating, t, formatNum, { decimals: 2 })}
+                  deltaClassName={deltaToneClass(overview.quality.averageRating.delta)}
                 />
                 <LedgerRow
-                  label={t("sections.operations.acceptedHandovers")}
-                  value={`${formatNum(overview.operations.handovers.acceptedKgInPeriod.value, 1)} ${L("কেজি", "kg")}`}
-                  valueTone="success"
-                  deltaText={formatDeltaText(overview.operations.handovers.acceptedKgInPeriod, t, formatNum, {
-                    suffix: " kg",
-                    decimals: 1,
-                  })}
-                  deltaClassName={deltaToneClass(overview.operations.handovers.acceptedKgInPeriod.delta)}
+                  label={L("এই সময়ে নতুন অভিযোগ", "Complaints filed in period")}
+                  value={formatNum(overview.quality.complaintsFiledInPeriod.value)}
+                  deltaText={formatDeltaText(overview.quality.complaintsFiledInPeriod, t, formatNum)}
+                  deltaClassName={deltaToneClass(overview.quality.complaintsFiledInPeriod.delta, true)}
+                />
+                <LedgerRow
+                  label={t("sections.quality.avgCompletionTime")}
+                  value={formatDuration(overview.quality.averageCompletionHours.value)}
+                  deltaText={formatDurationDelta(overview.quality.averageCompletionHours)}
+                  deltaClassName={deltaToneClass(overview.quality.averageCompletionHours.delta, true)}
                 />
               </LedgerSection>
-            </div>
 
-            <LedgerSection title={t("sections.people.title")}>
-              <LedgerRow
-                label={t("sections.people.households")}
-                subText={t("sections.people.newInPeriod", {
-                  count: formatNum(overview.people.households.newInPeriod.value),
-                })}
-                value={
-                  <span className="inline-flex items-center gap-2">
-                    {!overview.people.households.scopedToCity && allAreasTag && (
-                      <span className="font-body text-caption font-normal text-neutral-600">({allAreasTag})</span>
-                    )}
-                    <span>{formatNum(overview.people.households.total)}</span>
-                  </span>
-                }
-                deltaText={formatDeltaText(overview.people.households.newInPeriod, t, formatNum)}
-                deltaClassName={deltaToneClass(overview.people.households.newInPeriod.delta)}
-              />
-              <LedgerRow
-                label={t("sections.people.collectorsApproved")}
-                subText={t("sections.people.newInPeriod", {
-                  count: formatNum(overview.people.collectorsApproved.newInPeriod.value),
-                })}
-                value={formatNum(overview.people.collectorsApproved.total)}
-                deltaText={formatDeltaText(overview.people.collectorsApproved.newInPeriod, t, formatNum)}
-                deltaClassName={deltaToneClass(overview.people.collectorsApproved.newInPeriod.delta)}
-              />
-              <LedgerRow
-                label={t("sections.people.collectorsWaiting")}
-                value={formatNum(overview.people.collectorsWaitingApproval)}
-                valueTone={overview.people.collectorsWaitingApproval > 0 ? "warning" : "neutral"}
-              />
-              <LedgerRow
-                label={L("অনুমোদিত ভাঙারি ডিলার ও রিসাইক্লার", "Approved Scrap Dealers & Recyclers")}
-                subText={`${formatNum(overview.people.dealersApproved?.recyclersCount ?? 0)} Recyclers · ${formatNum(overview.people.dealersApproved?.scrapDealersCount ?? 0)} Scrap Dealers`}
-                value={
-                  <Link href="/admin/dealers" className="hover:underline text-primary-800">
-                    {formatNum(overview.people.dealersApproved?.total ?? 0)}
-                  </Link>
-                }
-              />
-              <LedgerRow
-                label={L("ট্রেড লাইসেন্স যাচাইয়ের অপেক্ষায় ডিলার", "Dealers Waiting Trade License Verification")}
-                value={formatNum(overview.people.dealersWaitingApproval ?? 0)}
-                valueTone={(overview.people.dealersWaitingApproval ?? 0) > 0 ? "warning" : "neutral"}
-              />
-              <LedgerRow
-                label={L("অনুমোদিত সরকারি অ্যাকাউন্ট", "Authorized Government Accounts")}
-                subText={L("সিটি কর্পোরেশন ও পরিবেশ সংস্থার পোর্টাল", "Municipal & Environmental Agency Portals")}
-                value={
-                  <Link href="/admin/government" className="hover:underline text-primary-800">
-                    {formatNum(overview.people.governmentAccounts?.total ?? 0)}
-                  </Link>
-                }
-              />
-            </LedgerSection>
-
-            <LedgerSection title={t("sections.pickups.title")}>
-              <LedgerRow
-                label={t("sections.pickups.requested")}
-                value={formatNum(overview.pickups.requested.value)}
-                deltaText={formatDeltaText(overview.pickups.requested, t, formatNum)}
-                deltaClassName={deltaToneClass(overview.pickups.requested.delta)}
-              />
-              <LedgerRow
-                label={t("sections.pickups.completed")}
-                value={formatNum(overview.pickups.completed.value)}
-                valueTone="success"
-                deltaText={formatDeltaText(overview.pickups.completed, t, formatNum)}
-                deltaClassName={deltaToneClass(overview.pickups.completed.delta)}
-              />
-              <LedgerRow
-                label={t("sections.pickups.cancelled")}
-                value={formatNum(overview.pickups.cancelled.value)}
-                valueTone={overview.pickups.cancelled.value > 0 ? "error" : "neutral"}
-                deltaText={formatDeltaText(overview.pickups.cancelled, t, formatNum)}
-                deltaClassName={deltaToneClass(overview.pickups.cancelled.delta, true)}
-              />
-              <LedgerRow
-                label={t("sections.pickups.completionRate")}
-                value={`${formatNum(overview.pickups.completionRatePercent.value, 1)}%`}
-                deltaText={formatDeltaText(overview.pickups.completionRatePercent, t, formatNum, {
-                  suffix: "%",
-                  decimals: 1,
-                })}
-                deltaClassName={deltaToneClass(overview.pickups.completionRatePercent.delta)}
-              />
-              <LedgerRow
-                label={t("sections.pickups.waitingNoOffer24h")}
-                subText={!overview.pickups.waitingNoOffer24h.scopedToCity ? allAreasTag : undefined}
-                value={formatNum(overview.pickups.waitingNoOffer24h.count)}
-                valueTone={overview.pickups.waitingNoOffer24h.count > 0 ? "warning" : "neutral"}
-              />
-              <LedgerRow
-                label={t("sections.pickups.pastDateIncomplete")}
-                value={formatNum(overview.pickups.pastDateIncomplete)}
-                valueTone={overview.pickups.pastDateIncomplete > 0 ? "error" : "neutral"}
-              />
-            </LedgerSection>
-
-            <LedgerSection title={t("sections.scrap.title")}>
-              <LedgerRow
-                label={t("sections.scrap.totalKg")}
-                value={`${formatNum(overview.scrap.totalKg.value, 1)} ${L("কেজি", "kg")}`}
-                deltaText={formatDeltaText(overview.scrap.totalKg, t, formatNum, {
-                  suffix: " kg",
-                  decimals: 1,
-                })}
-                deltaClassName={deltaToneClass(overview.scrap.totalKg.delta)}
-              />
-              <div className="px-5 py-3.5">
-                {overview.scrap.byCategory.length === 0 ? (
-                  <p className="text-body-sm text-neutral-600">{t("sections.scrap.empty")}</p>
-                ) : (
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left border-collapse">
-                      <thead>
-                        <tr className="border-b border-neutral-200 text-caption font-semibold text-neutral-600">
-                          <th className="py-2 pr-3 font-semibold">{t("sections.scrap.categoryHeading")}</th>
-                          <th className="py-2 px-3 text-right font-semibold">{t("sections.scrap.weightHeading")}</th>
-                          <th className="py-2 pl-3 text-right font-semibold">{t("sections.scrap.shareHeading")}</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-neutral-100">
-                        {overview.scrap.byCategory.map((row) => (
-                          <tr key={row.category} className="text-body-sm text-neutral-900 hover:bg-[#F8FCFA]">
-                            <td className="py-2.5 pr-3 font-semibold">
-                              <div className="flex items-center gap-2.5">
-                                <MaterialCategorySticker category={row.category} className="h-7 w-8" />
-                                <span>
-                                  {KNOWN_SCRAP_CATEGORIES.has(row.category)
-                                    ? t(`sections.scrap.categories.${row.category}` as Parameters<typeof t>[0])
-                                    : row.category}
-                                </span>
-                              </div>
-                            </td>
-                            <td className="py-2.5 px-3 text-right font-data tabular-nums font-bold text-[#147D64]">
-                              {formatNum(row.kg, 1)} {L("কেজি", "kg")}
-                            </td>
-                            <td className="py-2.5 pl-3 text-right font-data tabular-nums text-neutral-700">
-                              <div className="inline-flex items-center gap-2">
-                                <div className="hidden sm:block h-2 w-16 rounded-full bg-neutral-100 overflow-hidden">
-                                  <div
-                                    className="h-full rounded-full bg-[#147D64]"
-                                    style={{ width: `${Math.max(4, Math.min(100, row.percent))}%` }}
-                                  />
-                                </div>
-                                <span className="font-semibold">{formatNum(row.percent, 1)}%</span>
-                              </div>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+              <LedgerSection title={t("sections.platformCost.title")} tag={!overview.platformCost.scopedToCity ? allAreasTag : undefined} className="xl:col-span-2">
+                <div className="grid grid-cols-1 gap-x-10 md:grid-cols-2">
+                  <div className="divide-y divide-neutral-100">
+                    <LedgerRow
+                      label={t("sections.platformCost.aiScansPeriod")}
+                      value={formatNum(overview.platformCost.aiScansInPeriod.value)}
+                      deltaText={formatDeltaText(overview.platformCost.aiScansInPeriod, t, formatNum)}
+                    />
+                    <LedgerRow
+                      label={t("sections.platformCost.aiScansTodayMonth")}
+                      value={t("sections.platformCost.todayMonthValue", {
+                        today: formatNum(overview.platformCost.aiScansToday),
+                        month: formatNum(overview.platformCost.aiScansThisMonth),
+                      })}
+                    />
                   </div>
-                )}
-              </div>
-            </LedgerSection>
-
-            <LedgerSection title={t("sections.money.title")}>
-              <LedgerRow
-                label={t("sections.money.paidBdt")}
-                subText={t("sections.money.payoutCountSub", {
-                  count: formatNum(overview.money.paidCount.value),
-                })}
-                value={formatCurrency(overview.money.paidBdt.value)}
-                valueTone="success"
-                deltaText={formatDeltaText(overview.money.paidBdt, t, formatNum, { prefix: "৳" })}
-                deltaClassName={deltaToneClass(overview.money.paidBdt.delta)}
-              />
-              <LedgerRow
-                label={L("ডিলার ও রিসাইক্লারের কেনা (পথ ক)", "Dealer & Recycler Purchases (Pathway A)")}
-                subText={`${formatNum(overview.operations.dealerTransactions?.acceptedCountInPeriod.value ?? 0)} verified commercial transactions`}
-                value={formatCurrency(overview.operations.dealerTransactions?.acceptedValueBdtInPeriod.value ?? 0)}
-                valueTone="success"
-              />
-              <LedgerRow
-                label={t("sections.money.avgBdtPerPickup")}
-                value={formatCurrency(overview.money.avgBdtPerPickup.value)}
-                deltaText={formatDeltaText(overview.money.avgBdtPerPickup, t, formatNum, { prefix: "৳" })}
-                deltaClassName={deltaToneClass(overview.money.avgBdtPerPickup.delta)}
-              />
-              <LedgerRow
-                label={t("sections.money.onlineVsCash")}
-                subText={t("sections.money.onlineVsCashSub", {
-                  online: formatNum(overview.money.onlineVsCash.onlineBdt),
-                  onlineCount: formatNum(overview.money.onlineVsCash.onlineCount),
-                  cash: formatNum(overview.money.onlineVsCash.cashBdt),
-                  cashCount: formatNum(overview.money.onlineVsCash.cashCount),
-                })}
-                value={t("sections.money.onlineVsCashValue", {
-                  onlinePct: formatNum(overview.money.onlineVsCash.onlinePercent, 1),
-                  cashPct: formatNum(overview.money.onlineVsCash.cashPercent, 1),
-                })}
-              />
-              <LedgerRow
-                label={t("sections.money.pendingPayments")}
-                value={t("sections.money.pendingPaymentsValue", {
-                  count: formatNum(overview.money.pendingPayments.count),
-                  amount: formatNum(overview.money.pendingPayments.amountBdt),
-                })}
-                valueTone={overview.money.pendingPayments.count > 0 ? "warning" : "neutral"}
-              />
-              <LedgerRow
-                label={t("sections.money.cashDisputes")}
-                subText={t("sections.money.cashDisputesInPeriod", {
-                  count: formatNum(overview.money.cashDisputes.inPeriod.value),
-                })}
-                value={t("sections.money.cashDisputesValue", {
-                  open: formatNum(overview.money.cashDisputes.openCount),
-                })}
-                valueTone={overview.money.cashDisputes.openCount > 0 ? "error" : "neutral"}
-                deltaText={formatDeltaText(overview.money.cashDisputes.inPeriod, t, formatNum)}
-                deltaClassName={deltaToneClass(overview.money.cashDisputes.inPeriod.delta, true)}
-              />
-            </LedgerSection>
-
-            <LedgerSection title={t("sections.quality.title")}>
-              <LedgerRow
-                label={t("sections.quality.averageRating")}
-                subText={
-                  overview.quality.averageRating.overall !== null
-                    ? t("sections.quality.ratingOverallSub", {
-                        value: formatNum(overview.quality.averageRating.overall, 2),
-                        count: formatNum(overview.quality.averageRating.overallCount),
-                      })
-                    : undefined
-                }
-                value={
-                  overview.quality.averageRating.value !== null
-                    ? t("sections.quality.ratingValue", {
-                        value: formatNum(overview.quality.averageRating.value, 2),
-                        count: formatNum(overview.quality.averageRating.countInPeriod),
-                      })
-                    : t("sections.quality.ratingEmpty")
-                }
-                deltaText={formatDeltaText(overview.quality.averageRating, t, formatNum, { decimals: 2 })}
-                deltaClassName={deltaToneClass(overview.quality.averageRating.delta)}
-              />
-              <LedgerRow
-                label={t("sections.quality.openComplaints")}
-                subText={t("sections.quality.complaintsFiledInPeriod", {
-                  count: formatNum(overview.quality.complaintsFiledInPeriod.value),
-                })}
-                value={formatNum(overview.quality.openComplaints)}
-                valueTone={overview.quality.openComplaints > 0 ? "error" : "neutral"}
-                deltaText={formatDeltaText(overview.quality.complaintsFiledInPeriod, t, formatNum)}
-                deltaClassName={deltaToneClass(overview.quality.complaintsFiledInPeriod.delta, true)}
-              />
-              <LedgerRow
-                label={t("sections.quality.avgCompletionTime")}
-                value={formatDuration(overview.quality.averageCompletionHours.value)}
-                deltaText={formatDurationDelta(overview.quality.averageCompletionHours)}
-                deltaClassName={deltaToneClass(overview.quality.averageCompletionHours.delta, true)}
-              />
-            </LedgerSection>
-
-            <LedgerSection
-              title={t("sections.platformCost.title")}
-              tag={!overview.platformCost.scopedToCity ? allAreasTag : undefined}
-            >
-              <LedgerRow
-                label={t("sections.platformCost.aiScansPeriod")}
-                value={formatNum(overview.platformCost.aiScansInPeriod.value)}
-                deltaText={formatDeltaText(overview.platformCost.aiScansInPeriod, t, formatNum)}
-                deltaClassName="text-neutral-600"
-              />
-              <LedgerRow
-                label={t("sections.platformCost.aiScansTodayMonth")}
-                value={t("sections.platformCost.todayMonthValue", {
-                  today: formatNum(overview.platformCost.aiScansToday),
-                  month: formatNum(overview.platformCost.aiScansThisMonth),
-                })}
-              />
-              <LedgerRow
-                label={t("sections.platformCost.photoUploadsPeriod")}
-                value={formatNum(overview.platformCost.photoUploadsInPeriod.value)}
-                deltaText={formatDeltaText(overview.platformCost.photoUploadsInPeriod, t, formatNum)}
-                deltaClassName="text-neutral-600"
-              />
-              <LedgerRow
-                label={t("sections.platformCost.photoUploadsMonth")}
-                value={formatNum(overview.platformCost.photoUploadsThisMonth)}
-              />
-            </LedgerSection>
-          </div>
-        </div>
-      )}
+                  <div className="divide-y divide-neutral-100">
+                    <LedgerRow
+                      label={t("sections.platformCost.photoUploadsPeriod")}
+                      value={formatNum(overview.platformCost.photoUploadsInPeriod.value)}
+                      deltaText={formatDeltaText(overview.platformCost.photoUploadsInPeriod, t, formatNum)}
+                    />
+                    <LedgerRow label={t("sections.platformCost.photoUploadsMonth")} value={formatNum(overview.platformCost.photoUploadsThisMonth)} />
+                  </div>
+                </div>
+              </LedgerSection>
+            </div>
+          </>
+        )}
+      </div>
     </PageContainer>
   );
 }

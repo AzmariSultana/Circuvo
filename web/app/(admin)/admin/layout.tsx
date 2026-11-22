@@ -1,6 +1,5 @@
 "use client";
 
-import { useL } from "@/lib/useL";
 import * as React from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -27,7 +26,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const router = useRouter();
   const pathname = usePathname() ?? "";
   const t = useTranslations("adminLayout");
-  const L = useL();
 
   React.useEffect(() => {
     let rafId: number;
@@ -63,68 +61,34 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   const navSections: DashboardNavSection[] = [
     {
+      section: t("sections.overview"),
       items: [
         { label: t("nav.overview"), href: "/admin", icon: LayoutDashboard, active: pathname === "/admin" },
-        {
-          label: t("nav.analytics"),
-          href: "/admin/analytics",
-          icon: BarChart3,
-          active: pathname.startsWith("/admin/analytics") ? true : undefined,
-        },
-        {
-          label: t("nav.pickups"),
-          href: "/admin/pickups",
-          icon: ClipboardList,
-          active: pathname.startsWith("/admin/pickups") ? true : undefined,
-        },
-        {
-          label: t("nav.people"),
-          href: "/admin/people",
-          icon: Users,
-          active: isPeopleRoute ? true : undefined,
-        },
-        {
-          label: "Dealers & Recyclers",
-          href: "/admin/dealers",
-          icon: Building2,
-          active: pathname.startsWith("/admin/dealers") ? true : undefined,
-        },
-        {
-          label: t("nav.money"),
-          href: "/admin/money",
-          icon: Banknote,
-          active: isMoneyRoute ? true : undefined,
-        },
-        {
-          label: t("nav.inbox"),
-          href: "/admin/inbox",
-          icon: Inbox,
-          active: isInboxRoute ? true : undefined,
-        },
-        {
-          label: L("আর্থিক হিসাব", "Finance"),
-          href: "/admin/finance",
-          icon: Wallet,
-          active: pathname.startsWith("/admin/finance") ? true : undefined,
-        },
-        {
-          label: L("অনুরোধ ও বার্তা", "Requests"),
-          href: "/admin/requests",
-          icon: Mail,
-          active: pathname.startsWith("/admin/requests") ? true : undefined,
-        },
-        {
-          label: L("অডিট লগ", "Audit logs"),
-          href: "/admin/audit-logs",
-          icon: ShieldAlert,
-          active: pathname.startsWith("/admin/audit-logs") ? true : undefined,
-        },
-        {
-          label: t("nav.settings"),
-          href: "/admin/settings",
-          icon: Settings,
-          active: isSettingsRoute ? true : undefined,
-        },
+        { label: t("nav.analytics"), href: "/admin/analytics", icon: BarChart3, active: pathname.startsWith("/admin/analytics") ? true : undefined },
+      ],
+    },
+    {
+      section: t("sections.operations"),
+      items: [
+        { label: t("nav.pickups"), href: "/admin/pickups", icon: ClipboardList, active: pathname.startsWith("/admin/pickups") ? true : undefined },
+        { label: t("nav.people"), href: "/admin/people", icon: Users, active: isPeopleRoute ? true : undefined },
+        { label: t("nav.dealers"), href: "/admin/dealers", icon: Building2, active: pathname.startsWith("/admin/dealers") ? true : undefined },
+        { label: t("nav.inbox"), href: "/admin/inbox", icon: Inbox, active: isInboxRoute ? true : undefined },
+        { label: t("nav.requests"), href: "/admin/requests", icon: Mail, active: pathname.startsWith("/admin/requests") ? true : undefined },
+      ],
+    },
+    {
+      section: t("sections.money"),
+      items: [
+        { label: t("nav.money"), href: "/admin/money", icon: Banknote, active: isMoneyRoute ? true : undefined },
+        { label: t("nav.finance"), href: "/admin/finance", icon: Wallet, active: pathname.startsWith("/admin/finance") ? true : undefined },
+      ],
+    },
+    {
+      section: t("sections.system"),
+      items: [
+        { label: t("nav.auditLogs"), href: "/admin/audit-logs", icon: ShieldAlert, active: pathname.startsWith("/admin/audit-logs") ? true : undefined },
+        { label: t("nav.settings"), href: "/admin/settings", icon: Settings, active: isSettingsRoute ? true : undefined },
       ],
     },
   ];

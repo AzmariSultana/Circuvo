@@ -1650,17 +1650,27 @@
   "adminLayout": {
     "portalLabel": "অ্যাডমিন পোর্টাল",
     "nav": {
-      "overview": "এক নজরে",
+      "overview": "হোম",
       "analytics": "বিশ্লেষণ",
       "pickups": "পিকআপ",
-      "people": "মানুষ",
-      "money": "টাকা",
-      "inbox": "ইনবক্স",
-      "settings": "সেটিংস"
+      "people": "ব্যবহারকারী",
+      "money": "পেমেন্ট",
+      "inbox": "সিদ্ধান্তের ইনবক্স",
+      "settings": "সেটিংস",
+      "dealers": "ডিলার ও রিসাইক্লার",
+      "requests": "যোগাযোগের অনুরোধ",
+      "finance": "ফি ও হিসাব",
+      "auditLogs": "অডিট লগ"
     },
     "logOut": "লগ আউট",
     "more": "আরও",
-    "profileLabel": "সেটিংস"
+    "profileLabel": "সেটিংস",
+    "sections": {
+      "overview": "সারসংক্ষেপ",
+      "operations": "কাজ",
+      "money": "টাকা",
+      "system": "সিস্টেম"
+    }
   },
   "adminLogin": {
     "errorFallback": "লগইন ব্যর্থ হয়েছে।",
@@ -1705,16 +1715,16 @@
       "loadFailed": "অপারেশন তথ্য লোড করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।"
     },
     "needsAttention": {
-      "title": "জরুরি করণীয়",
+      "title": "যা দেখা দরকার",
       "subtitle": "এখনই তদারকি প্রয়োজন এমন কাজগুলো।",
-      "allClear": "সব সারিতে কোনো বাকি কাজ নেই।",
-      "waitingNoOffer24h": "২৪ ঘণ্টার বেশি দাম ছাড়া অপেক্ষমাণ",
-      "pastDateIncomplete": "নির্ধারিত তারিখ পার হয়েও অসম্পন্ন",
+      "allClear": "এখন কিছু অপেক্ষায় নেই।",
+      "waitingNoOffer24h": "২৪ ঘণ্টায় কোনো দাম আসেনি",
+      "pastDateIncomplete": "তারিখ পার, হয়নি",
       "pendingCollectors": "অনুমোদনের অপেক্ষায় কালেক্টর",
-      "openComplaints": "উন্মুক্ত অভিযোগ",
-      "cashDisputes": "নগদ টাকা না পাওয়ার দাবি",
+      "openComplaints": "খোলা অভিযোগ",
+      "cashDisputes": "নগদ টাকার অভিযোগ",
       "pendingWasteReviews": "যাচাইয়ের অপেক্ষায় এআই ছবি",
-      "supportOpen": "খোলা সাপোর্ট কথোপকথন",
+      "supportOpen": "খোলা সাপোর্ট চ্যাট",
       "supportUnreadTag": "{count}টি অপঠিত",
       "pendingHandovers": "অপেক্ষমাণ হস্তান্তর"
     },
@@ -1795,7 +1805,7 @@
         "noCompletedPickups": "সম্পন্ন পিকআপ নেই"
       },
       "platformCost": {
-        "title": "প্ল্যাটফর্ম খরচ সূচক",
+        "title": "প্ল্যাটফর্ম ব্যবহার",
         "aiScansPeriod": "এআই স্ক্যান (এই সময়ে)",
         "aiScansTodayMonth": "আজ ও এই মাসে এআই স্ক্যান",
         "todayMonthValue": "আজ {today}টি · এই মাসে {month}টি",
@@ -1894,7 +1904,10 @@
       "kgUnit": "কেজি",
       "verificationDocument": "যাচাইকরণ নথি",
       "viewDocument": "এনআইডি / নথি দেখুন",
-      "noDocument": "আপলোড করা হয়নি"
+      "noDocument": "আপলোড করা হয়নি",
+      "pickupsShort": "{count, number}টি পিকআপ",
+      "kmUnit": "কিমি",
+      "noVisibleChanges": "এখনকার মতোই একই তথ্য।"
     },
     "rejectModal": {
       "title": "কালেক্টর প্রত্যাখ্যান করুন",
@@ -2002,8 +2015,8 @@
   },
   "adminPayments": {
     "loadError": "পেমেন্ট লেজার লোড করতে ব্যর্থ হয়েছে।",
-    "pageTitle": "অর্থ ও পেমেন্ট",
-    "pageSubtitle": "কালেক্টরের পেমেন্ট, নগদ আপত্তি নিষ্পত্তি এবং নির্দিষ্ট সময়ের পেমেন্ট লগ এক্সপোর্ট পরিচালনা করুন।",
+    "pageTitle": "পেমেন্ট",
+    "pageSubtitle": "পরিবারকে দেওয়া পেমেন্ট, অমীমাংসিত নগদ আপত্তি ও পেমেন্ট এক্সপোর্ট।",
     "refresh": "রিফ্রেশ",
     "exportCsv": "CSV এক্সপোর্ট",
     "exporting": "ডাউনলোড হচ্ছে...",
@@ -2024,13 +2037,13 @@
     },
     "summary": {
       "ariaLabel": "ফিল্টারকৃত পেমেন্টের সারাংশ",
-      "totalRecords": "মোট পেমেন্ট",
-      "completed": "সম্পন্ন পেমেন্ট",
-      "pending": "অপেক্ষমাণ পেমেন্ট",
-      "paymentsCount": "{count}টি পেমেন্ট",
+      "totalRecords": "পেমেন্ট",
+      "completed": "পরিশোধিত",
+      "pending": "অপেক্ষমাণ",
+      "paymentsCount": "{count, number}টি পেমেন্ট",
       "openDisputes": "অমীমাংসিত নগদ আপত্তি",
-      "showingDisputes": "শুধুমাত্র নগদ আপত্তি দেখানো হচ্ছে",
-      "filterDisputesHint": "নগদ আপত্তি ফিল্টার করতে ট্যাপ করুন"
+      "showingDisputes": "শুধু আপত্তি দেখানো হচ্ছে",
+      "filterDisputesHint": "আপত্তিগুলো দেখুন"
     },
     "filters": {
       "searchPlaceholder": "অর্ডার #XXXXXX, ফোন, নাম বা ট্রানজেকশন আইডি খুঁজুন",
@@ -2046,8 +2059,8 @@
       "disputeLabel": "নগদ আপত্তি",
       "disputeAll": "সব লেনদেন",
       "disputeOnly": "শুধু আপত্তিযুক্ত",
-      "dateFrom": "শুরু তারিখ",
-      "dateTo": "শেষ তারিখ",
+      "dateFrom": "শুরু",
+      "dateTo": "শেষ",
       "invalidDateRange": "শুরুর তারিখ শেষের তারিখের পরে হতে পারবে না।",
       "clear": "ফিল্টার মুছুন"
     },
@@ -2985,8 +2998,8 @@
       "attentionAll": "সব পিকআপ",
       "waitingNoOffer24h": "২৪ ঘণ্টার বেশি অফার নেই",
       "pastDateIncomplete": "তারিখ পেরিয়ে অসম্পূর্ণ",
-      "dateFrom": "শুরুর তারিখ",
-      "dateTo": "শেষের তারিখ",
+      "dateFrom": "থেকে",
+      "dateTo": "পর্যন্ত",
       "invalidDateRange": "শুরুর তারিখ শেষের তারিখের পরে হতে পারবে না।",
       "cityNone": "সিটি কর্পোরেশন জানা নেই"
     },
@@ -3044,7 +3057,7 @@
       "working": "প্রয়োগ হচ্ছে..."
     },
     "detail": {
-      "title": "পিকআপের বিস্তারিত",
+      "title": "পিকআপ",
       "loading": "পিকআপের বিস্তারিত লোড হচ্ছে...",
       "close": "বিস্তারিত বন্ধ করুন",
       "copyId": "আইডি কপি",
@@ -3059,7 +3072,7 @@
       "photos": "আপলোড করা ছবি",
       "photoAlt": "পিকআপ ছবি {index, number}",
       "householdSection": "গৃহস্থ",
-      "collectorSection": "বরাদ্দকৃত কালেক্টর",
+      "collectorSection": "কালেক্টর",
       "viewPerson": "প্রোফাইল দেখুন",
       "bannedTag": "নিষিদ্ধ",
       "unassignedCollector": "এখনও কোনো কালেক্টর বরাদ্দ হয়নি।",
@@ -3101,12 +3114,14 @@
       "aiReportSection": "ভিশন এআই যাচাই",
       "aiConfidence": "নিশ্চয়তা: {pct}%",
       "auditSection": "অ্যাডমিন অডিট লগ",
-      "previewPhotoTitle": "পিকআপ ছবি"
+      "previewPhotoTitle": "পিকআপ ছবি",
+      "kgValue": "{kg} কেজি",
+      "noAuditShort": "এখনো নেই"
     },
     "views": {
       "label": "পিকআপ কাজের দৃশ্যপট",
-      "pickups": "পিকআপ তালিকা",
-      "handovers": "কালেক্টর হস্তান্তর"
+      "pickups": "সব পিকআপ",
+      "handovers": "হস্তান্তর"
     }
   },
   "adminPeople": {
@@ -3267,7 +3282,7 @@
     }
   },
   "adminInbox": {
-    "title": "অ্যাডমিন ইনবক্স",
+    "title": "সিদ্ধান্তের ইনবক্স",
     "subtitle": "অভিযোগ, নগদ আপত্তি, এআই বর্জ্য পর্যালোচনা, কালেক্টর অনুমোদন ও প্রোফাইল পরিবর্তনের পুরনো কাজগুলো আগে দেখানো হয়েছে।",
     "loading": "ইনবক্স লোড হচ্ছে...",
     "refresh": "রিফ্রেশ",
@@ -3280,22 +3295,22 @@
       "wasteReviewed": "এআই রিপোর্ট পর্যালোচিত হিসেবে চিহ্নিত হয়েছে।"
     },
     "queues": {
-      "ALL": "সবগুলো",
+      "ALL": "সব",
       "complaints": "অভিযোগ",
       "cashDisputes": "নগদ আপত্তি",
-      "wasteReviews": "এআই বর্জ্য পর্যালোচনা",
+      "wasteReviews": "ছবি যাচাই",
       "verifications": "কালেক্টর অনুমোদন",
       "profileUpdates": "প্রোফাইল পরিবর্তন",
       "support": "সাপোর্ট চ্যাট"
     },
     "sla": {
-      "legend": "সব কিউ মিলিয়ে সবচেয়ে পুরনো অপেক্ষমাণ কাজগুলো উপরে দেখানো হয়েছে। ২৪ ঘণ্টায় সতর্কতা ও ৪৮ ঘণ্টায় SLA অতিক্রম।",
+      "legend": "সবচেয়ে পুরনোটা আগে। ২৪ ঘণ্টা পর হলুদ, ৪৮ ঘণ্টা পর লাল।",
       "waitingDaysHours": "অপেক্ষায় {days} দিন {hours} ঘণ্টা",
       "waitingHoursMinutes": "অপেক্ষায় {hours} ঘণ্টা {minutes} মিনিট",
       "waitingMinutes": "অপেক্ষায় {minutes} মিনিট",
       "waitingJustNow": "অপেক্ষায় <১ মিনিট",
-      "warnTag": "২৪ ঘণ্টা+",
-      "breachTag": "৪৮ ঘণ্টা+ অতিক্রান্ত"
+      "warnTag": "২৪ ঘণ্টার বেশি",
+      "breachTag": "সময় পেরিয়েছে"
     },
     "complaintsView": {
       "openQueue": "অপেক্ষমাণ তালিকা",
@@ -3346,8 +3361,9 @@
     },
     "verificationCard": {
       "documentLabel": "যাচাইকরণ নথি",
-      "viewDocument": "এনআইডি / নথি দেখুন",
-      "noDocument": "আপলোড করা হয়নি"
+      "viewDocument": "নথি দেখুন",
+      "noDocument": "আপলোড হয়নি",
+      "missing": "দেওয়া হয়নি: {fields}"
     },
     "profileUpdateRejectModal": {
       "title": "প্রোফাইল পরিবর্তন প্রত্যাখ্যান করুন",
@@ -3362,7 +3378,8 @@
       "attachmentAlt": "সংযুক্ত ছবি {index, number}",
       "previewTitle": "আপলোড করা ছবি",
       "previewAlt": "বড় আকারের ছবি",
-      "kmUnit": "কিমি"
+      "kmUnit": "কিমি",
+      "photoUnavailable": "ছবি পাওয়া যায়নি"
     },
     "empty": {
       "ALL": {
@@ -3469,7 +3486,7 @@
         "lastUpdated": "সর্বশেষ হালনাগাদ: {date}",
         "sharedBadge": "শেয়ারকৃত",
         "hiddenBadge": "গোপন",
-        "viewInAdmin": "অ্যাডমিনে দেখুন",
+        "viewInAdmin": "খুলুন",
         "overviewSummary": {
           "label": "নগর সারসংক্ষেপ",
           "description": "সংশ্লিষ্ট শহরের সক্রিয় পরিবার, পিকআপ সম্পন্নের হার, গড় সময় এবং স্বয়ংক্রিয় পর্যবেক্ষণ বার্তা।"
@@ -4182,10 +4199,10 @@
     "subtitle": "ঢাকাজুড়ে যাচাইকৃত কালেক্টরদের জমাকৃত রিসাইকেলেবল মালামাল হস্তান্তর পর্যালোচনা ও অনুমোদন করুন।",
     "unknownCollector": "নামবিহীন কালেক্টর",
     "summary": {
-      "pendingRequests": "অপেক্ষমাণ হস্তান্তর",
+      "pendingRequests": "অপেক্ষমাণ",
       "pendingKg": "অপেক্ষমাণ ওজন",
-      "acceptedVolume": "গৃহীত পরিমাণ",
-      "acceptedCountSub": "{count}টি গৃহীত হস্তান্তর",
+      "acceptedVolume": "গৃহীত ওজন",
+      "acceptedCountSub": "{count, number}টি হস্তান্তর",
       "rejected": "প্রত্যাখ্যাত"
     },
     "units": {
@@ -4229,12 +4246,14 @@
       "collector": "কালেক্টর",
       "areaVehicle": "এলাকা ও গাড়ি",
       "materials": "উপাদানসমূহ",
-      "totalWeight": "মোট ওজন",
+      "totalWeight": "মোট",
       "submitted": "জমার সময়",
       "reviewedAt": "পর্যালোচনা: {date}",
       "status": "অবস্থা",
-      "actions": "পদক্ষেপ",
-      "reasonPrefix": "কারণ: {reason}"
+      "actions": "কাজ",
+      "reasonPrefix": "কারণ: {reason}",
+      "showLess": "কম দেখুন",
+      "moreCount": "আরও {count, number}টি"
     },
     "actions": {
       "accept": "গ্রহণ করুন",
@@ -4256,11 +4275,12 @@
       "cancel": "বাতিল",
       "submitting": "প্রত্যাখ্যান করা হচ্ছে...",
       "confirm": "হস্তান্তর প্রত্যাখ্যান করুন"
-    }
+    },
+    "loading": "হস্তান্তর লোড হচ্ছে..."
   },
   "adminAnalytics": {
     "loading": "নগর পরিসংখ্যান ও বিশ্লেষণ লোড হচ্ছে...",
-    "title": "নগর বিশ্লেষণ",
+    "title": "বিশ্লেষণ",
     "subtitle": "সরকারি পোর্টালে শেয়ারকৃত সকল তথ্যের পূর্ণাঙ্গ চিত্র: পরিবারের অংশগ্রহণ, বর্জ্য উদ্ধার, হটস্পট, কালেক্টর ও হস্তান্তর।",
     "notAvailable": "প্রযোজ্য নয়",
     "controls": {
@@ -4339,7 +4359,7 @@
       }
     },
     "periodStrip": {
-      "title": "সময়কাল তুলনামূলক চিত্র",
+      "title": "এই মাস ও শুরু থেকে",
       "activeWindow": "নির্বাচিত সময়: {start} থেকে {end}",
       "thisMonth": "চলতি ক্যালেন্ডার মাস (ঢাকা)",
       "allTime": "সর্বমোট সঞ্চিত হিসাব",
@@ -4356,7 +4376,7 @@
       "empty": "এই সময়সীমায় কোনো সম্পন্ন সংগ্রহের তথ্য নেই।"
     },
     "insights": {
-      "title": "স্বয়ংক্রিয় মূল পর্যবেক্ষণ",
+      "title": "মূল কথা",
       "codes": {
         "PICKUPS_INCREASED": "আগের সময়ের তুলনায় সম্পন্ন পিকআপ {percent}% বেড়েছে।",
         "PICKUPS_DECREASED": "আগের সময়ের তুলনায় সম্পন্ন পিকআপ {percent}% কমেছে।",
@@ -4369,14 +4389,14 @@
       }
     },
     "hotspots": {
-      "title": "সংগ্রহ হটস্পট",
+      "title": "সবচেয়ে সক্রিয় এলাকা",
       "subtitle": "অনুরোধের পরিমাণ ও সম্পন্নের হার অনুযায়ী শীর্ষ এলাকা।",
       "requests": "পিকআপ অনুরোধ",
       "rowMeta": "{total}টি অনুরোধ · {rate}% সম্পন্ন · {inFlight} চলমান",
       "empty": "এই সময়সীমায় এলাকাভিত্তিক কোনো অনুরোধের তথ্য নেই।"
     },
     "categories": {
-      "title": "বর্জ্যের উপাদান বণ্টন",
+      "title": "মাল অনুযায়ী",
       "subtitle": "সম্পন্ন পিকআপ থেকে সংগৃহীত যাচাইকৃত ওজন।",
       "byWeight": "ওজন",
       "byItems": "সংখ্যা",

@@ -66,30 +66,41 @@ function ComplaintStatusForm({
     }
   };
 
+  const STATUSES: ComplaintStatus[] = ["OPEN", "IN_REVIEW", "RESOLVED", "DISMISSED"];
+  const needsNotes = status === "RESOLVED" || status === "DISMISSED";
+
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4 mt-2">
+    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+      <p className="text-caption text-neutral-500">
+        <span className="font-semibold text-neutral-800">{tComplaints("card.idLabel", { id: shortOrderCode(complaint.id) })}</span>
+        {complaint.complainant && <> · {complaint.complainant.fullName}</>}
+      </p>
+
       {error && <ErrorBanner>{error}</ErrorBanner>}
 
-      <div>
-        <label htmlFor="inbox-complaint-status" className="block text-body-sm font-medium text-neutral-800 mb-1">
-          {tComplaints("modal.statusLabel")}
-        </label>
-        <select
-          id="inbox-complaint-status"
-          value={status}
-          onChange={(e) => setStatus(e.target.value as ComplaintStatus)}
-          disabled={isSaving}
-          className="min-h-[48px] w-full rounded-xl border border-neutral-300 bg-white px-3 text-body text-neutral-900 focus:border-primary-500 focus:outline-none"
-        >
-          <option value="OPEN">{tComplaints("statuses.OPEN")}</option>
-          <option value="IN_REVIEW">{tComplaints("statuses.IN_REVIEW")}</option>
-          <option value="RESOLVED">{tComplaints("statuses.RESOLVED")}</option>
-          <option value="DISMISSED">{tComplaints("statuses.DISMISSED")}</option>
-        </select>
-      </div>
+      <fieldset>
+        <legend className="mb-1.5 text-body-sm font-semibold text-neutral-800">{tComplaints("modal.statusLabel")}</legend>
+        <div className="inline-flex flex-wrap rounded-3xl border border-[#DFECE5] bg-white p-1">
+          {STATUSES.map((st) => (
+            <button
+              key={st}
+              type="button"
+              aria-pressed={status === st}
+              disabled={isSaving}
+              onClick={() => setStatus(st)}
+              className={cn(
+                "inline-flex min-h-[34px] items-center rounded-full px-3.5 text-body-sm font-semibold transition-colors",
+                status === st ? "bg-[#147D64] text-white" : "text-neutral-600 hover:bg-[#F4FBF7]",
+              )}
+            >
+              {tComplaints(`statuses.${st}`)}
+            </button>
+          ))}
+        </div>
+      </fieldset>
 
       <div>
-        <label htmlFor="inbox-complaint-notes" className="block text-body-sm font-medium text-neutral-800 mb-1">
+        <label htmlFor="inbox-complaint-notes" className="mb-1.5 block text-body-sm font-semibold text-neutral-800">
           {tComplaints("modal.notesLabel")}
         </label>
         <textarea
@@ -100,29 +111,27 @@ function ComplaintStatusForm({
           onChange={(e) => setNotes(e.target.value)}
           placeholder={tComplaints("modal.notesPlaceholder")}
           disabled={isSaving}
-          className="w-full rounded-xl border border-neutral-300 bg-white px-3 py-2 text-body text-neutral-900 focus:border-primary-500 focus:outline-none"
+          className="w-full resize-none rounded-2xl border border-neutral-200 bg-white px-4 py-3 text-body-sm text-neutral-900 outline-none focus:border-[#147D64] focus:ring-2 focus:ring-[#147D64]/15"
         />
-        <p className="text-caption text-neutral-600 mt-1">{tComplaints("modal.notesHelper")}</p>
+        <p className={cn("mt-1 text-caption", needsNotes ? "text-neutral-600" : "text-neutral-500")}>{tComplaints("modal.notesHelper")}</p>
       </div>
 
-      <div className="flex flex-wrap justify-end gap-3 pt-2">
-        <Button
+      <div className="flex justify-end gap-2 border-t border-neutral-100 pt-4">
+        <button
           type="button"
-          variant="secondary"
           disabled={isSaving}
           onClick={onClose}
-          className="min-h-[48px] bg-white"
+          className="inline-flex min-h-[40px] items-center rounded-full border border-neutral-200 bg-white px-5 text-body-sm font-semibold text-neutral-700 hover:bg-neutral-50 disabled:opacity-50"
         >
           {tComplaints("modal.cancel")}
-        </Button>
-        <Button
+        </button>
+        <button
           type="submit"
-          variant="primary"
           disabled={isSaving}
-          className="min-h-[48px] bg-role-admin-700 hover:bg-role-admin-900"
+          className="inline-flex min-h-[40px] items-center rounded-full bg-[#147D64] px-5 text-body-sm font-semibold text-white hover:bg-[#0F6550] disabled:opacity-50"
         >
           {isSaving ? tComplaints("modal.saving") : tComplaints("modal.save")}
-        </Button>
+        </button>
       </div>
     </form>
   );
@@ -205,12 +214,12 @@ function CashDisputeForm({
     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
       <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-3 flex flex-col gap-1 text-body-sm">
         <div className="flex items-center justify-between gap-2">
-          <span className="font-data font-bold text-neutral-900">
+          <span className="font-bold text-neutral-900">
             {dispute.pickupId
               ? orderNumber(dispute.pickupId)
               : orderNumber(dispute.id)}
           </span>
-          <span className="font-data tabular-nums font-bold text-neutral-900">
+          <span className="tabular-nums font-bold text-neutral-900">
             {formattedAmount}
           </span>
         </div>
@@ -242,7 +251,7 @@ function CashDisputeForm({
             className={cn(
               "flex min-h-[48px] items-start gap-3 rounded-xl border p-3 cursor-pointer transition-colors",
               action === option
-                ? "border-role-admin-700 bg-role-admin-50"
+                ? "border-[#147D64] bg-[#F4FBF7]"
                 : "border-neutral-200 bg-white hover:bg-neutral-50",
             )}
           >
@@ -253,7 +262,7 @@ function CashDisputeForm({
               checked={action === option}
               onChange={() => setAction(option)}
               disabled={isSaving}
-              className="mt-1 h-4 w-4 text-role-admin-700 focus:ring-role-admin-500"
+              className="mt-1 h-4 w-4 text-[#147D64] focus:ring-[#147D64]"
             />
             <div className="min-w-0">
               <div className="text-body-sm font-semibold text-neutral-900">
@@ -293,7 +302,7 @@ function CashDisputeForm({
           variant="secondary"
           disabled={isSaving}
           onClick={onClose}
-          className="min-h-[48px] bg-white"
+          className="min-h-[40px] rounded-full bg-white"
         >
           {tPayments("disputeModal.cancel")}
         </Button>
@@ -301,7 +310,7 @@ function CashDisputeForm({
           type="submit"
           variant="primary"
           disabled={isSaving}
-          className="min-h-[48px] bg-role-admin-700 hover:bg-role-admin-900"
+          className="min-h-[40px] rounded-full bg-[#147D64] hover:bg-[#0F6550]"
         >
           {isSaving ? tPayments("disputeModal.submitting") : tPayments("disputeModal.submit")}
         </Button>
@@ -387,13 +396,13 @@ function WasteReviewForm({
     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
       <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-3 flex flex-col gap-2 text-body-sm">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="font-data font-bold text-neutral-900">
+          <span className="font-bold text-neutral-900">
             {tInbox("wasteCard.idLabel", { id: shortOrderCode(report.id) })}
           </span>
           {report.pickupRequest && (
             <Link
               href={`/admin/pickups?id=${encodeURIComponent(report.pickupRequest.id)}`}
-              className="font-data text-caption font-semibold text-role-admin-700 hover:underline inline-flex items-center gap-1"
+              className="text-caption font-semibold text-[#147D64] hover:underline inline-flex items-center gap-1"
             >
               <span>{orderNumber(report.pickupRequest.id)}</span>
               <ExternalLink className="h-3 w-3" aria-hidden="true" />
@@ -409,7 +418,7 @@ function WasteReviewForm({
             </span>
           )}
           {report.confidence !== null && (
-            <span className="font-data tabular-nums">
+            <span className="tabular-nums">
               {tInbox("wasteCard.confidencePercent", {
                 value: formatAdminNumber(Math.round(report.confidence * 100), locale),
               })}
@@ -494,7 +503,7 @@ function WasteReviewForm({
           variant="secondary"
           disabled={isSaving}
           onClick={onClose}
-          className="min-h-[48px] bg-white"
+          className="min-h-[40px] rounded-full bg-white"
         >
           {tInbox("wasteModal.cancel")}
         </Button>
@@ -504,7 +513,7 @@ function WasteReviewForm({
           disabled={isSaving}
           className={cn(
             "min-h-[48px]",
-            decision !== "DISMISSED" && "bg-role-admin-700 hover:bg-role-admin-900",
+            decision !== "DISMISSED" && "bg-[#147D64] hover:bg-[#0F6550]",
           )}
         >
           {isSaving ? tInbox("wasteModal.saving") : tInbox("wasteModal.save")}
@@ -597,7 +606,7 @@ function VerificationRejectForm({
           variant="secondary"
           disabled={isSaving}
           onClick={onClose}
-          className="min-h-[48px] bg-white"
+          className="min-h-[40px] rounded-full bg-white"
         >
           {tCollectors("rejectModal.cancel")}
         </Button>
@@ -710,7 +719,7 @@ function ProfileUpdateRejectForm({
           variant="secondary"
           disabled={isSaving}
           onClick={onClose}
-          className="min-h-[48px] bg-white"
+          className="min-h-[40px] rounded-full bg-white"
         >
           {tInbox("profileUpdateRejectModal.cancel")}
         </Button>

@@ -8,7 +8,6 @@ import {
   ArrowUpDown,
   Banknote,
   Download,
-  ExternalLink,
   RefreshCw,
   Search,
   X,
@@ -30,16 +29,12 @@ import { resolveApiError } from "@/lib/apiError";
 import { orderNumber } from "@/lib/orderNumber";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/Button";
-import { Card } from "@/components/Card";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { FilterPillSelect } from "@/components/FilterPillSelect";
-import { Input } from "@/components/Input";
-import { LoadMoreButton } from "@/components/LoadMoreButton";
 import { Modal } from "@/components/Modal";
 import { PageContainer } from "@/components/PageContainer";
-import { PageHeader } from "@/components/PageHeader";
+import { portalType } from "@/components/portalType";
 import { PaymentHistorySkeleton } from "@/components/PaymentHistorySkeleton";
-import { StatusPill } from "@/components/StatusPill";
 import {
   formatAdminDateTime,
   formatAdminNumber,
@@ -101,20 +96,18 @@ function MoneySearchForm({
         e.preventDefault();
         onSubmitSearch(draft.trim());
       }}
-      className="flex flex-1 min-w-[240px] max-w-md items-center gap-2"
+      className="relative w-full sm:w-72"
+      role="search"
     >
-      <Input
+      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" aria-hidden="true" />
+      <input
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
         placeholder={placeholder}
         aria-label={ariaLabel}
-        icon={<Search className="h-4 w-4 text-neutral-400" />}
-        wrapperClassName="flex-1"
-        className="min-h-[48px]"
+        className="h-10 w-full rounded-full border border-neutral-200 bg-white pl-9 pr-3 text-body-sm text-neutral-900 outline-none focus:border-[#147D64] focus:ring-2 focus:ring-[#147D64]/15"
       />
-      <Button type="submit" variant="secondary" className="min-h-[48px] bg-white shrink-0">
-        {submitLabel}
-      </Button>
+      <button type="submit" className="sr-only">{submitLabel}</button>
     </form>
   );
 }
@@ -125,6 +118,7 @@ function MoneyContent() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const t = useTranslations("adminPayments");
+  const tCommon = useTranslations("common");
   const tErrors = useTranslations("apiErrors");
   const tFields = useTranslations("apiErrorFields");
 
@@ -370,525 +364,323 @@ function MoneyContent() {
     ? t("filters.invalidDateRange")
     : actionError ?? (loadError ? loadError.message || t("loadError") : null);
 
+  const hasOpenDisputeRow = sortedPayments.some((p) => Boolean(p.cashDisputedAt) && p.status !== "COMPLETED");
+  const sortHead = (field: SortField, label: string, right = false) => (
+    <th
+      scope="col"
+      aria-sort={sortField === field ? (sortDirection === "asc" ? "ascending" : "descending") : "none"}
+      className={cn("px-4 py-2.5", right && "text-right")}
+    >
+      <button
+        type="button"
+        onClick={() => toggleSort(field)}
+        className={cn("inline-flex items-center gap-1 font-semibold hover:text-neutral-900", right && "ml-auto", sortField === field && "text-neutral-800")}
+      >
+        <span>{label}</span>
+        <ArrowUpDown className="h-3.5 w-3.5" aria-hidden="true" />
+      </button>
+    </th>
+  );
+  const banner = (cls: string, text: string, role: "status" | "alert" = "status") => (
+    <div role={role} className={cn("mb-4 rounded-2xl px-4 py-2.5 text-body-sm font-semibold", cls)}>{text}</div>
+  );
+  const statusTag = (status: string) => (
+    <span
+      className={cn(
+        "inline-flex rounded-full px-2 py-0.5 text-caption font-semibold",
+        paymentStatusTone(status) === "success"
+          ? "bg-[#EAF7F0] text-[#147D64]"
+          : paymentStatusTone(status) === "error"
+            ? "bg-error-50 text-error-700"
+            : paymentStatusTone(status) === "warning"
+              ? "bg-warning-50 text-warning-700"
+              : "bg-neutral-100 text-neutral-600",
+      )}
+    >
+      {getStatusLabel(status)}
+    </span>
+  );
+  const orderCell = (p: AdminPaymentItem) =>
+    p.pickupId ? (
+      <Link href={`/admin/pickups?id=${encodeURIComponent(p.pickupId)}`} className="font-semibold text-neutral-900 hover:text-[#147D64] hover:underline">
+        {orderNumber(p.pickupId)}
+      </Link>
+    ) : (
+      <span className="font-semibold text-neutral-900">{orderNumber(p.id)}</span>
+    );
+  const personLink = (id: string, name: string, tab: "households" | "collectors") => (
+    <Link href={`/admin/people?tab=${tab}&id=${encodeURIComponent(id)}`} className="font-medium text-neutral-900 hover:text-[#147D64] hover:underline">
+      {name}
+    </Link>
+  );
+  const resolveBtn = (p: AdminPaymentItem) => (
+    <button
+      type="button"
+      onClick={() => openDisputeModal(p)}
+      className="inline-flex min-h-[36px] items-center rounded-full bg-[#147D64] px-4 text-body-sm font-semibold text-white hover:bg-[#0F6550]"
+    >
+      {t("table.resolveDispute")}
+    </button>
+  );
+
   return (
     <PageContainer className="py-8 lg:py-10 max-w-7xl">
-      <div className="relative overflow-hidden rounded-3xl border border-[#D4ECE0] bg-gradient-to-br from-[#FFFFFF] via-[#F2FAF6] to-[#E2F4EB] p-5 sm:p-6 lg:p-7 shadow-[0_8px_28px_rgba(11,36,24,0.06)] flex flex-wrap items-center justify-between gap-4 mb-6">
-        <div className="max-w-2xl">
-          <PageHeader title={t("pageTitle")} subtitle={t("pageSubtitle")} className="mb-0" />
-        </div>
-        <div className="flex flex-col sm:items-end gap-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              variant="secondary"
-              className="min-h-[48px] bg-white gap-2"
+      <section className={cn(portalType.headerCard, "mb-6")}>
+        <div className="relative z-10 flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+          <div className="min-w-0">
+            <h1 className={portalType.pageTitle}>{t("pageTitle")}</h1>
+            <p className={portalType.pageIntro}>{t("pageSubtitle")}</p>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
               onClick={() => void handleExportCsv()}
               disabled={isExporting || hasInvalidDateRange}
+              title={t("exportHint")}
+              className="inline-flex min-h-[40px] items-center gap-2 rounded-full border border-neutral-200 bg-white px-4 text-body-sm font-semibold text-neutral-700 transition-colors hover:border-[#147D64] hover:text-[#147D64] disabled:opacity-60"
             >
               <Download className="h-4 w-4" aria-hidden="true" />
-              <span>{isExporting ? t("exporting") : t("exportCsv")}</span>
-            </Button>
-            <Button
-              variant="secondary"
-              className="min-h-[48px] bg-white gap-2"
+              {isExporting ? t("exporting") : t("exportCsv")}
+            </button>
+            <button
+              type="button"
               onClick={() => {
                 setActionError(null);
                 void reload();
               }}
               disabled={isInitialLoading}
+              aria-label={t("refresh")}
+              title={t("refresh")}
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-neutral-200 bg-white text-neutral-600 transition-colors hover:text-[#147D64] disabled:opacity-60"
             >
-              <RefreshCw
-                className={cn("h-4 w-4", isInitialLoading && "animate-spin")}
-                aria-hidden="true"
-              />
-              <span>{t("refresh")}</span>
-            </Button>
+              <RefreshCw className={cn("h-4 w-4", isInitialLoading && "animate-spin")} aria-hidden="true" />
+            </button>
           </div>
-          <p className="text-caption text-neutral-600">{t("exportHint")}</p>
         </div>
-      </div>
+      </section>
 
-      {gatewayBanner === "success" && (
-        <div role="status" className="mb-6 bg-success-50 text-success-700 p-4 rounded-xl border border-success-500">
-          {t("statusBanners.success")}
-        </div>
-      )}
-      {gatewayBanner === "fail" && (
-        <div role="alert" className="mb-6 bg-error-50 text-error-700 p-4 rounded-xl border border-error-500">
-          {t("statusBanners.fail")}
-        </div>
-      )}
-      {gatewayBanner === "cancel" && (
-        <div role="status" className="mb-6 bg-warning-50 text-warning-700 p-4 rounded-xl border border-warning-500">
-          {t("statusBanners.cancel")}
-        </div>
-      )}
+      {gatewayBanner === "success" && banner("bg-[#EAF7F0] text-[#147D64]", t("statusBanners.success"))}
+      {gatewayBanner === "fail" && banner("bg-error-50 text-error-700", t("statusBanners.fail"), "alert")}
+      {gatewayBanner === "cancel" && banner("bg-warning-50 text-warning-700", t("statusBanners.cancel"))}
+      {successMsg && banner("bg-[#EAF7F0] text-[#147D64]", successMsg)}
+      {errorBanner && <ErrorBanner className="mb-4">{errorBanner}</ErrorBanner>}
 
-      {successMsg && (
-        <div role="status" className="mb-6 bg-success-50 text-success-700 p-4 rounded-xl border border-success-500 font-medium">
-          {successMsg}
-        </div>
-      )}
-      {errorBanner && <ErrorBanner className="mb-6">{errorBanner}</ErrorBanner>}
-
-      {/* SQL Summary Strip */}
+      {/* Numbers */}
       {summary && (
-        <section aria-label={t("summary.ariaLabel")} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
-          <div className="rounded-xl border border-neutral-200 bg-white p-4">
-            <div className="text-caption font-semibold text-neutral-600">{t("summary.totalRecords")}</div>
-            <div className="font-data tabular-nums text-data-xl font-bold text-neutral-900 mt-1">
-              {formatAdminNumber(summary.totalCount, locale)}
-            </div>
+        <section
+          aria-label={t("summary.ariaLabel")}
+          className="mb-6 grid grid-cols-2 overflow-hidden rounded-3xl border border-[#DFECE5] bg-white shadow-sm lg:grid-cols-4"
+        >
+          <div className="px-5 py-4 sm:px-6">
+            <p className={portalType.statLabel}>{t("summary.totalRecords")}</p>
+            <p className={cn(portalType.statValue, "text-neutral-900")}>{formatAdminNumber(summary.totalCount, locale)}</p>
           </div>
-
-          <div className="rounded-xl border border-neutral-200 bg-white p-4">
-            <div className="text-caption font-semibold text-neutral-600">{t("summary.completed")}</div>
-            <div className="font-data tabular-nums text-data-xl font-bold text-success-700 mt-1">
-              {formatMoney(summary.completedBdt)}
-            </div>
-            <div className="font-data tabular-nums text-caption text-neutral-600 mt-1">
-              {t("summary.paymentsCount", { count: formatAdminNumber(summary.completedCount, locale) })}
-            </div>
+          <div className="border-l border-neutral-100 px-5 py-4 sm:px-6">
+            <p className={portalType.statLabel}>{t("summary.completed")}</p>
+            <p className={cn(portalType.statValue, "text-[#147D64]")}>{formatMoney(summary.completedBdt)}</p>
+            <p className="text-caption text-neutral-500">{t("summary.paymentsCount", { count: summary.completedCount })}</p>
           </div>
-
-          <div className="rounded-xl border border-neutral-200 bg-white p-4">
-            <div className="text-caption font-semibold text-neutral-600">{t("summary.pending")}</div>
-            <div className="font-data tabular-nums text-data-xl font-bold text-warning-700 mt-1">
-              {formatMoney(summary.pendingBdt)}
-            </div>
-            <div className="font-data tabular-nums text-caption text-neutral-600 mt-1">
-              {t("summary.paymentsCount", { count: formatAdminNumber(summary.pendingCount, locale) })}
-            </div>
+          <div className="border-t border-neutral-100 px-5 py-4 sm:px-6 lg:border-l lg:border-t-0">
+            <p className={portalType.statLabel}>{t("summary.pending")}</p>
+            <p className={cn(portalType.statValue, summary.pendingBdt > 0 ? "text-warning-700" : "text-neutral-900")}>{formatMoney(summary.pendingBdt)}</p>
+            <p className="text-caption text-neutral-500">{t("summary.paymentsCount", { count: summary.pendingCount })}</p>
           </div>
-
           <button
             type="button"
             onClick={() => updateUrlParams({ disputed: disputedOnly ? null : "true" })}
             aria-pressed={disputedOnly}
             className={cn(
-              "rounded-xl border p-4 text-left transition-colors min-h-[48px] focus-visible:outline-none focus-visible:shadow-focus",
-              disputedOnly
-                ? "border-error-500 bg-error-50"
-                : summary.openDisputesCount > 0
-                  ? "border-error-500 bg-white hover:bg-error-50"
-                  : "border-neutral-200 bg-white hover:bg-neutral-50",
+              "border-l border-t border-neutral-100 px-5 py-4 text-left transition-colors sm:px-6 lg:border-t-0",
+              disputedOnly ? "bg-error-50" : "hover:bg-[#FAFCFB]",
             )}
           >
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-caption font-semibold text-neutral-600">{t("summary.openDisputes")}</span>
-              {summary.openDisputesCount > 0 && (
-                <AlertTriangle className="h-4 w-4 text-error-700 shrink-0" aria-hidden="true" />
-              )}
-            </div>
-            <div
-              className={cn(
-                "font-data tabular-nums text-data-xl font-bold mt-1",
-                summary.openDisputesCount > 0 ? "text-error-700" : "text-neutral-900",
-              )}
-            >
+            <p className={portalType.statLabel}>{t("summary.openDisputes")}</p>
+            <p className={cn(portalType.statValue, summary.openDisputesCount > 0 ? "text-error-700" : "text-neutral-900")}>
               {formatAdminNumber(summary.openDisputesCount, locale)}
-            </div>
-            <div className="text-caption font-medium text-neutral-700 mt-1">
+            </p>
+            <p className={cn("text-caption", disputedOnly ? "font-semibold text-error-700" : "text-[#147D64]")}>
               {disputedOnly ? t("summary.showingDisputes") : t("summary.filterDisputesHint")}
-            </div>
+            </p>
           </button>
         </section>
       )}
 
-      {/* Filters Toolbar */}
-      <div className="rounded-xl border border-neutral-200 bg-white p-4 mb-6 flex flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <MoneySearchForm
-            key={committedSearch}
-            initialValue={committedSearch}
-            placeholder={t("filters.searchPlaceholder")}
-            ariaLabel={t("filters.searchLabel")}
-            submitLabel={t("filters.apply")}
-            onSubmitSearch={(value) => updateUrlParams({ search: value || null })}
+      {/* Filters */}
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <MoneySearchForm
+          key={committedSearch}
+          initialValue={committedSearch}
+          placeholder={t("filters.searchPlaceholder")}
+          ariaLabel={t("filters.searchLabel")}
+          submitLabel={t("filters.apply")}
+          onSubmitSearch={(value) => updateUrlParams({ search: value || null })}
+        />
+        <FilterPillSelect
+          label={t("filters.statusLabel")}
+          value={statusFilter}
+          options={statusOptions}
+          onChange={(value) => updateUrlParams({ status: value })}
+          active={statusFilter !== "ALL"}
+        />
+        <FilterPillSelect
+          label={t("filters.methodLabel")}
+          value={methodFilter}
+          options={methodOptions}
+          onChange={(value) => updateUrlParams({ paymentMethod: value })}
+          active={methodFilter !== "ALL"}
+        />
+        <label className="inline-flex h-10 items-center gap-2 rounded-full border border-neutral-200 bg-white pl-4 pr-2 text-body-sm">
+          <span className="text-neutral-500">{t("filters.dateFrom")}</span>
+          <input
+            type="date"
+            value={dateFrom}
+            onChange={(e) => updateUrlParams({ dateFrom: e.target.value || null })}
+            className="bg-transparent text-body-sm text-neutral-900 outline-none"
           />
-
-          <FilterPillSelect
-            label={t("filters.statusLabel")}
-            value={statusFilter}
-            options={statusOptions}
-            onChange={(value) => updateUrlParams({ status: value })}
-            active={statusFilter !== "ALL"}
+        </label>
+        <label className="inline-flex h-10 items-center gap-2 rounded-full border border-neutral-200 bg-white pl-4 pr-2 text-body-sm">
+          <span className="text-neutral-500">{t("filters.dateTo")}</span>
+          <input
+            type="date"
+            value={dateTo}
+            onChange={(e) => updateUrlParams({ dateTo: e.target.value || null })}
+            className="bg-transparent text-body-sm text-neutral-900 outline-none"
           />
-
-          <FilterPillSelect
-            label={t("filters.methodLabel")}
-            value={methodFilter}
-            options={methodOptions}
-            onChange={(value) => updateUrlParams({ paymentMethod: value })}
-            active={methodFilter !== "ALL"}
-          />
-
-          <FilterPillSelect
-            label={t("filters.disputeLabel")}
-            value={disputedOnly ? "true" : "ALL"}
-            options={disputeOptions}
-            onChange={(value) => updateUrlParams({ disputed: value === "true" ? "true" : null })}
-            active={disputedOnly}
-          />
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3">
-          <label className="flex items-center gap-2 text-body-sm text-neutral-700">
-            <span className="text-caption font-semibold text-neutral-600">{t("filters.dateFrom")}</span>
-            <input
-              type="date"
-              value={dateFrom}
-              onChange={(e) => updateUrlParams({ dateFrom: e.target.value || null })}
-              className="min-h-[48px] rounded-lg border border-neutral-300 bg-white px-3 text-body-sm text-neutral-900 focus:border-primary-500 focus:outline-none focus-visible:shadow-focus"
-            />
-          </label>
-
-          <label className="flex items-center gap-2 text-body-sm text-neutral-700">
-            <span className="text-caption font-semibold text-neutral-600">{t("filters.dateTo")}</span>
-            <input
-              type="date"
-              value={dateTo}
-              onChange={(e) => updateUrlParams({ dateTo: e.target.value || null })}
-              className="min-h-[48px] rounded-lg border border-neutral-300 bg-white px-3 text-body-sm text-neutral-900 focus:border-primary-500 focus:outline-none focus-visible:shadow-focus"
-            />
-          </label>
-
-          {hasActiveFilters && (
-            <Button
-              variant="ghost"
-              className="min-h-[48px] gap-1 text-neutral-700"
-              onClick={() =>
-                updateUrlParams({
-                  search: null,
-                  status: null,
-                  paymentMethod: null,
-                  disputed: null,
-                  dateFrom: null,
-                  dateTo: null,
-                })
-              }
-            >
-              <X className="h-4 w-4" aria-hidden="true" />
-              <span>{t("filters.clear")}</span>
-            </Button>
-          )}
-        </div>
+        </label>
+        {hasActiveFilters && (
+          <button
+            type="button"
+            onClick={() => updateUrlParams({ search: null, status: null, paymentMethod: null, disputed: null, dateFrom: null, dateTo: null })}
+            className="inline-flex h-10 items-center gap-1 rounded-full px-3 text-body-sm font-semibold text-neutral-600 hover:bg-neutral-100"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+            {t("filters.clear")}
+          </button>
+        )}
       </div>
 
       {isInitialLoading ? (
         <PaymentHistorySkeleton />
       ) : sortedPayments.length === 0 ? (
-        <Card className="py-16 text-center flex flex-col items-center justify-center bg-white border border-dashed border-neutral-300 shadow-none rounded-xl">
-          <Banknote className="w-12 h-12 text-neutral-400 mb-4" aria-hidden="true" />
-          <p className="text-body font-medium text-neutral-900">{t("empty.title")}</p>
-          <p className="text-body-sm text-neutral-600 mt-1 max-w-md">{t("empty.description")}</p>
-        </Card>
+        <div className="flex items-start gap-3 rounded-3xl border border-[#DFECE5] bg-white px-5 py-6 shadow-sm sm:px-6">
+          <Banknote className="mt-0.5 h-5 w-5 shrink-0 text-neutral-300" aria-hidden="true" />
+          <div>
+            <p className="text-body-sm font-semibold text-neutral-800">{t("empty.title")}</p>
+            <p className="text-caption text-neutral-500">{t("empty.description")}</p>
+          </div>
+        </div>
       ) : (
-        <>
-          {/* Mobile (<md) compact ledger cards */}
-          <div className="flex flex-col gap-3 md:hidden">
+        <div className="overflow-hidden rounded-3xl border border-[#DFECE5] bg-white shadow-sm">
+          {/* Phone: rows */}
+          <ul className="divide-y divide-neutral-100 md:hidden">
             {sortedPayments.map((p) => {
               const isOpenDispute = Boolean(p.cashDisputedAt) && p.status !== "COMPLETED";
               return (
-                <div
-                  key={p.id}
-                  className={cn(
-                    "rounded-xl border bg-white p-4 flex flex-col gap-3",
-                    isOpenDispute ? "border-error-500" : "border-neutral-200",
-                  )}
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      {p.pickupId ? (
-                        <Link
-                          href={`/admin/pickups?id=${encodeURIComponent(p.pickupId)}`}
-                          className="font-data text-body font-bold text-role-admin-700 hover:underline inline-flex items-center gap-1"
-                        >
-                          <span>{orderNumber(p.pickupId)}</span>
-                          <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                        </Link>
-                      ) : (
-                        <div className="font-data text-body font-bold text-neutral-900">
-                          {orderNumber(p.id)}
-                        </div>
-                      )}
-                      <div className="text-caption text-neutral-600">
-                        {formatAdminDateTime(p.createdAt, locale)}
-                      </div>
+                <li key={p.id} className={cn("px-5 py-3.5", isOpenDispute && "bg-error-50/40")}>
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0 text-body-sm">
+                      <p>{orderCell(p)}</p>
+                      <p className="text-caption text-neutral-500">{formatAdminDateTime(p.createdAt, locale)}</p>
                     </div>
-                    <StatusPill tone={paymentStatusTone(p.status)}>
-                      {getStatusLabel(p.status)}
-                    </StatusPill>
+                    <div className="shrink-0 text-right">
+                      <p className="tabular-nums text-body-sm font-bold text-neutral-900">{formatMoney(p.amount)}</p>
+                      {statusTag(p.status)}
+                    </div>
                   </div>
-
+                  <p className="mt-1 truncate text-caption text-neutral-700">
+                    <span className="text-neutral-500">{t("table.household")}:</span> {personLink(p.customer.id, p.customer.fullName, "households")}
+                    <span className="text-neutral-300"> · </span>
+                    <span className="text-neutral-500">{t("table.collector")}:</span> {personLink(p.payer.id, p.payer.fullName, "collectors")}
+                  </p>
+                  <p className="truncate text-caption text-neutral-500">
+                    {getMethodLabel(p.paymentMethod)}
+                    {p.transactionId ? ` · ${p.transactionId}` : ""}
+                  </p>
                   {isOpenDispute && (
-                    <div className="rounded-lg border border-error-500 bg-error-50 px-3 py-2 text-caption text-error-700 flex items-center gap-2">
-                      <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      <span>
+                    <div className="mt-2 flex items-center justify-between gap-2">
+                      <span className="flex items-center gap-1 text-caption font-semibold text-error-700">
+                        <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
                         {t("table.disputeBadge", { count: p.cashRejectionCount })}
                       </span>
+                      {resolveBtn(p)}
                     </div>
                   )}
-
-                  <dl className="grid grid-cols-2 gap-2 text-body-sm">
-                    <div className="min-w-0">
-                      <dt className="text-caption text-neutral-600">{t("table.household")}</dt>
-                      <dd className="truncate font-medium">
-                        <Link
-                          href={`/admin/people?tab=households&id=${encodeURIComponent(p.customer.id)}`}
-                          className="text-neutral-900 hover:text-role-admin-700 hover:underline"
-                        >
-                          {p.customer.fullName}
-                        </Link>
-                      </dd>
-                      <dd className="text-caption text-neutral-600 truncate">
-                        {p.customer.phone || p.customer.email}
-                      </dd>
-                    </div>
-                    <div className="min-w-0">
-                      <dt className="text-caption text-neutral-600">{t("table.collector")}</dt>
-                      <dd className="truncate font-medium">
-                        <Link
-                          href={`/admin/people?tab=collectors&id=${encodeURIComponent(p.payer.id)}`}
-                          className="text-neutral-900 hover:text-role-admin-700 hover:underline"
-                        >
-                          {p.payer.fullName}
-                        </Link>
-                      </dd>
-                      <dd className="text-caption text-neutral-600 truncate">
-                        {p.payer.phone || p.payer.email}
-                      </dd>
-                    </div>
-                  </dl>
-
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-neutral-200 pt-3">
-                    <div>
-                      <div className="text-caption text-neutral-600">
-                        {getMethodLabel(p.paymentMethod)}
-                        {p.transactionId ? ` · ${p.transactionId}` : ""}
-                      </div>
-                      <div className="font-data tabular-nums text-body font-bold text-neutral-900">
-                        {formatMoney(p.amount)}
-                      </div>
-                    </div>
-
-                    {isOpenDispute ? (
-                      <Button
-                        variant="primary"
-                        onClick={() => openDisputeModal(p)}
-                        className="min-h-[48px] bg-role-admin-700 hover:bg-role-admin-900"
-                      >
-                        {t("table.resolveDispute")}
-                      </Button>
-                    ) : p.pickupId ? (
-                      <Link
-                        href={`/admin/pickups?id=${encodeURIComponent(p.pickupId)}`}
-                        className="inline-flex min-h-[48px] items-center gap-1 rounded-lg border border-neutral-300 bg-white px-3 text-body-sm font-semibold text-neutral-800 hover:bg-neutral-50"
-                      >
-                        <span>{t("table.viewPickup")}</span>
-                        <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                      </Link>
-                    ) : null}
-                  </div>
-                </div>
+                </li>
               );
             })}
-          </div>
+          </ul>
 
-          {/* Desktop / Tablet (md+) Dense Sortable Table */}
-          <div className="hidden md:block rounded-xl border border-neutral-200 bg-white overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="border-b border-neutral-200 bg-neutral-50 text-caption font-semibold uppercase text-neutral-600">
-                    <th
-                      scope="col"
-                      aria-sort={
-                        sortField === "createdAt"
-                          ? sortDirection === "asc"
-                            ? "ascending"
-                            : "descending"
-                          : "none"
-                      }
-                      className="px-4 py-2"
-                    >
-                      <button
-                        type="button"
-                        onClick={() => toggleSort("createdAt")}
-                        className="inline-flex min-h-[48px] items-center gap-1 font-semibold uppercase hover:text-neutral-900"
-                      >
-                        <span>{t("table.orderAndDate")}</span>
-                        <ArrowUpDown className="h-4 w-4" aria-hidden="true" />
-                      </button>
-                    </th>
-                    <th scope="col" className="px-4 py-3">
-                      {t("table.household")}
-                    </th>
-                    <th scope="col" className="px-4 py-3">
-                      {t("table.collector")}
-                    </th>
-                    <th scope="col" className="px-4 py-3 hidden lg:table-cell">
-                      {t("table.methodAndTxn")}
-                    </th>
-                    <th
-                      scope="col"
-                      aria-sort={
-                        sortField === "amount"
-                          ? sortDirection === "asc"
-                            ? "ascending"
-                            : "descending"
-                          : "none"
-                      }
-                      className="px-4 py-2 text-right"
-                    >
-                      <button
-                        type="button"
-                        onClick={() => toggleSort("amount")}
-                        className="inline-flex min-h-[48px] items-center justify-end gap-1 font-semibold uppercase hover:text-neutral-900 ml-auto"
-                      >
-                        <span>{t("table.amount")}</span>
-                        <ArrowUpDown className="h-4 w-4" aria-hidden="true" />
-                      </button>
-                    </th>
-                    <th
-                      scope="col"
-                      aria-sort={
-                        sortField === "status"
-                          ? sortDirection === "asc"
-                            ? "ascending"
-                            : "descending"
-                          : "none"
-                      }
-                      className="px-4 py-2"
-                    >
-                      <button
-                        type="button"
-                        onClick={() => toggleSort("status")}
-                        className="inline-flex min-h-[48px] items-center gap-1 font-semibold uppercase hover:text-neutral-900"
-                      >
-                        <span>{t("table.status")}</span>
-                        <ArrowUpDown className="h-4 w-4" aria-hidden="true" />
-                      </button>
-                    </th>
-                    <th scope="col" className="px-4 py-3 text-right">
-                      {t("table.action")}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-neutral-200 text-body-sm">
-                  {sortedPayments.map((p) => {
-                    const isOpenDispute = Boolean(p.cashDisputedAt) && p.status !== "COMPLETED";
-                    return (
-                      <tr
-                        key={p.id}
-                        className={cn(
-                          "transition-colors",
-                          isOpenDispute ? "bg-error-50" : "hover:bg-neutral-50",
+          {/* Tablet and up: table */}
+          <div className="hidden overflow-x-auto md:block">
+            <table className="w-full border-collapse text-left">
+              <thead>
+                <tr className="border-b border-neutral-100 bg-neutral-50 text-caption text-neutral-500">
+                  {sortHead("createdAt", t("table.orderAndDate"))}
+                  <th scope="col" className="px-4 py-2.5 font-semibold">{t("table.household")}</th>
+                  <th scope="col" className="px-4 py-2.5 font-semibold">{t("table.collector")}</th>
+                  {sortHead("amount", t("table.amount"), true)}
+                  {sortHead("status", t("table.status"))}
+                  {hasOpenDisputeRow && <th scope="col" className="px-4 py-2.5 text-right font-semibold">{t("table.action")}</th>}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-neutral-100 text-body-sm">
+                {sortedPayments.map((p) => {
+                  const isOpenDispute = Boolean(p.cashDisputedAt) && p.status !== "COMPLETED";
+                  return (
+                    <tr key={p.id} className={cn("transition-colors", isOpenDispute ? "bg-error-50/40" : "hover:bg-[#FAFCFB]")}>
+                      <td className="whitespace-nowrap px-4 py-3 align-top">
+                        {orderCell(p)}
+                        <p className="text-caption text-neutral-500">{formatAdminDateTime(p.createdAt, locale)}</p>
+                      </td>
+                      <td className="max-w-[200px] px-4 py-3 align-top">
+                        <p className="truncate">{personLink(p.customer.id, p.customer.fullName, "households")}</p>
+                        <p className="truncate text-caption text-neutral-500">{p.customer.phone || p.customer.email}</p>
+                      </td>
+                      <td className="max-w-[200px] px-4 py-3 align-top">
+                        <p className="truncate">{personLink(p.payer.id, p.payer.fullName, "collectors")}</p>
+                        <p className="truncate text-caption text-neutral-500">{p.payer.phone || p.payer.email}</p>
+                      </td>
+<td className="px-4 py-3 text-right align-top">
+                        <p className="whitespace-nowrap tabular-nums font-bold text-neutral-900">{formatMoney(p.amount)}</p>
+                        <p className="whitespace-nowrap text-caption text-neutral-500">{getMethodLabel(p.paymentMethod)}</p>
+                        {p.transactionId && (
+                          <p className="ml-auto max-w-[140px] truncate text-caption text-neutral-400" title={p.transactionId}>
+                            {p.transactionId}
+                          </p>
                         )}
-                      >
-                        <td className="px-4 py-3 align-top whitespace-nowrap">
-                          {p.pickupId ? (
-                            <Link
-                              href={`/admin/pickups?id=${encodeURIComponent(p.pickupId)}`}
-                              className="font-data tabular-nums font-bold text-role-admin-700 hover:underline inline-flex items-center gap-1"
-                            >
-                              <span>{orderNumber(p.pickupId)}</span>
-                              <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                            </Link>
-                          ) : (
-                            <span className="font-data tabular-nums font-bold text-neutral-900">
-                              {orderNumber(p.id)}
-                            </span>
-                          )}
-                          <div className="text-caption text-neutral-600 mt-1">
-                            {formatAdminDateTime(p.createdAt, locale)}
-                          </div>
-                        </td>
-
-                        <td className="px-4 py-3 align-top max-w-[180px]">
-                          <Link
-                            href={`/admin/people?tab=households&id=${encodeURIComponent(p.customer.id)}`}
-                            className="font-medium text-neutral-900 hover:text-role-admin-700 hover:underline block truncate"
-                          >
-                            {p.customer.fullName}
-                          </Link>
-                          <div className="text-caption text-neutral-600 truncate">
-                            {p.customer.phone || p.customer.email}
-                          </div>
-                        </td>
-
-                        <td className="px-4 py-3 align-top max-w-[180px]">
-                          <Link
-                            href={`/admin/people?tab=collectors&id=${encodeURIComponent(p.payer.id)}`}
-                            className="font-medium text-neutral-900 hover:text-role-admin-700 hover:underline block truncate"
-                          >
-                            {p.payer.fullName}
-                          </Link>
-                          <div className="text-caption text-neutral-600 truncate">
-                            {p.payer.phone || p.payer.email}
-                          </div>
-                        </td>
-
-                        <td className="px-4 py-3 align-top hidden lg:table-cell max-w-[200px]">
-                          <div className="font-medium text-neutral-900">
-                            {getMethodLabel(p.paymentMethod)}
-                          </div>
-                          {p.transactionId && (
-                            <div className="font-data text-caption text-neutral-600 truncate">
-                              {p.transactionId}
-                            </div>
-                          )}
-                        </td>
-
-                        <td className="px-4 py-3 align-top text-right whitespace-nowrap font-data tabular-nums font-bold text-neutral-900">
-                          {formatMoney(p.amount)}
-                        </td>
-
-                        <td className="px-4 py-3 align-top">
-                          <StatusPill tone={paymentStatusTone(p.status)}>
-                            {getStatusLabel(p.status)}
-                          </StatusPill>
-                          {isOpenDispute && (
-                            <div className="mt-1 flex items-center gap-1 text-caption font-semibold text-error-700">
-                              <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
-                              <span>{t("table.disputeBadge", { count: p.cashRejectionCount })}</span>
-                            </div>
-                          )}
-                        </td>
-
-                        <td className="px-4 py-3 align-top text-right whitespace-nowrap">
-                          {isOpenDispute ? (
-                            <Button
-                              variant="primary"
-                              onClick={() => openDisputeModal(p)}
-                              className="min-h-[48px] bg-role-admin-700 hover:bg-role-admin-900"
-                            >
-                              {t("table.resolveDispute")}
-                            </Button>
-                          ) : p.pickupId ? (
-                            <Link
-                              href={`/admin/pickups?id=${encodeURIComponent(p.pickupId)}`}
-                              className="inline-flex min-h-[48px] items-center gap-1 rounded-lg border border-neutral-300 bg-white px-3 text-body-sm font-semibold text-neutral-800 hover:bg-neutral-50"
-                            >
-                              <span>{t("table.viewPickup")}</span>
-                            </Link>
-                          ) : (
-                            <span className="text-caption text-neutral-500">-</span>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-3 align-top">
+                        {statusTag(p.status)}
+                        {isOpenDispute && (
+                          <p className="mt-1 flex items-center gap-1 text-caption font-semibold text-error-700">
+                            <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
+                            {t("table.disputeBadge", { count: p.cashRejectionCount })}
+                          </p>
+                        )}
+                      </td>
+                      {hasOpenDisputeRow && (
+                        <td className="whitespace-nowrap px-4 py-3 text-right align-top">{isOpenDispute ? resolveBtn(p) : null}</td>
+                      )}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
 
           {hasMore && (
-            <div className="flex justify-center mt-6">
-              <LoadMoreButton hasMore={hasMore} isLoading={isLoadingMore} onClick={loadMore} />
+            <div className="flex justify-center border-t border-neutral-100 py-2">
+              <button
+                type="button"
+                onClick={loadMore}
+                disabled={isLoadingMore}
+                className="inline-flex min-h-[40px] items-center rounded-full px-4 text-body-sm font-semibold text-[#147D64] transition-colors hover:bg-[#F4FBF7] disabled:opacity-60"
+              >
+                {isLoadingMore ? tCommon("loadingMore") : tCommon("showMore")}
+              </button>
             </div>
           )}
-        </>
+        </div>
       )}
 
       {/* Cash Dispute Resolution Modal */}
@@ -902,14 +694,14 @@ function MoneyContent() {
       >
         {disputeTarget && (
           <form onSubmit={handleResolveDispute} className="flex flex-col gap-4">
-            <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-3 flex flex-col gap-1 text-body-sm">
+            <div className="flex flex-col gap-1 rounded-2xl bg-neutral-50 px-4 py-3 text-body-sm">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-data font-bold text-neutral-900">
+                <span className="font-bold text-neutral-900">
                   {disputeTarget.pickupId
                     ? orderNumber(disputeTarget.pickupId)
                     : orderNumber(disputeTarget.id)}
                 </span>
-                <span className="font-data tabular-nums font-bold text-neutral-900">
+                <span className="tabular-nums font-bold text-neutral-900">
                   {formatMoney(disputeTarget.amount)}
                 </span>
               </div>
@@ -939,9 +731,9 @@ function MoneyContent() {
                 <label
                   key={option}
                   className={cn(
-                    "flex min-h-[48px] items-start gap-3 rounded-xl border p-3 cursor-pointer transition-colors",
+                    "flex items-start gap-3 rounded-2xl border p-3 cursor-pointer transition-colors",
                     disputeAction === option
-                      ? "border-role-admin-700 bg-role-admin-50"
+                      ? "border-[#147D64] bg-[#F4FBF7]"
                       : "border-neutral-200 bg-white hover:bg-neutral-50",
                   )}
                 >
@@ -952,7 +744,7 @@ function MoneyContent() {
                     checked={disputeAction === option}
                     onChange={() => setDisputeAction(option)}
                     disabled={isResolvingDispute}
-                    className="mt-1 h-4 w-4 text-role-admin-700 focus:ring-role-admin-500"
+                    className="mt-1 h-4 w-4 accent-[#147D64]"
                   />
                   <div className="min-w-0">
                     <div className="text-body-sm font-semibold text-neutral-900">
@@ -982,7 +774,7 @@ function MoneyContent() {
                 onChange={(e) => setDisputeReason(e.target.value)}
                 placeholder={t("disputeModal.reasonPlaceholder")}
                 disabled={isResolvingDispute}
-                className="w-full rounded-xl border border-neutral-300 bg-white px-3 py-2 text-body-sm text-neutral-900 focus:border-primary-500 focus:outline-none"
+                className="w-full rounded-xl border border-neutral-300 bg-white px-3 py-2 text-body-sm text-neutral-900 focus:border-[#147D64] focus:outline-none"
               />
             </div>
 
@@ -992,7 +784,7 @@ function MoneyContent() {
                 variant="secondary"
                 disabled={isResolvingDispute}
                 onClick={() => setDisputeTarget(null)}
-                className="min-h-[48px] bg-white"
+                className="min-h-[40px] rounded-full bg-white"
               >
                 {t("disputeModal.cancel")}
               </Button>
@@ -1000,7 +792,7 @@ function MoneyContent() {
                 type="submit"
                 variant="primary"
                 disabled={isResolvingDispute}
-                className="min-h-[48px] bg-role-admin-700 hover:bg-role-admin-900"
+                className="min-h-[40px] rounded-full bg-[#147D64] hover:bg-[#0F6550]"
               >
                 {isResolvingDispute ? t("disputeModal.submitting") : t("disputeModal.submit")}
               </Button>

@@ -2,33 +2,13 @@
 
 import { useMaterialName } from "@/lib/materials";
 import * as React from "react";
-import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import {
-  Archive,
-  ArrowUpRight,
-  Award,
-  CheckCircle2,
-  Download,
-  FileText,
-  Leaf,
-  MapPin,
-  PieChart as PieChartIcon,
-  RefreshCw,
-  Scale,
-  Sparkles,
-  TrendingUp,
-  Truck,
-  Users,
-} from "lucide-react";
+import { Download, Printer, RefreshCw, Sparkles } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import {
   Area,
   AreaChart,
-  Bar,
-  BarChart,
   CartesianGrid,
-  Cell,
   ResponsiveContainer,
   Tooltip as RechartsTooltip,
   XAxis,
@@ -44,22 +24,19 @@ import {
 } from "@/lib/api/admin";
 import { resolveApiError } from "@/lib/apiError";
 import { useRequireRole } from "@/lib/auth/AuthContext";
-import { isWasteCategory } from "@/lib/wasteCategories";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/Button";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { PageContainer } from "@/components/PageContainer";
-import { PageHeader } from "@/components/PageHeader";
-import {
-  BangladeshMapArtwork,
-  MaterialCategorySticker,
-} from "@/components/illustrations/EcoIllustrations";
+import { portalType } from "@/components/portalType";
+import { useL } from "@/lib/useL";
+import { MaterialCategorySticker } from "@/components/illustrations/EcoIllustrations";
 import { formatAdminDate, formatAdminDateTime, formatAdminNumber } from "../_lib/format";
 
 const CITIES: OverviewCity[] = ["ALL", "DNCC", "DSCC", "NONE"];
 const RANGES: AnalyticsRange[] = ["7d", "30d", "month", "all"];
 const TREND_WINDOWS: TrendDays[] = [7, 30, 90];
-const CATEGORY_PALETTE = ["#7E22CE", "#00734D", "#2563EB", "#D97706", "#0D9488", "#64748B", "#DB2777", "#4F46E5"];
+const HOTSPOT_PREVIEW = 8;
 const FOCUS_REFRESH_THROTTLE_MS = 10_000;
 
 function csvCell(value: string | number | null | undefined): string {
@@ -90,28 +67,17 @@ function deltaBadgeText(
 function AdminAnalyticsSkeleton() {
   return (
     <div className="space-y-6 animate-pulse" role="status" aria-busy="true">
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-        {Array.from({ length: 6 }).map((_, idx) => (
-          <div key={idx} className="h-[148px] rounded-2xl border border-neutral-200 bg-white p-5">
-            <div className="h-4 w-[128px] rounded bg-neutral-100" />
-            <div className="h-8 w-[96px] rounded bg-neutral-100 mt-4" />
-            <div className="h-4 w-[160px] rounded bg-neutral-100 mt-4" />
-          </div>
-        ))}
-      </div>
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-        <div className="xl:col-span-2 h-[340px] rounded-2xl border border-neutral-200 bg-white p-5" />
-        <div className="h-[340px] rounded-2xl border border-neutral-200 bg-white p-5" />
-      </div>
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-        <div className="h-[320px] rounded-2xl border border-neutral-200 bg-white p-5" />
-        <div className="h-[320px] rounded-2xl border border-neutral-200 bg-white p-5" />
+      <div className="h-[118px] rounded-3xl border border-[#DFECE5] bg-white" />
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <div className="h-[300px] rounded-3xl border border-[#DFECE5] bg-white" />
+        <div className="h-[300px] rounded-3xl border border-[#DFECE5] bg-white" />
       </div>
     </div>
   );
 }
 
 function AdminAnalyticsContent() {
+  const L = useL();
   const locale = useLocale();
   const intlLocale = locale === "bn" ? "bn-BD" : "en-US";
   const router = useRouter();
@@ -119,7 +85,6 @@ function AdminAnalyticsContent() {
   const searchParams = useSearchParams();
 
   const t = useTranslations("adminAnalytics");
-  const tWaste = useTranslations("wasteCategories");
   const tErrors = useTranslations("apiErrors");
   const tFields = useTranslations("apiErrorFields");
 
@@ -136,6 +101,7 @@ function AdminAnalyticsContent() {
 
   const [trendMetric, setTrendMetric] = React.useState<"pickups" | "weight">("pickups");
   const [categoryMode, setCategoryMode] = React.useState<"weight" | "count">("weight");
+  const [showAllHotspots, setShowAllHotspots] = React.useState(false);
 
   const [data, setData] = React.useState<AdminMunicipalAnalyticsResponse | null>(null);
   const [isLoading, setIsLoading] = React.useState(true);
@@ -312,12 +278,11 @@ function AdminAnalyticsContent() {
       [t("csv.sections.summary"), t("csv.metrics.completionRatePercent"), data.summary.completionRatePercent],
       [t("csv.sections.summary"), t("csv.metrics.totalWasteRecoveredKg"), data.summary.totalWasteRecoveredKg],
       [t("csv.sections.summary"), t("csv.metrics.avgWeightPerPickupKg"), data.summary.avgWeightPerPickupKg],
-      [t("csv.sections.summary"), t("csv.metrics.landfillDivertedKg"), data.summary.landfillDivertedKg],
       [t("csv.sections.summary"), t("csv.metrics.approvedCollectors"), data.summary.approvedCollectors],
       [
         t("csv.sections.summary"),
         t("csv.metrics.avgCollectorRating"),
-        data.summary.avgCollectorRating !== null ? data.summary.avgCollectorRating.toFixed(2) : t("notAvailable"),
+        data.summary.avgCollectorRating !== null ? formatNum(data.summary.avgCollectorRating, 2) : t("notAvailable"),
       ],
       [t("csv.sections.summary"), t("csv.metrics.collectorStockOnHandKg"), data.summary.collectorStockOnHandKg],
       [t("csv.sections.summary"), t("csv.metrics.pendingHandoversCount"), data.summary.pendingHandoversCount],
@@ -334,14 +299,18 @@ function AdminAnalyticsContent() {
       ...data.categories.map((c) => [
         t("csv.sections.categories"),
         formatCategoryName(c.category),
-        `${c.totalWeightKg.toFixed(1)} kg (${c.itemCount} items, ${c.sharePercent.toFixed(1)}%)`,
+        L(
+          `${formatNum(c.totalWeightKg, 1)} কেজি (${formatNum(c.itemCount)}টি জিনিস, ${formatNum(c.sharePercent, 1)}%)`,
+          `${c.totalWeightKg.toFixed(1)} kg (${c.itemCount} items, ${c.sharePercent.toFixed(1)}%)`,
+        ),
       ]),
       ...data.hotspots.map((h) => [
         t("csv.sections.hotspots"),
         h.area,
-        `${h.totalRequests} requests (${h.completionRatePercent.toFixed(1)}% completed, ${
-          h.recoveredKg !== null ? `${h.recoveredKg.toFixed(1)} kg` : t("notAvailable")
-        })`,
+        L(
+          `${formatNum(h.totalRequests)}টি অনুরোধ (${formatNum(h.completionRatePercent, 1)}% সম্পন্ন, ${h.recoveredKg !== null ? `${formatNum(h.recoveredKg, 1)} কেজি` : t("notAvailable")})`,
+          `${h.totalRequests} requests (${h.completionRatePercent.toFixed(1)}% completed, ${h.recoveredKg !== null ? `${h.recoveredKg.toFixed(1)} kg` : t("notAvailable")})`,
+        ),
       ]),
     ];
 
@@ -373,12 +342,6 @@ function AdminAnalyticsContent() {
     );
   }, [data, categoryMode]);
 
-  const maxCategoryVal = React.useMemo(() => {
-    if (sortedCategories.length === 0) return 1;
-    const top = sortedCategories[0];
-    return Math.max(1, categoryMode === "weight" ? top.totalWeightKg : top.itemCount);
-  }, [sortedCategories, categoryMode]);
-
   const totalCatWeight = React.useMemo(
     () => (data?.categories ?? []).reduce((sum, item) => sum + item.totalWeightKg, 0),
     [data],
@@ -388,117 +351,98 @@ function AdminAnalyticsContent() {
     [data],
   );
 
-  const topHotspotsChart = React.useMemo(() => (data?.hotspots ?? []).slice(0, 10), [data]);
+
+  const SECTION = "rounded-3xl border border-[#DFECE5] bg-white shadow-sm";
+  const pillGroup = "inline-flex flex-wrap rounded-full border border-[#DFECE5] bg-white p-1";
+  const pillBtn = (active: boolean) =>
+    cn(
+      "min-h-[32px] rounded-full px-3 text-caption font-semibold transition-colors focus:outline-none focus-visible:shadow-focus",
+      active ? "bg-[#147D64] text-white" : "text-neutral-600 hover:bg-[#F4FBF7]",
+    );
+  const deltaTone = (p: number | null | undefined) => ((p ?? 0) > 0 ? "text-success-700" : (p ?? 0) < 0 ? "text-error-700" : "text-neutral-500");
+  const hotspots = data?.hotspots ?? [];
+  const maxRequests = Math.max(1, ...hotspots.map((h) => h.totalRequests));
+  const shownHotspots = showAllHotspots ? hotspots : hotspots.slice(0, HOTSPOT_PREVIEW);
 
   return (
     <PageContainer className="py-6 lg:py-8 max-w-7xl space-y-6">
-      {/* Header + Actions */}
-      <div className="relative overflow-hidden rounded-3xl border border-[#D4ECE0] bg-gradient-to-br from-[#FFFFFF] via-[#F2FAF6] to-[#E2F4EB] p-6 lg:p-7 shadow-[0_8px_28px_rgba(11,36,24,0.06)] flex flex-col gap-5 print:hidden">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between relative z-10">
-          <div className="max-w-2xl">
-            <PageHeader title={t("title")} subtitle={t("subtitle")} className="mb-0" />
+      <section className={cn(portalType.headerCard, "print:hidden")}>
+        <div className="relative z-10 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+          <div className="min-w-0">
+            <h1 className={portalType.pageTitle}>{t("title")}</h1>
+            <p className={portalType.pageIntro}>{t("subtitle")}</p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              variant="secondary"
-              onClick={() => void loadAnalytics({ silent: true })}
-              disabled={isRefreshing}
-              className="min-h-[48px] bg-white gap-2"
-            >
-              <RefreshCw className={cn("h-4 w-4", isRefreshing && "animate-spin")} aria-hidden="true" />
-              <span>{isRefreshing ? t("controls.refreshing") : t("controls.refresh")}</span>
-            </Button>
-            <Button
-              variant="secondary"
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <button
+              type="button"
               onClick={handleExportCsv}
               disabled={!data}
-              className="min-h-[48px] bg-white gap-2"
+              className="inline-flex min-h-[40px] items-center gap-2 rounded-full border border-[#C5E3D4] bg-white px-4 text-body-sm font-semibold text-neutral-800 transition-colors hover:bg-[#F4FBF7] disabled:opacity-50"
             >
-              <Download className="h-4 w-4" aria-hidden="true" />
-              <span>{t("controls.exportCsv")}</span>
-            </Button>
-            <Button
+              <Download className="h-4 w-4 text-[#147D64]" aria-hidden="true" />
+              {t("controls.exportCsv")}
+            </button>
+            <button
+              type="button"
               onClick={() => window.print()}
               disabled={!data}
-              className="min-h-[48px] bg-role-admin-700 hover:bg-role-admin-900 text-white border-transparent gap-2"
+              className="inline-flex min-h-[40px] items-center gap-2 rounded-full bg-[#147D64] px-4 text-body-sm font-semibold text-white transition-colors hover:bg-[#0F6550] disabled:opacity-50"
             >
-              <FileText className="h-4 w-4" aria-hidden="true" />
-              <span>{t("controls.printPdf")}</span>
-            </Button>
+              <Printer className="h-4 w-4" aria-hidden="true" />
+              {t("controls.printPdf")}
+            </button>
           </div>
         </div>
-
-        {/* Filter Toolbar */}
-        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between border-t border-[#D4ECE0]/80 pt-4 relative z-10">
-          <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t("controls.cityLabel")}>
+        <div className="relative z-10 mt-4 flex flex-wrap items-center gap-2">
+          <div className={pillGroup} role="group" aria-label={t("controls.cityLabel")}>
             {CITIES.map((item) => (
-              <button
-                key={item}
-                type="button"
-                aria-pressed={city === item}
-                onClick={() => updateUrlParams({ city: item === "ALL" ? null : item })}
-                className={cn(
-                  "min-h-[48px] rounded-xl border px-4 text-body-sm font-semibold transition-colors focus:outline-none focus-visible:shadow-focus",
-                  city === item
-                    ? "border-neutral-900 bg-neutral-900 text-white"
-                    : "border-neutral-300 bg-white text-neutral-800 hover:bg-neutral-50",
-                )}
-              >
+              <button key={item} type="button" aria-pressed={city === item} onClick={() => updateUrlParams({ city: item === "ALL" ? null : item })} className={pillBtn(city === item)}>
                 {t(`cities.${item}` as Parameters<typeof t>[0])}
               </button>
             ))}
           </div>
-
-          <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t("controls.rangeLabel")}>
+          <div className={pillGroup} role="group" aria-label={t("controls.rangeLabel")}>
             {RANGES.map((item) => (
-              <button
-                key={item}
-                type="button"
-                aria-pressed={range === item}
-                onClick={() => updateUrlParams({ range: item })}
-                className={cn(
-                  "min-h-[48px] rounded-xl border px-4 text-body-sm font-semibold transition-colors focus:outline-none focus-visible:shadow-focus",
-                  range === item
-                    ? "border-role-admin-700 bg-role-admin-700 text-white"
-                    : "border-neutral-300 bg-white text-neutral-800 hover:bg-neutral-50",
-                )}
-              >
+              <button key={item} type="button" aria-pressed={range === item} onClick={() => updateUrlParams({ range: item })} className={pillBtn(range === item)}>
                 {t(`ranges.${item}` as Parameters<typeof t>[0])}
               </button>
             ))}
           </div>
+          <button
+            type="button"
+            onClick={() => void loadAnalytics({ silent: true })}
+            disabled={isRefreshing}
+            aria-label={isRefreshing ? t("controls.refreshing") : t("controls.refresh")}
+            title={t("controls.refresh")}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#DFECE5] bg-white text-neutral-600 transition-colors hover:text-[#147D64] disabled:opacity-60"
+          >
+            <RefreshCw className={cn("h-4 w-4", isRefreshing && "animate-spin")} aria-hidden="true" />
+          </button>
+          {data?.meta.periodStart && (
+            <span className="text-caption tabular-nums text-neutral-500">
+              {t("periodStrip.activeWindow", { start: formatAdminDate(data.meta.periodStart, locale), end: formatAdminDate(data.meta.periodEnd, locale) })}
+            </span>
+          )}
         </div>
-      </div>
+      </section>
 
-      {/* Print-Only Municipal Briefing Header */}
+      {/* Print-only heading */}
       {data && (
-        <div className="hidden print:block border-b-2 border-neutral-900 pb-4 mb-6">
+        <div className="mb-6 hidden border-b-2 border-neutral-900 pb-4 print:block">
           <h1 className="text-h2 font-bold text-neutral-900">{t("print.heading")}</h1>
           <div className="mt-2 flex flex-wrap gap-6 text-body-sm text-neutral-700">
-            <span>
-              {t("print.cityScope", {
-                city: t(`cities.${data.meta.city}` as Parameters<typeof t>[0]),
-              })}
-            </span>
-            <span>
-              {t("print.rangeScope", {
-                range: t(`ranges.${data.meta.range}` as Parameters<typeof t>[0]),
-              })}
-            </span>
-            <span>
-              {t("print.generatedOn", {
-                date: formatAdminDateTime(data.meta.generatedAt, locale),
-              })}
-            </span>
+            <span>{t("print.cityScope", { city: t(`cities.${data.meta.city}` as Parameters<typeof t>[0]) })}</span>
+            <span>{t("print.rangeScope", { range: t(`ranges.${data.meta.range}` as Parameters<typeof t>[0]) })}</span>
+            <span>{t("print.generatedOn", { date: formatAdminDateTime(data.meta.generatedAt, locale) })}</span>
           </div>
         </div>
       )}
 
       {error && (
-        <ErrorBanner className="mb-4">
+        <ErrorBanner>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span>{error}</span>
-            <Button variant="secondary" onClick={() => void loadAnalytics()} className="min-h-[48px] bg-white">
+            <Button variant="secondary" onClick={() => void loadAnalytics()} className="min-h-[40px] bg-white">
               {t("controls.retry")}
             </Button>
           </div>
@@ -509,682 +453,316 @@ function AdminAnalyticsContent() {
         <AdminAnalyticsSkeleton />
       ) : data ? (
         <div className="space-y-6">
-          {/* 6 KPI Cards */}
-          <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-            {/* 1. Participating Households */}
-            <div className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm flex flex-col justify-between gap-3">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="text-caption font-semibold uppercase tracking-wider text-neutral-600">
-                    {t("kpis.households.title")}
-                  </p>
-                  <p className="text-data-xl font-bold font-data tabular-nums text-neutral-900 mt-2">
-                    {formatNum(data.summary.participatingHouseholds)}
-                  </p>
-                </div>
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-role-admin-50 text-role-admin-700">
-                  <Users className="h-5 w-5" aria-hidden="true" />
-                </div>
+          {/* Headline numbers */}
+          <section aria-label={L("মূল হিসাব", "Key numbers")} className={cn(SECTION, "grid grid-cols-2 overflow-hidden lg:grid-cols-5")}>
+            {[
+              {
+                key: "homes",
+                label: t("kpis.households.title"),
+                value: formatNum(data.summary.participatingHouseholds),
+                sub: t("kpis.households.registered", { count: formatNum(data.summary.registeredCityHouseholds) }),
+                subTone: "text-[#147D64]",
+              },
+              {
+                key: "pickups",
+                label: t("kpis.pickups.title"),
+                value: formatNum(data.summary.completedPickups),
+                sub:
+                  range !== "all"
+                    ? deltaBadgeText(data.comparison.completedPickupsDeltaPercent, data.comparison.completedPickupsPrevious, formatNum, t)
+                    : t("kpis.pickups.completionRate", { rate: formatNum(data.summary.completionRatePercent, 1) }),
+                subTone: range !== "all" ? deltaTone(data.comparison.completedPickupsDeltaPercent) : "text-[#147D64]",
+              },
+              {
+                key: "waste",
+                label: t("kpis.waste.title"),
+                value: t("units.kg", { value: formatNum(data.summary.totalWasteRecoveredKg, 1) }),
+                sub:
+                  range !== "all"
+                    ? deltaBadgeText(data.comparison.wasteKgDeltaPercent, data.comparison.wasteKgPrevious, formatNum, t)
+                    : t("kpis.waste.avgPerPickup", { kg: formatNum(data.summary.avgWeightPerPickupKg, 1) }),
+                subTone: range !== "all" ? deltaTone(data.comparison.wasteKgDeltaPercent) : "text-[#147D64]",
+              },
+              {
+                key: "collectors",
+                label: t("kpis.collectors.title"),
+                value: formatNum(data.summary.approvedCollectors),
+                sub: t("kpis.collectors.stock", { kg: formatNum(data.summary.collectorStockOnHandKg, 1) }),
+                subTone: "text-[#147D64]",
+              },
+              {
+                key: "handovers",
+                label: t("kpis.handovers.title"),
+                value: formatNum(data.summary.pendingHandoversCount),
+                sub: t("units.kg", { value: formatNum(data.summary.pendingHandoversKg, 1) }),
+                subTone: data.summary.pendingHandoversCount > 0 ? "text-warning-700" : "text-[#147D64]",
+              },
+            ].map((k, i) => (
+              <div
+                key={k.key}
+                className={cn(
+                  "border-neutral-100 px-5 py-5 sm:px-6",
+                  i % 2 === 0 && "border-r",
+                  i < 4 && "border-b lg:border-b-0",
+                  i % 2 === 1 && i < 4 && "lg:border-r",
+                  i === 4 && "col-span-2 lg:col-span-1",
+                )}
+              >
+                <p className="truncate text-caption font-medium text-neutral-500">{k.label}</p>
+                <p className={`${portalType.statValue} text-neutral-900`}>{k.value}</p>
+                <p className={cn("mt-0.5 truncate text-caption font-semibold", k.subTone)}>{k.sub}</p>
               </div>
-              <div className="border-t border-neutral-100 pt-3 flex flex-wrap items-center justify-between gap-2 text-caption text-neutral-600">
-                <span>
-                  {t("kpis.households.registered", {
-                    count: formatNum(data.summary.registeredCityHouseholds),
-                  })}
-                  {!data.summary.registeredHouseholdsScopedToCity && (
-                    <span className="ml-1 font-semibold text-neutral-700">({t("kpis.allAreasTag")})</span>
-                  )}
-                </span>
-                <span className="font-data tabular-nums font-semibold text-neutral-800">
-                  {t("kpis.households.avgPerHome", {
-                    avg: formatNum(data.summary.avgPickupsPerHousehold, 1),
-                  })}
-                </span>
-              </div>
-            </div>
-
-            {/* 2. Completed Pickups */}
-            <div className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm flex flex-col justify-between gap-3">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="text-caption font-semibold uppercase tracking-wider text-neutral-600">
-                    {t("kpis.pickups.title")}
-                  </p>
-                  <div className="mt-2 flex flex-wrap items-baseline gap-2">
-                    <p className="text-data-xl font-bold font-data tabular-nums text-neutral-900">
-                      {formatNum(data.summary.completedPickups)}
-                    </p>
-                    {range !== "all" && (
-                      <span
-                        className={cn(
-                          "rounded-full px-2 py-0 text-caption font-semibold",
-                          (data.comparison.completedPickupsDeltaPercent ?? 0) > 0
-                            ? "bg-success-50 text-success-700"
-                            : (data.comparison.completedPickupsDeltaPercent ?? 0) < 0
-                              ? "bg-error-50 text-error-700"
-                              : "bg-neutral-100 text-neutral-700",
-                        )}
-                      >
-                        {deltaBadgeText(
-                          data.comparison.completedPickupsDeltaPercent,
-                          data.comparison.completedPickupsPrevious,
-                          formatNum,
-                          t,
-                        )}
-                      </span>
-                    )}
-                  </div>
-                </div>
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-success-50 text-success-700">
-                  <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
-                </div>
-              </div>
-              <div className="border-t border-neutral-100 pt-3 flex flex-wrap items-center justify-between gap-2 text-caption text-neutral-600">
-                <span>
-                  {t("kpis.pickups.completionRate", {
-                    rate: formatNum(data.summary.completionRatePercent, 1),
-                  })}
-                </span>
-                <span className="font-data tabular-nums">
-                  {t("kpis.pickups.breakdown", {
-                    requested: formatNum(data.summary.totalPickupsRequested),
-                    inFlight: formatNum(data.summary.inFlightPickups),
-                    cancelled: formatNum(data.summary.cancelledPickups),
-                  })}
-                </span>
-              </div>
-            </div>
-
-            {/* 3. Waste Recovered */}
-            <div className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm flex flex-col justify-between gap-3">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="text-caption font-semibold uppercase tracking-wider text-neutral-600">
-                    {t("kpis.waste.title")}
-                  </p>
-                  <div className="mt-2 flex flex-wrap items-baseline gap-2">
-                    <p className="text-data-xl font-bold font-data tabular-nums text-neutral-900">
-                      {t("units.kg", { value: formatNum(data.summary.totalWasteRecoveredKg, 1) })}
-                    </p>
-                    {range !== "all" && (
-                      <span
-                        className={cn(
-                          "rounded-full px-2 py-0 text-caption font-semibold",
-                          (data.comparison.wasteKgDeltaPercent ?? 0) > 0
-                            ? "bg-success-50 text-success-700"
-                            : (data.comparison.wasteKgDeltaPercent ?? 0) < 0
-                              ? "bg-error-50 text-error-700"
-                              : "bg-neutral-100 text-neutral-700",
-                        )}
-                      >
-                        {deltaBadgeText(
-                          data.comparison.wasteKgDeltaPercent,
-                          data.comparison.wasteKgPrevious,
-                          formatNum,
-                          t,
-                        )}
-                      </span>
-                    )}
-                  </div>
-                </div>
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-700">
-                  <Scale className="h-5 w-5" aria-hidden="true" />
-                </div>
-              </div>
-              <div className="border-t border-neutral-100 pt-3 flex flex-wrap items-center justify-between gap-2 text-caption text-neutral-600">
-                <span>
-                  {t("kpis.waste.avgPerPickup", {
-                    kg: formatNum(data.summary.avgWeightPerPickupKg, 1),
-                  })}
-                </span>
-                <span className="font-data tabular-nums">
-                  {data.summary.avgCompletionHours !== null
-                    ? t("kpis.waste.avgHours", {
-                        hours: formatNum(data.summary.avgCompletionHours, 1),
-                      })
-                    : t("kpis.waste.noHours")}
-                </span>
-              </div>
-            </div>
-
-            {/* 4. Environmental Impact */}
-            <div className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm flex flex-col justify-between gap-3">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="text-caption font-semibold uppercase tracking-wider text-neutral-600">
-                    {t("kpis.impact.title")}
-                  </p>
-                  <p className="text-data-xl font-bold font-data tabular-nums text-success-700 mt-2">
-                    {t("units.kg", { value: formatNum(data.summary.totalWasteRecoveredKg, 1) })}
-                  </p>
-                </div>
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-success-50 text-success-700">
-                  <Leaf className="h-5 w-5" aria-hidden="true" />
-                </div>
-              </div>
-              <div className="border-t border-neutral-100 pt-3 flex flex-wrap items-center justify-between gap-2 text-caption text-neutral-600">
-                <span>{t("kpis.impact.weighedSub")}</span>
-                <span className="font-data tabular-nums font-semibold text-neutral-800">
-                  {t("kpis.impact.landfillDiverted", {
-                    kg: formatNum(data.summary.landfillDivertedKg, 1),
-                  })}
-                </span>
-              </div>
-            </div>
-
-            {/* 5. Approved Collectors */}
-            <div className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm flex flex-col justify-between gap-3">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="text-caption font-semibold uppercase tracking-wider text-neutral-600">
-                    {t("kpis.collectors.title")}
-                  </p>
-                  <p className="text-data-xl font-bold font-data tabular-nums text-neutral-900 mt-2">
-                    {formatNum(data.summary.approvedCollectors)}
-                  </p>
-                </div>
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-info-50 text-info-700">
-                  <Truck className="h-5 w-5" aria-hidden="true" />
-                </div>
-              </div>
-              <div className="border-t border-neutral-100 pt-3 flex flex-wrap items-center justify-between gap-2 text-caption text-neutral-600">
-                <span className="inline-flex items-center gap-1">
-                  <Award className="h-4 w-4 text-warning-700" aria-hidden="true" />
-                  {data.summary.avgCollectorRating !== null
-                    ? t("kpis.collectors.rating", {
-                        rating: formatNum(data.summary.avgCollectorRating, 2),
-                        count: formatNum(data.summary.collectorRatingCount),
-                      })
-                    : t("kpis.collectors.noRating")}
-                  {" / "}
-                  {t("kpis.collectors.stock", {
-                    kg: formatNum(data.summary.collectorStockOnHandKg, 1),
-                  })}
-                </span>
-                <Link
-                  href="/admin/people?tab=collectors"
-                  className="inline-flex items-center gap-1 font-semibold text-role-admin-700 hover:underline print:hidden"
-                >
-                  <span>{t("kpis.collectors.link")}</span>
-                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
-              </div>
-            </div>
-
-            {/* 6. Material Handovers */}
-            <div className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm flex flex-col justify-between gap-3">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="text-caption font-semibold uppercase tracking-wider text-neutral-600">
-                    {t("kpis.handovers.title")}
-                  </p>
-                  <p className="text-data-xl font-bold font-data tabular-nums text-neutral-900 mt-2">
-                    {t("kpis.handovers.pendingHeadline", {
-                      count: formatNum(data.summary.pendingHandoversCount),
-                      kg: formatNum(data.summary.pendingHandoversKg, 1),
-                    })}
-                  </p>
-                </div>
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-warning-50 text-warning-700">
-                  <Archive className="h-5 w-5" aria-hidden="true" />
-                </div>
-              </div>
-              <div className="border-t border-neutral-100 pt-3 flex flex-wrap items-center justify-between gap-2 text-caption text-neutral-600">
-                <span className="font-data tabular-nums">
-                  {t("kpis.handovers.acceptedRejected", {
-                    acceptedKg: formatNum(data.summary.acceptedHandoversKg, 1),
-                    acceptedCount: formatNum(data.summary.acceptedHandoversCount),
-                    rejectedCount: formatNum(data.summary.rejectedHandoversCount),
-                  })}
-                </span>
-                <Link
-                  href={city === "ALL" ? "/admin/pickups?view=handovers" : `/admin/pickups?view=handovers&city=${city}`}
-                  className="inline-flex items-center gap-1 font-semibold text-role-admin-700 hover:underline print:hidden"
-                >
-                  <span>{t("kpis.handovers.link")}</span>
-                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
-              </div>
-            </div>
+            ))}
           </section>
 
-          {/* This Month vs All-Time Comparison Strip */}
-          <section className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-              <h2 className="text-h4 font-semibold text-neutral-900">{t("periodStrip.title")}</h2>
-              {data.meta.periodStart && (
-                <span className="text-caption text-neutral-600 font-data tabular-nums">
-                  {t("periodStrip.activeWindow", {
-                    start: formatAdminDate(data.meta.periodStart, locale),
-                    end: formatAdminDate(data.meta.periodEnd, locale),
-                  })}
-                </span>
-              )}
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-4">
-                <p className="text-caption font-semibold uppercase tracking-wider text-role-admin-700 mb-3">
-                  {t("periodStrip.thisMonth")}
-                </p>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  <div>
-                    <p className="text-caption text-neutral-600">{t("periodStrip.pickups")}</p>
-                    <p className="text-data-lg font-bold font-data tabular-nums text-neutral-900 mt-1">
-                      {formatNum(data.thisMonth.completedPickups)}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-caption text-neutral-600">{t("periodStrip.households")}</p>
-                    <p className="text-data-lg font-bold font-data tabular-nums text-neutral-900 mt-1">
-                      {formatNum(data.thisMonth.participatingHouseholds)}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-caption text-neutral-600">{t("periodStrip.wasteKg")}</p>
-                    <p className="text-data-lg font-bold font-data tabular-nums text-neutral-900 mt-1">
-                      {formatNum(data.thisMonth.totalWasteRecoveredKg, 1)}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-caption text-neutral-600">{t("periodStrip.handoversKg")}</p>
-                    <p className="text-data-lg font-bold font-data tabular-nums text-neutral-900 mt-1">
-                      {formatNum(data.thisMonth.acceptedHandoversKg, 1)}
-                    </p>
-                  </div>
-                </div>
+          {/* Detail rows for the strip, plus this month vs all time */}
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <section className={SECTION}>
+              <div className="px-5 pt-5 sm:px-6 sm:pt-6">
+                <h2 className={portalType.sectionTitle}>{L("পিকআপ ও কালেক্টর", "Pickups and collectors")}</h2>
+                <p className={portalType.sectionIntro}>{t(`ranges.${data.meta.range}` as Parameters<typeof t>[0])}</p>
               </div>
+              <dl className="mt-2 divide-y divide-neutral-100 px-5 pb-2 sm:px-6">
+                {[
+                  [L("সম্পন্ন হওয়ার হার", "Completion rate"), `${formatNum(data.summary.completionRatePercent, 1)}%`],
+                  [L("অনুরোধ · চলমান · বাতিল", "Requested · in progress · cancelled"), `${formatNum(data.summary.totalPickupsRequested)} · ${formatNum(data.summary.inFlightPickups)} · ${formatNum(data.summary.cancelledPickups)}`],
+                  [L("পিকআপপ্রতি গড় ওজন", "Average per pickup"), t("units.kg", { value: formatNum(data.summary.avgWeightPerPickupKg, 1) })],
+                  [L("গড় সম্পন্ন হওয়ার সময়", "Average completion time"), data.summary.avgCompletionHours !== null ? t("kpis.waste.avgHours", { hours: formatNum(data.summary.avgCompletionHours, 1) }) : t("kpis.waste.noHours")],
+                  [L("প্রতি পরিবারে পিকআপ", "Pickups per household"), formatNum(data.summary.avgPickupsPerHousehold, 1)],
+                  [
+                    L("কালেক্টরের রেটিং", "Collector rating"),
+                    data.summary.avgCollectorRating !== null
+                      ? t("kpis.collectors.rating", { rating: formatNum(data.summary.avgCollectorRating, 2), count: formatNum(data.summary.collectorRatingCount) })
+                      : t("kpis.collectors.noRating"),
+                  ],
+                  [
+                    L("হস্তান্তর · গৃহীত / বাতিল", "Handovers · accepted / rejected"),
+                    L(
+                      `${formatNum(data.summary.acceptedHandoversKg, 1)} কেজি (${formatNum(data.summary.acceptedHandoversCount)}) / ${formatNum(data.summary.rejectedHandoversCount)}`,
+                      `${formatNum(data.summary.acceptedHandoversKg, 1)} kg (${formatNum(data.summary.acceptedHandoversCount)}) / ${formatNum(data.summary.rejectedHandoversCount)}`,
+                    ),
+                  ],
+                ].map(([k, v]) => (
+                  <div key={k} className="flex items-center justify-between gap-4 py-2.5">
+                    <dt className="text-body-sm text-neutral-600">{k}</dt>
+                    <dd className="shrink-0 text-body-sm font-semibold tabular-nums text-neutral-900">{v}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
 
-              <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-4">
-                <p className="text-caption font-semibold uppercase tracking-wider text-neutral-700 mb-3">
-                  {t("periodStrip.allTime")}
-                </p>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  <div>
-                    <p className="text-caption text-neutral-600">{t("periodStrip.pickups")}</p>
-                    <p className="text-data-lg font-bold font-data tabular-nums text-neutral-900 mt-1">
-                      {formatNum(data.allTime.completedPickups)}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-caption text-neutral-600">{t("periodStrip.households")}</p>
-                    <p className="text-data-lg font-bold font-data tabular-nums text-neutral-900 mt-1">
-                      {formatNum(data.allTime.participatingHouseholds)}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-caption text-neutral-600">{t("periodStrip.wasteKg")}</p>
-                    <p className="text-data-lg font-bold font-data tabular-nums text-neutral-900 mt-1">
-                      {formatNum(data.allTime.totalWasteRecoveredKg, 1)}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-caption text-neutral-600">{t("periodStrip.handoversKg")}</p>
-                    <p className="text-data-lg font-bold font-data tabular-nums text-neutral-900 mt-1">
-                      {formatNum(data.allTime.acceptedHandoversKg, 1)}
-                    </p>
-                  </div>
-                </div>
+            <section className={cn(SECTION, "overflow-hidden")}>
+              <div className="px-5 pt-5 sm:px-6 sm:pt-6">
+                <h2 className={portalType.sectionTitle}>{t("periodStrip.title")}</h2>
+                <p className={portalType.sectionIntro}>{L("এই মাস বনাম শুরু থেকে", "This month against all time")}</p>
               </div>
-            </div>
-          </section>
+              <table className="mt-3 w-full table-fixed text-body-sm">
+                <thead>
+                  <tr className="border-y border-neutral-100 bg-neutral-50 text-left text-caption font-semibold text-neutral-500">
+                    <th scope="col" className="w-1/2 px-5 py-2 sm:px-6">{L("হিসাব", "Measure")}</th>
+                    <th scope="col" className="px-3 py-2 text-right">{t("periodStrip.thisMonth")}</th>
+                    <th scope="col" className="px-5 py-2 text-right sm:px-6">{t("periodStrip.allTime")}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-neutral-100">
+                  {[
+                    [t("periodStrip.pickups"), formatNum(data.thisMonth.completedPickups), formatNum(data.allTime.completedPickups)],
+                    [t("periodStrip.households"), formatNum(data.thisMonth.participatingHouseholds), formatNum(data.allTime.participatingHouseholds)],
+                    [t("periodStrip.wasteKg"), formatNum(data.thisMonth.totalWasteRecoveredKg, 1), formatNum(data.allTime.totalWasteRecoveredKg, 1)],
+                    [t("periodStrip.handoversKg"), formatNum(data.thisMonth.acceptedHandoversKg, 1), formatNum(data.allTime.acceptedHandoversKg, 1)],
+                  ].map(([k, a, b]) => (
+                    <tr key={k}>
+                      <td className="px-5 py-2.5 text-neutral-700 sm:px-6">{k}</td>
+                      <td className="px-3 py-2.5 text-right font-semibold tabular-nums text-neutral-900">{a}</td>
+                      <td className="px-5 py-2.5 text-right tabular-nums text-neutral-600 sm:px-6">{b}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <div className="h-2" />
+            </section>
+          </div>
 
-          {/* Trend Chart + Operational Insights */}
-          <section className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-            <div className="xl:col-span-2 rounded-2xl border border-neutral-200 bg-white overflow-hidden shadow-sm flex flex-col">
-              <div className="border-b border-neutral-200 bg-neutral-50 p-4 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2">
-                  <TrendingUp className="h-5 w-5 text-role-admin-700" aria-hidden="true" />
-                  <h2 className="text-h4 font-semibold text-neutral-900">{t("trends.title")}</h2>
+          {/* Trend + highlights */}
+          <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+            <section className={cn(SECTION, "flex flex-col xl:col-span-8")}>
+              <div className="flex flex-wrap items-start justify-between gap-3 px-5 pt-5 sm:px-6 sm:pt-6">
+                <div className="min-w-0">
+                  <h2 className={portalType.sectionTitle}>{t("trends.title")}</h2>
+                  <p className={portalType.sectionIntro}>{trendMetric === "pickups" ? t("trends.metricPickups") : t("trends.metricWeight")}</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 print:hidden">
-                  <div className="inline-flex rounded-xl border border-neutral-200 bg-white p-1">
+                  <div className={pillGroup}>
                     {TREND_WINDOWS.map((win) => (
-                      <button
-                        key={win}
-                        type="button"
-                        onClick={() => updateUrlParams({ trendDays: String(win) })}
-                        className={cn(
-                          "min-h-[36px] rounded-lg px-3 text-caption font-semibold transition-colors",
-                          trendDays === win
-                            ? "bg-role-admin-700 text-white"
-                            : "text-neutral-700 hover:bg-neutral-50",
-                        )}
-                      >
+                      <button key={win} type="button" aria-pressed={trendDays === win} onClick={() => updateUrlParams({ trendDays: String(win) })} className={pillBtn(trendDays === win)}>
                         {t("trends.windowLabel", { days: formatNum(win) })}
                       </button>
                     ))}
                   </div>
-                  <div className="inline-flex rounded-xl border border-neutral-200 bg-white p-1">
-                    <button
-                      type="button"
-                      onClick={() => setTrendMetric("pickups")}
-                      className={cn(
-                        "min-h-[36px] rounded-lg px-3 text-caption font-semibold transition-colors",
-                        trendMetric === "pickups"
-                          ? "bg-neutral-900 text-white"
-                          : "text-neutral-700 hover:bg-neutral-50",
-                      )}
-                    >
-                      {t("trends.metricPickups")}
+                  <div className={pillGroup}>
+                    <button type="button" aria-pressed={trendMetric === "pickups"} onClick={() => setTrendMetric("pickups")} className={pillBtn(trendMetric === "pickups")}>
+                      {L("পিকআপ", "Pickups")}
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => setTrendMetric("weight")}
-                      className={cn(
-                        "min-h-[36px] rounded-lg px-3 text-caption font-semibold transition-colors",
-                        trendMetric === "weight"
-                          ? "bg-neutral-900 text-white"
-                          : "text-neutral-700 hover:bg-neutral-50",
-                      )}
-                    >
-                      {t("trends.metricWeight")}
+                    <button type="button" aria-pressed={trendMetric === "weight"} onClick={() => setTrendMetric("weight")} className={pillBtn(trendMetric === "weight")}>
+                      {L("ওজন", "Weight")}
                     </button>
                   </div>
                 </div>
               </div>
-
-              <div className="p-5 h-[280px]">
+              <div className="h-[260px] px-3 pb-4 pt-4 sm:px-4 xl:h-auto xl:min-h-[260px] xl:flex-1">
                 {chartData.length > 0 ? (
                   <ResponsiveContainer width="100%" height="100%">
                     <AreaChart data={chartData} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
                       <defs>
                         <linearGradient id="adminTrendFill" x1="0" y1="0" x2="0" y2="1">
-                          <stop
-                            offset="5%"
-                            stopColor={trendMetric === "pickups" ? "#7E22CE" : "#00734D"}
-                            stopOpacity={0.22}
-                          />
-                          <stop
-                            offset="95%"
-                            stopColor={trendMetric === "pickups" ? "#7E22CE" : "#00734D"}
-                            stopOpacity={0}
-                          />
+                          <stop offset="5%" stopColor="#147D64" stopOpacity={0.2} />
+                          <stop offset="95%" stopColor="#147D64" stopOpacity={0.02} />
                         </linearGradient>
                       </defs>
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
-                      <XAxis
-                        dataKey="date"
-                        tickFormatter={formatTrendAxisDate}
-                        tick={{ fontSize: 12, fill: "#475569", fontWeight: 500 }}
-                        axisLine={false}
-                        tickLine={false}
-                        dy={8}
-                      />
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E8F0EC" />
+                      <XAxis dataKey="date" tickFormatter={formatTrendAxisDate} tick={{ fontSize: 12, fill: "#64748B" }} axisLine={false} tickLine={false} dy={8} minTickGap={16} />
                       <YAxis
                         tickFormatter={(val: number) => formatNum(val, trendMetric === "weight" ? 1 : 0)}
-                        tick={{ fontSize: 12, fill: "#475569", fontWeight: 500 }}
+                        allowDecimals={trendMetric === "weight"}
+                        tick={{ fontSize: 12, fill: "#64748B" }}
                         axisLine={false}
                         tickLine={false}
-                        dx={-4}
                       />
                       <RechartsTooltip
-                        contentStyle={{
-                          borderRadius: "12px",
-                          border: "1px solid #E2E8F0",
-                          boxShadow: "0 4px 12px rgba(22,21,18,0.08)",
-                          fontSize: "13px",
-                        }}
+                        contentStyle={{ borderRadius: "12px", border: "1px solid #D4ECE0", fontSize: "13px" }}
                         formatter={(value: unknown) => [
-                          trendMetric === "pickups"
-                            ? formatNum(Number(value ?? 0))
-                            : t("units.kg", { value: formatNum(Number(value ?? 0), 1) }),
-                          trendMetric === "pickups" ? t("trends.metricPickups") : t("trends.metricWeight"),
+                          trendMetric === "pickups" ? formatNum(Number(value ?? 0)) : t("units.kg", { value: formatNum(Number(value ?? 0), 1) }),
+                          trendMetric === "pickups" ? L("পিকআপ", "Pickups") : L("ওজন", "Weight"),
                         ]}
                         labelFormatter={formatTrendTooltipDate}
                       />
-                      <Area
-                        type="monotone"
-                        dataKey="metricValue"
-                        stroke={trendMetric === "pickups" ? "#7E22CE" : "#00734D"}
-                        strokeWidth={2}
-                        fillOpacity={1}
-                        fill="url(#adminTrendFill)"
-                      />
+                      <Area type="monotone" dataKey="metricValue" stroke="#147D64" strokeWidth={2} fillOpacity={1} fill="url(#adminTrendFill)" dot={false} activeDot={{ r: 4, fill: "#147D64", stroke: "#FFFFFF", strokeWidth: 2 }} />
                     </AreaChart>
                   </ResponsiveContainer>
                 ) : (
-                  <div className="h-full flex items-center justify-center text-body-sm text-neutral-600">
-                    {t("trends.empty")}
-                  </div>
+                  <div className="flex h-full items-center justify-center text-body-sm text-neutral-500">{t("trends.empty")}</div>
                 )}
               </div>
-            </div>
+            </section>
 
-            <div className="rounded-2xl border border-neutral-200 bg-white overflow-hidden shadow-sm flex flex-col">
-              <div className="border-b border-neutral-200 bg-neutral-50 p-4 flex items-center gap-2">
-                <Sparkles className="h-5 w-5 text-role-admin-700" aria-hidden="true" />
-                <h2 className="text-h4 font-semibold text-neutral-900">{t("insights.title")}</h2>
+            <section className={cn(SECTION, "xl:col-span-4")}>
+              <div className="px-5 pt-5 sm:px-6 sm:pt-6">
+                <h2 className={portalType.sectionTitle}>{t("insights.title")}</h2>
+                <p className={portalType.sectionIntro}>{L("তথ্য থেকে নিজে থেকে তৈরি", "Generated from the figures")}</p>
               </div>
-              <div className="p-4 flex-1">
-                {data.insights.length > 0 ? (
-                  <ul className="space-y-3">
-                    {data.insights.map((item, idx) => (
-                      <li
-                        key={`${item.code}-${idx}`}
-                        className="rounded-xl border border-neutral-200 bg-neutral-50 p-3 text-body-sm font-medium text-neutral-800 leading-relaxed"
-                      >
-                        {formatInsightText(item)}
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="text-body-sm text-neutral-600">{t("insights.codes.DATA_ONGOING")}</p>
-                )}
+              <ul className="mt-2 divide-y divide-neutral-100 px-5 pb-3 sm:px-6">
+                {(data.insights.length > 0 ? data.insights.map((item) => formatInsightText(item)) : [t("insights.codes.DATA_ONGOING")]).map((text, idx) => (
+                  <li key={idx} className="flex items-start gap-2 py-3 text-body-sm text-neutral-700">
+                    <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-[#147D64]" aria-hidden="true" />
+                    {text}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          </div>
+
+          {/* Areas + materials */}
+          <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+            <section className={cn(SECTION, "overflow-hidden")}>
+              <div className="px-5 pt-5 sm:px-6 sm:pt-6">
+                <h2 className={portalType.sectionTitle}>{t("hotspots.title")}</h2>
+                <p className={portalType.sectionIntro}>{t("hotspots.subtitle")}</p>
               </div>
-            </div>
-          </section>
-
-          {/* Neighborhood Hotspots & Waste Category Composition */}
-          <section className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-            {/* Hotspots */}
-            <div className="rounded-2xl border border-neutral-200 bg-white overflow-hidden shadow-sm flex flex-col">
-              <div className="border-b border-neutral-200 bg-neutral-50 p-4 flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <MapPin className="h-5 w-5 text-role-admin-700" aria-hidden="true" />
-                  <div>
-                    <h2 className="text-h4 font-semibold text-neutral-900">{t("hotspots.title")}</h2>
-                    <p className="text-caption text-neutral-600">{t("hotspots.subtitle")}</p>
-                  </div>
-                </div>
-              </div>
-
-              {data.hotspots.length > 0 ? (
-                <div className="p-5 space-y-5">
-                  <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
-                    <div className="md:col-span-5 flex items-center justify-center rounded-2xl border border-[#DCEFE4] bg-gradient-to-br from-[#F7FCF9] to-[#EBF7F0] p-3">
-                      <BangladeshMapArtwork className="w-full max-w-[180px] h-auto" />
-                    </div>
-                    <div className="md:col-span-7 h-[220px]">
-                      <ResponsiveContainer width="100%" height="100%">
-                        <BarChart
-                          data={topHotspotsChart}
-                          layout="vertical"
-                          margin={{ top: 0, right: 16, left: 16, bottom: 0 }}
-                        >
-                          <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#E2E8F0" />
-                          <XAxis
-                            type="number"
-                            axisLine={false}
-                            tickLine={false}
-                            tickFormatter={(val: number) => formatNum(val)}
-                            tick={{ fontSize: 12, fill: "#475569" }}
-                          />
-                          <YAxis
-                            dataKey="area"
-                            type="category"
-                            width={100}
-                            axisLine={false}
-                            tickLine={false}
-                            tick={{ fontSize: 12, fill: "#1E1B2E", fontWeight: 500 }}
-                          />
-                          <RechartsTooltip
-                            contentStyle={{
-                              borderRadius: "12px",
-                              border: "1px solid #E2E8F0",
-                              fontSize: "13px",
-                            }}
-                            formatter={(value: unknown) => [formatNum(Number(value ?? 0)), t("hotspots.requests")]}
-                          />
-                          <Bar dataKey="totalRequests" radius={[0, 6, 6, 0]} barSize={20}>
-                            {topHotspotsChart.map((entry, idx) => (
-                              <Cell key={entry.area} fill={idx === 0 ? "#7E22CE" : "#A855F7"} />
-                            ))}
-                          </Bar>
-                        </BarChart>
-                      </ResponsiveContainer>
-                    </div>
-                  </div>
-
-                  <div className="space-y-2 max-h-[280px] overflow-y-auto">
-                    {data.hotspots.map((hotspot, index) => (
-                      <div
-                        key={hotspot.area}
-                        className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-neutral-200 bg-neutral-50 p-3"
-                      >
-                        <div className="flex items-center gap-3 min-w-0">
-                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white border border-neutral-200 font-data text-caption font-bold text-role-admin-700">
-                            #{formatNum(index + 1)}
-                          </span>
-                          <div className="min-w-0">
-                            <p className="text-body-sm font-semibold text-neutral-900 truncate">{hotspot.area}</p>
-                            <p className="text-caption text-neutral-600 font-data tabular-nums">
-                              {t("hotspots.rowMeta", {
-                                total: formatNum(hotspot.totalRequests),
-                                rate: formatNum(hotspot.completionRatePercent, 1),
-                                inFlight: formatNum(hotspot.inFlightRequests),
-                              })}
+              {hotspots.length > 0 ? (
+                <>
+                  <ol className="mt-3 divide-y divide-neutral-100 border-t border-neutral-100">
+                    {shownHotspots.map((h, i) => (
+                      <li key={h.area} className="px-5 py-3 sm:px-6">
+                        <div className="flex items-center gap-3">
+                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#F4FBF7] text-caption font-bold text-[#147D64]">{formatNum(i + 1)}</span>
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-body-sm font-semibold text-neutral-900">{h.area}</p>
+                            <p className="truncate text-caption tabular-nums text-neutral-500">
+                              {t("hotspots.rowMeta", { total: formatNum(h.totalRequests), rate: formatNum(h.completionRatePercent, 1), inFlight: formatNum(h.inFlightRequests) })}
                             </p>
                           </div>
-                        </div>
-                        {hotspot.recoveredKg !== null && (
-                          <span className="font-data tabular-nums text-body-sm font-semibold text-success-700">
-                            {t("units.kg", { value: formatNum(hotspot.recoveredKg, 1) })}
+                          <span className="shrink-0 text-body-sm font-bold tabular-nums text-neutral-900">
+                            {h.recoveredKg !== null ? t("units.kg", { value: formatNum(h.recoveredKg, 1) }) : "–"}
                           </span>
-                        )}
-                      </div>
+                        </div>
+                        <div className="ml-10 mt-2 h-1.5 overflow-hidden rounded-full bg-neutral-100">
+                          <div className="h-full rounded-full bg-[#147D64]" style={{ width: `${Math.max(3, (h.totalRequests / maxRequests) * 100)}%` }} />
+                        </div>
+                      </li>
                     ))}
-                  </div>
-                </div>
+                  </ol>
+                  {hotspots.length > HOTSPOT_PREVIEW ? (
+                    <div className="flex justify-center border-t border-neutral-100 py-2 print:hidden">
+                      <button
+                        type="button"
+                        onClick={() => setShowAllHotspots((v) => !v)}
+                        className="inline-flex min-h-[40px] items-center rounded-full px-4 text-body-sm font-semibold text-[#147D64] transition-colors hover:bg-[#F4FBF7]"
+                      >
+                        {showAllHotspots ? L("কম দেখান", "Show less") : L("আরও দেখান", "Show more")}
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="h-2" />
+                  )}
+                </>
               ) : (
-                <div className="p-10 text-center text-body-sm text-neutral-600">{t("hotspots.empty")}</div>
+                <p className="px-5 pb-6 pt-3 text-body-sm text-neutral-500 sm:px-6">{t("hotspots.empty")}</p>
               )}
-            </div>
+            </section>
 
-            {/* Categories */}
-            <div className="rounded-2xl border border-neutral-200 bg-white overflow-hidden shadow-sm flex flex-col">
-              <div className="border-b border-neutral-200 bg-neutral-50 p-4 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2">
-                  <PieChartIcon className="h-5 w-5 text-role-admin-700" aria-hidden="true" />
-                  <div>
-                    <h2 className="text-h4 font-semibold text-neutral-900">{t("categories.title")}</h2>
-                    <p className="text-caption text-neutral-600">{t("categories.subtitle")}</p>
-                  </div>
+            <section className={cn(SECTION, "overflow-hidden")}>
+              <div className="flex flex-wrap items-start justify-between gap-3 px-5 pt-5 sm:px-6 sm:pt-6">
+                <div className="min-w-0">
+                  <h2 className={portalType.sectionTitle}>{t("categories.title")}</h2>
+                  <p className={portalType.sectionIntro}>{t("categories.subtitle")}</p>
                 </div>
-                <div className="inline-flex rounded-xl border border-neutral-200 bg-white p-1 print:hidden">
-                  <button
-                    type="button"
-                    onClick={() => setCategoryMode("weight")}
-                    className={cn(
-                      "min-h-[36px] rounded-lg px-3 text-caption font-semibold transition-colors",
-                      categoryMode === "weight"
-                        ? "bg-role-admin-700 text-white"
-                        : "text-neutral-700 hover:bg-neutral-50",
-                    )}
-                  >
+                <div className={cn(pillGroup, "print:hidden")}>
+                  <button type="button" aria-pressed={categoryMode === "weight"} onClick={() => setCategoryMode("weight")} className={pillBtn(categoryMode === "weight")}>
                     {t("categories.byWeight")}
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => setCategoryMode("count")}
-                    className={cn(
-                      "min-h-[36px] rounded-lg px-3 text-caption font-semibold transition-colors",
-                      categoryMode === "count"
-                        ? "bg-role-admin-700 text-white"
-                        : "text-neutral-700 hover:bg-neutral-50",
-                    )}
-                  >
+                  <button type="button" aria-pressed={categoryMode === "count"} onClick={() => setCategoryMode("count")} className={pillBtn(categoryMode === "count")}>
                     {t("categories.byItems")}
                   </button>
                 </div>
               </div>
-
               {sortedCategories.length > 0 ? (
-                <div className="p-5 space-y-5">
-                  <div className="space-y-3">
-                    {sortedCategories.map((cat, idx) => {
+                <>
+                  <div className="mt-3 grid grid-cols-[minmax(0,1fr)_64px_96px_64px] gap-3 border-y border-neutral-100 bg-neutral-50 px-5 py-2 text-caption font-semibold text-neutral-500 sm:px-6">
+                    <span>{t("categories.columns.category")}</span>
+                    <span className="text-right">{t("categories.columns.items")}</span>
+                    <span className="text-right">{t("categories.columns.weight")}</span>
+                    <span className="text-right">{t("categories.columns.share")}</span>
+                  </div>
+                  <ul className="divide-y divide-neutral-100">
+                    {sortedCategories.map((cat) => {
                       const val = categoryMode === "weight" ? cat.totalWeightKg : cat.itemCount;
-                      const pctWidth = Math.max(2, (val / maxCategoryVal) * 100);
                       const base = categoryMode === "weight" ? totalCatWeight : totalCatItems;
                       const share = base > 0 ? (val / base) * 100 : 0;
-                      const color = CATEGORY_PALETTE[idx % CATEGORY_PALETTE.length];
                       return (
-                        <div key={cat.category} className="space-y-1.5">
-                          <div className="flex items-center justify-between gap-2 text-body-sm">
-                            <span className="font-semibold text-neutral-900 flex items-center gap-2.5">
-                              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#F2FAF6] border border-[#D4ECE0] p-1">
-                                <MaterialCategorySticker category={cat.category} className="h-6 w-6" />
-                              </span>
-                              <span>{formatCategoryName(cat.category)}</span>
+                        <li key={cat.category} className="px-5 py-3 sm:px-6">
+                          <div className="grid grid-cols-[minmax(0,1fr)_64px_96px_64px] items-center gap-3 text-body-sm">
+                            <span className="flex min-w-0 items-center gap-2.5">
+                              <MaterialCategorySticker category={cat.category} className="h-6 w-7 shrink-0" />
+                              <span className="truncate text-neutral-900">{formatCategoryName(cat.category)}</span>
                             </span>
-                            <span className="font-data tabular-nums text-neutral-700">
-                              {categoryMode === "weight"
-                                ? t("units.kg", { value: formatNum(cat.totalWeightKg, 1) })
-                                : t("categories.itemsCount", { count: formatNum(cat.itemCount) })}{" "}
-                              ({formatNum(share, 1)}%)
-                            </span>
+                            <span className={cn("text-right tabular-nums", categoryMode === "count" ? "font-bold text-neutral-900" : "text-neutral-600")}>{formatNum(cat.itemCount)}</span>
+                            <span className={cn("text-right tabular-nums", categoryMode === "weight" ? "font-bold text-neutral-900" : "text-neutral-600")}>{t("units.kg", { value: formatNum(cat.totalWeightKg, 1) })}</span>
+                            <span className="text-right tabular-nums text-neutral-600">{formatNum(share, 1)}%</span>
                           </div>
-                          <div className="h-3 w-full rounded-full bg-neutral-100 overflow-hidden">
-                            <div
-                              className="h-full rounded-full transition-all duration-300"
-                              style={{ width: `${pctWidth}%`, backgroundColor: color }}
-                            />
+                          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-neutral-100">
+                            <div className="h-full rounded-full bg-[#147D64] transition-all duration-300" style={{ width: `${Math.max(2, share)}%` }} />
                           </div>
-                        </div>
+                        </li>
                       );
                     })}
-                  </div>
-
-                  <div className="overflow-x-auto border-t border-neutral-100 pt-4">
-                    <table className="w-full text-left border-collapse text-body-sm">
-                      <thead>
-                        <tr className="border-b border-neutral-200 text-caption font-semibold uppercase text-neutral-600">
-                          <th scope="col" className="py-2 pr-3">{t("categories.columns.category")}</th>
-                          <th scope="col" className="py-2 px-3 text-right">{t("categories.columns.items")}</th>
-                          <th scope="col" className="py-2 px-3 text-right">{t("categories.columns.weight")}</th>
-                          <th scope="col" className="py-2 pl-3 text-right">{t("categories.columns.share")}</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-neutral-100">
-                        {sortedCategories.map((cat) => (
-                          <tr key={cat.category}>
-                            <td className="py-2.5 pr-3 font-medium text-neutral-900">
-                              <div className="flex items-center gap-2.5">
-                                <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#F2FAF6] border border-[#D4ECE0] p-1">
-                                  <MaterialCategorySticker category={cat.category} className="h-5 w-5" />
-                                </div>
-                                <span>{formatCategoryName(cat.category)}</span>
-                              </div>
-                            </td>
-                            <td className="py-2 px-3 text-right font-data tabular-nums text-neutral-700">
-                              {formatNum(cat.itemCount)}
-                            </td>
-                            <td className="py-2 px-3 text-right font-data tabular-nums font-semibold text-neutral-900">
-                              {t("units.kg", { value: formatNum(cat.totalWeightKg, 1) })}
-                            </td>
-                            <td className="py-2 pl-3 text-right font-data tabular-nums text-neutral-700">
-                              {formatNum(cat.sharePercent, 1)}%
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
+                  </ul>
+                  <div className="h-2" />
+                </>
               ) : (
-                <div className="p-10 text-center text-body-sm text-neutral-600">{t("categories.empty")}</div>
+                <p className="px-5 pb-6 pt-3 text-body-sm text-neutral-500 sm:px-6">{t("categories.empty")}</p>
               )}
-            </div>
-          </section>
+            </section>
+          </div>
         </div>
       ) : null}
     </PageContainer>
