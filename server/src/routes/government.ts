@@ -5,7 +5,6 @@ import { z } from "zod";
 import { CityCorporation, PickupStatus, Prisma, Role, VerificationStatus, WasteCategory } from "@prisma/client";
 import { asyncHandler } from "../lib/asyncHandler";
 import { requireAuth, requireGovernmentCity, requireRole } from "../lib/rbac";
-import { env } from "../lib/env";
 import { sendData, sendError } from "../lib/apiResponse";
 import { getDataSharingSettings, pickPermissionFlags } from "../lib/dataSharingSettings";
 import {
@@ -70,7 +69,6 @@ governmentRouter.get(
     }
 
     const city = getGovCityScope(req);
-    await ensureDefaultGovernmentPrograms();
     const analytics = await getMunicipalAnalytics(city, parsed.data.range);
 
     const sanitizedRecentTransfers = settings.showHandovers
@@ -554,66 +552,9 @@ governmentRouter.get(
   }),
 );
 
-async function ensureDefaultGovernmentPrograms() {
-  // Demo data only: officials must never see made-up programmes as real figures.
-  if (env.NODE_ENV === "production") return;
-  const count = await prisma.governmentProgram.count();
-  if (count > 0) return;
-
-  const now = new Date();
-  const oneMonthAgo = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-  const twoMonthsAhead = new Date(now.getFullYear(), now.getMonth() + 2, 28);
-
-  try {
-    await prisma.governmentProgram.createMany({
-      data: [
-        {
-          title: "Plastic Bottle Collection Drive, Mirpur",
-          description: "Source-segregated PET & HDPE recovery campaign in Ward 6, 7 & 11 under Solid Waste Management Rules 2021.",
-          agency: "Dhaka North City Corporation (DNCC)",
-          cityCorporation: "DNCC",
-          targetArea: "Mirpur",
-          targetWeightKg: 500,
-          collectedWeightKg: 342,
-          status: "ONGOING",
-          startDate: oneMonthAgo,
-          endDate: twoMonthsAhead,
-        },
-        {
-          title: "E-Waste Recovery Campaign, Gulshan / Banani",
-          description: "Authorized collection of household electronics, circuit boards, and batteries for certified dismantling.",
-          agency: "Department of Environment (DoE)",
-          cityCorporation: "DNCC",
-          targetArea: "Gulshan / Banani",
-          targetWeightKg: 200,
-          collectedWeightKg: 89,
-          status: "ONGOING",
-          startDate: oneMonthAgo,
-          endDate: twoMonthsAhead,
-        },
-        {
-          title: "Paper & Cardboard Drive, Dhanmondi",
-          description: "Municipal paper, carton, and book recovery program in partnership with verified local collectors.",
-          agency: "Dhaka South City Corporation (DSCC)",
-          cityCorporation: "DSCC",
-          targetArea: "Dhanmondi",
-          targetWeightKg: 400,
-          collectedWeightKg: 412,
-          status: "COMPLETED",
-          startDate: new Date(now.getFullYear(), now.getMonth() - 3, 1),
-          endDate: oneMonthAgo,
-        },
-      ],
-    });
-  } catch {
-    // Ignore concurrent seed race
-  }
-}
-
 governmentRouter.get(
   "/programs",
   asyncHandler(async (req: Request, res: Response) => {
-    await ensureDefaultGovernmentPrograms();
     const cityCorporation = req.user?.cityCorporation ?? undefined;
 
     const programs = await prisma.governmentProgram.findMany({

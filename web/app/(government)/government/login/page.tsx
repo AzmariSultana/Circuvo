@@ -110,7 +110,7 @@ export default function GovernmentLogin() {
             </form>
           </div>
           <div className="bg-[#F8FAFC] px-8 py-4 border-t border-[#E2E8F0] flex items-center justify-center">
-            <p className="text-[14px] text-[#475569] text-center">{t("restrictedNotice")}</p>
+            <p className="text-body-sm text-[#475569] text-center">{t("restrictedNotice")}</p>
           </div>
         </div>
       </div>

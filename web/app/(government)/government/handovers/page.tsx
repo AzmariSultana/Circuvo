@@ -7,17 +7,7 @@ import { useL } from "@/lib/useL";
 import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import {
-  Archive,
-  CheckCircle2,
-  Clock,
-  RefreshCw,
-  Scale,
-  Settings,
-  ShieldOff,
-  X,
-  XCircle,
-} from "lucide-react";
+import { Archive, RefreshCw, Settings, ShieldOff, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { AuthApiError } from "@/lib/api/auth";
 import {
@@ -28,14 +18,12 @@ import {
   type HandoverSummaryCounts,
 } from "@/lib/api/government";
 import { resolveApiError } from "@/lib/apiError";
-import { isWasteCategory } from "@/lib/wasteCategories";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/Button";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { MaterialCategorySticker } from "@/components/illustrations/EcoIllustrations";
-import { LoadMoreButton } from "@/components/LoadMoreButton";
 import { Modal } from "@/components/Modal";
-import { StatusPill } from "@/components/StatusPill";
+import { portalType } from "@/components/portalType";
 
 type HandoverStatusFilter = "ALL" | "PENDING" | "ACCEPTED" | "REJECTED";
 const STATUS_FILTERS: HandoverStatusFilter[] = ["ALL", "PENDING", "ACCEPTED", "REJECTED"];
@@ -55,23 +43,6 @@ function statusTone(status: GovernmentHandoverItem["status"]): "warning" | "succ
   }
 }
 
-function HandoversSkeleton() {
-  return (
-    <div className="space-y-6 animate-pulse" role="status" aria-busy="true">
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {Array.from({ length: 4 }).map((_, idx) => (
-          <div key={idx} className="h-[112px] rounded-2xl border border-neutral-200 bg-white p-4" />
-        ))}
-      </div>
-      <div className="space-y-3">
-        {Array.from({ length: 4 }).map((_, idx) => (
-          <div key={idx} className="h-[104px] rounded-2xl border border-neutral-200 bg-white p-4" />
-        ))}
-      </div>
-    </div>
-  );
-}
-
 function GovernmentHandoversContent() {
   const L = useL();
   const locale = useLocale();
@@ -81,7 +52,6 @@ function GovernmentHandoversContent() {
   const searchParams = useSearchParams();
 
   const t = useTranslations("governmentHandovers");
-  const tWaste = useTranslations("wasteCategories");
   const tCommon = useTranslations("common");
   const tErrors = useTranslations("apiErrors");
   const tFields = useTranslations("apiErrorFields");
@@ -244,72 +214,45 @@ function GovernmentHandoversContent() {
     return <span className="font-semibold text-neutral-900">{h.collector.fullName}</span>;
   };
 
+  const sectionCard = "rounded-3xl border border-[#DFECE5] bg-white shadow-sm";
+  const statusCls = (s: GovernmentHandoverItem["status"]) => {
+    const tone = statusTone(s);
+    return tone === "success" ? "bg-[#EAF7F0] text-[#147D64]" : tone === "error" ? "bg-error-50 text-error-700" : "bg-warning-50 text-warning-700";
+  };
+
   return (
     <div className="space-y-6">
-      {/* Header + Filter Controls */}
-      <div className="relative overflow-hidden rounded-3xl border border-[#D4ECE0] bg-gradient-to-br from-[#FFFFFF] via-[#F2FAF6] to-[#E2F4EB] p-5 sm:p-6 shadow-[0_12px_36px_-8px_rgba(20,125,100,0.08)] flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-700/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-primary-800 mb-2">
-            <Archive className="h-3.5 w-3.5 text-primary-700" aria-hidden="true" />
-            {L("পথ খ · অনুমোদিত সংগ্রহকেন্দ্র", "Pathway B · Authorized Municipal Collection Points")}
-          </span>
-          <h1 className="text-h2 font-extrabold text-neutral-900">{t("title")}</h1>
-          <p className="text-body-sm text-neutral-600 mt-1">{t("subtitle")}</p>
-        </div>
-
-        {!isDisabled && (
-          <div className="flex flex-wrap items-center gap-2">
-            <div
-              className="inline-flex flex-wrap rounded-xl border border-[#C5E3D4] bg-white/90 p-1"
-              role="group"
-              aria-label={t("filters.label")}
-            >
-              {STATUS_FILTERS.map((st) => (
-                <button
-                  key={st}
-                  type="button"
-                  aria-pressed={statusFilter === st}
-                  onClick={() => updateStatusFilter(st)}
-                  className={cn(
-                    "min-h-[40px] rounded-lg px-3 text-caption font-semibold transition-colors",
-                    statusFilter === st ? "bg-primary-700 text-white shadow-sm" : "text-neutral-700 hover:bg-neutral-50",
-                  )}
-                >
-                  {st === "ALL" ? t("filters.all") : t(`statuses.${st}` as Parameters<typeof t>[0])}
-                </button>
-              ))}
-            </div>
-
-            <Button
-              variant="secondary"
+      <section className={portalType.headerCard}>
+        <div className="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div className="min-w-0">
+            <h1 className={portalType.pageTitle}>{t("title")}</h1>
+            <p className={portalType.pageIntro}>{t("subtitle")}</p>
+          </div>
+          {!isDisabled && (
+            <button
+              type="button"
               onClick={() => void loadData()}
               disabled={isLoading}
-              className="min-h-[44px] bg-white gap-2"
+              aria-label={t("refresh")}
+              title={t("refresh")}
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center self-start rounded-full border border-[#DFECE5] bg-white text-neutral-600 transition-colors hover:text-[#147D64] disabled:opacity-60 sm:self-auto"
             >
               <RefreshCw className={cn("h-4 w-4", isLoading && "animate-spin")} aria-hidden="true" />
-              <span>{t("refresh")}</span>
-            </Button>
-          </div>
-        )}
-      </div>
+            </button>
+          )}
+        </div>
+      </section>
 
       {feedback && (
         <div
           role="status"
           className={cn(
-            "flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-body-sm font-medium",
-            feedback.type === "success"
-              ? "border-success-500 bg-success-50 text-success-700"
-              : "border-error-500 bg-error-50 text-error-700",
+            "flex items-center justify-between gap-3 rounded-2xl px-4 py-2.5 text-body-sm font-semibold",
+            feedback.type === "success" ? "bg-[#EAF7F0] text-[#147D64]" : "bg-error-50 text-error-700",
           )}
         >
           <span>{feedback.message}</span>
-          <button
-            type="button"
-            onClick={() => setFeedback(null)}
-            aria-label={t("dismissFeedback")}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg hover:bg-black/5"
-          >
+          <button type="button" onClick={() => setFeedback(null)} aria-label={t("dismissFeedback")} className="inline-flex h-7 w-7 items-center justify-center rounded-full hover:bg-black/5">
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
@@ -319,7 +262,7 @@ function GovernmentHandoversContent() {
         <ErrorBanner>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span>{error}</span>
-            <Button variant="secondary" className="min-h-[48px] bg-white" onClick={() => void loadData()}>
+            <Button variant="secondary" className="min-h-[40px] bg-white" onClick={() => void loadData()}>
               {tCommon("retry")}
             </Button>
           </div>
@@ -327,298 +270,168 @@ function GovernmentHandoversContent() {
       )}
 
       {isDisabled ? (
-        <div className="rounded-2xl border border-neutral-200 bg-white p-10 shadow-sm flex flex-col items-center text-center gap-3">
-          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-neutral-100 text-neutral-600">
-            <ShieldOff className="h-6 w-6" aria-hidden="true" />
+        <section className={cn(sectionCard, "flex flex-col gap-3 px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6")}>
+          <div className="flex items-start gap-3">
+            <ShieldOff className="mt-0.5 h-5 w-5 shrink-0 text-neutral-400" aria-hidden="true" />
+            <div>
+              <h2 className={portalType.sectionTitle}>{t("disabledTitle")}</h2>
+              <p className={portalType.sectionIntro}>{t("disabledDescription")}</p>
+            </div>
           </div>
-          <h2 className="text-h4 font-bold text-neutral-900">{t("disabledTitle")}</h2>
-          <p className="text-body-sm text-neutral-600 max-w-md">{t("disabledDescription")}</p>
-          <Link
-            href="/government/settings"
-            className="inline-flex min-h-[48px] items-center gap-2 rounded-xl border border-neutral-300 bg-white px-4 text-body-sm font-semibold text-neutral-900 hover:bg-neutral-50 mt-2"
-          >
+          <Link href="/government/settings" className="inline-flex min-h-[36px] shrink-0 items-center gap-2 self-start rounded-full border border-neutral-200 px-4 text-body-sm font-semibold text-neutral-700 hover:bg-neutral-50 sm:self-auto">
             <Settings className="h-4 w-4" aria-hidden="true" />
-            <span>{t("settingsLink")}</span>
+            {t("settingsLink")}
           </Link>
-        </div>
-      ) : isLoading ? (
-        <HandoversSkeleton />
+        </section>
       ) : (
         <>
-          {/* 4 Summary Cards (Horizontal Icon-Left Pastel Capsules) */}
-          {summary && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="rounded-2xl border border-[#FCE3C0] bg-gradient-to-br from-[#FFFDF7] via-[#FFFFFF] to-[#FEF5E7] p-4 shadow-sm flex items-start gap-3.5">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-warning-600 text-white shadow-sm">
-                  <Clock className="h-5 w-5" aria-hidden="true" />
-                </div>
-                <div>
-                  <p className="text-[12px] font-semibold text-neutral-600">
-                    {t("summary.pendingRequests")}
-                  </p>
-                  <p className="text-[22px] font-extrabold font-data tabular-nums text-warning-700 mt-1 leading-none">
-                    {nf.format(summary.pendingCount)}
-                  </p>
-                </div>
+          {/* One strip: what is waiting and what was decided */}
+          <section aria-label={L("মূল হিসাব", "Key numbers")} className={cn(sectionCard, "grid grid-cols-2 overflow-hidden lg:grid-cols-4")}>
+            {[
+              { key: "pending", label: t("summary.pendingRequests"), value: summary ? nf.format(summary.pendingCount) : "–", sub: summary ? t("weightKg", { weight: nf1.format(summary.pendingKg) }) : "", warn: (summary?.pendingCount ?? 0) > 0 },
+              { key: "accepted", label: t("summary.acceptedVolume"), value: summary ? t("weightKg", { weight: nf1.format(summary.acceptedKg) }) : "–", sub: summary ? t("summary.acceptedSub", { count: nf.format(summary.acceptedCount) }) : "" },
+              { key: "rejected", label: t("summary.rejected"), value: summary ? nf.format(summary.rejectedCount) : "–", sub: L("কারণসহ ফেরত", "Returned with a reason") },
+              { key: "total", label: L("মোট অনুরোধ", "All requests"), value: summary ? nf.format(summary.pendingCount + summary.acceptedCount + summary.rejectedCount) : "–", sub: L("এই সিটি কর্পোরেশনে", "In this city corporation") },
+            ].map((k, i) => (
+              <div
+                key={k.key}
+                className={cn("px-5 py-5 sm:px-6 border-neutral-100", i % 2 === 0 && "border-r", i < 2 && "border-b lg:border-b-0", i === 1 && "lg:border-r")}
+              >
+                <p className="truncate text-caption font-medium text-neutral-500">{k.label}</p>
+                {isLoading && !summary ? (
+                  <div className="mt-2 h-7 w-20 animate-pulse rounded bg-neutral-200" />
+                ) : (
+                  <p className={`${portalType.statValue} text-neutral-900`}>{k.value}</p>
+                )}
+                <p className={cn("mt-0.5 truncate text-caption font-semibold", k.warn ? "text-warning-700" : "text-[#147D64]")}>{k.sub}</p>
               </div>
+            ))}
+          </section>
 
-              <div className="rounded-2xl border border-[#D4E4FA] bg-gradient-to-br from-[#EDF5FF] via-[#FFFFFF] to-[#F5F9FF] p-4 shadow-sm flex items-start gap-3.5">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#2563EB] text-white shadow-sm">
-                  <Scale className="h-5 w-5" aria-hidden="true" />
-                </div>
-                <div>
-                  <p className="text-[12px] font-semibold text-neutral-600">
-                    {t("summary.pendingKg")}
-                  </p>
-                  <p className="text-[22px] font-extrabold font-data tabular-nums text-neutral-900 mt-1 leading-none">
-                    {t("weightKg", { weight: nf1.format(summary.pendingKg) })}
-                  </p>
-                </div>
-              </div>
+          <div className="flex flex-wrap gap-2" role="group" aria-label={t("filters.label")}>
+            {STATUS_FILTERS.map((st) => {
+              const active = statusFilter === st;
+              return (
+                <button
+                  key={st}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => updateStatusFilter(st)}
+                  className={cn(
+                    "inline-flex min-h-[40px] items-center rounded-full px-4 text-body-sm font-semibold transition-colors",
+                    active ? "bg-[#147D64] text-white" : "border border-[#DFECE5] bg-white text-neutral-700 hover:bg-[#F4FBF7]",
+                  )}
+                >
+                  {st === "ALL" ? t("filters.all") : t(`statuses.${st}` as Parameters<typeof t>[0])}
+                </button>
+              );
+            })}
+          </div>
 
-              <div className="rounded-2xl border border-[#CDEADF] bg-gradient-to-br from-[#EAF8F2] via-[#FFFFFF] to-[#F2FAF6] p-4 shadow-sm flex items-start gap-3.5">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#147D64] text-white shadow-sm">
-                  <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
-                </div>
-                <div>
-                  <p className="text-[12px] font-semibold text-neutral-600">
-                    {t("summary.acceptedVolume")}
-                  </p>
-                  <p className="text-[22px] font-extrabold font-data tabular-nums text-success-700 mt-1 leading-none">
-                    {t("weightKg", { weight: nf1.format(summary.acceptedKg) })}
-                  </p>
-                  <p className="text-[11px] text-neutral-500 mt-1">
-                    {t("summary.acceptedSub", { count: nf.format(summary.acceptedCount) })}
-                  </p>
-                </div>
-              </div>
-
-              <div className="rounded-2xl border border-[#FADBD8] bg-gradient-to-br from-[#FFF5F5] via-[#FFFFFF] to-[#FEF2F2] p-4 shadow-sm flex items-start gap-3.5">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-error-600 text-white shadow-sm">
-                  <XCircle className="h-5 w-5" aria-hidden="true" />
-                </div>
-                <div>
-                  <p className="text-[12px] font-semibold text-neutral-600">
-                    {t("summary.rejected")}
-                  </p>
-                  <p className="text-[22px] font-extrabold font-data tabular-nums text-error-700 mt-1 leading-none">
-                    {nf.format(summary.rejectedCount)}
-                  </p>
-                </div>
-              </div>
+          <section className={cn(sectionCard, "overflow-hidden")}>
+            <div className="px-5 pt-5 sm:px-6 sm:pt-6">
+              <h2 className={portalType.sectionTitle}>{L("হস্তান্তরের অনুরোধ", "Handover requests")}</h2>
+              <p className={portalType.sectionIntro}>{L("নতুনগুলো আগে", "Newest first")}</p>
             </div>
-          )}
 
-          {handovers.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-neutral-300 bg-white py-16 px-4 text-center">
-              <Archive className="h-12 w-12 text-neutral-400 mx-auto mb-3" aria-hidden="true" />
-              <p className="text-body font-semibold text-neutral-900">{t("empty")}</p>
-            </div>
-          ) : (
-            <>
-              {/* Mobile Cards */}
-              <div className="flex flex-col gap-3 md:hidden">
-                {handovers.map((h) => (
-                  <div
-                    key={h.id}
-                    className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm space-y-3"
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <div>{renderCollectorName(h)}</div>
-                        <p className="text-caption text-neutral-600 mt-1">
-                          {dateFormatter.format(new Date(h.createdAt))}
-                        </p>
-                        {h.collector.collectorProfile?.serviceArea && (
-                          <p className="text-caption text-primary-700 font-medium mt-1">
-                            {h.collector.collectorProfile.serviceArea}
-                          </p>
-                        )}
-                      </div>
-                      <StatusPill tone={statusTone(h.status)}>
-                        {t(`statuses.${h.status}` as Parameters<typeof t>[0])}
-                      </StatusPill>
-                    </div>
-
-                    <div className="rounded-xl border border-neutral-100 bg-neutral-50 p-3 space-y-1">
-                      {h.materials.map((m, i) => (
-                        <div key={i} className="flex justify-between text-caption">
-                          <span className="text-neutral-700">{formatMaterial(m.material)}</span>
-                          <span className="font-data tabular-nums font-semibold text-neutral-900">
-                            {t("weightKg", { weight: nf1.format(m.weightKg) })}
-                          </span>
-                        </div>
-                      ))}
-                      <div className="border-t border-neutral-200 pt-2 mt-2 flex justify-between text-body-sm font-bold text-neutral-900">
-                        <span>{t("columns.totalWeight")}</span>
-                        <span className="font-data tabular-nums">
-                          {t("weightKg", { weight: nf2.format(h.totalWeightKg) })}
-                        </span>
-                      </div>
-                    </div>
-
-                    {h.status === "REJECTED" && h.rejectionReason && (
-                      <p className="rounded-xl border border-error-500 bg-error-50 px-3 py-2 text-caption text-error-700">
-                        {t("reasonPrefix", { reason: h.rejectionReason })}
-                      </p>
-                    )}
-
-                    <div className="flex justify-end border-t border-neutral-100 pt-3">
-                      <Button variant="secondary" className="min-h-[48px]" onClick={() => setDetailId(h.id)}>
-                        {L("বিবরণ ও পরের ধাপ", "Details & next step")}
-                      </Button>
-                    </div>
-                    {h.status === "PENDING" && (
-                      <div className="flex justify-end gap-2 border-t border-neutral-100 pt-3">
-                        <Button
-                          variant="secondary"
-                          onClick={() => {
-                            setModalError(null);
-                            setAcceptTarget(h);
-                          }}
-                          className="min-h-[48px] border-success-500 text-success-700 bg-success-50 hover:bg-success-50"
-                        >
-                          {t("actions.acceptLabel")}
-                        </Button>
-                        <Button
-                          variant="destructive"
-                          onClick={() => {
-                            setModalError(null);
-                            setRejectionReason("");
-                            setRejectTarget(h);
-                          }}
-                          className="min-h-[48px]"
-                        >
-                          {t("actions.rejectLabel")}
-                        </Button>
-                      </div>
-                    )}
-                  </div>
+            {isLoading ? (
+              <div className="flex flex-col gap-3 px-5 py-5 sm:px-6">
+                {[0, 1, 2].map((i) => (
+                  <div key={i} className="h-14 animate-pulse rounded-xl bg-neutral-100" />
                 ))}
               </div>
-
-              {/* Desktop Table */}
-              <div className="hidden md:block rounded-2xl border border-neutral-200 bg-white overflow-hidden shadow-sm">
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left border-collapse">
-                    <thead>
-                      <tr className="bg-neutral-50 border-b border-neutral-200 text-caption font-semibold uppercase text-neutral-600">
-                        <th scope="col" className="px-4 py-3">{t("columns.collector")}</th>
-                        <th scope="col" className="px-4 py-3">{t("columns.dateArea")}</th>
-                        <th scope="col" className="px-4 py-3">{t("columns.materials")}</th>
-                        <th scope="col" className="px-4 py-3 text-right">{t("columns.totalWeight")}</th>
-                        <th scope="col" className="px-4 py-3">{t("columns.status")}</th>
-                        <th scope="col" className="px-4 py-3 text-right">{t("columns.actions")}</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-neutral-200 text-body-sm">
-                      {handovers.map((h) => (
-                        <tr key={h.id} className="hover:bg-neutral-50 transition-colors">
-                          <td className="px-4 py-3 align-top">{renderCollectorName(h)}</td>
-
-                          <td className="px-4 py-3 align-top">
-                            <div className="font-medium text-neutral-900">
-                              {dateFormatter.format(new Date(h.createdAt))}
-                            </div>
-                            {h.collector.collectorProfile?.serviceArea && (
-                              <div className="text-caption text-primary-700 mt-1 truncate max-w-[180px]">
-                                {h.collector.collectorProfile.serviceArea}
-                              </div>
-                            )}
-                          </td>
-
-                          <td className="px-4 py-3 align-top">
-                            <div className="flex flex-wrap gap-1.5 text-caption tabular-nums">
-                              {h.materials.map((m, i) => (
-                                <span
-                                  key={i}
-                                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#DFECE5] bg-[#F7FCF9] px-2.5 py-1"
-                                >
-                                  <MaterialCategorySticker category={m.material} className="h-5 w-6" />
-                                  <span className="font-semibold text-neutral-800">{formatMaterial(m.material)}:</span>
-                                  <span className="font-data font-bold text-[#147D64]">
-                                    {t("weightKg", { weight: nf1.format(m.weightKg) })}
-                                  </span>
-                                </span>
-                              ))}
-                            </div>
-                          </td>
-
-                          <td className="px-4 py-3 align-top text-right font-data tabular-nums font-bold text-neutral-900 whitespace-nowrap">
-                            {t("weightKg", { weight: nf2.format(h.totalWeightKg) })}
-                          </td>
-
-                          <td className="px-4 py-3 align-top">
-                            <StatusPill tone={statusTone(h.status)}>
-                              {t(`statuses.${h.status}` as Parameters<typeof t>[0])}
-                            </StatusPill>
-                            {h.status === "REJECTED" && h.rejectionReason && (
-                              <p className="text-caption text-error-700 mt-1 max-w-[200px]">
-                                {t("reasonPrefix", { reason: h.rejectionReason })}
-                              </p>
-                            )}
-                          </td>
-
-                          <td className="px-4 py-3 align-top text-right whitespace-nowrap">
-                            {h.status === "PENDING" ? (
-                              <div className="inline-flex items-center gap-2">
-                                <Button
-                                  variant="secondary"
-                                  onClick={() => {
-                                    setModalError(null);
-                                    setAcceptTarget(h);
-                                  }}
-                                  className="min-h-[48px] border-success-500 text-success-700 bg-success-50 hover:bg-success-50"
-                                >
-                                  {t("actions.acceptLabel")}
-                                </Button>
-                                <Button
-                                  variant="destructive"
-                                  onClick={() => {
-                                    setModalError(null);
-                                    setRejectionReason("");
-                                    setRejectTarget(h);
-                                  }}
-                                  className="min-h-[48px]"
-                                >
-                                  {t("actions.rejectLabel")}
-                                </Button>
-                              </div>
-                            ) : null}
-                            <Button variant="ghost" className="ml-2 min-h-[48px]" onClick={() => setDetailId(h.id)}>
-                              {L("বিবরণ", "Details")}
-                            </Button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-
-                {nextCursor && (
-                  <div className="flex justify-center border-t border-neutral-200 p-4 bg-neutral-50">
-                    <LoadMoreButton
-                      hasMore={Boolean(nextCursor)}
-                      isLoading={isLoadingMore}
-                      onClick={() => void loadData({ cursor: nextCursor, append: true })}
-                    />
-                  </div>
-                )}
+            ) : handovers.length === 0 ? (
+              <div className="flex items-center gap-3 px-5 py-6 sm:px-6">
+                <Archive className="h-6 w-6 shrink-0 text-neutral-300" aria-hidden="true" />
+                <p className="text-body-sm text-neutral-500">{t("empty")}</p>
               </div>
-
-              {nextCursor && (
-                <div className="flex justify-center md:hidden pt-2">
-                  <LoadMoreButton
-                    hasMore={Boolean(nextCursor)}
-                    isLoading={isLoadingMore}
-                    onClick={() => void loadData({ cursor: nextCursor, append: true })}
-                  />
-                </div>
-              )}
-            </>
-          )}
+            ) : (
+              <>
+                <ul className="mt-3 divide-y divide-neutral-100 border-t border-neutral-100">
+                  {handovers.map((h) => (
+                    <li key={h.id} className="flex flex-col gap-3 px-5 py-3.5 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
+                      <div className="min-w-0 flex-1">
+                        <p className="flex flex-wrap items-center gap-2 text-body-sm">
+                          {renderCollectorName(h)}
+                          <span className={cn("rounded-full px-2 py-0.5 text-caption font-semibold", statusCls(h.status))}>{t(`statuses.${h.status}` as Parameters<typeof t>[0])}</span>
+                        </p>
+                        <p className="mt-0.5 truncate text-caption text-neutral-500">
+                          {[dateFormatter.format(new Date(h.createdAt)), h.collector.collectorProfile?.serviceArea].filter(Boolean).join(" · ")}
+                        </p>
+                        <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1">
+                          {h.materials.map((m, i) => (
+                            <span key={i} className="inline-flex items-center gap-1 rounded-full bg-[#F4FBF7] py-0.5 pl-1.5 pr-2.5 text-caption text-neutral-600">
+                              <MaterialCategorySticker category={m.material} className="h-4 w-5 shrink-0" />
+                              {formatMaterial(m.material)}
+                              <span className="font-semibold tabular-nums text-neutral-800">{t("weightKg", { weight: nf1.format(m.weightKg) })}</span>
+                            </span>
+                          ))}
+                        </div>
+                        {h.status === "REJECTED" && h.rejectionReason && (
+                          <p className="mt-1 text-caption text-error-700">{t("reasonPrefix", { reason: h.rejectionReason })}</p>
+                        )}
+                      </div>
+                      <div className="flex shrink-0 items-center justify-between gap-4 lg:justify-end">
+                        <p className="text-body-sm font-bold tabular-nums text-neutral-900">{t("weightKg", { weight: nf1.format(h.totalWeightKg) })}</p>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setDetailId(h.id)}
+                            className="inline-flex min-h-[36px] items-center rounded-full px-3 text-body-sm font-semibold text-neutral-600 transition-colors hover:bg-neutral-50 hover:text-neutral-900"
+                          >
+                            {L("বিবরণ", "Details")}
+                          </button>
+                          {h.status === "PENDING" && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setModalError(null);
+                                  setRejectionReason("");
+                                  setRejectTarget(h);
+                                }}
+                                className="inline-flex min-h-[36px] items-center rounded-full border border-neutral-200 bg-white px-4 text-body-sm font-semibold text-error-700 transition-colors hover:bg-error-50"
+                              >
+                                {t("actions.rejectLabel")}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setModalError(null);
+                                  setAcceptTarget(h);
+                                }}
+                                className="inline-flex min-h-[36px] items-center rounded-full bg-[#147D64] px-4 text-body-sm font-semibold text-white transition-colors hover:bg-[#0F6550]"
+                              >
+                                {t("actions.acceptLabel")}
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+                {nextCursor ? (
+                  <div className="flex justify-center border-t border-neutral-100 py-2">
+                    <button
+                      type="button"
+                      disabled={isLoadingMore}
+                      onClick={() => void loadData({ cursor: nextCursor, append: true })}
+                      className="inline-flex min-h-[40px] items-center rounded-full px-4 text-body-sm font-semibold text-[#147D64] transition-colors hover:bg-[#F4FBF7] disabled:opacity-60"
+                    >
+                      {isLoadingMore ? tCommon("loadingMore") : L("আরও দেখান", "Show more")}
+                    </button>
+                  </div>
+                ) : (
+                  <div className="h-2" />
+                )}
+              </>
+            )}
+          </section>
         </>
       )}
+
+      {detailId && <HandoverDetailModal id={detailId} onClose={() => setDetailId(null)} onChanged={() => void loadData()} />}
 
       {/* Accept Confirmation Modal */}
       <Modal
@@ -628,9 +441,7 @@ function GovernmentHandoversContent() {
         }}
         title={t("acceptModal.title")}
       >
-        {detailId && <HandoverDetailModal id={detailId} onClose={() => setDetailId(null)} onChanged={() => void loadData()} />}
-
-      {acceptTarget && (
+        {acceptTarget && (
           <div className="space-y-4">
             <p className="text-body-sm text-neutral-700">{t("acceptModal.confirmText")}</p>
 
@@ -638,14 +449,14 @@ function GovernmentHandoversContent() {
               {acceptTarget.materials.map((m, idx) => (
                 <div key={idx} className="flex justify-between text-caption">
                   <span className="text-neutral-700">{formatMaterial(m.material)}</span>
-                  <span className="font-data tabular-nums font-semibold text-neutral-900">
+                  <span className="tabular-nums font-semibold text-neutral-900">
                     {t("weightKg", { weight: nf1.format(m.weightKg) })}
                   </span>
                 </div>
               ))}
               <div className="border-t border-neutral-200 pt-2 mt-2 flex justify-between text-body-sm font-bold text-neutral-900">
                 <span>{t("columns.totalWeight")}</span>
-                <span className="font-data tabular-nums">
+                <span className="tabular-nums">
                   {t("weightKg", { weight: nf2.format(acceptTarget.totalWeightKg) })}
                 </span>
               </div>

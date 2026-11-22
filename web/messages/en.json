@@ -3603,21 +3603,25 @@
     }
   },
   "governmentLayout": {
-    "section": "City Operations",
+    "section": "Overview",
     "nav": {
-      "dashboard": "Dashboard",
-      "categories": "Waste & Impact",
+      "dashboard": "Home",
+      "categories": "Waste & impact",
       "hotspots": "Hotspots",
       "collectors": "Collectors",
       "handovers": "Handovers",
-      "reports": "Reports"
+      "reports": "Reports",
+      "programs": "Collection programs",
+      "facilities": "Facilities",
+      "partners": "Partners"
     },
     "roleDncc": "Dhaka North (DNCC)",
     "roleDscc": "Dhaka South (DSCC)",
-    "roleDefault": "Government Official",
+    "roleDefault": "Government official",
     "logOut": "Log out",
     "more": "More",
-    "profileLabel": "Settings"
+    "profileLabel": "Settings",
+    "sectionField": "Field work"
   },
   "governmentLogin": {
     "portalBadge": "Government Portal",
@@ -3638,8 +3642,8 @@
   "governmentDashboard": {
     "loadError": "Could not load city dashboard metrics right now.",
     "loading": "Loading municipal overview...",
-    "title": "Municipal Overview",
-    "subtitle": "Verified recycling recovery, collector fleet capacity, and citizen participation.",
+    "title": "City overview",
+    "subtitle": "Verified collection, collector activity and household participation in your area.",
     "refresh": "Refresh",
     "noData": "No data",
     "cityBadges": {
@@ -3658,25 +3662,25 @@
       "kgValue": "{value} kg"
     },
     "pausedOverview": {
-      "title": "Overview Summary Paused",
+      "title": "Overview paused",
       "description": "The platform administrator has currently turned off municipal overview KPIs for this portal. Check your active data permissions below or in Settings.",
       "settingsLink": "View data permissions"
     },
     "kpis": {
       "households": {
-        "title": "Participating Households",
+        "title": "Participating households",
         "sub": "{registered} registered · {avg} pickups/home"
       },
       "pickups": {
-        "title": "Completed Pickups",
+        "title": "Completed pickups",
         "sub": "{rate}% rate · {requested} req · {inFlight} active"
       },
       "speed": {
-        "title": "Avg Completion Time",
+        "title": "Average completion time",
         "sub": "{pending} pending · {cancelled} cancelled"
       },
       "waste": {
-        "title": "Waste Recovered",
+        "title": "Waste recovered",
         "sub": "Avg {avgKg} kg per pickup",
         "link": "Waste breakdown"
       },
@@ -3686,25 +3690,25 @@
         "link": "Impact details"
       },
       "collectors": {
-        "title": "Active Collectors",
+        "title": "Active collectors",
         "subWithRating": "Rating {rating}/5 · {stockKg} kg stock on hand",
         "subNoRating": "{stockKg} kg stock on hand",
         "link": "Collector directory"
       },
       "handovers": {
-        "title": "Pending Handovers",
+        "title": "Pending handovers",
         "headline": "{count} ({kg} kg)",
         "sub": "{acceptedKg} kg accepted ({acceptedCount})",
         "link": "Review handovers"
       },
       "rating": {
-        "title": "Service Quality",
+        "title": "Service quality",
         "headline": "{value} / 5",
         "sub": "{count} household ratings"
       }
     },
     "chart": {
-      "title": "Daily Collection Trend",
+      "title": "Daily collection",
       "windowLabel": "{days}d",
       "legendPickups": "Completed pickups",
       "legendWeight": "Recovered weight (kg)",
@@ -3756,9 +3760,9 @@
     "loadError": "Could not load collector directory right now.",
     "loading": "Loading collectors...",
     "backAria": "Back to dashboard",
-    "title": "Collector Directory",
-    "subtitle": "Monitor verified collectors, stock on hand, completed pickups, and handover history in your jurisdiction.",
-    "disabledTitle": "Collector Details Disabled",
+    "title": "Collectors",
+    "subtitle": "Verified collectors in your area: where they work, pickups done, stock on hand and handovers.",
+    "disabledTitle": "Collector details are turned off",
     "disabledDescription": "Collector details and handover access have been disabled by the platform administrator.",
     "searchPlaceholder": "Search collectors by name, area, vehicle, or license...",
     "searchAria": "Search collectors",
@@ -3768,11 +3772,11 @@
       "collector": "Collector",
       "contact": "Contact & ID",
       "vehicleLicense": "Vehicle & License",
-      "serviceArea": "Service Area",
+      "serviceArea": "Service area",
       "pickups": "Pickups",
       "stock": "Stock on Hand",
       "handovers": "Handovers",
-      "handoversSub": "Pending / Accepted",
+      "handoversSub": "Pending / accepted",
       "status": "Status"
     },
     "nidLabel": "NID: {value}",
@@ -3798,10 +3802,10 @@
   "governmentCategories": {
     "loadError": "Could not load waste & environmental impact data right now.",
     "loading": "Loading waste breakdown & impact...",
-    "title": "Waste & Environmental Impact",
+    "title": "Waste & impact",
     "subtitle": "Weighed scrap by material. Weights only: no carbon or recycling outcomes are claimed.",
     "refresh": "Refresh",
-    "disabledTitle": "Waste & Impact Analytics Disabled",
+    "disabledTitle": "Waste & impact is turned off",
     "disabledDescription": "Waste composition and environmental impact sharing are currently disabled by the platform administrator.",
     "settingsLink": "View data permissions",
     "ranges": {
@@ -3812,22 +3816,22 @@
       "all": "All time"
     },
     "kpis": {
-      "totalRecovered": "Waste Recovered",
+      "totalRecovered": "Waste recovered",
       "landfillDiverted": "Landfill Diverted",
-      "avgPerPickup": "Avg Weight / Pickup"
+      "avgPerPickup": "Average per pickup"
     },
     "fulfillment": {
-      "title": "Collection Fulfillment in Selected Period",
-      "completed": "Completed Pickups",
-      "inFlight": "In-Flight Pickups",
-      "cancelled": "Cancelled Pickups",
-      "rate": "Completion Rate"
+      "title": "Collection in this period",
+      "completed": "Completed pickups",
+      "inFlight": "Pickups in progress",
+      "cancelled": "Cancelled pickups",
+      "rate": "Completion rate"
     },
     "weightWithUnit": "{weight} kg",
     "itemsWithCount": "{count} items",
-    "distributionTitle": "Material Stream Distribution",
-    "byWeight": "By Weight (kg)",
-    "byCount": "By Item Count",
+    "distributionTitle": "By material",
+    "byWeight": "Weight",
+    "byCount": "Items",
     "emptyChart": "No weighed collections available to chart in this timeframe.",
     "tableTitle": "Category Breakdown Table",
     "tableSubtitle": "Detailed weight, items, and weight share per recyclable stream.",
@@ -3842,8 +3846,8 @@
   "governmentHandovers": {
     "loadError": "Could not load handover requests right now.",
     "loading": "Loading handover requests...",
-    "title": "Material Handovers",
-    "subtitle": "Review and confirm recyclable stock handed over by verified collectors to municipal facilities.",
+    "title": "Handovers",
+    "subtitle": "Review scrap that verified collectors hand over to city collection points, and accept or reject it.",
     "disabledTitle": "Handovers Disabled",
     "disabledDescription": "Collector handover management is currently disabled because Collector Details sharing is turned off.",
     "columns": {
@@ -3911,9 +3915,9 @@
     "settingsLink": "View data permissions",
     "redactedCollector": "Verified city collector",
     "summary": {
-      "pendingRequests": "Pending Requests",
+      "pendingRequests": "Waiting for review",
       "pendingKg": "Pending Weight",
-      "acceptedVolume": "Accepted Volume",
+      "acceptedVolume": "Accepted",
       "acceptedSub": "{count} accepted handovers",
       "rejected": "Rejected"
     }
@@ -3921,10 +3925,10 @@
   "governmentHotspots": {
     "loadError": "Could not load pickup hotspot data right now.",
     "loading": "Loading area hotspots...",
-    "title": "Collection Hotspots",
-    "subtitle": "Identify high-demand areas, completion efficiency, and recovered tonnage by neighborhood.",
+    "title": "Collection hotspots",
+    "subtitle": "Areas with the most pickup requests, how many were completed, and the weight recovered.",
     "refresh": "Refresh",
-    "disabledTitle": "Hotspot Analytics Disabled",
+    "disabledTitle": "Hotspots are turned off",
     "disabledDescription": "Collection hotspots and daily trend analytics are currently disabled by the platform administrator.",
     "settingsLink": "View data permissions",
     "ranges": {
@@ -3937,28 +3941,28 @@
     "topZonesTitle": "Top Pickup Zones",
     "topZonesSubtitle": "Top 10 city zones ordered by total pickup requests.",
     "tooltipRequests": "Pickup Requests",
-    "rankedTitle": "Ranked Area Breakdown",
+    "rankedTitle": "Areas by requests",
     "rankedSubtitle": "Request volume, completion rate, active backlog, and recovered tonnage.",
     "rowSummary": "{requests} requests · {rate}% completed · {inFlight} active",
     "recoveredKg": "{kg} kg recovered",
     "emptyState": {
-      "title": "No Hotspot Activity in This Timeframe",
-      "description": "Area rankings appear automatically as households submit pickup requests inside your city corporation."
+      "title": "No activity in this period",
+      "description": "Areas show here as households request pickups in your city corporation."
     }
   },
   "governmentReports": {
     "loadError": "Could not load municipal report data right now.",
     "loading": "Preparing municipal report...",
-    "title": "Municipal Operations Report",
-    "subtitle": "Export verified city recovery and operations summaries as CSV or printable PDF.",
+    "title": "City report",
+    "subtitle": "Verified pickups, collection and handovers for your city corporation, ready to download or print.",
     "noData": "No data",
     "disabledTitle": "Reports Export Disabled",
     "disabledDescription": "Municipal report generation is currently disabled by the platform administrator.",
     "settingsLink": "View data permissions",
     "actions": {
       "refresh": "Refresh",
-      "exportCsv": "Export CSV",
-      "generatePdf": "Print / Save PDF"
+      "exportCsv": "Download CSV",
+      "generatePdf": "Print or save PDF"
     },
     "ranges": {
       "label": "Reporting timeframe",
@@ -3973,11 +3977,11 @@
       "confidential": "Official City Corporation Summary"
     },
     "meta": {
-      "periodLabel": "Reporting Period",
-      "generatedDateLabel": "Generated Date",
+      "periodLabel": "Reporting period",
+      "generatedDateLabel": "Generated date",
       "jurisdictionLabel": "Jurisdiction",
-      "dataSourceLabel": "Data Source",
-      "dataSourceValue": "Circuvo Operations Ledger"
+      "dataSourceLabel": "Data source",
+      "dataSourceValue": "Circuvo operations ledger"
     },
     "omitted": {
       "overview": "Overview summary",
@@ -3992,60 +3996,60 @@
     },
     "sections": {
       "network": {
-        "title": "Household Participation",
-        "participatingHouseholds": "Participating Households",
-        "registeredHouseholds": "Registered City Households",
-        "avgPickupsPerHousehold": "Avg Pickups per Household"
+        "title": "Household participation",
+        "participatingHouseholds": "Participating households",
+        "registeredHouseholds": "Registered city households",
+        "avgPickupsPerHousehold": "Avg pickups per household"
       },
       "operations": {
-        "title": "Collection Operations",
-        "totalPickups": "Total Pickups Requested",
-        "completedPickups": "Completed Pickups",
-        "pendingRequests": "In-Flight Pickups",
-        "cancelledRequests": "Cancelled Pickups",
-        "completionRate": "Completion Rate",
-        "avgCompletionTime": "Avg Completion Time"
+        "title": "Collection operations",
+        "totalPickups": "Total pickups requested",
+        "completedPickups": "Completed pickups",
+        "pendingRequests": "In-Flight pickups",
+        "cancelledRequests": "Cancelled pickups",
+        "completionRate": "Completion rate",
+        "avgCompletionTime": "Avg completion time"
       },
       "comparison": {
-        "title": "Period Benchmark Comparison",
+        "title": "This month and all time",
         "metric": "Metric",
-        "thisMonth": "This Month",
-        "allTime": "All-Time",
-        "completedPickups": "Completed Pickups",
-        "participatingHouseholds": "Participating Households",
-        "wasteKg": "Waste Recovered",
-        "handoversKg": "Accepted Handovers"
+        "thisMonth": "This month",
+        "allTime": "All time",
+        "completedPickups": "Completed pickups",
+        "participatingHouseholds": "Participating households",
+        "wasteKg": "Waste recovered",
+        "handoversKg": "Accepted handovers"
       },
       "recovery": {
-        "title": "Material Recovery & Impact",
-        "totalWasteRecovered": "Total Waste Recovered",
-        "avgWeightPerPickup": "Avg Weight per Pickup",
-        "landfillDiverted": "Landfill Diverted"
+        "title": "Material recovery & impact",
+        "totalWasteRecovered": "Total waste recovered",
+        "avgWeightPerPickup": "Avg weight per pickup",
+        "landfillDiverted": "Landfill diverted"
       },
       "collectors": {
-        "title": "Collector Fleet",
-        "approvedCollectors": "Approved Collectors",
-        "avgRating": "Average Rating",
-        "stockOnHand": "Collector Stock on Hand"
+        "title": "Collector fleet",
+        "approvedCollectors": "Approved collectors",
+        "avgRating": "Average rating",
+        "stockOnHand": "Collector stock on hand"
       },
       "handovers": {
-        "title": "Material Handovers",
-        "pending": "Pending Verification",
-        "accepted": "Accepted Deliveries",
-        "rejected": "Rejected Requests"
+        "title": "Material handovers",
+        "pending": "Pending verification",
+        "accepted": "Accepted deliveries",
+        "rejected": "Rejected requests"
       },
       "categories": {
-        "title": "Waste Category Breakdown",
+        "title": "Waste category breakdown",
         "category": "Category",
         "items": "Items",
         "weight": "Weight",
         "share": "Share"
       },
       "hotspots": {
-        "title": "Collection Hotspots",
+        "title": "Collection hotspots",
         "area": "Area",
         "requests": "Requests",
-        "rate": "Completion Rate",
+        "rate": "Completion rate",
         "recovered": "Recovered"
       }
     },

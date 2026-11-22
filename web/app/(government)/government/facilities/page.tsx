@@ -1,13 +1,15 @@
 "use client";
 
 import * as React from "react";
-import { PageHeader } from "@/components/PageHeader";
+import { Plus, Warehouse } from "lucide-react";
+import { portalType } from "@/components/portalType";
 import { ErrorBanner } from "@/components/ErrorBanner";
-import { Badge, Empty, Field, Modal, Panel, PrimaryButton, SecondaryButton, Select, TextInput, errorText, useMaterialLabel } from "@/components/staff/StaffUI";
+import { Field, Modal, PrimaryButton, SecondaryButton, Select, TextInput, errorText, useMaterialLabel } from "@/components/staff/StaffUI";
 import { createGovFacility, getGovFacilities, updateGovFacility, type FacilityType, type GovFacility, type GovFacilityInput } from "@/lib/api/launch";
 import type { WasteCategory } from "@/lib/api/dealers";
 import { useL } from "@/lib/useL";
 
+const LIST_PREVIEW = 10;
 const CATEGORIES: WasteCategory[] = ["PAPER", "PLASTIC", "METAL", "GLASS", "ELECTRONIC", "OTHER"];
 
 /** Authorised Pathway B receiving points in this city corporation. Handovers can only be routed to active ones. */
@@ -17,6 +19,7 @@ export default function GovernmentFacilitiesPage() {
   const [rows, setRows] = React.useState<GovFacility[] | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [editing, setEditing] = React.useState<GovFacility | "new" | null>(null);
+  const [showAll, setShowAll] = React.useState(false);
 
   const typeLabel = (t: FacilityType) =>
     ({
@@ -34,47 +37,92 @@ export default function GovernmentFacilitiesPage() {
   React.useEffect(load, [load]);
 
   return (
-    <div className="flex flex-col gap-5">
-      <PageHeader
-        title={L("অনুমোদিত কেন্দ্র", "Authorized facilities")}
-        subtitle={L(
-          "যেসব কেন্দ্রে কালেক্টররা মাল হস্তান্তর করতে পারেন। শুধু লিখিত চুক্তি থাকলে যোগ করুন।",
-          "Where collectors may hand over material. Add a facility only when a documented agreement exists.",
-        )}
-        className="mb-0"
-      />
+    <div className="flex flex-col gap-6">
+      <section className={portalType.headerCard}>
+        <div className="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div className="min-w-0">
+            <h1 className={portalType.pageTitle}>{L("অনুমোদিত কেন্দ্র", "Facilities")}</h1>
+            <p className={portalType.pageIntro}>{L("যেসব কেন্দ্রে কালেক্টররা মাল হস্তান্তর করতে পারেন। শুধু লিখিত চুক্তি থাকলে যোগ করুন।", "Where collectors may hand over material. Add a facility only when a written agreement exists.")}</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setEditing("new")}
+            className="inline-flex min-h-[44px] shrink-0 items-center gap-2 self-start rounded-full bg-[#147D64] px-5 text-body-sm font-semibold text-white transition-colors hover:bg-[#0F6550] sm:self-auto"
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            {L("নতুন কেন্দ্র", "Add facility")}
+          </button>
+        </div>
+      </section>
       {error && <ErrorBanner>{error}</ErrorBanner>}
-      <Panel title={L("কেন্দ্রের তালিকা", "Facilities")} action={<PrimaryButton onClick={() => setEditing("new")}>{L("নতুন কেন্দ্র", "Add facility")}</PrimaryButton>}>
+      <section className="overflow-hidden rounded-3xl border border-[#DFECE5] bg-white shadow-sm">
+        <div className="px-5 pt-5 sm:px-6 sm:pt-6">
+          <h2 className={portalType.sectionTitle}>{L("কেন্দ্রের তালিকা", "All facilities")}</h2>
+          <p className={portalType.sectionIntro}>
+            {rows === null ? L("আনা হচ্ছে…", "Loading…") : L(`${rows.length}টি কেন্দ্র · ${rows.filter((r) => r.isActive).length}টি চালু`, `${rows.length} ${rows.length === 1 ? "facility" : "facilities"} · ${rows.filter((r) => r.isActive).length} active`)}
+          </p>
+        </div>
         {rows === null ? (
-          <p className="text-neutral-600">{L("আনা হচ্ছে…", "Loading…")}</p>
-        ) : rows.length === 0 ? (
-          <Empty>{L("এখনো কোনো অনুমোদিত কেন্দ্র নেই।", "No authorised facilities yet.")}</Empty>
-        ) : (
-          <ul className="flex flex-col divide-y divide-neutral-100">
-            {rows.map((r) => (
-              <li key={r.id} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="min-w-0">
-                  <p className="flex flex-wrap items-center gap-2 font-semibold">
-                    {r.name}
-                    <Badge tone={r.isActive ? "green" : "neutral"}>{r.isActive ? L("চালু", "Active") : L("বন্ধ", "Inactive")}</Badge>
-                    <Badge tone="blue">{typeLabel(r.facilityType)}</Badge>
-                  </p>
-                  <p className="text-[14px] text-neutral-600">
-                    {r.address}
-                    {r.ward ? ` · ${L("ওয়ার্ড", "Ward")} ${r.ward}` : ""}
-                  </p>
-                  <p className="text-[13px] text-neutral-600">
-                    {r.acceptedCategories.map(mat).join(", ") || L("সব জিনিস", "All materials")}
-                    {r.agreementReference ? ` · ${L("চুক্তি", "Agreement")}: ${r.agreementReference}` : ` · ${L("চুক্তির তথ্য নেই", "No agreement on file")}`}
-                    {r._count ? ` · ${L(`${r._count.handovers}টি হস্তান্তর`, `${r._count.handovers} handovers`)}` : ""}
-                  </p>
-                </div>
-                <SecondaryButton onClick={() => setEditing(r)}>{L("সম্পাদনা", "Edit")}</SecondaryButton>
-              </li>
+          <div className="flex flex-col gap-3 px-5 py-5 sm:px-6">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="h-12 animate-pulse rounded-xl bg-neutral-100" />
             ))}
-          </ul>
+          </div>
+        ) : rows.length === 0 ? (
+          <div className="flex items-center gap-3 px-5 py-6 sm:px-6">
+            <Warehouse className="h-6 w-6 shrink-0 text-neutral-300" aria-hidden="true" />
+            <p className="text-body-sm text-neutral-500">{L("এখনো কোনো অনুমোদিত কেন্দ্র নেই। চুক্তি হলে \"নতুন কেন্দ্র\" দিয়ে যোগ করুন।", "No facilities yet. Use “Add facility” once an agreement is in place.")}</p>
+          </div>
+        ) : (
+          <>
+            <ul className="mt-3 divide-y divide-neutral-100 border-t border-neutral-100">
+              {(showAll ? rows : rows.slice(0, LIST_PREVIEW)).map((r) => (
+                <li key={r.id} className="flex flex-col gap-2 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                  <div className="min-w-0">
+                    <p className="flex flex-wrap items-center gap-2">
+                      <span className="text-body-sm font-semibold text-neutral-900">{r.name}</span>
+                      <span className={`rounded-full px-2 py-0.5 text-caption font-semibold ${r.isActive ? "bg-[#EAF7F0] text-[#147D64]" : "bg-neutral-100 text-neutral-500"}`}>{r.isActive ? L("চালু", "Active") : L("বন্ধ", "Inactive")}</span>
+                      <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-600">{typeLabel(r.facilityType)}</span>
+                    </p>
+                    <p className="mt-0.5 text-caption text-neutral-500">
+                      {[r.address, r.ward ? `${L("ওয়ার্ড", "Ward")} ${r.ward}` : null].filter(Boolean).join(" · ")}
+                    </p>
+                    <p className="text-caption text-neutral-500">
+                      {[
+                        r.acceptedCategories.map(mat).join(", ") || L("সব মাল", "All materials"),
+                        r.agreementReference ? `${L("চুক্তি", "Agreement")} ${r.agreementReference}` : L("চুক্তির তথ্য নেই", "No agreement on file"),
+                        r._count ? L(`${r._count.handovers}টি হস্তান্তর`, `${r._count.handovers} handovers`) : null,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setEditing(r)}
+                    className="inline-flex min-h-[36px] shrink-0 items-center self-start rounded-full border border-neutral-200 px-4 text-body-sm font-semibold text-neutral-700 transition-colors hover:border-[#147D64] hover:text-[#147D64] sm:self-auto"
+                  >
+                    {L("সম্পাদনা", "Edit")}
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {rows.length > LIST_PREVIEW ? (
+              <div className="flex justify-center border-t border-neutral-100 py-2">
+                <button
+                  type="button"
+                  onClick={() => setShowAll((v) => !v)}
+                  className="inline-flex min-h-[40px] items-center rounded-full px-4 text-body-sm font-semibold text-[#147D64] transition-colors hover:bg-[#F4FBF7]"
+                >
+                  {showAll ? L("কম দেখান", "Show less") : L("আরও দেখান", "Show more")}
+                </button>
+              </div>
+            ) : (
+              <div className="h-2" />
+            )}
+          </>
         )}
-      </Panel>
+      </section>
       {editing && (
         <FacilityForm
           initial={editing === "new" ? null : editing}
@@ -164,7 +212,7 @@ function FacilityForm({ initial, typeLabel, onClose, onSaved }: { initial: GovFa
         </div>
       </div>
       <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1 text-[14px] font-semibold text-neutral-800">{L("যে মাল নেয় (কিছু না বাছলে সব)", "Accepted materials (none = all)")}</legend>
+        <legend className="mb-1 text-body-sm font-semibold text-neutral-800">{L("যে মাল নেয় (কিছু না বাছলে সব)", "Accepted materials (none = all)")}</legend>
         <div className="flex flex-wrap gap-2">
           {CATEGORIES.map((c) => {
             const on = v.acceptedCategories.includes(c);
@@ -174,7 +222,7 @@ function FacilityForm({ initial, typeLabel, onClose, onSaved }: { initial: GovFa
                 type="button"
                 aria-pressed={on}
                 onClick={() => set("acceptedCategories", on ? v.acceptedCategories.filter((x) => x !== c) : [...v.acceptedCategories, c])}
-                className={`min-h-[40px] rounded-lg border px-3 text-[14px] font-semibold ${on ? "border-primary-600 bg-primary-50 text-primary-800" : "border-neutral-300 bg-white text-neutral-700"}`}
+                className={`min-h-[40px] rounded-lg border px-3 text-body-sm font-semibold ${on ? "border-primary-600 bg-primary-50 text-primary-800" : "border-neutral-300 bg-white text-neutral-700"}`}
               >
                 {mat(c)}
               </button>
@@ -196,7 +244,7 @@ function FacilityForm({ initial, typeLabel, onClose, onSaved }: { initial: GovFa
       <Field label={L("চুক্তির নথির লিংক (https)", "Agreement document link (https)")}>
         <TextInput type="url" value={v.agreementDocumentUrl ?? ""} maxLength={500} onChange={(e) => set("agreementDocumentUrl", e.target.value)} placeholder="https://" />
       </Field>
-      <label className="flex min-h-[44px] items-center gap-3 text-[15px]">
+      <label className="flex min-h-[44px] items-center gap-3 text-body-sm">
         <input type="checkbox" className="h-5 w-5 accent-primary-700" checked={v.isActive} onChange={(e) => set("isActive", e.target.checked)} />
         {L("চালু (হস্তান্তর পাঠানো যাবে)", "Active (handovers can be routed here)")}
       </label>

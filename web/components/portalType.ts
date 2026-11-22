@@ -9,7 +9,7 @@
  * sectionTitle  18px heading font, bold         (each section's h2)
  * sectionIntro  12px, muted                     (the line under a section title)
  * statLabel     12px, muted                     (label above a headline number)
- * statValue     24px data font, bold            (headline numbers in the summary strips)
+ * statValue     24px heading font, bold, even digits (headline numbers in the summary strips)
  */
 export const portalType = {
   headerCard:
@@ -19,5 +19,5 @@ export const portalType = {
   sectionTitle: "font-heading text-h4 font-bold text-neutral-900",
   sectionIntro: "mt-0.5 text-caption text-neutral-500",
   statLabel: "text-caption font-medium text-neutral-500",
-  statValue: "mt-1 font-data text-[24px] font-bold leading-tight tabular-nums",
+  statValue: "mt-1 font-heading text-[24px] font-bold leading-tight tabular-nums",
 } as const;

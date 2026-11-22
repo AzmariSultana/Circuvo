@@ -126,9 +126,9 @@ export function HandoverDetailModal({ id, onClose, onChanged }: { id: string; on
             <Badge tone={h.status === "ACCEPTED" || h.status === "CLOSED" ? "green" : h.status === "REJECTED" || h.status === "DISPUTED" ? "red" : "amber"}>
               {statusLabel(h.status)}
             </Badge>
-            <span className="text-[14px] text-neutral-600">#{h.id.slice(-6).toUpperCase()} · {f.date(h.createdAt)}</span>
+            <span className="text-body-sm text-neutral-600">#{h.id.slice(-6).toUpperCase()} · {f.date(h.createdAt)}</span>
           </div>
-          <dl className="grid grid-cols-2 gap-3 text-[14px]">
+          <dl className="grid grid-cols-2 gap-3 text-body-sm">
             <div>
               <dt className="text-neutral-600">{L("কালেক্টর", "Collector")}</dt>
               <dd className="font-semibold">{h.collector.fullName}</dd>
@@ -239,11 +239,11 @@ export function HandoverDetailModal({ id, onClose, onChanged }: { id: string; on
           <div>
             <p className="mb-2 font-semibold">{L("হস্তান্তরের ইতিহাস", "Transfer history")}</p>
             {h.events.length === 0 ? (
-              <p className="text-[14px] text-neutral-600">{L("এখনো কোনো ধাপ রেকর্ড হয়নি।", "No steps recorded yet.")}</p>
+              <p className="text-body-sm text-neutral-600">{L("এখনো কোনো ধাপ রেকর্ড হয়নি।", "No steps recorded yet.")}</p>
             ) : (
               <ol className="flex flex-col gap-2 border-l-2 border-neutral-200 pl-4">
                 {h.events.map((e) => (
-                  <li key={e.id} className="text-[14px]">
+                  <li key={e.id} className="text-body-sm">
                     <span className="font-semibold">{statusLabel(e.status)}</span>
                     <span className="text-neutral-600"> · {f.date(e.createdAt)}</span>
                     {e.note && <p className="text-neutral-700">{e.note}</p>}

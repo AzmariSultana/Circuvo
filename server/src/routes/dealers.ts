@@ -2,7 +2,6 @@ import { Router, type Request, type Response } from "express";
 import { z } from "zod";
 import { HandoverStatus, MaterialGrade, PaymentMethod, WasteCategory } from "@prisma/client";
 import { familyOf, getMaterials, materialKeySchema } from "../lib/materials";
-import { env } from "../lib/env";
 import { prisma } from "../lib/prisma";
 import { asyncHandler } from "../lib/asyncHandler";
 import { requireAuth, requireRole } from "../lib/rbac";
@@ -72,87 +71,12 @@ const createDealerTransactionSchema = z.object({
     .min(1),
 });
 
-async function ensureDefaultDemoDealers() {
-  // Demo data only: never seed fake "approved" businesses into a real database.
-  if (env.NODE_ENV === "production") return;
-  const count = await prisma.user.count({ where: { role: "DEALER" } });
-  if (count > 0) return;
-
-  try {
-    await prisma.user.create({
-      data: {
-        email: "dhaka.green.recycler@circuvo.demo",
-        phone: "+8801711009901",
-        fullName: "Dhaka Green Polymer & Metal Recycling Ltd.",
-        role: "DEALER",
-        isEmailVerified: true,
-        preferredLocale: "en",
-        cityCorporation: "DNCC",
-        formattedAddress: "Tejgaon Industrial Area, Dhaka 1208",
-        dealerProfile: {
-          create: {
-            businessName: "Dhaka Green Polymer & Metal Recycling Ltd.",
-            businessType: "RECYCLER",
-            tradeLicenseNumber: "TRAD/DNCC/048291/2025",
-            serviceArea: "Tejgaon / Mirpur / Uttara",
-            formattedAddress: "Tejgaon Industrial Area, Dhaka 1208",
-            acceptedCategories: ["PLASTIC", "METAL", "PAPER", "ELECTRONIC"],
-            buyingRates: {
-              PLASTIC: 34,
-              METAL: 62,
-              PAPER: 20,
-              ELECTRONIC: 135,
-              GLASS: 10,
-            },
-            verificationStatus: "APPROVED",
-            verificationReviewedAt: new Date(),
-          },
-        },
-      },
-    });
-
-    await prisma.user.create({
-      data: {
-        email: "buriganga.scrap.hub@circuvo.demo",
-        phone: "+8801711009902",
-        fullName: "Buriganga Bhangari & Paper Hub",
-        role: "DEALER",
-        isEmailVerified: true,
-        preferredLocale: "bn",
-        cityCorporation: "DSCC",
-        formattedAddress: "Postogola Industrial Zone, Dhaka 1204",
-        dealerProfile: {
-          create: {
-            businessName: "Buriganga Bhangari & Paper Hub",
-            businessType: "SCRAP_DEALER",
-            tradeLicenseNumber: "TRAD/DSCC/091420/2025",
-            serviceArea: "Dhanmondi / Jatrabari / Motijheel",
-            formattedAddress: "Postogola Industrial Zone, Dhaka 1204",
-            acceptedCategories: ["PAPER", "PLASTIC", "GLASS", "METAL"],
-            buyingRates: {
-              PAPER: 22,
-              PLASTIC: 31,
-              GLASS: 11,
-              METAL: 58,
-            },
-            verificationStatus: "APPROVED",
-            verificationReviewedAt: new Date(),
-          },
-        },
-      },
-    });
-  } catch {
-    // Ignore unique constraint race if called concurrently
-  }
-}
-
 // 1. Directory of Scrap Dealers & Recyclers (Pathway A buyers)
 dealersRouter.get(
   "/",
   requireAuth,
   requireRole("COLLECTOR", "ADMIN"),
   asyncHandler(async (req: Request, res: Response) => {
-    await ensureDefaultDemoDealers();
 
     const categoryFilter = Object.values(WasteCategory).includes(req.query.category as WasteCategory)
       ? (req.query.category as WasteCategory)
