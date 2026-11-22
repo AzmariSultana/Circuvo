@@ -123,8 +123,8 @@ export interface UpdateCollectorProfileInput {
 
 export function updateCollectorProfile(
   input: UpdateCollectorProfileInput,
-): Promise<{ collectorProfile: CollectorProfileSummary; mode?: "DIRECT" | "UPDATE_REQUEST" }> {
-  return authFetch<{ collectorProfile: CollectorProfileSummary; mode?: "DIRECT" | "UPDATE_REQUEST" }>(
+): Promise<{ collectorProfile: CollectorProfileSummary; mode?: "DIRECT" | "UPDATE_REQUEST" | "AREA_REVIEW" }> {
+  return authFetch<{ collectorProfile: CollectorProfileSummary; mode?: "DIRECT" | "UPDATE_REQUEST" | "AREA_REVIEW" }>(
     "/users/me/collector-profile",
     {
       method: "PATCH",
@@ -136,10 +136,10 @@ export function updateCollectorProfile(
 
 export function uploadVerificationDocument(
   file: File,
-): Promise<{ verificationDocumentUrl: string; collectorProfile: CollectorProfileSummary }> {
+): Promise<{ verificationDocumentUrl: string; collectorProfile: CollectorProfileSummary; mode?: "UPDATE_REQUEST" }> {
   const formData = new FormData();
   formData.append("document", file);
-  return authFetch<{ verificationDocumentUrl: string; collectorProfile: CollectorProfileSummary }>(
+  return authFetch<{ verificationDocumentUrl: string; collectorProfile: CollectorProfileSummary; mode?: "UPDATE_REQUEST" }>(
     "/users/me/verification-document",
     {
       method: "POST",

@@ -12,9 +12,11 @@ export interface AuthPageShellProps {
   banner?: React.ReactNode;
   children: React.ReactNode;
   footerNote: React.ReactNode;
+  /** Staff sign-in pages (admin, government) replace the household pitch on the left. */
+  aside?: { badge: string; headline: React.ReactNode; intro: string; footer: string };
 }
 
-export function AuthPageShell({ title, subtitle, banner, children, footerNote }: AuthPageShellProps) {
+export function AuthPageShell({ title, subtitle, banner, children, footerNote, aside }: AuthPageShellProps) {
   const t = useTranslations("authShell");
   const tCommon = useTranslations("common");
   
@@ -38,6 +40,16 @@ export function AuthPageShell({ title, subtitle, banner, children, footerNote }:
         </div>
 
         {/* Middle: Value Proposition */}
+        {aside ? (
+          <div className="relative z-10 my-auto py-12">
+            <span className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-sm font-semibold text-primary-200">
+              <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-primary-300" />
+              {aside.badge}
+            </span>
+            <h1 className={`mb-6 text-balance ${landingType.pageTitle} !text-white`}>{aside.headline}</h1>
+            <p className={`max-w-lg text-pretty ${landingType.pageIntro} !text-neutral-300`}>{aside.intro}</p>
+          </div>
+        ) : (
         <div className="relative z-10 my-auto py-12">
           <h1 className={`mb-6 text-balance ${landingType.pageTitle} !text-white`}>
             {t.rich("headline", {
@@ -51,11 +63,12 @@ export function AuthPageShell({ title, subtitle, banner, children, footerNote }:
             {t("paragraph2")}
           </p>
         </div>
+        )}
 
         {/* Bottom: Environmental impact or footer */}
         <div className="relative z-10 flex items-center gap-3 text-neutral-400 text-sm font-medium">
           <Icon icon={Globe} size="sm" className="text-primary-500" />
-          <span>{t("footer")}</span>
+          <span>{aside?.footer ?? t("footer")}</span>
         </div>
       </div>
 

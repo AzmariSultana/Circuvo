@@ -5,7 +5,7 @@ import { useL } from "@/lib/useL";
 import * as React from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   ClipboardCheck,
   Home,
@@ -18,11 +18,40 @@ import { NavBar } from "@/components/NavBar";
 import { NotificationsPanel } from "@/components/NotificationsPanel";
 import { PageContainer } from "@/components/PageContainer";
 import { useRequireRole } from "@/lib/auth/AuthContext";
+import { AccountLock } from "@/components/AccountLock";
+import { SupportHelpButton } from "@/components/SupportHelpSheet";
+import { getDealerDashboard, type DealerDashboardResponse } from "@/lib/api/dealers";
+import { dealerLockItems, getDealerLockStatus } from "@/lib/collectorVerification";
+import { DealerAccountContext } from "@/lib/dealerAccount";
 
 export default function DealerPortalLayout({ children }: { children: React.ReactNode }) {
   const L = useL();
   const { user, isLoading } = useRequireRole(["DEALER"]);
   const pathname = usePathname() ?? "";
+  const router = useRouter();
+
+  // Everything but the profile stays locked until an admin approves the business (the API enforces it too).
+  const [account, setAccount] = React.useState<{ profile: DealerDashboardResponse["profile"] | null; loaded: boolean }>({
+    profile: null,
+    loaded: false,
+  });
+  const [isRefreshing, setIsRefreshing] = React.useState(false);
+  const loadAccount = React.useCallback(
+    () =>
+      getDealerDashboard()
+        .then((res) => setAccount({ profile: res.profile, loaded: true }))
+        .catch(() => setAccount((a) => ({ ...a, loaded: true }))),
+    [],
+  );
+  const refetchAccount = React.useCallback(() => {
+    setIsRefreshing(true);
+    void loadAccount().finally(() => setIsRefreshing(false));
+  }, [loadAccount]);
+  React.useEffect(() => {
+    if (user) void loadAccount();
+  }, [user, loadAccount]);
+  const lockStatus = account.loaded ? getDealerLockStatus(account.profile) : null;
+  const isLocked = lockStatus !== null && !pathname.startsWith("/dealer/profile");
 
   const navSections: DashboardNavSection[] = React.useMemo(
     () => [
@@ -122,6 +151,7 @@ export default function DealerPortalLayout({ children }: { children: React.React
           actions={
             <div className="flex items-center gap-2 sm:gap-2.5">
               <LanguageSwitcher />
+              <SupportHelpButton />
               <NotificationsPanel />
             </div>
           }
@@ -129,7 +159,19 @@ export default function DealerPortalLayout({ children }: { children: React.React
       }
     >
       <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 flex flex-col gap-6">
-        {children}
+        {!account.loaded && !pathname.startsWith("/dealer/profile") ? null : isLocked ? (
+          <AccountLock
+            role="dealer"
+            status={lockStatus!}
+            items={dealerLockItems(account.profile)}
+            reason={account.profile?.verificationRejectionReason ?? null}
+            onGoToProfile={() => router.push("/dealer/profile")}
+            onRefresh={refetchAccount}
+            isRefreshing={isRefreshing}
+          />
+        ) : (
+          <DealerAccountContext.Provider value={{ refetchAccount }}>{children}</DealerAccountContext.Provider>
+        )}
       </div>
     </DashboardLayout>
   );

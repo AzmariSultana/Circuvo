@@ -17,6 +17,7 @@ import {
   updateDealerProfile,
   type WasteCategory,
 } from "@/lib/api/dealers";
+import { useDealerAccount } from "@/lib/dealerAccount";
 
 type BusinessType = "SCRAP_DEALER" | "RECYCLER" | "AGGREGATOR";
 
@@ -33,6 +34,7 @@ export default function DealerProfilePage() {
   const L = useL();
   const matName = useMaterialLabel();
   const materials = useMaterials();
+  const { refetchAccount } = useDealerAccount();
   // A rate per family plus every sub-type on sale (copper must not default to the metal rate).
   const rateKeys = materials.length
     ? materials.filter((m) => m.isActive && m.family !== "ORGANIC").map((m) => m.key)
@@ -43,6 +45,9 @@ export default function DealerProfilePage() {
   const [serviceArea, setServiceArea] = React.useState("");
   const [formattedAddress, setFormattedAddress] = React.useState("");
   const [verificationStatus, setVerificationStatus] = React.useState<string>("PENDING");
+  const [rejectionReason, setRejectionReason] = React.useState<string | null>(null);
+  // Values the admin approved: changing one of these sends the business back to review.
+  const [approved, setApproved] = React.useState({ businessName: "", businessType: "", tradeLicenseNumber: "" });
   const [buyingRates, setBuyingRates] = React.useState<Record<string, number>>({
     PLASTIC: 32,
     PAPER: 18,
@@ -68,6 +73,8 @@ export default function DealerProfilePage() {
         setServiceArea(p.serviceArea || L("ঢাকা", "Dhaka"));
         setFormattedAddress(p.formattedAddress || "");
         setVerificationStatus(p.verificationStatus);
+        setRejectionReason(p.verificationRejectionReason);
+        setApproved({ businessName: p.businessName || "", businessType: p.businessType || "", tradeLicenseNumber: p.tradeLicenseNumber || "" });
         if (p.buyingRates) {
           setBuyingRates((prev) => ({ ...prev, ...p.buyingRates }));
         }
@@ -84,7 +91,7 @@ export default function DealerProfilePage() {
     setError(null);
     setSavedSuccess(false);
     try {
-      await updateDealerProfile({
+      const res = await updateDealerProfile({
         businessName,
         businessType,
         tradeLicenseNumber,
@@ -93,7 +100,10 @@ export default function DealerProfilePage() {
         acceptedCategories: ALL_CATEGORIES,
         buyingRates,
       });
+      setVerificationStatus(res.profile.verificationStatus);
+      setRejectionReason(res.profile.verificationRejectionReason);
       setSavedSuccess(true);
+      refetchAccount();
     } catch (err: unknown) {
       setError(errorText(err, L));
     } finally {
@@ -141,6 +151,47 @@ export default function DealerProfilePage() {
       </section>
 
       {error && <ErrorBanner>{error}</ErrorBanner>}
+
+      {verificationStatus !== "APPROVED" ? (
+        <section
+          role="status"
+          className={cn(
+            "rounded-2xl border px-5 py-4 text-body-sm",
+            verificationStatus === "REJECTED" ? "border-error-500/30 bg-error-50" : "border-warning-500/30 bg-warning-50",
+          )}
+        >
+          <p className="font-semibold text-neutral-900">
+            {verificationStatus === "REJECTED"
+              ? L("আপনার ব্যবসা এখনো অনুমোদিত হয়নি", "Your business isn't approved yet")
+              : L("অ্যাডমিনের অনুমোদনের পর পোর্টাল খুলবে", "Your portal opens once an admin approves it")}
+          </p>
+          <p className="mt-1 text-neutral-700">
+            {verificationStatus === "REJECTED"
+              ? L("নিচের তথ্য ঠিক করে সংরক্ষণ করুন, আবার যাচাইয়ে যাবে।", "Fix the details below and save. It goes back for review.")
+              : L(
+                  "ব্যবসার নাম, ট্রেড লাইসেন্স নম্বর আর ঠিকানা দিয়ে সংরক্ষণ করুন। অনুমোদন হলে ইমেইল ও নোটিফিকেশনে জানাব।",
+                  "Add your business name, trade licence number and address, then save. We'll email and notify you once it's approved.",
+                )}
+          </p>
+          {verificationStatus === "REJECTED" && rejectionReason?.trim() && (
+            <p className="mt-2 rounded-xl border border-error-500/30 bg-white px-3 py-2 text-error-700">
+              <span className="font-semibold text-neutral-900">{L("অ্যাডমিনের কারণ", "Reason from admin")}: </span>
+              {rejectionReason}
+            </p>
+          )}
+        </section>
+      ) : (
+        (businessName !== approved.businessName ||
+          businessType !== approved.businessType ||
+          tradeLicenseNumber !== approved.tradeLicenseNumber) && (
+          <p role="status" className="rounded-2xl border border-warning-500/30 bg-warning-50 px-5 py-3 text-body-sm text-warning-700">
+            {L(
+              "ব্যবসার নাম, ধরন বা ট্রেড লাইসেন্স বদলালে অ্যাডমিন আবার যাচাই না করা পর্যন্ত পোর্টাল বন্ধ থাকবে।",
+              "Changing your business name, type or trade licence pauses your portal until an admin checks it again.",
+            )}
+          </p>
+        )
+      )}
 
       <section className="rounded-3xl border border-[#DFECE5] bg-white shadow-sm">
         <div className="px-5 pt-5 sm:px-6 sm:pt-6">

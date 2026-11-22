@@ -4,13 +4,14 @@ import { dealerRate, familyOf, useMaterials } from "@/lib/materials";
 import { useL } from "@/lib/useL";
 
 import * as React from "react";
-import { MapPin, PackageSearch, Phone, Star } from "lucide-react";
+import { CheckCircle2, MapPin, PackageSearch, Phone, Star } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { portalType } from "@/components/portalType";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { MaterialCategorySticker } from "@/components/illustrations/EcoIllustrations";
 import { getCollectorSupply, getDealerDashboard, type CollectorSupplyItem, type WasteCategory } from "@/lib/api/dealers";
 import { makeDealerOffer } from "@/lib/api/launch";
+import { AuthApiError } from "@/lib/api/auth";
 import { Modal, PrimaryButton, SecondaryButton, errorText, useFormat, useMaterialLabel } from "@/components/staff/StaffUI";
 import { cn } from "@/lib/utils";
 
@@ -188,13 +189,20 @@ export default function DealerSupplyPage() {
                         <Phone className="h-4 w-4" aria-hidden="true" />
                       </a>
                     )}
-                    <button
-                      type="button"
-                      onClick={() => setOfferFor(item)}
-                      className="inline-flex min-h-[36px] items-center rounded-full bg-[#147D64] px-4 text-body-sm font-semibold text-white transition-colors hover:bg-[#0F6550]"
-                    >
-                      {L("প্রস্তাব দিন", "Make offer")}
-                    </button>
+                    {item.hasPendingOffer ? (
+                      <span className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-[#EAF7F0] px-4 text-body-sm font-semibold text-[#147D64]">
+                        <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                        {L("প্রস্তাব পাঠানো হয়েছে", "Offer sent")}
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setOfferFor(item)}
+                        className="inline-flex min-h-[36px] items-center rounded-full bg-[#147D64] px-4 text-body-sm font-semibold text-white transition-colors hover:bg-[#0F6550]"
+                      >
+                        {L("প্রস্তাব দিন", "Make offer")}
+                      </button>
+                    )}
                   </div>
                 </div>
               </li>
@@ -220,6 +228,8 @@ export default function DealerSupplyPage() {
           item={offerFor}
           onClose={() => setOfferFor(null)}
           onSent={() => {
+            const sentTo = offerFor.collectorId;
+            setSupply((rows) => rows.map((r) => (r.collectorId === sentTo ? { ...r, hasPendingOffer: true } : r)));
             setOfferFor(null);
             setNotice(L("প্রস্তাব পাঠানো হয়েছে। কালেক্টর রাজি হলে কেনার অনুরোধে দেখাবে।", "Offer sent. It shows in Purchase requests once the collector agrees."));
           }}
@@ -261,6 +271,8 @@ function OfferModal({ item, onClose, onSent }: { item: CollectorSupplyItem; onCl
       await makeDealerOffer({ collectorId: item.collectorId, items });
       onSent();
     } catch (e) {
+      // Sent earlier (another tab or a double tap): show it as sent instead of an error.
+      if (e instanceof AuthApiError && e.code === "OFFER_ALREADY_EXISTS") return onSent();
       setError(errorText(e, L));
       setBusy(false);
     }

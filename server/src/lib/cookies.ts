@@ -48,6 +48,20 @@ export function loginPortal(req: Request, role: Role): Portal | null {
   return requestPortal(req) ? portalForRole(role) : null;
 }
 
+/**
+ * Staff sign in only on their own page: admins on /admin/login, government officers on
+ * /government/login, and those two pages accept nobody else. Public accounts (household,
+ * collector, dealer) use the shared login and the mobile app, which never sign staff in.
+ * Returns the page this role belongs on when the request came from the wrong one, else null.
+ */
+export function wrongSignInPortal(req: Request, role: Role): "admin" | "government" | "public" | null {
+  const page = requestPortal(req);
+  const own = portalForRole(role);
+  const staff = own === "admin" || own === "government";
+  if (page === "admin" || page === "government") return page === own ? null : staff ? own : "public";
+  return staff ? own : null;
+}
+
 export function cookieNames(portal: Portal | null) {
   const suffix = portal ? `_${portal}` : "";
   return { access: `access_token${suffix}`, refresh: `refresh_token${suffix}`, csrf: `csrf_token${suffix}` };

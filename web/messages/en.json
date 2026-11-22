@@ -794,7 +794,10 @@
     "NO_CITY_ASSIGNED": "This government account has no city corporation assigned. Ask the Circuvo admin to fix it.",
     "FAMILY_NAME_FIXED": "Main category names are fixed so every screen matches. Add a sub-type instead.",
     "PRICE_REQUIRED": "Set today's price before switching it on.",
-    "MATERIAL_EXISTS": "A type with this name already exists."
+    "MATERIAL_EXISTS": "A type with this name already exists.",
+    "ACCOUNT_NOT_APPROVED": "Your account is waiting for admin approval. Complete your profile to continue.",
+    "FINISH_ACTIVE_JOBS_FIRST": "Finish your current pickups before changing these details.",
+    "PROFILE_UPDATE_PENDING": "Review this collector’s changed details first, using the update buttons."
   },
   "collectorShell": {
     "loading": "Loading...",
@@ -1019,7 +1022,7 @@
     "notSetUpYet": "Not set up yet",
     "loadingEllipsis": "Loading...",
     "setupIntro": "Complete your collector profile to start receiving pickup requests in your area.",
-    "reverifyNote": "If you change any of these details, your profile will be <strong>temporarily paused</strong> while we re-verify your new information. You will not receive any new pickup requests until verification is complete.",
+    "reverifyNote": "Changing your vehicle, driving licence, NID number or document <strong>pauses your account</strong> until an admin approves it, so finish your current pickups first. Changing your city corporation, moving your base or setting a work range over 15 km also needs approval, but you keep working in your current area meanwhile.",
     "verificationRejectedTitle": "Verification Rejected",
     "vehicleAndId": "Vehicle & ID",
     "vehicleType": "Vehicle type",
@@ -1040,7 +1043,7 @@
     "saving": "Saving...",
     "saveCollectorDetails": "Save details",
     "detailsSavedDirect": "Collector details saved and submitted for admin verification.",
-    "detailsSubmittedUpdateRequest": "Update request submitted for admin approval. Existing operations continue normally until reviewed.",
+    "detailsSubmittedUpdateRequest": "Sent for admin approval. Your account is paused until an admin approves the changes. We will email you.",
     "reapplyIntro": "Update any flagged details below and submit again for verification.",
     "pendingInitialNote": "Your initial application is under admin review. You can still adjust details below before approval.",
     "updateRejectedTitle": "Recent Profile Update Rejected",
@@ -1085,7 +1088,7 @@
       "description": "Choose your preferred language for the application interface."
     },
     "pendingApprovalTitle": "Waiting for admin approval",
-    "pendingApprovalBody": "You sent a profile update on {date}. You can make new changes after it is reviewed. Below is your current approved profile.",
+    "pendingApprovalBody": "You changed important details on {date}. Your account is paused until an admin approves them. Below is your current approved profile.",
     "cityCorporation": "City corporation",
     "cityNotSet": "Not Set",
     "cityDncc": "Dhaka North City Corporation (DNCC)",
@@ -1100,7 +1103,10 @@
       "PENDING": "Verification pending",
       "APPROVED": "Verified",
       "REJECTED": "Verification rejected"
-    }
+    },
+    "areaReviewSubmitted": "Saved. Your new work area is waiting for admin approval. You can keep working in your current area until then.",
+    "areaReviewTitle": "New work area waiting for approval",
+    "areaReviewBody": "You asked to change your work area on {date}. You keep working in your current area until an admin approves it."
   },
   "home": {
     "nav": {
@@ -1171,7 +1177,7 @@
         "government": {
           "title": "City authorities",
           "line": "Track ward-level diversion and verified handovers in one place.",
-          "cta": "Municipal login"
+          "cta": "Partner with us"
         }
       }
     },
@@ -1385,28 +1391,6 @@
       "subtitle": "Total weight by scrap type",
       "empty": "Completed pickups will show up here by scrap type.",
       "footerTotal": "{kg} kg total across {jobs} pickups"
-    },
-    "welcome": {
-      "title": "Welcome to Circuvo",
-      "subtitle": "Finish these 3 simple steps to start picking up scrap.",
-      "step1Title": "Add your vehicle info",
-      "step1Description": "Tell us what vehicle you use for pickups.",
-      "step2Title": "Upload your NID photo",
-      "step2Description": "Take or upload a clear photo of your NID card.",
-      "step3Title": "Start getting jobs",
-      "step3Description": "Once approved, see jobs near you and send your price.",
-      "goToProfile": "Set up my profile"
-    },
-    "rejected": {
-      "title": "Profile needs changes",
-      "description": "Please fix the details below and submit again.",
-      "reasonHeading": "Admin note",
-      "fixProfile": "Fix my profile"
-    },
-    "pending": {
-      "title": "Profile under check",
-      "description": "Our team is checking your details. You can start working right after approval.",
-      "refreshStatus": "Check again"
     },
     "availability": {
       "label": "Available for new pickups",
@@ -1672,16 +1656,6 @@
       "system": "System"
     }
   },
-  "adminLogin": {
-    "errorFallback": "Login failed.",
-    "title": "Admin Login",
-    "subtitle": "Sign in to the administration portal.",
-    "errorTitle": "Login Error",
-    "emailLabel": "Email Address",
-    "passwordLabel": "Password",
-    "loggingIn": "Signing in...",
-    "logIn": "Sign in"
-  },
   "adminOverview": {
     "loading": "Loading operations overview...",
     "pageTitle": "Operations overview",
@@ -1911,8 +1885,8 @@
     },
     "rejectModal": {
       "title": "Reject Collector",
-      "description": "Please provide a reason for rejecting this collector's application.",
-      "reasonLabel": "Rejection Reason",
+      "description": "The reason is emailed to the collector and shown in their app, so write it clearly.",
+      "reasonLabel": "Reason (required)",
       "reasonPlaceholder": "e.g. Invalid NID photo",
       "cancel": "Cancel",
       "confirm": "Reject Collector"
@@ -3175,12 +3149,13 @@
       "unbanTitle": "Unban {name}",
       "banDescription": "Banning revokes active sessions, disconnects sockets, and cancels open pickup work. Recorded in the admin audit log.",
       "unbanDescription": "Unbanning restores sign-in access. Recorded in the admin audit log.",
-      "reasonLabel": "Audit reason (optional)",
+      "reasonLabel": "Reason (optional)",
       "reasonPlaceholder": "Reason for account moderation",
       "cancel": "Cancel",
       "confirmBan": "Confirm ban",
       "confirmUnban": "Confirm unban",
-      "submitting": "Saving..."
+      "submitting": "Saving...",
+      "reasonLabelRequired": "Reason (required, sent to them by email)"
     },
     "detail": {
       "title": "Person Detail",
@@ -3278,7 +3253,11 @@
       "PLATFORM_FEES_UPDATE": "Platform fees updated",
       "INBOUND_REQUEST_UPDATE": "Contact request updated",
       "PERSON_VIEW": "Personal details viewed",
-      "PERSON_CITY_UPDATE": "City corporation changed"
+      "PERSON_CITY_UPDATE": "City corporation changed",
+      "COLLECTOR_REVOKE": "Collector approval revoked",
+      "DEALER_REVOKE": "Dealer approval revoked",
+      "DEALER_BAN": "Dealer banned",
+      "DEALER_UNBAN": "Dealer unbanned"
     }
   },
   "adminInbox": {
@@ -3368,7 +3347,7 @@
     "profileUpdateRejectModal": {
       "title": "Reject Profile Update",
       "description": "Provide a clear reason for rejecting the profile update requested by {name}.",
-      "reasonLabel": "Rejection reason",
+      "reasonLabel": "Reason (required, sent to them by email)",
       "reasonPlaceholder": "e.g. Driving license number does not match the document",
       "cancel": "Cancel",
       "submitting": "Rejecting...",
@@ -3639,22 +3618,6 @@
     "more": "More",
     "profileLabel": "Settings",
     "sectionField": "Field work"
-  },
-  "governmentLogin": {
-    "portalBadge": "Government Portal",
-    "heading": "City Corporation Sign In",
-    "subheading": "Sign in with your municipal office credentials to monitor waste recovery and handovers.",
-    "emailLabel": "Official Email",
-    "emailPlaceholder": "office@gov.bd",
-    "passwordLabel": "Password",
-    "passwordPlaceholder": "Enter your password",
-    "submitting": "Signing in...",
-    "submitButton": "Sign in",
-    "restrictedNotice": "Restricted to authorized Dhaka City Corporation offices.",
-    "errors": {
-      "accessDenied": "Access denied. This portal is restricted to government accounts.",
-      "invalidCredentials": "Invalid email or password. Please check and try again."
-    }
   },
   "governmentDashboard": {
     "loadError": "Could not load city dashboard metrics right now.",
@@ -4540,5 +4503,70 @@
     },
     "submit": "Set password and continue",
     "submitting": "Setting password…"
+  },
+  "staffLogin": {
+    "emailLabel": "Email",
+    "passwordLabel": "Password",
+    "submit": "Sign in",
+    "submitting": "Signing in…",
+    "errorFallback": "Sign-in failed. Please try again.",
+    "admin": {
+      "badge": "Admin portal",
+      "title": "Admin sign in",
+      "subtitle": "Sign in to run Circuvo: approvals, the call center, prices and payments.",
+      "headline": "Keep Circuvo <highlight>running smoothly</highlight>",
+      "intro": "Approve collectors and dealers, book pickups for people who call, set today’s prices and keep payments on track.",
+      "note": "For Circuvo staff only.",
+      "footer": "Every action here is recorded in the audit log."
+    },
+    "government": {
+      "badge": "Government portal",
+      "title": "City corporation sign in",
+      "subtitle": "Sign in with your office account to follow waste recovery and handovers in your city.",
+      "headline": "See how your city <highlight>recovers its waste</highlight>",
+      "intro": "Follow collections, handovers and hotspots for your city corporation, with figures that update as pickups happen.",
+      "note": "Only for authorized Dhaka city corporation offices.",
+      "footer": "Accounts are created by Circuvo for each office."
+    }
+  },
+  "accountLock": {
+    "missing": {
+      "title": "Finish your profile to get started",
+      "collector": "Your account stays locked until your profile is complete and an admin approves it. For now, only your profile page is open.",
+      "dealer": "Your business account stays locked until your profile is complete and an admin approves it. For now, only your profile page is open.",
+      "checklist": "Still needed",
+      "cta": "Complete my profile"
+    },
+    "pending": {
+      "title": "Waiting for admin approval",
+      "description": "Your profile is complete. Our team is checking it, usually within a day. You will get an email and a notification as soon as it is approved.",
+      "refresh": "Check again",
+      "viewProfile": "View my profile"
+    },
+    "review": {
+      "title": "Your changes are being checked",
+      "description": "You changed important details, so your account is paused until an admin approves them. You will get an email when it is done.",
+      "viewProfile": "View my profile",
+      "refresh": "Check again"
+    },
+    "rejected": {
+      "title": "Your profile needs changes",
+      "description": "An admin could not approve your profile. Fix the details and save again to send it for review.",
+      "reasonHeading": "Reason from admin",
+      "cta": "Fix my profile"
+    },
+    "help": "Questions? Use Help at the top of the page.",
+    "items": {
+      "photo": "Profile photo",
+      "vehicle": "Vehicle number",
+      "license": "Driving license number",
+      "nid": "NID number",
+      "area": "Service area",
+      "businessName": "Business name",
+      "tradeLicense": "Trade license number",
+      "address": "Business address"
+    },
+    "done": "Done",
+    "todo": "Needed"
   }
 }

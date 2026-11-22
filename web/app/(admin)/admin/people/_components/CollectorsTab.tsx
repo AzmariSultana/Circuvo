@@ -176,8 +176,9 @@ function CollectorCard({
 
   return (
     <li className={cn("px-5 py-4 sm:px-6", isSelected && "bg-[#F4FBF7]")}>
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex min-w-0 items-start gap-3">
+      {/* The buttons wrap below the details when they don't fit (e.g. the approve confirmation), instead of squeezing them. */}
+      <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
+        <div className="flex min-w-0 items-start gap-3 lg:min-w-[18rem] lg:flex-1">
           <Avatar src={resolveAvatarUrl(item.user.avatarUrl)} name={item.user.fullName} size="md" accent="admin" className="shrink-0" />
           <div className="min-w-0">
             <p className="flex flex-wrap items-center gap-2">
@@ -216,7 +217,7 @@ function CollectorCard({
           </div>
         </div>
 
-        <div className="flex shrink-0 flex-wrap items-center gap-2 pl-[52px] lg:pl-0">
+        <div className="flex shrink-0 flex-wrap items-center gap-2 pl-[52px] lg:ml-auto lg:pl-0">
           <button
             type="button"
             onClick={() => onInspect(item.user.id)}
@@ -224,7 +225,7 @@ function CollectorCard({
           >
             {t("card.viewDetails")}
           </button>
-          {item.verificationStatus === "PENDING" ? (
+          {item.verificationStatus === "PENDING" && item.pendingProfileUpdate ? null : item.verificationStatus === "PENDING" ? (
             <>
               <button type="button" onClick={() => onReject(item.user.id)} className={cn(pill, "border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50")}>
                 {t("card.reject")}
@@ -269,8 +270,8 @@ function CollectorCard({
 
       {item.pendingProfileUpdate && (
         <div className="ml-[52px] mt-3 rounded-2xl bg-warning-50 px-4 py-3">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-            <div className="min-w-0">
+          <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+            <div className="min-w-[12rem] flex-1">
               <p className="text-body-sm font-semibold text-warning-700">{t("card.pendingProfileUpdate")}</p>
               {changes.length === 0 ? (
                 <p className="text-caption text-neutral-600">{t("card.noVisibleChanges")}</p>
@@ -287,7 +288,7 @@ function CollectorCard({
                 </ul>
               )}
             </div>
-            <div className="flex shrink-0 items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => onRejectUpdate({ collectorId: item.user.id, requestId: item.pendingProfileUpdate!.id, collectorName: item.user.fullName })}
@@ -565,7 +566,7 @@ export function CollectorsTab({
             >
               {t("rejectModal.cancel")}
             </Button>
-            <Button variant="destructive" className="min-h-[48px]" onClick={submitRejection}>
+            <Button variant="destructive" className="min-h-[48px]" onClick={submitRejection} disabled={rejectReason.trim().length < 3}>
               {t("rejectModal.confirm")}
             </Button>
           </div>

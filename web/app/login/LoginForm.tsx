@@ -67,8 +67,6 @@ export function LoginForm() {
               const destination =
                 user.role === "COLLECTOR" ? "/collector"
                 : user.role === "DEALER" ? "/dealer"
-                : user.role === "ADMIN" ? "/admin"
-                : user.role === "GOVERNMENT" ? "/government"
                 : "/dashboard";
 
               const needsVerification =
@@ -98,8 +96,6 @@ export function LoginForm() {
             const destination =
               user.role === "COLLECTOR" ? "/collector"
               : user.role === "DEALER" ? "/dealer"
-              : user.role === "ADMIN" ? "/admin"
-              : user.role === "GOVERNMENT" ? "/government"
               : "/dashboard";
 
             const needsVerification =

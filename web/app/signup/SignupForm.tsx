@@ -84,7 +84,8 @@ export function SignupForm({ defaultRoleChoice, defaultReferralCode }: SignupFor
         const email = String(formData.get("email") ?? "").trim();
         const rawPhone = String(formData.get("phone") ?? "").trim();
         const rawReferralCode = String(formData.get("referralCode") ?? "").trim();
-        const referralCode = rawReferralCode ? rawReferralCode : undefined;
+        // Referral codes are for households only; collectors and dealers never send one.
+        const referralCode = rawReferralCode && roleChoice === "HOUSEHOLD" ? rawReferralCode : undefined;
         const { role, accountType } = resolveRoleChoice(roleChoice);
 
         if (isHouseholdPinFlow) {
@@ -444,15 +445,17 @@ export function SignupForm({ defaultRoleChoice, defaultReferralCode }: SignupFor
             />
           </div>
 
-          <Input
-            key="standard-referralCode"
-            label={t("fields.referralCode")}
-            name="referralCode"
-            type="text"
-            autoComplete="off"
-            defaultValue={defaultReferralCode ?? undefined}
-            disabled={isSubmitting}
-          />
+          {roleChoice === "HOUSEHOLD" && (
+            <Input
+              key="standard-referralCode"
+              label={t("fields.referralCode")}
+              name="referralCode"
+              type="text"
+              autoComplete="off"
+              defaultValue={defaultReferralCode ?? undefined}
+              disabled={isSubmitting}
+            />
+          )}
         </React.Fragment>
       )}
 

@@ -1,5 +1,5 @@
 import { publicEnv } from "../env";
-import { currentPortal, type Portal } from "../portal";
+import { currentPortal, portalFromPath, type Portal } from "../portal";
 
 export type Role = "USER" | "COLLECTOR" | "DEALER" | "ADMIN" | "GOVERNMENT";
 
@@ -169,10 +169,17 @@ export interface LoginInput {
   password?: string;
 }
 
+/** The sign-in page this is: admins and officers only on their own page, everyone else on the main one. */
+function signInPage(): Portal {
+  const page = typeof window === "undefined" ? null : portalFromPath(window.location.pathname);
+  return page === "admin" || page === "government" ? page : "user";
+}
+
 export function login(input: LoginInput): Promise<{ user: AuthUser }> {
   return authFetch<{ user: AuthUser }>("/auth/login", {
     method: "POST",
     body: JSON.stringify(input),
+    portal: signInPage(),
   });
 }
 

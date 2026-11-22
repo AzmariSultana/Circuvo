@@ -304,7 +304,10 @@ function CollectorProfileInner() {
     serviceAreaLocation?.placeId !== savedServiceAreaLocation?.placeId ||
     (serviceAreaLocation !== null && serviceAreaRadiusKm !== savedServiceAreaRadiusKm);
 
-  const isProfileFormDisabled = !extras || detailsSave.isSaving || !!extras?.pendingProfileUpdate;
+  // Paused for review only when the account really is paused (changed sensitive details).
+  // A leftover update request on an approved account doesn't pause anything.
+  const changesInReview = Boolean(extras?.pendingProfileUpdate) && extras?.collectorProfile?.verificationStatus === "PENDING";
+  const isProfileFormDisabled = !extras || detailsSave.isSaving || changesInReview;
   const docPreviewUrl = resolveDocUrl(extras?.collectorProfile?.verificationDocumentUrl);
   const verifStatus = extras?.collectorProfile?.verificationStatus;
 
@@ -434,6 +437,8 @@ function CollectorProfileInner() {
       const res = await uploadVerificationDocument(file);
       setExtras((prev) => (prev ? { ...prev, collectorProfile: res.collectorProfile } : prev));
       setDocUploadState({ isUploading: false, error: null, success: true });
+      // An approved collector's new document waits for review, and the account is paused meanwhile.
+      if (res.mode === "UPDATE_REQUEST") setDetailsSuccessMessage(t("detailsSubmittedUpdateRequest"));
       refetchProfile();
     } catch (err) {
       setDocUploadState({
@@ -474,7 +479,11 @@ function CollectorProfileInner() {
       await refetchUser();
       refetchProfile();
       setDetailsSuccessMessage(
-        res.mode === "UPDATE_REQUEST" ? t("detailsSubmittedUpdateRequest") : t("detailsSavedDirect"),
+        res.mode === "UPDATE_REQUEST"
+          ? t("detailsSubmittedUpdateRequest")
+          : res.mode === "AREA_REVIEW"
+            ? t("areaReviewSubmitted")
+            : t("detailsSavedDirect"),
       );
       setDetailsSave({ isSaving: false, error: null });
     } catch (err) {
@@ -610,7 +619,7 @@ function CollectorProfileInner() {
             </div>
           )}
 
-          {extras?.pendingProfileUpdate ? (
+          {changesInReview && extras?.pendingProfileUpdate ? (
             <div className="rounded-2xl border border-warning-500/30 bg-warning-50 px-4 py-3">
               <h3 className="text-body-sm font-bold text-warning-700">{t("pendingApprovalTitle")}</h3>
               <p className="mt-0.5 text-body-sm text-warning-700">
@@ -625,6 +634,14 @@ function CollectorProfileInner() {
             </div>
           ) : verifStatus === "APPROVED" ? (
             <div className="flex flex-col gap-3">
+              {extras?.pendingProfileUpdate && (
+                <div className="rounded-2xl border border-warning-500/30 bg-warning-50 px-4 py-3">
+                  <h3 className="text-body-sm font-bold text-warning-700">{t("areaReviewTitle")}</h3>
+                  <p className="mt-0.5 text-body-sm text-warning-700">
+                    {t("areaReviewBody", { date: dateFmt.format(new Date(extras.pendingProfileUpdate.createdAt)) })}
+                  </p>
+                </div>
+              )}
               <p className="rounded-2xl bg-warning-50 px-4 py-3 text-body-sm text-warning-700">
                 {t.rich("reverifyNote", { strong: (chunks) => <strong className="font-bold">{chunks}</strong> })}
               </p>
@@ -861,7 +878,7 @@ function CollectorProfileInner() {
                       htmlFor="collector-verif-doc-upload"
                       className={cn(
                         "inline-flex min-h-[40px] shrink-0 items-center gap-2 self-start rounded-full border px-4 text-body-sm font-semibold transition-colors sm:self-auto",
-                        !extras || docUploadState.isUploading || !!extras?.pendingProfileUpdate
+                        !extras || docUploadState.isUploading || changesInReview
                           ? "pointer-events-none border-neutral-200 bg-neutral-100 text-neutral-500"
                           : "cursor-pointer border-neutral-200 bg-white text-[#147D64] hover:border-[#147D64]",
                       )}
@@ -879,7 +896,7 @@ function CollectorProfileInner() {
                       id="collector-verif-doc-upload"
                       type="file"
                       accept="image/*"
-                      disabled={!extras || docUploadState.isUploading || !!extras?.pendingProfileUpdate}
+                      disabled={!extras || docUploadState.isUploading || changesInReview}
                       className="sr-only"
                       onChange={(event) => {
                         const file = event.target.files?.[0];

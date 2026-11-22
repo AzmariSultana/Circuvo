@@ -54,6 +54,11 @@ const nextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
+      // Staff portals are reached only by direct link: never indexed, even if someone links to them.
+      { source: "/admin/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
+      { source: "/admin", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
+      { source: "/government/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
+      { source: "/government", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
       {
         source: "/sw.js",
         headers: [

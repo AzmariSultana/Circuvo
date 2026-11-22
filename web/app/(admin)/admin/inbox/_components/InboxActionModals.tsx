@@ -613,7 +613,7 @@ function VerificationRejectForm({
         <Button
           type="submit"
           variant="destructive"
-          disabled={isSaving}
+          disabled={isSaving || reason.trim().length < 3}
           className="min-h-[48px]"
         >
           {tCollectors("rejectModal.confirm")}
@@ -726,7 +726,7 @@ function ProfileUpdateRejectForm({
         <Button
           type="submit"
           variant="destructive"
-          disabled={isSaving}
+          disabled={isSaving || reason.trim().length < 3}
           className="min-h-[48px]"
         >
           {isSaving

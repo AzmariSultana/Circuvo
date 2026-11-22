@@ -45,7 +45,8 @@ export default function Signup() {
         email: form.email.trim().toLowerCase(),
         phone: form.phone.trim() || undefined,
         password: form.password,
-        referralCode: form.referralCode.trim() || undefined,
+        // Referral codes are for households only.
+        referralCode: form.role === "USER" ? form.referralCode.trim() || undefined : undefined,
         acceptTerms: true,
       });
     } catch (err) {

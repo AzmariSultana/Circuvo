@@ -1,5 +1,6 @@
 import { Bullets, InfoPage } from "@/components/public/InfoPage";
 import { getServerL } from "@/lib/serverL";
+import { getSupportHotline } from "@/lib/support";
 import { localizedMetadata } from "@/lib/pageMeta";
 
 export const generateMetadata = localizedMetadata(
@@ -12,23 +13,43 @@ export const generateMetadata = localizedMetadata(
 // Payment gateways ask merchants for a refund policy page. Have a lawyer review before launch.
 export default async function RefundPage() {
   const L = await getServerL();
+  const hotline = getSupportHotline();
   return (
     <InfoPage
-      title={L("পরিশোধ ও ফেরত নীতি", "Refund & Payment Policy")}
-      intro={L(
-        "সার্কুভোতে পরিবার টাকা পায়, দেয় না। কালেক্টর পরিবারকে নগদে বা অনলাইনে টাকা দেন।",
-        "On Circuvo households receive money, they don't pay it. Collectors pay households in cash or online.",
-      )}
-      updated={L("সংস্করণ ২০২৬-১১", "Version 2026-11")}
+      numbered
+      bangla={L("bn", "en") === "bn"}
+      contentsLabel={L("সূচিপত্র", "Contents")}
+      title={L("পরিশোধ ও ফেরত নীতি", "Refund and Payment Policy")}
+      updated={L("কার্যকর: ২৩ নভেম্বর ২০২৬", "Effective: 23 November 2026")}
+      intro={
+        <p>
+          {L(
+            "এই নীতিতে বলা আছে সার্কুভোতে টাকা কীভাবে লেনদেন হয় এবং ভুল বা বিরোধ হলে কীভাবে ফেরত ও সমাধান হয়। সার্কুভোতে পরিবার টাকা পায়, কোনো টাকা দেয় না।",
+            "This policy explains how money moves on Circuvo and how refunds and payment problems are handled. On Circuvo, households receive money; they never pay any.",
+          )}
+        </p>
+      }
       sections={[
         {
-          heading: L("অনলাইন পেমেন্ট", "Online payments"),
+          heading: L("প্রযোজ্যতা", "Scope"),
           body: (
             <Bullets
               items={[
-                L("কালেক্টর অনলাইনে টাকা দিলে তা পেমেন্ট গেটওয়ে (SSLCommerz) দিয়ে যায়। গেটওয়ে নিশ্চিত করলে অ্যাপে ‘পরিশোধিত’ দেখায়।", "When a collector pays online it goes through the payment gateway (SSLCommerz). It shows as ‘Paid’ once the gateway confirms it."),
-                L("পেমেন্ট ব্যর্থ বা বাতিল হলে কোনো টাকা কাটা হয় না।", "If a payment fails or is cancelled, no money is taken."),
-                L("ভুল করে দুবার বা বেশি টাকা কাটা গেলে ৭ দিনের মধ্যে যোগাযোগ পাতায় লেনদেন নম্বরসহ জানান; যাচাইয়ের পর একই মাধ্যমে ফেরত দেওয়া হবে। গেটওয়ে ও ব্যাংকের নিয়মে ফেরত পৌঁছাতে ৭–১০ কর্মদিবস লাগতে পারে।", "If you were charged twice or too much, tell us through the contact page within 7 days with the transaction number; after checking we refund to the same method. Gateway and bank rules may take 7–10 working days."),
+                L("পিকআপের পর কালেক্টরের কাছ থেকে পরিবারের প্রাপ্য টাকা।", "Payments from collectors to households after a pickup."),
+                L("কালেক্টরের কাছ থেকে ডিলারের মাল কেনা।", "Purchases of material by dealers from collectors."),
+                L("কালেক্টর ও ডিলারদের কাছ থেকে নেওয়া প্ল্যাটফর্ম কমিশন।", "Platform commission charged to collectors and dealers."),
+              ]}
+            />
+          ),
+        },
+        {
+          heading: L("অনলাইন পরিশোধ", "Online payments"),
+          body: (
+            <Bullets
+              items={[
+                L("অনলাইন পরিশোধ আমাদের পেমেন্ট অংশীদার SSLCommerz প্রক্রিয়া করে। গেটওয়ে নিশ্চিত করলে অ্যাপে “পরিশোধিত” দেখায়।", "Online payments are processed by our payment partner, SSLCommerz. A payment shows as “Paid” once the gateway confirms it."),
+                L("পরিশোধ ব্যর্থ বা বাতিল হলে কোনো টাকা কাটা হয় না।", "If a payment fails or is cancelled, no money is taken."),
+                L("দুবার বা বেশি টাকা কাটা গেলে ৭ দিনের মধ্যে লেনদেন নম্বরসহ আমাদের জানান। যাচাইয়ের পর একই মাধ্যমে টাকা ফেরত দেওয়া হয়; গেটওয়ে ও ব্যাংকের নিয়মে পৌঁছাতে ৭ থেকে ১০ কর্মদিবস লাগতে পারে।", "If you were charged twice or too much, tell us within 7 days with the transaction number. Once verified, we refund to the original payment method; gateway and bank processing can take 7 to 10 working days."),
               ]}
             />
           ),
@@ -36,21 +57,51 @@ export default async function RefundPage() {
         {
           heading: L("নগদ পরিশোধ", "Cash payments"),
           body: (
+            <Bullets
+              items={[
+                L("নগদ টাকা হাতে পেলে অ্যাপে নিশ্চিত করুন।", "Confirm a cash payment in the app once the money is in your hand."),
+                L("কালেক্টর টাকা দিয়েছেন বললেও আপনি না পেলে “পাইনি” চাপুন। সার্কুভো বিষয়টি দেখবে এবং প্রয়োজনে কালেক্টরের অ্যাকাউন্ট স্থগিত করতে পারে।", "If the collector says they paid but you did not receive it, tap “I didn’t”. Circuvo will review it and may suspend the collector’s account."),
+              ]}
+            />
+          ),
+        },
+        {
+          heading: L("ডিলারের কেনা", "Dealer purchases"),
+          body: (
             <p>
               {L(
-                "নগদ টাকা হাতে পেলে অ্যাপে নিশ্চিত করুন। কালেক্টর টাকা দিয়েছেন বললেও আপনি না পেলে ‘পাইনি’ চাপুন, সার্কুভো বিষয়টি দেখবে এবং প্রয়োজনে কালেক্টরের অ্যাকাউন্ট সাময়িক বন্ধ করবে।",
-                "Confirm cash in the app once it is in your hand. If the collector says they paid but you didn't receive it, tap ‘I didn't’, Circuvo will review it and can suspend the collector's account if needed.",
+                "কালেক্টর ও ডিলারের মধ্যে টাকা সরাসরি লেনদেন হয়। ডিলার পাওয়া মালের ওজন যাচাই করে পরিশোধ রেকর্ড করেন। পরিমাণ বা টাকা নিয়ে বিরোধ হলে লেনদেনের ৭ দিনের মধ্যে আমাদের জানান।",
+                "Money between collectors and dealers is exchanged directly. The dealer checks the weight received and records the payment. Report any dispute about quantity or amount within 7 days of the transaction.",
               )}
             </p>
           ),
         },
         {
-          heading: L("ডিলারের কেনা", "Dealer purchases"),
-          body: <p>{L("কালেক্টর ও ডিলারের মধ্যে টাকা সরাসরি লেনদেন হয়; ডিলার মাল যাচাই করে পরিশোধ রেকর্ড করেন। বিরোধ হলে যোগাযোগ পাতায় জানান।", "Money between collectors and dealers is exchanged directly; the dealer verifies the material and records the payment. Report disputes through the contact page.")}</p>,
+          heading: L("প্ল্যাটফর্ম কমিশন", "Platform commission"),
+          body: (
+            <p>
+              {L(
+                "কমিশন শুধু সম্পন্ন লেনদেনে প্রযোজ্য, এবং প্রযোজ্য হওয়ার আগে হার জানানো হয়। ভুল হিসাবে কমিশন নেওয়া হলে তা সংশোধন বা ফেরত দেওয়া হয়।",
+                "Commission applies only to completed transactions, and its rate is notified before it applies. Commission charged in error is corrected or refunded.",
+              )}
+            </p>
+          ),
         },
         {
           heading: L("গ্রিন পয়েন্ট", "Green Points"),
-          body: <p>{L("গ্রিন পয়েন্টের নগদ মূল্য নেই এবং টাকায় ফেরত হয় না।", "Green Points have no cash value and cannot be refunded as money.")}</p>,
+          body: <p>{L("গ্রিন পয়েন্টের কোনো নগদ মূল্য নেই এবং টাকায় ফেরত বা বিনিময় করা যায় না।", "Green Points have no cash value and cannot be refunded or exchanged for money.")}</p>,
+        },
+        {
+          heading: L("যোগাযোগ", "Contact us"),
+          body: (
+            <Bullets
+              items={[
+                L("ইমেইল: support@circuvo.com", "Email: support@circuvo.com"),
+                L(`হেল্পলাইন: ${hotline}`, `Helpline: ${hotline}`),
+                L("অ্যাপের সাহায্য বাটন বা ওয়েবসাইটের যোগাযোগ পাতা।", "The Help button in the app, or the contact page on our website."),
+              ]}
+            />
+          ),
         },
       ]}
     />

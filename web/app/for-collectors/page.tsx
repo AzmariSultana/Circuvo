@@ -1,5 +1,5 @@
-import Link from "next/link";
-import { Bullets, InfoPage } from "@/components/public/InfoPage";
+import { BadgeCheck, HandCoins, MapPin, Route } from "lucide-react";
+import { AudiencePage } from "@/components/public/AudiencePage";
 import { getServerL } from "@/lib/serverL";
 import { localizedMetadata } from "@/lib/pageMeta";
 
@@ -13,41 +13,35 @@ export const generateMetadata = localizedMetadata(
 export default async function ForCollectorsPage() {
   const L = await getServerL();
   return (
-    <InfoPage
-      title={L("ভাঙারি কালেক্টরদের জন্য", "For scrap collectors")}
-      intro={L("রাস্তায় ডেকে ডেকে খোঁজার বদলে কাছের বাসা থেকে নিশ্চিত কাজ পান।", "Get confirmed jobs from nearby homes instead of calling out on the street.")}
-      sections={[
-        {
-          heading: L("আপনি যা পাবেন", "What you get"),
-          body: (
-            <Bullets
-              items={[
-                L("আপনার এলাকার পিকআপের অনুরোধ, কোন জিনিস, আনুমানিক কত, কখন।", "Pickup requests in your area, what, roughly how much, and when."),
-                L("নিজের দর দিয়ে প্রস্তাব; পরিবার রাজি হলে কাজ আপনার।", "Offer your own rate; the job is yours when the household accepts."),
-                L("একসাথে কয়েকটি পিকআপের পথ সাজানো।", "Plan a route for several pickups together."),
-                L("মালের হিসাব এবং যাচাইকৃত ডিলারের কাছে বিক্রি।", "Track your stock and sell to verified dealers."),
-                L("আয় ও রেটিংয়ের পরিষ্কার হিসাব।", "A clear record of your earnings and ratings."),
-              ]}
-            />
-          ),
-        },
-        {
-          heading: L("কীভাবে শুরু করবেন", "How to start"),
-          body: (
-            <Bullets
-              items={[
-                L("মোবাইল নম্বর দিয়ে কালেক্টর অ্যাকাউন্ট খুলুন।", "Sign up as a collector with your mobile number."),
-                L("জাতীয় পরিচয়পত্র ও গাড়ির তথ্য দিন, সার্কুভো যাচাই করবে।", "Add your national ID and vehicle details, Circuvo verifies them."),
-                L("যাচাইয়ের পর কাজ নেওয়া শুরু করুন। রিকশা-ভ্যান, সাইকেল বা পায়ে হেঁটেও চলবে।", "Start taking jobs once verified. Rickshaw-van, bicycle or on foot all work."),
-              ]}
-            />
-          ),
-        },
+    <AudiencePage
+      bangla={L("bn", "en") === "bn"}
+      eyebrow={L("কালেক্টরদের জন্য", "For collectors")}
+      title={L("কাছের বাসা থেকে নিশ্চিত কাজ পান", "Get confirmed jobs from homes near you")}
+      intro={L(
+        "রাস্তায় ডেকে ডেকে খোঁজার বদলে আপনার এলাকার পিকআপের অনুরোধ দেখুন, নিজের দর দিন এবং পরিষ্কার হিসাবে আয় করুন।",
+        "Stop calling out on the street. See pickup requests in your area, offer your own price, and earn with a clear record of every sale.",
+      )}
+      primary={{ href: "/signup?role=COLLECTOR", label: L("কালেক্টর হিসেবে যোগ দিন", "Join as a collector") }}
+      featuresTitle={L("আপনি যা পাবেন", "What you get")}
+      features={[
+        { icon: MapPin, title: L("কাছের কাজ", "Jobs nearby"), body: L("আপনার এলাকার পিকআপ: কী মাল, আনুমানিক কত, কখন।", "Pickups in your area: what, roughly how much, and when.") },
+        { icon: HandCoins, title: L("নিজের দর", "Your own price"), body: L("কেজিপ্রতি নিজের দর দিন; পরিবার রাজি হলে কাজ আপনার।", "Offer your per-kg price; the job is yours when the household accepts.") },
+        { icon: Route, title: L("সাজানো রুট", "Planned routes"), body: L("একসাথে কয়েকটি পিকআপের সবচেয়ে ভালো পথ।", "The best route for several pickups in one trip.") },
+        { icon: BadgeCheck, title: L("নিশ্চিত বিক্রি", "Sell with confidence"), body: L("জমানো মাল যাচাইকৃত ডিলারের কাছে বিক্রি করুন।", "Sell the stock you collect to verified dealers.") },
       ]}
-    >
-      <Link href="/signup?role=COLLECTOR" className="inline-flex min-h-[52px] w-fit items-center rounded-xl bg-primary-700 px-6 text-[17px] font-semibold text-white">
-        {L("কালেক্টর হিসেবে যোগ দিন", "Join as a collector")}
-      </Link>
-    </InfoPage>
+      stepsTitle={L("কীভাবে শুরু করবেন", "How to start")}
+      steps={[
+        { title: L("অ্যাকাউন্ট খুলুন", "Sign up"), body: L("মোবাইল নম্বর দিয়ে কালেক্টর অ্যাকাউন্ট খুলুন।", "Create a collector account with your mobile number.") },
+        { title: L("প্রোফাইল সম্পূর্ণ করুন", "Complete your profile"), body: L("ছবি, গাড়ি, ড্রাইভিং লাইসেন্স, এনআইডি ও কাজের এলাকা দিন।", "Add your photo, vehicle, driving licence, NID and work area.") },
+        { title: L("অনুমোদনের পর শুরু", "Start once approved"), body: L("সার্কুভো যাচাই করলে ইমেইলে জানাব, তারপর কাজ নিতে পারবেন।", "We email you once Circuvo has verified you, then you can take jobs.") },
+      ]}
+      note={{
+        title: L("যেকোনো বাহনে চলবে", "Any way of getting around works"),
+        body: L("রিকশা-ভ্যান, সাইকেল, মোটরসাইকেল বা পায়ে হেঁটে, যেভাবে কাজ করেন সেভাবেই।", "Rickshaw-van, bicycle, motorcycle or on foot, however you work today."),
+      }}
+      formTitle={L("প্রশ্ন আছে?", "Have a question?")}
+      formIntro={L("যোগ দেওয়ার আগে কিছু জানতে চাইলে আমাদের লিখুন।", "Write to us if you want to know anything before joining.")}
+      contactLabel={L("যোগাযোগ করুন", "Contact us")}
+    />
   );
 }

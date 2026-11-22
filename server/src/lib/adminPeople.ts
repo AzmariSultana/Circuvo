@@ -22,10 +22,13 @@ export const adminHouseholdsQuerySchema = paginationQuerySchema.extend({
 });
 export type AdminHouseholdsQuery = z.infer<typeof adminHouseholdsQuerySchema>;
 
-export const adminBanActionSchema = z.object({
-  action: z.enum(["BAN", "UNBAN"]),
-  reason: z.string().trim().max(500).optional(),
-});
+export const adminBanActionSchema = z
+  .object({
+    action: z.enum(["BAN", "UNBAN"]),
+    reason: z.string().trim().max(500).optional(),
+  })
+  // The person is emailed the reason, so a ban always needs one.
+  .refine((v) => v.action !== "BAN" || (v.reason?.length ?? 0) >= 3, { path: ["reason"], message: "Give a reason for the ban." });
 export type AdminBanActionInput = z.infer<typeof adminBanActionSchema>;
 
 function buildHouseholdSearchFilter(search: string): Prisma.UserWhereInput | null {
@@ -438,26 +441,35 @@ export async function getAdminPersonDetail(expectedRole: "USER" | "COLLECTOR", i
   };
 }
 
-export async function banOrUnbanHousehold(
-  householdId: string,
+const BAN_ENTITY = { USER: "HOUSEHOLD", COLLECTOR: "COLLECTOR", DEALER: "DEALER" } as const;
+const BAN_NOT_FOUND = { USER: "Household not found.", COLLECTOR: "Collector not found.", DEALER: "Dealer not found." } as const;
+
+/**
+ * Ban or unban a household, collector or dealer: signs a banned account out everywhere, hands
+ * their live work back, and tells them (in the app and by email) with the reason.
+ */
+export async function banOrUnbanAccount(
+  userId: string,
   adminId: string,
   input: AdminBanActionInput,
+  role: "USER" | "COLLECTOR" | "DEALER",
 ) {
   const existing = await prisma.user.findUnique({
-    where: { id: householdId },
+    where: { id: userId },
     select: { id: true, role: true, email: true, fullName: true },
   });
 
-  if (!existing || existing.role !== Role.USER || existing.email?.endsWith(DELETED_EMAIL_SUFFIX)) {
-    return { ok: false as const, status: 404, code: "NOT_FOUND", message: "Household not found." };
+  if (!existing || existing.role !== role || existing.email?.endsWith(DELETED_EMAIL_SUFFIX)) {
+    return { ok: false as const, status: 404, code: "NOT_FOUND", message: BAN_NOT_FOUND[role] };
   }
 
   const nextBanned = input.action === "BAN";
   const now = new Date();
+  const entity = BAN_ENTITY[role];
 
   const updated = await prisma.$transaction(async (tx) => {
     const user = await tx.user.update({
-      where: { id: householdId },
+      where: { id: userId },
       data: {
         isBanned: nextBanned,
         bannedAt: nextBanned ? now : null,
@@ -474,9 +486,9 @@ export async function banOrUnbanHousehold(
 
     await recordAdminAudit(tx, {
       adminId,
-      action: nextBanned ? "HOUSEHOLD_BAN" : "HOUSEHOLD_UNBAN",
-      entityType: "HOUSEHOLD",
-      entityId: householdId,
+      action: `${entity}_${nextBanned ? "BAN" : "UNBAN"}` as const,
+      entityType: entity,
+      entityId: userId,
       reason: input.reason,
     });
 
@@ -485,15 +497,15 @@ export async function banOrUnbanHousehold(
 
   if (nextBanned) {
     await prisma.refreshToken.updateMany({
-      where: { userId: householdId, revokedAt: null },
+      where: { userId, revokedAt: null },
       data: { revokedAt: now },
     });
     try {
-      getIO().in(userRoomName(householdId)).disconnectSockets(true);
+      getIO().in(userRoomName(userId)).disconnectSockets(true);
     } catch (err) {
-      logger.debug({ err, userId: householdId }, "Skipped socket disconnect during household ban");
+      logger.debug({ err, userId }, "Skipped socket disconnect during ban");
     }
-    await releaseActiveWork(householdId, "SUSPENDED");
+    await releaseActiveWork(userId, "SUSPENDED");
   }
 
   void invalidateAdminOverviewCache();
@@ -502,11 +514,11 @@ export async function banOrUnbanHousehold(
     const copy = renderAccountStatusEmailCopy(
       updated.fullName,
       nextBanned ? "BAN" : "UNBAN",
-      "USER",
+      role,
       normalizeLocale(updated.preferredLocale),
       input.reason,
     );
-    void createNotification({ userId: householdId, type: "SECURITY_ALERT", title: copy.title, message: copy.message });
+    void createNotification({ userId, type: "SECURITY_ALERT", title: copy.title, message: copy.message, email: true });
   }
 
   return {

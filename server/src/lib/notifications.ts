@@ -10,6 +10,7 @@ import {
   type ServerNotificationTemplate,
 } from "./serverI18n";
 import { isMissingTemplateColumn, withTexts } from "./notificationText";
+import { buildAccountMessageEmail, sendEmail } from "./mailer";
 
 export const NOTIFICATION_RECEIVED_EVENT = "notification:received";
 
@@ -21,6 +22,8 @@ interface BaseCreateNotificationOptions {
   relatedPickupRequestId?: string;
   url?: string;
   userRole?: Role;
+  /** Also email it (account decisions only: approval, rejection, suspension). */
+  email?: boolean;
 }
 
 export type CreateNotificationOptions = BaseCreateNotificationOptions &
@@ -30,14 +33,14 @@ export type CreateNotificationOptions = BaseCreateNotificationOptions &
   );
 
 /**
- * In-app notification (panel + live socket) and a web push. No email: email is
- * reserved for verification codes (sign-up, email change, password reset).
+ * In-app notification (panel + live socket) and a web push. Email only when `email` is set,
+ * for account decisions (a banned or locked account may not see the in-app panel).
  */
 export async function createNotification(opts: CreateNotificationOptions) {
   try {
     const recipient = await prisma.user.findUnique({
       where: { id: opts.userId },
-      select: { preferredLocale: true },
+      select: { preferredLocale: true, email: true, fullName: true },
     });
 
     const locale: AppLocale = normalizeLocale(recipient?.preferredLocale);
@@ -79,6 +82,13 @@ export async function createNotification(opts: CreateNotificationOptions) {
     const pushTag = opts.relatedPickupRequestId
       ? `pickup-${opts.relatedPickupRequestId}`
       : `notif-${opts.type.toLowerCase()}`;
+
+    if (opts.email && recipient?.email) {
+      const mail = buildAccountMessageEmail(recipient.fullName, resolved.title, resolved.message, locale);
+      void sendEmail({ to: recipient.email, ...mail }).catch((err: unknown) => {
+        logger.error({ err, userId: opts.userId }, "Failed to send account email");
+      });
+    }
 
     void sendWebPushToUser(opts.userId, {
       title: resolved.title,

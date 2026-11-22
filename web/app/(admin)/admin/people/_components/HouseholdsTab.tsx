@@ -211,8 +211,8 @@ export function HouseholdsTab({
               const city = cityName(h.cityCorporation);
               const complaints = h.complaintsFiledCount + h.complaintsAgainstCount > 0;
               return (
-                <li key={h.id} className={cn("flex flex-col gap-3 px-5 py-3.5 sm:px-6 lg:flex-row lg:items-center lg:justify-between", isSelected && "bg-[#F4FBF7]")}>
-                  <div className="flex min-w-0 items-start gap-3">
+                <li key={h.id} className={cn("flex flex-col gap-3 px-5 py-3.5 sm:px-6 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between", isSelected && "bg-[#F4FBF7]")}>
+                  <div className="flex min-w-0 items-start gap-3 lg:min-w-[18rem] lg:flex-1">
                     <Avatar src={resolveAvatarUrl(h.avatarUrl)} name={h.fullName} size="md" accent="user" className="shrink-0" />
                     <div className="min-w-0">
                       <p className="flex flex-wrap items-center gap-2">
@@ -244,7 +244,7 @@ export function HouseholdsTab({
                       </p>
                     </div>
                   </div>
-                  <div className="flex shrink-0 items-center gap-2 pl-[52px] lg:pl-0">
+                  <div className="flex shrink-0 items-center gap-2 pl-[52px] lg:ml-auto lg:pl-0">
                     <button
                       type="button"
                       onClick={() => onSelectPerson(h.id)}

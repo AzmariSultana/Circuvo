@@ -172,3 +172,50 @@ export function buildPasswordResetCodeEmail(
   const html = buildOtpHtml({ ...copy, code });
   return { subject: copy.subject, html, text };
 }
+
+/**
+ * A short account message (approval, rejection, suspension) in the same plain layout as the
+ * code emails: no images or tracking, with a plain-text copy, so it lands in the inbox.
+ */
+export function buildAccountMessageEmail(
+  fullName: string,
+  title: string,
+  message: string,
+  locale: AppLocale = "bn",
+): { subject: string; html: string; text: string } {
+  const firstName = fullName.trim().split(" ")[0] || (locale === "bn" ? "বন্ধু" : "there");
+  const greeting = locale === "bn" ? `প্রিয় ${firstName},` : `Hi ${firstName},`;
+  const signoff = locale === "bn" ? "সার্কুভো টিম" : "The Circuvo Team";
+  const footer =
+    locale === "bn"
+      ? "এটি আপনার সার্কুভো অ্যাকাউন্ট নিয়ে একটি স্বয়ংক্রিয় বার্তা। প্রশ্ন থাকলে অ্যাপের সাহায্য অংশে লিখুন।"
+      : "This is an automated message about your Circuvo account. For questions, use Help in the app.";
+  const text = [greeting, "", title, message, "", signoff, "", footer].join("\n");
+  const html = `<!doctype html>
+<html>
+  <body style="margin:0;padding:0;background-color:#f7f8fa;font-family:Arial,Helvetica,sans-serif;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f7f8fa;padding:32px 16px;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="480" cellpadding="0" cellspacing="0" style="background-color:#ffffff;border:1px solid #e5e7eb;border-radius:8px;max-width:480px;width:100%;">
+            <tr>
+              <td style="padding:32px 32px 16px 32px;">
+                <p style="margin:0 0 16px 0;font-size:15px;line-height:22px;color:#1f2937;">${escapeHtml(greeting)}</p>
+                <p style="margin:0 0 8px 0;font-size:17px;line-height:24px;font-weight:700;color:#14532d;">${escapeHtml(title)}</p>
+                <p style="margin:0 0 24px 0;font-size:15px;line-height:22px;color:#1f2937;">${escapeHtml(message)}</p>
+                <p style="margin:0;font-size:15px;line-height:22px;color:#1f2937;">${escapeHtml(signoff)}</p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:16px 32px 32px 32px;border-top:1px solid #e5e7eb;">
+                <p style="margin:16px 0 0 0;font-size:12px;line-height:18px;color:#9ca3af;">${escapeHtml(footer)}</p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>`;
+  return { subject: title, html, text };
+}

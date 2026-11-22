@@ -13,6 +13,7 @@ import { portalType } from "@/components/portalType";
 import { CollectorsTab } from "./_components/CollectorsTab";
 import { HouseholdsTab } from "./_components/HouseholdsTab";
 import { DealersPanel } from "../dealers/_components/DealersPanel";
+import { DealerDetailPanel } from "../dealers/_components/DealerDetailPanel";
 import { GovernmentTab } from "../settings/_components/GovernmentTab";
 import { PersonDetailPanel } from "./_components/PersonDetailPanel";
 
@@ -55,8 +56,8 @@ function PeopleContent() {
     [pathname, router, searchParams],
   );
 
-  // Only collectors and households open the person panel; dealers and officers have their own cards.
-  const hasSidePanel = isLargeScreen && Boolean(selectedId) && (tab === "collectors" || tab === "households");
+  // Collectors, households and dealers open an Inspect panel; officers have their own cards.
+  const hasSidePanel = isLargeScreen && Boolean(selectedId) && tab !== "government";
   const personKind = tab === "households" ? "household" : "collector";
 
   return (
@@ -115,7 +116,12 @@ function PeopleContent() {
               onPersonMutated={() => setDetailRefreshNonce((n) => n + 1)}
             />
           ) : tab === "dealers" ? (
-            <DealersPanel embedded />
+            <DealersPanel
+              embedded
+              selectedId={selectedId}
+              onSelect={(id) => updateUrlParams({ id: selectedId === id ? null : id })}
+              onMutated={() => setDetailRefreshNonce((n) => n + 1)}
+            />
           ) : tab === "government" ? (
             <GovernmentTab accountsOnly />
           ) : (
@@ -133,18 +139,35 @@ function PeopleContent() {
         {/* Desktop (lg+) sticky Person Detail panel */}
         {hasSidePanel && selectedId && (
           <aside className="sticky top-6 max-h-[calc(100vh-3rem)] overflow-hidden overflow-y-auto rounded-3xl border border-[#DFECE5] bg-white shadow-sm">
-            <PersonDetailPanel
-              key={`${personKind}:${selectedId}:${detailRefreshNonce}`}
-              kind={personKind}
-              personId={selectedId}
-              showCloseButton
-              onClose={() => updateUrlParams({ id: null })}
-            />
+            {tab === "dealers" ? (
+              <DealerDetailPanel
+                key={`dealer:${selectedId}:${detailRefreshNonce}`}
+                dealerId={selectedId}
+                onClose={() => updateUrlParams({ id: null })}
+              />
+            ) : (
+              <PersonDetailPanel
+                key={`${personKind}:${selectedId}:${detailRefreshNonce}`}
+                kind={personKind}
+                personId={selectedId}
+                showCloseButton
+                onClose={() => updateUrlParams({ id: null })}
+              />
+            )}
           </aside>
         )}
       </div>
 
       {/* Mobile / Tablet (<1024px) Person Detail modal */}
+      {selectedId && !isLargeScreen && tab === "dealers" && (
+        <Modal isOpen onClose={() => updateUrlParams({ id: null })} title={t("detail.title")} maxWidthClassName="max-w-2xl">
+          <DealerDetailPanel
+            key={`dealer:${selectedId}:${detailRefreshNonce}`}
+            dealerId={selectedId}
+            onClose={() => updateUrlParams({ id: null })}
+          />
+        </Modal>
+      )}
       {selectedId && !isLargeScreen && (tab === "collectors" || tab === "households") && (
         <Modal
           isOpen
