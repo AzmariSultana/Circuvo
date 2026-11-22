@@ -300,6 +300,7 @@ export function PickupDetailPanel({
     person: { id: string; fullName: string; phone?: string | null; email?: string | null; avatarUrl?: string | null; isBanned?: boolean } | null,
     tab: "households" | "collectors",
     extra?: string | null,
+    tag?: string | null,
   ) => (
     <div className="flex items-center justify-between gap-3 py-2.5">
       <div className="flex min-w-0 items-center gap-3">
@@ -315,6 +316,7 @@ export function PickupDetailPanel({
               <p className="flex flex-wrap items-center gap-2 text-body-sm font-semibold text-neutral-900">
                 <span className="truncate">{person.fullName}</span>
                 {person.isBanned && <span className={smallPill("error")}>{t("detail.bannedTag")}</span>}
+                {tag && <span className={smallPill("info")}>{tag}</span>}
               </p>
               <p className="truncate text-caption text-neutral-500">
                 {[person.phone || person.email, extra].filter(Boolean).join(" · ")}
@@ -485,7 +487,18 @@ export function PickupDetailPanel({
 
       {/* People */}
       <div className="flex flex-col divide-y divide-neutral-100 px-5 py-1.5">
-        {personRow(t("detail.householdSection"), detail.requester, "households")}
+        {personRow(
+          t("detail.householdSection"),
+          detail.requester,
+          "households",
+          null,
+          // Booked by call-center staff for a household without the app.
+          detail.placedByAdminId
+            ? detail.placedBy
+              ? t("detail.phoneOrderBy", { name: detail.placedBy.fullName })
+              : t("detail.phoneOrder")
+            : null,
+        )}
         {personRow(t("detail.collectorSection"), detail.assignedCollector, "collectors", collectorExtra)}
       </div>
 

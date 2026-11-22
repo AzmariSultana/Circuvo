@@ -83,3 +83,9 @@ export function groupPrice(tiles: { pricePerKgMin: number; pricePerKgMax: number
   if (tiles.length === 0) return null;
   return { min: Math.min(...tiles.map((t) => t.pricePerKgMin)), max: Math.max(...tiles.map((t) => t.pricePerKgMax)) };
 }
+
+/** Rough amounts a household picks; the same on the sell page and in call-center phone orders. */
+export type Amount = "SMALL" | "MEDIUM" | "LARGE";
+export const AMOUNT_QTY: Record<Amount, number> = { SMALL: 1, MEDIUM: 3, LARGE: 6 };
+/** Electronics are counted in pieces, everything else in bags. */
+export const unitFor = (category: string) => (category === "ELECTRONIC" ? "pieces" : "bags");

@@ -973,6 +973,11 @@ function ActiveJobCard({
 
           {isExpanded && (
             <div className="flex flex-col gap-3 border-t border-neutral-200 pt-3">
+              {job.placedByCallCenter && (
+                <p role="note" className="rounded-xl border border-info-500/30 bg-info-50 px-4 py-3 text-body-sm text-neutral-900">
+                  <span className="font-semibold">{t("phoneOrder.title")}</span> {t("phoneOrder.body")}
+                </p>
+              )}
               {job.requester && (
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-3">

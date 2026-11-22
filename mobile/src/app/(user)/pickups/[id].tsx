@@ -67,6 +67,23 @@ export default function PickupDetailScreen() {
 
       {pickup.status === "VERIFYING_WEIGHTS" && <WeightsCard pickup={pickup} />}
       {pickup.status === "PENDING" && <OffersSection pickupId={pickup.id} />}
+      {pickup.status === "ARRIVED" && (pickup.handoverVerified || pickup.handoverCode) && (
+        <Card tone="accent">
+          {pickup.handoverVerified ? (
+            <Text variant="bodyStrong">{t.pickups.codeVerified}</Text>
+          ) : (
+            <>
+              <Text variant="bodyStrong">{t.pickups.codeTitle}</Text>
+              <Text variant="small" tone="muted">
+                {t.pickups.codeHint}
+              </Text>
+              <Text variant="h1" style={styles.code} accessibilityLabel={`${t.pickups.codeTitle} ${pickup.handoverCode?.split("").join(" ")}`}>
+                {pickup.handoverCode}
+              </Text>
+            </>
+          )}
+        </Card>
+      )}
       {assigned && <TrackingCard pickup={pickup} />}
       {pickup.status === "COMPLETED" && !pickup.hasRating && <RateSection pickupId={pickup.id} />}
       {pickup.status === "COMPLETED" && pickup.pointsEarned != null && (
@@ -246,6 +263,7 @@ function CancelSection({ pickup }: { pickup: PickupDetail }) {
 }
 
 const styles = StyleSheet.create({
+  code: { textAlign: "center", letterSpacing: 12 },
   title: { gap: space.sm },
   section: { gap: space.md },
   sectionLabel: { marginBottom: space.md },

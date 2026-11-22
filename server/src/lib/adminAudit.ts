@@ -71,7 +71,11 @@ export type AdminAuditAction =
   | "INBOUND_REQUEST_UPDATE"
   // Opening a person's private details (contact, address, money): who looked, and when.
   | "PERSON_VIEW"
-  | "PERSON_CITY_UPDATE";
+  | "PERSON_CITY_UPDATE"
+  // Call center
+  | "PICKUP_ADMIN_ASSIGN"
+  | "PHONE_ORDER_CREATE"
+  | "PHONE_ORDER_WEIGHTS_CONFIRM";
 
 export interface RecordAdminAuditInput {
   adminId: string;

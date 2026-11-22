@@ -218,6 +218,9 @@ export function HouseholdsTab({
                       <p className="flex flex-wrap items-center gap-2">
                         <span className="text-body-sm font-semibold text-neutral-900">{h.fullName}</span>
                         {h.isBanned && <span className="rounded-full bg-error-50 px-2 py-0.5 text-caption font-semibold text-error-700">{t("banned")}</span>}
+                        {!h.hasAppAccess && (
+                          <span className="rounded-full bg-info-50 px-2 py-0.5 text-caption font-semibold text-info-700">{L("শুধু ফোনে (কল সেন্টার)", "Phone only (call center)")}</span>
+                        )}
                       </p>
                       <p className="truncate text-caption text-neutral-500">{[h.phone || h.email, city].filter(Boolean).join(" · ")}</p>
                       <p className="mt-0.5 text-caption text-neutral-600">

@@ -234,6 +234,9 @@ model PickupRequest {
   serviceArea             String?
   /// City corporation of the pickup address (household's choice, else guessed from the address). Government figures use this.
   cityCorporation         CityCorporation?
+  /// Set when the Circuvo call center placed this order for a caller (admin user id). Phone orders skip
+  /// the in-app doorstep code, and the call center may confirm weights for the caller after phoning them.
+  placedByAdminId         String?
   photoUrls               String[]                 @default([])
   wasteDescription        String?
   wasteAnalysisId         String?                  @unique

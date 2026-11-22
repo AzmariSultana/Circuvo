@@ -14,7 +14,7 @@ import {
   Banknote,
   Inbox,
   ShieldAlert,
-  Settings, Wallet, Mail } from "lucide-react";
+  Settings, Wallet, Mail, Headset } from "lucide-react";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { DashboardNav, type DashboardNavSection } from "@/components/DashboardNav";
@@ -71,6 +71,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       section: t("sections.operations"),
       items: [
         { label: t("nav.pickups"), href: "/admin/pickups", icon: ClipboardList, active: pathname.startsWith("/admin/pickups") ? true : undefined },
+        { label: t("nav.callCenter"), href: "/admin/call-center", icon: Headset, active: pathname.startsWith("/admin/call-center") ? true : undefined },
         { label: t("nav.people"), href: "/admin/people", icon: Users, active: isPeopleRoute ? true : undefined },
         { label: t("nav.dealers"), href: "/admin/dealers", icon: Building2, active: pathname.startsWith("/admin/dealers") ? true : undefined },
         { label: t("nav.inbox"), href: "/admin/inbox", icon: Inbox, active: isInboxRoute ? true : undefined },

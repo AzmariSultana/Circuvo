@@ -213,6 +213,18 @@ authRouter.post(
       });
     } catch (err) {
       if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
+        // A number the call center served by phone has an account with no way to sign in yet. Without a
+        // code sent to that phone we can't prove the person signing up owns it, so support activates it.
+        const phoneOnly = normalizedPhone
+          ? await prisma.user.findFirst({
+              where: { phone: { in: buildPhoneLookupVariants(normalizedPhone) }, role: "USER", passwordHash: null, pinHash: null, email: null },
+              select: { id: true },
+            })
+          : null;
+        if (phoneOnly) {
+          sendError(res, 409, "PHONE_ORDER_ACCOUNT", "This number already has phone orders with Circuvo. Please call our support line to get app access.");
+          return;
+        }
         sendError(
           res,
           409,
@@ -412,6 +424,11 @@ authRouter.post(
       if (!user.passwordHash) {
         await verifyPassword(secretToVerify, DUMMY_PASSWORD_HASH);
         if (!user.pinHash) {
+          // Phone-order household (made by the call center): no password, PIN, email or Google link yet.
+          if (user.role === "USER" && !user.email) {
+            sendError(res, 401, "PHONE_ORDER_ACCOUNT", "This number already has phone orders with Circuvo. Please call our support line to get app access.");
+            return;
+          }
           sendError(
             res,
             401,

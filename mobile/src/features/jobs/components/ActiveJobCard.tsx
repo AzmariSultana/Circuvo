@@ -1,8 +1,14 @@
-import { Navigation, Pause, Phone, Radio } from "lucide-react-native";
+import { Navigation, Pause, Phone, PhoneCall, Radio } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { Linking, StyleSheet, TextInput, View } from "react-native";
+import { useQueryClient } from "@tanstack/react-query";
 
-import type { PickupSummary } from "@/api/pickups";
+import { verifyHandover, type PickupSummary } from "@/api/pickups";
+import type { UploadFile } from "@/api/client";
+import { uploadWastePhotos } from "@/api/uploads";
+import { PhotoPicker } from "@/features/pickups/request/PhotoPicker";
+import { queryKeys } from "@/features/queryKeys";
+import { errorMessage } from "@/lib/errors";
 import { Button, Card, ErrorState, Stamp, Text } from "@/components/ui";
 import { ChatButton } from "@/features/chat/ChatButton";
 import { usePickupRoom } from "@/features/pickups/hooks";
@@ -31,6 +37,12 @@ export function ActiveJobCard({ job }: { job: PickupSummary }) {
   const [sending, setSending] = useState(false);
   const [stopping, setStopping] = useState(false);
   const [weights, setWeights] = useState<Record<string, string>>({});
+  const [scaleFiles, setScaleFiles] = useState<Record<string, UploadFile[]>>({});
+  const [uploading, setUploading] = useState(false);
+  const [code, setCode] = useState("");
+  const [verifying, setVerifying] = useState(false);
+  const [verifiedHere, setVerifiedHere] = useState(false);
+  const queryClient = useQueryClient();
 
   const onError = useCallback((payload: PickupErrorPayload) => {
     setError(payload.error.message);
@@ -55,8 +67,44 @@ export function ActiveJobCard({ job }: { job: PickupSummary }) {
     action();
   }
 
+  // Weighing starts only after the doorstep code matches (phone orders are confirmed on arrival by the server).
+  const needsCode = job.status === "ARRIVED" && !job.handoverVerified && !verifiedHere;
+
+  async function checkCode() {
+    setError(null);
+    setVerifying(true);
+    try {
+      await verifyHandover(job.id, code);
+      setVerifiedHere(true);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.jobs.all });
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setVerifying(false);
+    }
+  }
+
   const parsedWeights = Object.fromEntries(job.items.map((item) => [itemKey(item), Number(weights[itemKey(item)])]));
-  const weightsValid = job.items.every((item) => parsedWeights[itemKey(item)] > 0);
+  const weightsValid = job.items.every((item) => parsedWeights[itemKey(item)] > 0 && (scaleFiles[itemKey(item)]?.length ?? 0) > 0);
+
+  // Upload each item's scale photo, then send weights and photo URLs together.
+  async function submitWeights() {
+    setError(null);
+    setUploading(true);
+    try {
+      const entries = await Promise.all(
+        job.items.map(async (item) => {
+          const [url] = await uploadWastePhotos(scaleFiles[itemKey(item)].slice(0, 1));
+          return [itemKey(item), url] as const;
+        }),
+      );
+      send(() => emitWeights(job.id, parsedWeights, Object.fromEntries(entries)));
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setUploading(false);
+    }
+  }
 
   if (stopping) return <StopJobSheet pickupId={job.id} onDone={() => setStopping(false)} />;
 
@@ -73,6 +121,18 @@ export function ActiveJobCard({ job }: { job: PickupSummary }) {
       </View>
 
       <JobStepper status={job.status} />
+
+      {job.placedByCallCenter && job.status !== "VERIFYING_WEIGHTS" && (
+        <View style={[styles.notice, { backgroundColor: colors.surfaceSunken }]} accessibilityRole="text">
+          <PhoneCall size={18} color={accent.text} strokeWidth={iconStroke} aria-hidden />
+          <View style={styles.noticeText}>
+            <Text variant="smallStrong">{t.collector.phoneOrderTitle}</Text>
+            <Text variant="small" tone="muted">
+              {t.collector.phoneOrderBody}
+            </Text>
+          </View>
+        </View>
+      )}
 
       <View style={[styles.slip, { borderColor: colors.rule }]}>
         <Text variant="smallStrong">{summarizeCategories(job.items, itemLabel, 4)}</Text>
@@ -99,7 +159,26 @@ export function ActiveJobCard({ job }: { job: PickupSummary }) {
         </View>
       )}
 
-      {job.status === "ARRIVED" && (
+      {needsCode && (
+        <View style={styles.weighIn}>
+          <Text variant="h3">{t.collector.codeTitle}</Text>
+          <Text variant="small" tone="muted">
+            {t.collector.codeHint}
+          </Text>
+          <TextInput
+            value={code}
+            onChangeText={(text) => setCode(text.replace(/[^0-9০-৯]/g, "").slice(0, 4))}
+            keyboardType="number-pad"
+            maxLength={4}
+            placeholder="0000"
+            placeholderTextColor={colors.inkFaint}
+            accessibilityLabel={t.collector.codeLabel}
+            style={[styles.codeInput, { color: colors.ink, borderColor: colors.ruleStrong }]}
+          />
+        </View>
+      )}
+
+      {job.status === "ARRIVED" && !needsCode && (
         <View style={styles.weighIn}>
           <Text variant="h3">{t.collector.weighTitle}</Text>
           {job.items.map((item) => (
@@ -121,6 +200,21 @@ export function ActiveJobCard({ job }: { job: PickupSummary }) {
               </Text>
             </View>
           ))}
+          <Text variant="smallStrong">{t.collector.scalePhotoTitle}</Text>
+          <Text variant="small" tone="muted">
+            {t.collector.scalePhotoHint}
+          </Text>
+          {job.items.map((item) => (
+            <View key={`photo-${item.id}`} style={styles.scalePhoto}>
+              <Text variant="small">{itemLabel(item)}</Text>
+              <PhotoPicker
+                value={scaleFiles[itemKey(item)] ?? []}
+                onChange={(files) => setScaleFiles((s) => ({ ...s, [itemKey(item)]: files }))}
+                onError={setError}
+                max={1}
+              />
+            </View>
+          ))}
         </View>
       )}
 
@@ -136,14 +230,17 @@ export function ActiveJobCard({ job }: { job: PickupSummary }) {
       {job.status === "EN_ROUTE" && (
         <Button label={t.collector.arrived} size="lg" haptic loading={sending} onPress={() => send(() => emitStatus(job.id, "ARRIVED"))} />
       )}
-      {job.status === "ARRIVED" && (
+      {needsCode && (
+        <Button label={t.collector.verifyCode} size="lg" haptic disabled={code.length !== 4} loading={verifying} onPress={() => void checkCode()} />
+      )}
+      {job.status === "ARRIVED" && !needsCode && (
         <Button
           label={t.collector.submitWeights}
           size="lg"
           haptic
           disabled={!weightsValid}
-          loading={sending}
-          onPress={() => send(() => emitWeights(job.id, parsedWeights))}
+          loading={sending || uploading}
+          onPress={() => void submitWeights()}
         />
       )}
 
@@ -174,6 +271,18 @@ const styles = StyleSheet.create({
   slip: { borderTopWidth: 1, borderBottomWidth: 1, borderStyle: "dashed", paddingVertical: space.md, gap: space.xs },
   broadcast: { flexDirection: "row", alignItems: "center", gap: space.sm },
   weighIn: { gap: space.sm },
+  scalePhoto: { gap: space.xs },
+  notice: { flexDirection: "row", gap: space.sm, padding: space.md, borderRadius: radius.md },
+  noticeText: { flex: 1, gap: space.xxs },
+  codeInput: {
+    borderWidth: 1,
+    borderRadius: radius.md,
+    minHeight: 64,
+    textAlign: "center",
+    fontFamily: fonts.monoBold,
+    fontSize: 32,
+    letterSpacing: 12,
+  },
   weightRow: {
     flexDirection: "row",
     alignItems: "center",

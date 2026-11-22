@@ -62,6 +62,8 @@ export function toPickupSummary(pickup: any, currentCollectorIdOrOptions?: strin
     handoverCode: privacy.exposeHandoverCode ? (pickup.handoverCode ?? null) : null,
     handoverVerified: Boolean(pickup.handoverVerifiedAt),
     handoverVerifiedAt: pickup.handoverVerifiedAt ?? null,
+    /** Placed by the call center for a caller: no doorstep code, the collector phones the household instead. */
+    placedByCallCenter: Boolean(pickup.placedByAdminId),
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     preferredCollectorIds: pickup.preferredCollectors?.map((c: any) => c.id) ?? [],
     isExclusiveToPreferred: pickup.isExclusiveToPreferred,

@@ -1,7 +1,4 @@
-import { getMaterials, resolveItemMaterials } from "../lib/materials";
-import { guessCityCorporation } from "../lib/cityCorporation";
 import { Router } from "express";
-import { getSellableCategories } from "../lib/catalog";
 import { OfferStatus, PickupStatus, Prisma, VerificationStatus, WasteAnalysisReviewStatus } from "@prisma/client";
 import { requireAuth, requireRole } from "../lib/rbac";
 import { requireCsrf } from "../lib/csrf";
@@ -19,14 +16,13 @@ import { PICKUP_STATUS_EVENT } from "../realtime/pickupEvents";
 import { computeRecyclingReminder } from "../lib/recyclingPattern";
 import { normalizeLocale } from "../lib/serverI18n";
 import {
-  deriveGeneralArea,
   getPickupPrivacyFlags,
   isHandoverCodeMatch,
   MAX_HANDOVER_ATTEMPTS,
 } from "../lib/doorSafety";
 import { boundingBox, distanceKm, MAX_COLLECTOR_MATCH_DISTANCE_KM } from "../lib/geoDistance";
 import { writeRateLimiter } from "../middleware/security";
-import { estimateOfferRange, estimateTotalKg } from "../lib/weightEstimate";
+import { estimateOfferRange } from "../lib/weightEstimate";
 import { notifyNearbyCollectors } from "../lib/pickupNotifications";
 import {
   confirmWeightsSchema,
@@ -44,14 +40,13 @@ import { removePickupFromActiveRoute } from "../lib/routeService";
 
 import { toPickupSummary, toPickupDetail } from "../services/pickup.service";
 export { toPickupSummary, toPickupDetail };
+import { createPickupForHousehold } from "../services/pickupCreate.service";
 
 export const pickupsRouter = Router();
 
 const PICKUP_LIST_LIMIT = 50;
 /** Upper bound on rows pulled for one open-jobs board before the exact distance filter. */
 const OPEN_JOBS_SCAN_LIMIT = 300;
-/** A household can't flood every collector's board with requests. */
-const MAX_OPEN_PICKUPS_PER_HOUSEHOLD = 10;
 
 
 
@@ -67,130 +62,12 @@ pickupsRouter.post(
       sendValidationError(res, parsed.error);
       return;
     }
-    const { items, pickupDate, placeId, formattedAddress, latitude, longitude, serviceArea, cityCorporation: chosenCity, preferredCollectorIds, wasteAnalysisId, photoUrls, wasteDescription } = parsed.data;
-
-    const openCount = await prisma.pickupRequest.count({
-      where: { requesterId: req.user!.id, status: { in: [PickupStatus.PENDING, PickupStatus.ASSIGNED, PickupStatus.EN_ROUTE, PickupStatus.ARRIVED, PickupStatus.VERIFYING_WEIGHTS] } },
-    });
-    const sellable = await getSellableCategories();
-    const blocked = items.find((i) => !sellable.has(i.category));
-    if (blocked) {
-      sendError(res, 400, "CATEGORY_NOT_ACCEPTED", "This material is not accepted right now.", { category: blocked.category });
+    const result = await createPickupForHousehold(req.user!.id, parsed.data);
+    if (!result.ok) {
+      sendError(res, result.status, result.code, result.message, result.params);
       return;
     }
-    const resolved = resolveItemMaterials(items, await getMaterials());
-    if (!resolved.ok) {
-      sendError(res, 400, "CATEGORY_NOT_ACCEPTED", "This material is not accepted right now.", { field: "materialKey", material: resolved.key });
-      return;
-    }
-
-    if (openCount >= MAX_OPEN_PICKUPS_PER_HOUSEHOLD) {
-      sendError(
-        res,
-        429,
-        "TOO_MANY_OPEN_PICKUPS",
-        `You can have up to ${MAX_OPEN_PICKUPS_PER_HOUSEHOLD} active pickups at a time.`,
-        { max: MAX_OPEN_PICKUPS_PER_HOUSEHOLD },
-      );
-      return;
-    }
-
-    if (wasteAnalysisId) {
-      const report = await prisma.wasteAnalysisReport.findUnique({ where: { id: wasteAnalysisId }, select: { requesterId: true } });
-      if (!report || report.requesterId !== req.user!.id) {
-        sendError(res, 400, "WASTE_SCAN_NOT_FOUND", "That waste scan was not found.");
-        return;
-      }
-    }
-
-    if (preferredCollectorIds) {
-      const approvedCount = await prisma.collectorProfile.count({
-        where: {
-          userId: { in: preferredCollectorIds },
-          verificationStatus: VerificationStatus.APPROVED,
-          isAvailable: true,
-          user: { isBanned: false },
-        },
-      });
-      if (approvedCount !== preferredCollectorIds.length) {
-        sendError(
-          res,
-          400,
-          "COLLECTOR_UNAVAILABLE",
-          "One or more selected collectors are no longer available.",
-        );
-        return;
-      }
-    }
-
-    const resolvedAddress = { formattedAddress, latitude, longitude };
-    const generalArea = deriveGeneralArea(resolvedAddress.formattedAddress, serviceArea);
-
-    const { minKg, maxKg } = estimateTotalKg(items);
-    // Household's choice, else what this address says, else their saved one (an unclear address).
-    const requester = await prisma.user.findUnique({ where: { id: req.user!.id }, select: { cityCorporation: true } });
-    const cityCorporation = chosenCity ?? guessCityCorporation(resolvedAddress.formattedAddress) ?? requester?.cityCorporation ?? null;
-    // Remember it for their profile: an explicit choice always, a guess only when nothing is saved yet.
-    if (cityCorporation && (chosenCity || !requester?.cityCorporation) && cityCorporation !== requester?.cityCorporation) {
-      await prisma.user.update({ where: { id: req.user!.id }, data: { cityCorporation } });
-    }
-
-    const pickup = await prisma.pickupRequest.create({
-      data: {
-        requesterId: req.user!.id,
-        items: {
-          create: items.map((item, i) => ({ category: item.category, materialKey: resolved.keys[i], quantity: item.quantity, quantityUnit: item.quantityUnit, exactWeightKg: item.exactWeightKg })),
-        },
-        pickupDate: new Date(pickupDate),
-        placeId: placeId ?? `geo:${latitude.toFixed(6)},${longitude.toFixed(6)}`,
-        pickupFormattedAddress: resolvedAddress.formattedAddress,
-        latitude: resolvedAddress.latitude,
-        longitude: resolvedAddress.longitude,
-        serviceArea: generalArea,
-        cityCorporation,
-        preferredCollectors: preferredCollectorIds
-          ? { connect: preferredCollectorIds.map((id) => ({ id })) }
-          : undefined,
-        isExclusiveToPreferred: !!preferredCollectorIds?.length,
-        wasteAnalysisId,
-        photoUrls: photoUrls || [],
-        wasteDescription,
-        weightRecord: {
-          create: {
-            estimatedMinKg: minKg,
-            estimatedMaxKg: maxKg,
-          },
-        },
-      },
-      include: { items: true, weightRecord: true, offers: { where: { status: OfferStatus.ACCEPTED } }, preferredCollectors: { select: { id: true } }, wasteAnalysisReport: { select: { photoUrls: true, objectType: true, visualCondition: true, visibleDamage: true, aiSummary: true, needsAdminReview: true, reviewStatus: true } } },
-    });
-
-    const isHeldForAdminReview =
-      !!pickup.wasteAnalysisReport?.needsAdminReview &&
-      pickup.wasteAnalysisReport.reviewStatus !== WasteAnalysisReviewStatus.REVIEWED;
-
-    if (isHeldForAdminReview) {
-      // AI flagged this one for admin approval; hold collector alerts until cleared.
-    } else if (preferredCollectorIds) {
-      const orderCode = formatOrderNumber(pickup.id);
-      // Targeted request: only the household's chosen collectors are notified (general area only pre-accept).
-      for (const collectorId of preferredCollectorIds) {
-        void createNotification({
-          userId: collectorId,
-          type: "GENERIC",
-          template: { kind: "DIRECT_PICKUP_REQUEST", orderCode, area: generalArea },
-          relatedPickupRequestId: pickup.id,
-        });
-      }
-    } else if (resolvedAddress.latitude !== null && resolvedAddress.longitude !== null) {
-      // Open request: broadcast to every verified collector within range.
-      void notifyNearbyCollectors(
-        pickup.id,
-        { lat: resolvedAddress.latitude, lng: resolvedAddress.longitude },
-        resolvedAddress.formattedAddress,
-        generalArea,
-      );
-    }
+    const { pickup } = result;
 
     sendData(res, 201, {
       pickup: toPickupDetail(pickup, pickup.weightRecord, null, null, {

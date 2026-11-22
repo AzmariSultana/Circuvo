@@ -96,8 +96,9 @@ export function emitStatus(pickupId: string, status: Extract<PickupStatus, "EN_R
   getSocket().emit(SocketEvent.statusUpdate, { pickupRequestId: pickupId, status });
 }
 
-export function emitWeights(pickupId: string, weights: Record<string, number>): void {
-  getSocket().emit(SocketEvent.submitWeights, { pickupRequestId: pickupId, weights });
+/** Weighed kg and a scale-reading photo (uploaded URL) for every item; the server requires both. */
+export function emitWeights(pickupId: string, weights: Record<string, number>, scalePhotos: Record<string, string>): void {
+  getSocket().emit(SocketEvent.submitWeights, { pickupRequestId: pickupId, weights, scalePhotos });
 }
 
 export function emitLocation(pickupId: string, lat: number, lng: number): void {

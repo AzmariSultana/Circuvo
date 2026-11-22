@@ -216,6 +216,7 @@ export async function listAdminPickups(query: AdminPickupsQuery) {
       updatedAt: true,
       completedAt: true,
       stoppedAt: true,
+      placedByAdminId: true,
       serviceArea: true,
       pickupFormattedAddress: true,
       requester: {
@@ -307,6 +308,7 @@ export async function listAdminPickups(query: AdminPickupsQuery) {
       updatedAt: row.updatedAt,
       completedAt: row.completedAt,
       stoppedAt: row.stoppedAt,
+      isPhoneOrder: !!row.placedByAdminId,
       serviceArea: row.serviceArea,
       pickupFormattedAddress: row.pickupFormattedAddress,
       requester: row.requester,
@@ -508,12 +510,17 @@ export async function getAdminPickupDetail(id: string) {
 
   if (!pickup) return null;
 
+  // Phone orders: who in the call center took the call.
+  const placedBy = pickup.placedByAdminId
+    ? await prisma.user.findUnique({ where: { id: pickup.placedByAdminId }, select: { id: true, fullName: true } })
+    : null;
   const { payments, wasteAnalysisReport, photoUrls, ...rest } = pickup;
   const resolvedPhotos =
     wasteAnalysisReport?.photoUrls?.length ? wasteAnalysisReport.photoUrls : photoUrls ?? [];
 
   return {
     ...rest,
+    placedBy,
     photoUrls: resolvedPhotos,
     payment: payments[0] ?? null,
     wasteAnalysisReport: wasteAnalysisReport

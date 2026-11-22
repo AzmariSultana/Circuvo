@@ -62,6 +62,14 @@ export interface PickupSummary {
     email: string | null;
     vehicleType: VehicleType | null;
   } | null;
+  /** Scale-reading photo per item key, taken by the collector at weighing. */
+  scalePhotoUrls?: Record<string, string> | null;
+  /** The 4-digit doorstep code, shown to the household only once the collector has arrived. */
+  handoverCode?: string | null;
+  /** Doorstep code confirmed (or not needed, for phone orders). */
+  handoverVerified?: boolean;
+  /** Placed by the call center for a caller: no doorstep code, phone the household instead. */
+  placedByCallCenter?: boolean;
   stoppedAt?: string | null;
   latestStopReason?: { reason: PickupStopReason; customReason: string | null; createdAt: string } | null;
 }
@@ -139,5 +147,8 @@ export const listCollectorHistory = (params?: PageParams) =>
   request<Paginated<PickupSummary>>("/pickups/collector-history", { query: { ...params } });
 export const ignorePickup = (pickupId: string) =>
   request<{ success: boolean }>(`/pickups/${id(pickupId)}/ignore`, { method: "POST" });
+/** Collector enters the household's 4-digit doorstep code before weighing (not needed for phone orders). */
+export const verifyHandover = (pickupId: string, code: string) =>
+  request<{ verified: boolean; handoverVerifiedAt: string }>(`/pickups/${id(pickupId)}/verify-handover`, { method: "POST", body: { code } });
 export const stopPickup = (pickupId: string, reason: PickupStopReason, customReason?: string) =>
   request<{ pickup: PickupSummary }>(`/pickups/${id(pickupId)}/stop`, { method: "POST", body: { reason, customReason } });
