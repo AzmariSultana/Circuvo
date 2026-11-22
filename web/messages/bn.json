@@ -168,8 +168,8 @@
       "title": "বিজ্ঞপ্তি",
       "markAllAsRead": "সবগুলো পঠিত হিসেবে চিহ্নিত করুন",
       "loading": "লোড হচ্ছে...",
-      "allCaughtUp": "সব দেখা হয়েছে!",
-      "checkBackLater": "নতুন বিজ্ঞপ্তির জন্য পরে আবার দেখুন।",
+      "allCaughtUp": "সব দেখা হয়েছে",
+      "checkBackLater": "নতুন খবর এলে এখানে দেখাবে।",
       "markAsRead": "পঠিত হিসেবে চিহ্নিত করুন"
     },
     "membership": {

@@ -1,11 +1,15 @@
 "use client";
 
 import * as React from "react";
-import { PageHeader } from "@/components/PageHeader";
+import { Warehouse } from "lucide-react";
+import { MaterialCategorySticker } from "@/components/illustrations/EcoIllustrations";
+import { portalType } from "@/components/portalType";
 import { ErrorBanner } from "@/components/ErrorBanner";
-import { Empty, Field, Modal, Panel, PrimaryButton, SecondaryButton, Stat, TextInput, errorText, useFormat, useMaterialLabel } from "@/components/staff/StaffUI";
+import { Field, Modal, PrimaryButton, SecondaryButton, TextInput, errorText, useFormat, useMaterialLabel } from "@/components/staff/StaffUI";
 import { adjustDealerInventory, getDealerInventory, type DealerInventoryItem } from "@/lib/api/launch";
 import { useL } from "@/lib/useL";
+
+const LIST_PREVIEW = 8;
 
 /** Stock received from verified purchases; the dealer records outflows (sent to processing, sold on) and where it is stored. */
 export default function DealerInventoryPage() {
@@ -15,6 +19,7 @@ export default function DealerInventoryPage() {
   const [items, setItems] = React.useState<DealerInventoryItem[] | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [editing, setEditing] = React.useState<DealerInventoryItem | null>(null);
+  const [showAll, setShowAll] = React.useState(false);
 
   const load = React.useCallback(() => {
     getDealerInventory()
@@ -23,62 +28,120 @@ export default function DealerInventoryPage() {
   }, [L]);
   React.useEffect(load, [load]);
 
-  const totalKg = (items ?? []).reduce((a, i) => a + i.weightKg, 0);
-  const totalCost = (items ?? []).reduce((a, i) => a + i.acquisitionCostBdt, 0);
+  const sorted = [...(items ?? [])].sort((a, b) => b.weightKg - a.weightKg);
+  const visible = showAll ? sorted : sorted.slice(0, LIST_PREVIEW);
+  const totalKg = sorted.reduce((a, i) => a + i.weightKg, 0);
+  const totalCost = sorted.reduce((a, i) => a + i.acquisitionCostBdt, 0);
+  const inStock = sorted.filter((i) => i.weightKg > 0).length;
+
+  const kpis = [
+    { key: "kg", label: L("মোট মজুদ", "Total stock"), value: f.kg(totalKg), sub: L("এখন গুদামে", "In store now") },
+    { key: "cost", label: L("কেনার খরচ", "Cost of stock"), value: f.taka(totalCost), sub: L("কালেক্টরদের যা দিয়েছেন", "What you paid collectors") },
+    { key: "types", label: L("মালের ধরন", "Materials"), value: f.num(inStock), sub: L("যেগুলো মজুদে আছে", "Currently in stock") },
+  ];
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 px-4 py-6 sm:px-6">
-      <PageHeader
-        title={L("মজুদ", "Inventory")}
-        subtitle={L(
-          "যাচাই করা কেনা থেকে মজুদ নিজে থেকেই বাড়ে। বিক্রি বা প্রক্রিয়াকরণে পাঠালে এখানে কমিয়ে দিন।",
-          "Stock grows automatically from verified purchases. Reduce it here when you sell on or send material for processing.",
-        )}
-        className="mb-0"
-      />
+    <div className="flex flex-col gap-6">
+      <section className={portalType.headerCard}>
+        <div className="relative z-10">
+          <h1 className={portalType.pageTitle}>{L("মজুদ", "Inventory")}</h1>
+          <p className={portalType.pageIntro}>
+            {L("যাচাই করা কেনা থেকে মজুদ নিজে থেকেই বাড়ে। বিক্রি বা প্রক্রিয়াকরণে পাঠালে এখানে কমিয়ে দিন।", "Stock grows on its own from verified purchases. Reduce it here when you sell on or send it for processing.")}
+          </p>
+        </div>
+      </section>
+
       {error && <ErrorBanner>{error}</ErrorBanner>}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <Stat label={L("মোট মজুদ", "Total stock")} value={f.kg(totalKg)} />
-        <Stat label={L("কেনার খরচ (মোট)", "Acquisition cost (total)")} value={f.taka(totalCost)} />
-        <Stat label={L("জিনিসের ধরন", "Materials")} value={f.num((items ?? []).filter((i) => i.weightKg > 0).length)} />
-      </div>
-      <Panel title={L("জিনিস অনুযায়ী মজুদ", "Stock by material")}>
-        {items === null ? (
-          <p className="text-neutral-600">{L("আনা হচ্ছে…", "Loading…")}</p>
-        ) : items.length === 0 ? (
-          <Empty>{L("এখনো কোনো মজুদ নেই। কালেক্টরের মাল যাচাই করে কিনলে এখানে দেখাবে।", "No stock yet. It appears here after you verify a collector's delivery.")}</Empty>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[560px] text-left text-[14px]">
-              <thead className="border-b border-neutral-200 text-neutral-600">
-                <tr>
-                  <th className="py-2 pr-3 font-semibold">{L("জিনিস", "Material")}</th>
-                  <th className="py-2 pr-3 text-right font-semibold">{L("পরিমাণ", "Quantity")}</th>
-                  <th className="py-2 pr-3 text-right font-semibold">{L("কেনার খরচ", "Acquisition cost")}</th>
-                  <th className="py-2 pr-3 font-semibold">{L("কোথায় রাখা", "Storage location")}</th>
-                  <th className="py-2 pr-3 font-semibold">{L("শেষ হালনাগাদ", "Last updated")}</th>
-                  <th className="py-2" />
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((i) => (
-                  <tr key={i.id} className="border-b border-neutral-100">
-                    <td className="py-3 pr-3 font-semibold text-neutral-900">{mat(i.material)}</td>
-                    <td className="py-3 pr-3 text-right tabular-nums">{f.kg(i.weightKg)}</td>
-                    <td className="py-3 pr-3 text-right tabular-nums">{f.taka(i.acquisitionCostBdt)}</td>
-                    <td className="py-3 pr-3 text-neutral-700">{i.storageLocation || "-"}</td>
-                    <td className="py-3 pr-3 text-neutral-600">{f.date(i.updatedAt)}</td>
-                    <td className="py-3 text-right">
-                      <SecondaryButton onClick={() => setEditing(i)}>{L("হালনাগাদ", "Update")}</SecondaryButton>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+
+      <section
+        aria-label={L("মূল হিসাব", "Key numbers")}
+        className="grid grid-cols-1 divide-y divide-neutral-100 overflow-hidden rounded-3xl border border-[#DFECE5] bg-white shadow-sm sm:grid-cols-3 sm:divide-x sm:divide-y-0"
+      >
+        {kpis.map((k) => (
+          <div key={k.key} className="px-5 py-5 sm:px-6">
+            <p className={portalType.statLabel}>{k.label}</p>
+            {items === null ? (
+              <div className="mt-2 h-7 w-24 animate-pulse rounded bg-neutral-200" />
+            ) : (
+              <p className={`${portalType.statValue} text-neutral-900`}>{k.value}</p>
+            )}
+            <p className="mt-0.5 truncate text-caption font-semibold text-[#147D64]">{k.sub}</p>
           </div>
+        ))}
+      </section>
+
+      <section className="overflow-hidden rounded-3xl border border-[#DFECE5] bg-white shadow-sm">
+        <div className="px-5 pt-5 sm:px-6 sm:pt-6">
+          <h2 className={portalType.sectionTitle}>{L("মাল অনুযায়ী মজুদ", "Stock by material")}</h2>
+          <p className={portalType.sectionIntro}>{L("বিক্রি বা প্রক্রিয়াকরণে পাঠালে পরিমাণ হালনাগাদ করুন", "Update the quantity when stock leaves your store")}</p>
+        </div>
+
+        {items === null ? (
+          <div className="flex flex-col gap-3 px-5 py-5 sm:px-6">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="h-12 animate-pulse rounded-xl bg-neutral-100" />
+            ))}
+          </div>
+        ) : sorted.length === 0 ? (
+          <div className="flex items-center gap-3 px-5 py-6 sm:px-6">
+            <Warehouse className="h-6 w-6 shrink-0 text-neutral-300" aria-hidden="true" />
+            <p className="text-body-sm text-neutral-500">
+              {L("এখনো কোনো মজুদ নেই। কালেক্টরের মাল ওজন করে কিনলে এখানে দেখাবে।", "No stock yet. It shows here after you weigh and accept a collector's delivery.")}
+            </p>
+          </div>
+        ) : (
+          <>
+            <ul className="mt-2 divide-y divide-neutral-100">
+              {visible.map((i) => (
+                <li key={i.id} className="flex items-center gap-3 px-5 py-3 sm:px-6">
+                  <MaterialCategorySticker category={i.material} className="h-8 w-9 shrink-0" />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-body-sm font-semibold text-neutral-900">{mat(i.material)}</p>
+                    <p className="truncate text-caption text-neutral-500">
+                      {i.storageLocation || L("জায়গা দেওয়া হয়নি", "No location set")} · {L("হালনাগাদ", "Updated")} {f.date(i.updatedAt)}
+                    </p>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <p className="text-body-sm font-bold tabular-nums text-neutral-900">{f.kg(i.weightKg)}</p>
+                    <p className="text-caption tabular-nums text-neutral-500">{f.taka(i.acquisitionCostBdt)}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setEditing(i)}
+                    className="inline-flex min-h-[36px] shrink-0 items-center rounded-full border border-neutral-200 bg-white px-4 text-body-sm font-semibold text-neutral-700 transition-colors hover:border-[#147D64] hover:text-[#147D64]"
+                  >
+                    {L("হালনাগাদ", "Update")}
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {sorted.length > LIST_PREVIEW ? (
+              <div className="flex justify-center border-t border-neutral-100 py-2">
+                <button
+                  type="button"
+                  onClick={() => setShowAll((v) => !v)}
+                  className="inline-flex min-h-[40px] items-center rounded-full px-4 text-body-sm font-semibold text-[#147D64] transition-colors hover:bg-[#F4FBF7]"
+                >
+                  {showAll ? L("কম দেখান", "Show less") : L("আরও দেখান", "Show more")}
+                </button>
+              </div>
+            ) : (
+              <div className="h-2" />
+            )}
+          </>
         )}
-      </Panel>
-      {editing && <AdjustModal item={editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); load(); }} />}
+      </section>
+
+      {editing && (
+        <AdjustModal
+          item={editing}
+          onClose={() => setEditing(null)}
+          onSaved={() => {
+            setEditing(null);
+            load();
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -108,7 +171,7 @@ function AdjustModal({ item, onClose, onSaved }: { item: DealerInventoryItem; on
 
   return (
     <Modal
-      title={`${L("মজুদ হালনাগাদ", "Update stock")} · ${mat(item.material)}`}
+      title={L(`মজুদ হালনাগাদ · ${mat(item.material)}`, `Update stock · ${mat(item.material)}`)}
       onClose={onClose}
       footer={
         <>

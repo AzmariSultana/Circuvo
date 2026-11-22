@@ -77,6 +77,7 @@ export function SecondaryButton({ className, ...rest }: React.ButtonHTMLAttribut
 }
 
 export function Modal({ title, onClose, children, footer }: { title: string; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode }) {
+  const closeLabel = useLocale() === "bn" ? "বন্ধ করুন" : "Close";
   React.useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
@@ -87,7 +88,7 @@ export function Modal({ title, onClose, children, footer }: { title: string; onC
       <div className="flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl bg-white shadow-xl sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between gap-3 border-b border-neutral-200 px-5 py-4">
           <h2 className="text-[17px] font-bold text-neutral-900">{title}</h2>
-          <button type="button" onClick={onClose} aria-label="Close" className="flex h-10 w-10 items-center justify-center rounded-full text-neutral-600 hover:bg-neutral-100">
+          <button type="button" onClick={onClose} aria-label={closeLabel} className="flex h-10 w-10 items-center justify-center rounded-full text-neutral-600 hover:bg-neutral-100">
             <X className="h-5 w-5" aria-hidden />
           </button>
         </div>

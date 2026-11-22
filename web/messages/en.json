@@ -168,8 +168,8 @@
       "title": "Notifications",
       "markAllAsRead": "Mark all as read",
       "loading": "Loading...",
-      "allCaughtUp": "All caught up!",
-      "checkBackLater": "Check back later for new notifications.",
+      "allCaughtUp": "You're all caught up",
+      "checkBackLater": "New updates show here as they come in.",
       "markAsRead": "Mark as read"
     },
     "membership": {
