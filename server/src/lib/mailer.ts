@@ -41,9 +41,9 @@ export async function sendEmail(opts: SendEmailOptions): Promise<void> {
   const user = env.EMAIL_USER || env.SMTP_USER;
   const pass = env.EMAIL_PASS || env.SMTP_PASS;
 
-  // Render Firewall Workaround: If the user is using Resend, bypass blocked
-  // SMTP ports and send over HTTPS (port 443) using the REST API.
-  if (user === "resend" && pass) {
+  // A Resend key (always "re_...") sends over HTTPS, since Render's free plan blocks SMTP ports.
+  // Only EMAIL_PASS and EMAIL_FROM are needed; EMAIL_USER="resend" still works for older setups.
+  if (pass.startsWith("re_") || (user === "resend" && pass)) {
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: {

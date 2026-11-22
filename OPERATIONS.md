@@ -85,7 +85,7 @@ Write-heavy flows (create pickup, offers, weighing) need an authenticated test; 
 - [ ] `SSLCOMMERZ_STORE_ID` / `SSLCOMMERZ_STORE_PASS`, live credentials.
 - [ ] `API_URL` / `APP_URL`, https.
 - [ ] `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` on the API and `NEXT_PUBLIC_VAPID_PUBLIC_KEY` on the web, push notifications. Email now only carries verification and reset codes, so without push, users only see alerts when they open the app.
-- [ ] Email: `SMTP_HOST`/`SMTP_USER`/`SMTP_PASS`, or `EMAIL_USER=resend` with `EMAIL_PASS=<Resend API key>`, verification and password-reset codes only.
+- [ ] Email: `EMAIL_PASS=<Resend API key>` and `EMAIL_FROM` on a Resend-verified domain (or `SMTP_HOST`/`SMTP_USER`/`SMTP_PASS` for another provider), verification and password-reset codes only.
 
 **Product and legal**
 
