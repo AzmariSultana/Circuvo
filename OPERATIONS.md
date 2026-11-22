@@ -46,7 +46,8 @@ Migrations are additive by convention (new tables/columns with defaults). CI war
 
 **Migrations apply automatically on deploy.** The API's `npm start` runs `server/scripts/migrate-deploy.mjs` first, which runs `prisma migrate deploy` (only pending migrations; about a second when there are none). If a migration fails, the new instance doesn't start and the host keeps serving the previous version, so check the deploy log for `[migrate]` lines.
 
-- Set `DIRECT_URL` to Neon's **non-pooled** connection string (the host without `-pooler`). Migrations need an advisory lock that the pooled URL can't hold; `DATABASE_URL` stays pooled for the app.
+- Set `DIRECT_URL` to Neon's **non-pooled** connection string (the host without `-pooler`). Migrations need an advisory lock that the pooled URL can't hold; `DATABASE_URL` stays pooled for the app. Without `DIRECT_URL`, the start script drops `-pooler` from the host by itself.
+- A deploy stuck on "Timed out trying to acquire a postgres advisory lock": an earlier run left the lock on a pooled session. End it in Neon's SQL Editor with `SELECT pg_terminate_backend(pid) FROM pg_locks WHERE locktype = 'advisory' AND objid = 72707369;`
 - `SKIP_MIGRATIONS=1` turns the step off, if migrations are ever run another way.
 - The migration history can't be replayed onto an empty database (an August migration re-adds an existing column), so new environments start from `prisma db push` plus `prisma migrate resolve --applied`, not from `migrate deploy` alone.
 
