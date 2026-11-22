@@ -5,7 +5,7 @@
 // Safe by default:
 // - Dry run unless you pass --apply. It lists what it found and changes nothing.
 // - Matches only the exact sample rows: programmes by title + agency + description together,
-//   the dealer by its ".demo" email. Anything a person created is never touched.
+//   the dealers by their ".demo" emails. Anything a person created is never touched.
 // - Skips a row that real activity depends on (a programme with handovers linked, a dealer with
 //   transactions or stock) and says so, so no real history is lost.
 //
@@ -32,7 +32,7 @@ const SAMPLE_PROGRAMS = [
     description: "Municipal paper, carton, and book recovery program in partnership with verified local collectors.",
   },
 ];
-const SAMPLE_DEALER_EMAIL = "dhaka.green.recycler@circuvo.demo";
+const SAMPLE_DEALER_EMAILS = ["dhaka.green.recycler@circuvo.demo", "buriganga.scrap.hub@circuvo.demo"];
 
 const apply = process.argv.includes("--apply");
 const prisma = new PrismaClient();
@@ -64,29 +64,29 @@ async function main() {
     console.log(`  - ${p.title} [${p.cityCorporation ?? "national"}] created ${p.createdAt.toISOString().slice(0, 10)}${note}`);
   }
 
-  // ---- Sample dealer ----
-  const dealer = await prisma.user.findUnique({
-    where: { email: SAMPLE_DEALER_EMAIL },
+  // ---- Sample dealers ----
+  const dealers = await prisma.user.findMany({
+    where: { email: { in: SAMPLE_DEALER_EMAILS }, role: "DEALER" },
     select: {
       id: true,
+      email: true,
       fullName: true,
-      role: true,
       _count: { select: { dealerTransactionsAsDealer: true, dealerInventory: true } },
     },
   });
-  const dealerBusy = dealer ? dealer._count.dealerTransactionsAsDealer > 0 || dealer._count.dealerInventory > 0 : false;
-  const removeDealer = Boolean(dealer && dealer.role === "DEALER" && !dealerBusy);
+  const busy = (d: (typeof dealers)[number]) => d._count.dealerTransactionsAsDealer > 0 || d._count.dealerInventory > 0;
+  const removableDealers = dealers.filter((d) => !busy(d));
 
-  console.log(`\nSample dealer (${SAMPLE_DEALER_EMAIL}): ${dealer ? dealer.fullName : "not found"}`);
-  if (dealer && dealerBusy) {
-    console.log(
-      `  KEEP: ${dealer._count.dealerTransactionsAsDealer} transaction(s), ${dealer._count.dealerInventory} stock row(s). ` +
-        "Real collectors dealt with it; remove it by hand after checking.",
-    );
+  console.log(`\nSample dealers found: ${dealers.length}`);
+  for (const d of dealers) {
+    const note = busy(d)
+      ? `  KEEP: ${d._count.dealerTransactionsAsDealer} transaction(s), ${d._count.dealerInventory} stock row(s). Real collectors dealt with it; remove it by hand after checking.`
+      : "";
+    console.log(`  - ${d.fullName} (${d.email})${note}`);
   }
 
   if (!apply) {
-    console.log(`\nWould delete: ${removablePrograms.length} programme(s)${removeDealer ? " and the sample dealer" : ""}.`);
+    console.log(`\nWould delete: ${removablePrograms.length} programme(s) and ${removableDealers.length} sample dealer(s).`);
     console.log("Run again with --apply to delete.");
     return;
   }
@@ -95,16 +95,13 @@ async function main() {
     const deletedPrograms = removablePrograms.length
       ? await tx.governmentProgram.deleteMany({ where: { id: { in: removablePrograms.map((p) => p.id) } } })
       : { count: 0 };
-    let deletedDealer = false;
-    if (removeDealer && dealer) {
-      await tx.dealerProfile.deleteMany({ where: { userId: dealer.id } });
-      await tx.user.delete({ where: { id: dealer.id } });
-      deletedDealer = true;
-    }
-    return { programs: deletedPrograms.count, dealer: deletedDealer };
+    const ids = removableDealers.map((d) => d.id);
+    await tx.dealerProfile.deleteMany({ where: { userId: { in: ids } } });
+    const deletedDealers = ids.length ? await tx.user.deleteMany({ where: { id: { in: ids } } }) : { count: 0 };
+    return { programs: deletedPrograms.count, dealers: deletedDealers.count };
   });
 
-  console.log(`\nDeleted ${result.programs} programme(s)${result.dealer ? " and the sample dealer" : ""}.`);
+  console.log(`\nDeleted ${result.programs} programme(s) and ${result.dealers} sample dealer(s).`);
   if (keptPrograms.length) console.log(`Kept ${keptPrograms.length} programme(s) with handovers linked.`);
 }
 
