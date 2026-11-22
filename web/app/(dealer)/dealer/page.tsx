@@ -1,25 +1,12 @@
 "use client";
 
-import { useFormat, useMaterialLabel } from "@/components/staff/StaffUI";
+import { errorText, useFormat, useMaterialLabel } from "@/components/staff/StaffUI";
 import { useL } from "@/lib/useL";
 
 import * as React from "react";
+import { useLocale } from "next-intl";
 import Link from "next/link";
-import {
-  ArrowRight,
-  Banknote,
-  Building2,
-  CheckCircle2,
-  ClipboardCheck,
-  Clock,
-  Layers,
-  Package,
-  PackageSearch,
-  Settings,
-  ShieldCheck,
-  TrendingUp,
-  XCircle,
-} from "lucide-react";
+import { ChevronRight, Clock, PackageSearch, ShieldCheck } from "lucide-react";
 import {
   Area,
   AreaChart,
@@ -30,23 +17,28 @@ import {
   YAxis,
 } from "recharts";
 import { ErrorBanner } from "@/components/ErrorBanner";
-import {
-  ImpactHillsArtwork,
-  MaterialCategorySticker,
-} from "@/components/illustrations/EcoIllustrations";
+import { MaterialCategorySticker } from "@/components/illustrations/EcoIllustrations";
+import { portalType } from "@/components/portalType";
 import {
   getCollectorSupply,
   getDealerDashboard,
   rejectDealerTransaction,
   type CollectorSupplyItem,
   type DealerDashboardResponse,
+  type DealerTransactionItem,
 } from "@/lib/api/dealers";
 import { cn } from "@/lib/utils";
+
+const SALES_PREVIEW = 4;
+const RATES_PREVIEW = 5;
+const SUPPLY_PREVIEW = 4;
+const MONTHS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 export default function DealerDashboardPage() {
   const L = useL();
   const matName = useMaterialLabel();
-  const fmtKg = useFormat().kg;
+  const fmt = useFormat();
+  const locale = useLocale();
   const [dashboard, setDashboard] = React.useState<DealerDashboardResponse | null>(null);
   const [supply, setSupply] = React.useState<CollectorSupplyItem[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
@@ -64,7 +56,7 @@ export default function DealerDashboardPage() {
       setDashboard(dashRes);
       setSupply(supplyRes.supply ?? []);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : L("রিসাইক্লার ড্যাশবোর্ড আনা যায়নি।", "Failed to load Recycler Dashboard."));
+      setError(errorText(err, L));
     } finally {
       setIsLoading(false);
     }
@@ -81,16 +73,39 @@ export default function DealerDashboardPage() {
       await rejectDealerTransaction(txId, L("ওজন যাচাইয়ের সময় ফিরিয়ে দেওয়া হয়েছে", "Declined during weight verification"));
       await loadAll();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : L("লেনদেন ফিরিয়ে দেওয়া যায়নি।", "Failed to reject transaction."));
+      setError(errorText(err, L));
     } finally {
       setActionBusyId(null);
     }
   };
 
+  // The server sends English short month names; show them in the current language.
+  const shortArea = (a: string) => a.replace(/\\/g, "/").replace(/,\s*(Bangladesh|বাংলাদেশ)\s*$/i, "");
+
+  const monthLabel = (m: string) => {
+    const i = MONTHS_EN.indexOf(m);
+    return i < 0 ? m : new Intl.DateTimeFormat(locale === "bn" ? "bn-BD" : "en-BD", { month: "short" }).format(new Date(2026, i, 1));
+  };
+
+  const businessTypeLabel = (type: string | null | undefined) => {
+    if (!type) return "";
+    const known: Record<string, [string, string]> = {
+      SCRAP_DEALER: ["ভাঙারি ডিলার", "Scrap dealer"],
+      RECYCLER: ["রিসাইক্লার", "Recycler"],
+      AGGREGATOR: ["সংগ্রহকারী প্রতিষ্ঠান", "Aggregator"],
+      MANUFACTURER: ["উৎপাদনকারী", "Manufacturer"],
+    };
+    const k = known[type];
+    if (k) return L(k[0], k[1]);
+    const words = type.toLowerCase().split("_").join(" ");
+    return words.charAt(0).toUpperCase() + words.slice(1);
+  };
+
   if (isLoading && !dashboard) {
     return (
       <div className="flex flex-col gap-6 animate-pulse">
-        <div className="h-56 rounded-3xl border border-[#D4ECE0] bg-gradient-to-br from-white to-[#EAF7F1] p-6" />
+        <div className="h-40 rounded-3xl border border-[#D4ECE0] bg-gradient-to-br from-white to-[#EAF7F1] p-6" />
+        <div className="h-28 rounded-3xl border border-[#DFECE5] bg-white" />
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <div className="h-64 rounded-3xl border border-neutral-200 bg-white lg:col-span-8" />
           <div className="h-64 rounded-3xl border border-neutral-200 bg-white lg:col-span-4" />
@@ -109,380 +124,319 @@ export default function DealerDashboardPage() {
     inventoryByMaterial: {},
   };
   const recentTx = dashboard?.recentTransactions ?? [];
-  const pendingTx = recentTx.filter((t) => t.status === "PENDING");
+  const pendingCount = recentTx.filter((t) => t.status === "PENDING").length;
+  const visibleTx = recentTx.slice(0, SALES_PREVIEW);
+  const rates = Object.entries(profile?.buyingRates ?? {}).filter(([, rate]) => Number(rate) > 0);
+  const visibleRates = rates.slice(0, RATES_PREVIEW);
+  const visibleSupply = supply.slice(0, SUPPLY_PREVIEW);
+  const trend = (dashboard?.purchaseTrend ?? []).map((p) => ({ ...p, label: monthLabel(p.month) }));
+  const hasTrend = trend.some((p) => p.weightKg > 0);
+  const isVerified = profile?.verificationStatus === "APPROVED";
+
+  const statusPill = (status: DealerTransactionItem["status"]) =>
+    status === "ACCEPTED"
+      ? { text: L("সম্পন্ন", "Completed"), cls: "bg-[#EAF7F0] text-[#147D64]" }
+      : status === "REJECTED"
+        ? { text: L("ফিরিয়ে দেওয়া", "Declined"), cls: "bg-error-50 text-error-700" }
+        : { text: L("ওজনের অপেক্ষায়", "To weigh"), cls: "bg-warning-50 text-warning-700" };
+
+  const methodLabel = (method: string) =>
+    method === "CASH"
+      ? L("নগদ", "Cash")
+      : method === "MOBILE_BANKING"
+        ? L("মোবাইল ব্যাংকিং", "Mobile banking")
+        : method === "CARD"
+          ? L("কার্ড", "Card")
+          : method;
+
+  const kpis = [
+    {
+      key: "bought",
+      href: "/dealer/reports",
+      label: L("মোট কেনা", "Total bought"),
+      value: fmt.kg(summary.totalPurchasedKg),
+      sub: L(`${fmt.num(summary.completedTransactionsCount)}টি যাচাই করা কেনা`, `${fmt.num(summary.completedTransactionsCount)} verified purchases`),
+    },
+    {
+      key: "spent",
+      href: "/dealer/transactions",
+      label: L("মোট খরচ", "Total spent"),
+      value: fmt.taka(summary.totalExpenditureBdt),
+      sub: L("কালেক্টরদের পরিশোধ", "Paid to collectors"),
+    },
+    {
+      key: "pending",
+      href: "/dealer/transactions",
+      label: L("ওজনের অপেক্ষায়", "Waiting to weigh"),
+      value: fmt.num(summary.pendingRequestsCount),
+      sub: summary.pendingRequestsCount > 0 ? L("মাল এলে ওজন করুন", "Weigh when it arrives") : L("এখন কিছু নেই", "Nothing waiting"),
+    },
+    {
+      key: "stock",
+      href: "/dealer/inventory",
+      label: L("বর্তমান মজুদ", "Current stock"),
+      value: fmt.kg(summary.currentInventoryKg),
+      sub: L("আপনার গুদামে", "In your store"),
+    },
+  ];
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Unified Atmospheric Hero Stage + Horizontal KPI Capsules */}
-      <section className="relative overflow-hidden rounded-3xl border border-[#D4ECE0] bg-gradient-to-br from-[#FFFFFF] via-[#F2FAF6] to-[#E2F4EB] p-5 sm:p-6 lg:p-8 shadow-[0_12px_36px_-8px_rgba(20,125,100,0.08)]">
-        <div
-          className="pointer-events-none absolute -right-16 -top-16 h-72 w-72 rounded-full bg-[#BCE8D3]/35 blur-3xl"
-          aria-hidden="true"
-        />
-
-        <div className="relative z-10 flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-          <div>
-            <div className="flex flex-wrap items-center gap-2 mb-3">
-              <span className="inline-flex items-center gap-1 rounded-full bg-white/90 px-3 py-1 text-xs font-bold text-primary-700 border border-[#C6E7D7] shadow-sm">
-                <ShieldCheck className="h-4 w-4" />
-                {profile?.verificationStatus === "APPROVED"
-                  ? L("যাচাইকৃত রিসাইক্লিং ব্যবসা", "Verified recycling business")
-                  : L("যাচাই অপেক্ষমাণ", "Verification Pending Review")}
+      {/* Header: who you are, one main action */}
+      <section className={portalType.headerCard}>
+        <div className="relative z-10 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+          <div className="min-w-0">
+            <div className="mb-2 flex flex-wrap items-center gap-2 text-caption">
+              <span
+                className={cn(
+                  "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-semibold",
+                  isVerified ? "bg-[#EAF7F0] text-[#147D64]" : "bg-warning-50 text-warning-700",
+                )}
+              >
+                {isVerified ? <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" /> : <Clock className="h-3.5 w-3.5" aria-hidden="true" />}
+                {isVerified ? L("যাচাইকৃত ব্যবসা", "Verified business") : L("যাচাইয়ের অপেক্ষায়", "Verification pending")}
               </span>
-              <span className="text-caption font-semibold text-neutral-600">
-                {profile?.businessType || "SCRAP_DEALER"} · {profile?.serviceArea || L("ঢাকা", "Dhaka")}
+              <span className="font-medium text-neutral-500">
+                {[businessTypeLabel(profile?.businessType), profile?.serviceArea || L("ঢাকা", "Dhaka")].filter(Boolean).join(" · ")}
               </span>
             </div>
-            <h1 className="font-heading text-h1 font-bold text-neutral-900 tracking-tight">
-              {profile?.businessName || L("রিসাইক্লার ড্যাশবোর্ড", "Recycler Dashboard")}
-            </h1>
-            <p className="mt-1 text-body-sm text-neutral-600 max-w-2xl">
-              {L("যাচাইকৃত স্থানীয় কালেক্টরদের কাছ থেকে কেনা পরিচালনা করুন, কেজি প্রতি কেনার দর প্রকাশ করুন এবং মজুদের হিসাব রাখুন।", "Manage commercial scrap purchases from verified local collectors, publish your per-kg buying rates, and track recovered inventory.")}
+            <h1 className={portalType.pageTitle}>{profile?.businessName || L("ডিলার হোম", "Dealer home")}</h1>
+            <p className={portalType.pageIntro}>
+              {L("যাচাইকৃত কালেক্টরদের কাছ থেকে বাছাই করা মাল কিনুন, আর কেনা ও মজুদের হিসাব এক জায়গায় রাখুন।", "Buy sorted scrap from verified collectors and keep your purchases and stock in one place.")}
             </p>
           </div>
-
-          <div className="flex flex-wrap items-center gap-3">
-            <Link
-              href="/dealer/profile"
-              className="inline-flex min-h-[48px] items-center gap-2 rounded-xl border border-[#C5E3D4] bg-white/90 px-4 text-body-sm font-semibold text-neutral-800 hover:bg-white"
-            >
-              <Settings className="h-4 w-4 text-primary-700" />
-              <span>{L("কেনার দর বদলান", "Update Buying Rates")}</span>
-            </Link>
-            <Link
-              href="/dealer/supply"
-              className="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-primary-700 px-5 text-body-sm font-semibold text-white shadow-sm hover:bg-primary-800"
-            >
-              <PackageSearch className="h-4 w-4" />
-              <span>{L("কালেক্টরদের মাল দেখুন", "Browse Collector Supply")}</span>
-            </Link>
-          </div>
+          <Link
+            href="/dealer/supply"
+            className="inline-flex min-h-[48px] shrink-0 items-center justify-center gap-2 self-start rounded-full bg-[#147D64] px-6 text-body-sm font-bold text-white shadow-sm transition-colors hover:bg-[#0F6550] lg:self-auto"
+          >
+            <PackageSearch className="h-5 w-5" aria-hidden="true" />
+            <span>{L("পাওয়া মাল দেখুন", "Browse available scrap")}</span>
+          </Link>
         </div>
+      </section>
 
-        {/* 4 Horizontal Icon-Left KPI Capsules */}
-        <div className="relative z-10 mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="flex items-start gap-4 rounded-2xl border border-white/90 bg-white/95 backdrop-blur-sm p-4 shadow-[0_4px_18px_-4px_rgba(13,87,71,0.06)]">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#E6F6EE] text-[#147D64]">
-              <Package className="h-6 w-6" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <span className="block text-[13px] font-medium text-neutral-500">{L("মোট কেনা", "Total Purchased")}</span>
-              <p className="mt-1 font-data text-[22px] font-extrabold text-neutral-900 leading-none">
-                {summary.totalPurchasedKg} kg
-              </p>
-              <p className="mt-1 text-[12px] text-neutral-500 truncate">
-                Across {summary.completedTransactionsCount} verified batches
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-4 rounded-2xl border border-white/90 bg-white/95 backdrop-blur-sm p-4 shadow-[0_4px_18px_-4px_rgba(13,87,71,0.06)]">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#E8F5EF] text-[#15803D]">
-              <Banknote className="h-6 w-6" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <span className="block text-[13px] font-medium text-neutral-500">
-                {L("কেনায় খরচ", "Purchase Expenditure")}
-              </span>
-              <p className="mt-1 font-data text-[22px] font-extrabold text-primary-700 leading-none">
-                ৳{summary.totalExpenditureBdt.toLocaleString()}
-              </p>
-              <p className="mt-1 text-[12px] text-neutral-500 truncate">
-                {L("যাচাইকৃত কালেক্টরদের পরিশোধ", "Paid to verified collectors")}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-4 rounded-2xl border border-white/90 bg-white/95 backdrop-blur-sm p-4 shadow-[0_4px_18px_-4px_rgba(13,87,71,0.06)]">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#FEF4E6] text-[#D97706]">
-              <ClipboardCheck className="h-6 w-6" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <span className="block text-[13px] font-medium text-neutral-500">
-                {L("অপেক্ষমাণ অনুরোধ", "Pending Requests")}
-              </span>
-              <p className="mt-1 font-data text-[22px] font-extrabold text-neutral-900 leading-none">
-                {summary.pendingRequestsCount}
-              </p>
-              <p className="mt-1 text-[12px] text-neutral-500 truncate">
-                {L("ওজন যাচাইয়ের অপেক্ষায়", "Awaiting weight verification")}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-4 rounded-2xl border border-white/90 bg-white/95 backdrop-blur-sm p-4 shadow-[0_4px_18px_-4px_rgba(13,87,71,0.06)]">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#EBF3FE] text-[#2563EB]">
-              <Layers className="h-6 w-6" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <span className="block text-[13px] font-medium text-neutral-500">
-                {L("বর্তমান মজুদ", "Current Inventory")}
-              </span>
-              <p className="mt-1 font-data text-[22px] font-extrabold text-neutral-900 leading-none">
-                {summary.currentInventoryKg} kg
-              </p>
-              <p className="mt-1 text-[12px] text-neutral-500 truncate">
-                {L("বাছাই করা রিসাইক্লিংযোগ্য মাল", "Sorted recyclable feedstock")}
-              </p>
-            </div>
-          </div>
-        </div>
+      {/* Headline numbers: one plain strip, each opening its page */}
+      <section
+        aria-label={L("মূল হিসাব", "Key numbers")}
+        className="grid grid-cols-2 overflow-hidden rounded-3xl border border-[#DFECE5] bg-white shadow-sm lg:grid-cols-4"
+      >
+        {kpis.map((k, i) => (
+          <Link
+            key={k.key}
+            href={k.href}
+            className={cn(
+              "group block px-5 py-5 transition-colors hover:bg-[#F8FCFA] sm:px-6",
+              i % 2 === 0 && "border-r border-neutral-100",
+              i < 2 && "border-b border-neutral-100 lg:border-b-0",
+              i === 1 && "lg:border-r",
+            )}
+          >
+            <p className="flex items-center justify-between gap-2 text-caption font-medium text-neutral-500">
+              <span className="truncate">{k.label}</span>
+              <ChevronRight className="h-4 w-4 shrink-0 text-neutral-300 transition-colors group-hover:text-[#147D64]" aria-hidden="true" />
+            </p>
+            <p className={`${portalType.statValue} text-neutral-900`}>{k.value}</p>
+            <p className="mt-0.5 truncate text-caption font-semibold text-[#147D64]">{k.sub}</p>
+          </Link>
+        ))}
       </section>
 
       {error && <ErrorBanner>{error}</ErrorBanner>}
 
-      {/* Main 12-Col Bento Grid */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
-        {/* Left 8 Cols: Purchase Trend Chart + Incoming Collector Sales */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        {/* Left: what needs doing, then what collectors have */}
         <div className="flex flex-col gap-6 lg:col-span-8">
-          {/* Purchase Trend Area Chart */}
-          <section className="rounded-3xl border border-neutral-200/80 bg-gradient-to-b from-white via-white to-[#F9FCFA] p-5 sm:p-6 shadow-sm">
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2">
-                <TrendingUp className="h-5 w-5 text-primary-600" />
-                <div>
-                  <h2 className="font-heading text-h3 font-bold text-neutral-900">
-                    {L("কেনার ধারা (শেষ ৬ মাস)", "Purchase Trend (Last 6 Months)")}
-                  </h2>
-                  <p className="text-caption text-neutral-500">
-                    {L("কালেক্টরদের কাছ থেকে কেনা যাচাইকৃত মাল (কেজি)", "Verified scrap volume purchased from collectors (kg)")}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="h-[220px] w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart
-                  data={dashboard?.purchaseTrend ?? []}
-                  margin={{ top: 8, right: 8, left: -16, bottom: 0 }}
-                >
-                  <defs>
-                    <linearGradient id="dealerPurchaseGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#147D64" stopOpacity={0.28} />
-                      <stop offset="95%" stopColor="#147D64" stopOpacity={0.02} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="4 4" vertical={false} stroke="#E5EBE8" />
-                  <XAxis
-                    dataKey="month"
-                    axisLine={false}
-                    tickLine={false}
-                    tick={{ fill: "#64748B", fontSize: 12 }}
-                  />
-                  <YAxis
-                    axisLine={false}
-                    tickLine={false}
-                    tick={{ fill: "#64748B", fontSize: 12 }}
-                    unit=" kg"
-                  />
-                  <RechartsTooltip
-                    contentStyle={{
-                      backgroundColor: "#18252B",
-                      border: "none",
-                      borderRadius: "8px",
-                      color: "#FFFFFF",
-                      fontSize: "12px",
-                    }}
-                  />
-                  <Area
-                    type="monotone"
-                    dataKey="weightKg"
-                    stroke="#147D64"
-                    strokeWidth={2.5}
-                    fillOpacity={1}
-                    fill="url(#dealerPurchaseGrad)"
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
-          </section>
-
-          {/* Pending Incoming Sales Verification Queue */}
-          <section className="rounded-3xl border border-neutral-200/80 bg-white shadow-sm overflow-hidden">
-            <div className="flex items-center justify-between border-b border-neutral-100 px-5 sm:px-6 py-4">
-              <div>
-                <h2 className="font-heading text-h3 font-bold text-neutral-900">
-                  Incoming Collector Sales ({pendingTx.length} Pending)
+          <section className="overflow-hidden rounded-3xl border border-[#DFECE5] bg-white shadow-sm">
+            <div className="flex items-start justify-between gap-3 px-5 pt-5 sm:px-6 sm:pt-6">
+              <div className="min-w-0">
+                <h2 className={portalType.sectionTitle}>
+                  {L("কালেক্টরদের বিক্রি", "Collector sales")}
+                  {pendingCount > 0 && (
+                    <span className="ml-2 inline-flex rounded-full bg-warning-50 px-2 py-0.5 align-middle font-body text-caption font-semibold text-warning-700">
+                      {L(`${fmt.num(pendingCount)}টি ওজনের অপেক্ষায়`, `${fmt.num(pendingCount)} to weigh`)}
+                    </span>
+                  )}
                 </h2>
-                <p className="text-caption text-neutral-500">
-                  {L("মাল পৌঁছালে ওজন যাচাই করে লেনদেন শেষ করুন", "Verify material weight upon delivery to complete settlement")}
+                <p className={portalType.sectionIntro}>
+                  {L("মাল পৌঁছালে ওজন মিলিয়ে কেনা শেষ করুন।", "Weigh each delivery to complete the purchase.")}
                 </p>
               </div>
               <Link
                 href="/dealer/transactions"
-                className="inline-flex items-center gap-1 text-body-sm font-semibold text-primary-700 hover:underline"
+                className="inline-flex shrink-0 items-center gap-1 text-body-sm font-semibold text-[#147D64] hover:underline"
               >
-                <span>{L("সব লেনদেন", "All Transactions")}</span>
-                <ArrowRight className="h-4 w-4" />
+                {L("সব দেখুন", "View all")}
+                <ChevronRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             </div>
 
             {recentTx.length === 0 ? (
-              <div className="p-6 text-center text-body-sm text-neutral-500">
-                {L("এখনো কোনো কালেক্টর মাল বিক্রি করেনি। কালেক্টররা ভাঙারি ক্রেতার তালিকা থেকে আপনার ব্যবসা বাছতে পারেন।", "No incoming collector sales yet. Collectors can select your business from the Scrap Buyers directory.")}
-              </div>
+              <p className="px-5 pb-6 pt-4 text-body-sm text-neutral-500 sm:px-6">
+                {L("এখনো কোনো বিক্রি আসেনি। কালেক্টররা ভাঙারি ক্রেতার তালিকা থেকে আপনাকে বেছে নিলে এখানে দেখাবে।", "No sales yet. When a collector picks you from the scrap buyers list, it shows here.")}
+              </p>
             ) : (
-              <div className="divide-y divide-neutral-100">
-                {recentTx.slice(0, 6).map((tx) => (
-                  <div
-                    key={tx.id}
-                    className="flex flex-col gap-3 p-5 sm:px-6 sm:flex-row sm:items-center sm:justify-between hover:bg-[#F9FCFA] transition-colors"
-                  >
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-heading text-body font-bold text-neutral-900">
-                          {tx.collector?.fullName || L("যাচাইকৃত কালেক্টর", "Verified Collector")}
-                        </span>
-                        <span
-                          className={cn(
-                            "inline-flex items-center gap-1 rounded-full px-3 py-1 text-caption font-bold",
-                            tx.status === "ACCEPTED"
-                              ? "bg-primary-50 text-primary-700"
-                              : tx.status === "REJECTED"
-                                ? "bg-error-50 text-error-700"
-                                : "bg-warning-50 text-warning-700",
-                          )}
-                        >
-                          {tx.status === "ACCEPTED" && <CheckCircle2 className="h-3 w-3" />}
-                          {tx.status === "PENDING" && <Clock className="h-3 w-3" />}
-                          {tx.status === "REJECTED" && <XCircle className="h-3 w-3" />}
-                          {tx.status}
-                        </span>
-                      </div>
-                      <div className="mt-2 flex flex-wrap gap-1.5">
-                        {Array.isArray(tx.materials)
-                          ? tx.materials.map((m) => (
-                              <span
-                                key={m.material}
-                                className="inline-flex items-center gap-1.5 rounded-xl border border-[#DCEFE4] bg-[#F4FBF7] px-2.5 py-1 text-caption font-semibold text-neutral-800"
-                              >
-                                <MaterialCategorySticker category={m.material} className="h-4 w-4 shrink-0" />
-                                <span>
-                                  {matName(m.material)}: {fmtKg(m.weightKg)}
-                                </span>
-                              </span>
-                            ))
-                          : null}
-                      </div>
-                      <p className="font-data text-caption text-neutral-500 mt-1">
-                        {L("মোট:", "Total:")} <strong className="text-neutral-900">{tx.totalWeightKg} kg</strong>{" "}
-                        · <strong className="text-primary-700">৳{tx.totalAmountBdt}</strong> (
-                        {tx.paymentMethod})
-                      </p>
-                    </div>
+              <>
+                <ul className="mt-2 divide-y divide-neutral-100 px-5 sm:px-6">
+                  {visibleTx.map((tx) => {
+                    const pill = statusPill(tx.status);
+                    const materials = Array.isArray(tx.materials) ? tx.materials : [];
+                    return (
+                      <li key={tx.id} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="min-w-0">
+                          <p className="flex flex-wrap items-center gap-2 text-body-sm">
+                            <span className="font-semibold text-neutral-900">
+                              {tx.collector?.fullName || L("কালেক্টর", "Collector")}
+                            </span>
+                            <span className={cn("rounded-full px-2 py-0.5 text-caption font-semibold", pill.cls)}>{pill.text}</span>
+                            <span className="text-caption text-neutral-400">{fmt.date(tx.createdAt)}</span>
+                          </p>
+                          <p className="mt-1 truncate text-caption text-neutral-600">
+                            {materials.map((m) => `${matName(m.material)} ${fmt.kg(m.weightKg)}`).join(" · ")}
+                          </p>
+                          <p className="mt-0.5 text-caption text-neutral-500">
+                            <span className="font-semibold text-neutral-900">{fmt.kg(tx.totalWeightKg)}</span>
+                            {" · "}
+                            <span className="font-semibold text-[#147D64]">{fmt.taka(tx.totalAmountBdt)}</span>
+                            {" · "}
+                            {methodLabel(tx.paymentMethod)}
+                          </p>
+                        </div>
+                        {tx.status === "PENDING" && (
+                          <div className="flex shrink-0 items-center gap-2">
+                            <button
+                              type="button"
+                              disabled={actionBusyId === tx.id}
+                              onClick={() => void handleReject(tx.id)}
+                              className="min-h-[40px] rounded-full border border-neutral-200 bg-white px-4 text-body-sm font-semibold text-neutral-700 transition-colors hover:bg-neutral-50 disabled:opacity-50"
+                            >
+                              {L("ফিরিয়ে দিন", "Decline")}
+                            </button>
+                            {/* Weighing happens on the transactions page (received kg, grade, payment). */}
+                            <Link
+                              href="/dealer/transactions"
+                              className="inline-flex min-h-[40px] items-center rounded-full bg-[#147D64] px-4 text-body-sm font-semibold text-white transition-colors hover:bg-[#0F6550]"
+                            >
+                              {L("ওজন করুন", "Weigh")}
+                            </Link>
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+                <div className="h-2" />
+              </>
+            )}
+          </section>
 
-                    {tx.status === "PENDING" && (
-                      <div className="flex items-center gap-2 shrink-0">
-                        {/* Weighing happens on the transactions page (received kg, grade, payment). */}
-                        <a
-                          href="/dealer/transactions"
-                          className="rounded-xl bg-primary-600 px-4 py-2 text-body-sm font-semibold text-white hover:bg-primary-700"
-                        >
-                          {L("ওজন যাচাই করুন", "Verify weight")}
-                        </a>
-                        <button
-                          type="button"
-                          disabled={actionBusyId === tx.id}
-                          onClick={() => void handleReject(tx.id)}
-                          className="rounded-xl border border-neutral-300 bg-white px-3 py-2 text-body-sm font-semibold text-neutral-700 hover:bg-neutral-50 disabled:opacity-50"
-                        >
-                          {L("ফিরিয়ে দিন", "Decline")}
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                ))}
+          <section className="rounded-3xl border border-[#DFECE5] bg-white shadow-sm lg:flex-1">
+            <div className="flex items-start justify-between gap-3 px-5 pt-5 sm:px-6 sm:pt-6">
+              <div className="min-w-0">
+                <h2 className={portalType.sectionTitle}>{L("কালেক্টরদের কাছে থাকা মাল", "Available scrap")}</h2>
+                <p className={portalType.sectionIntro}>
+                  {L(`${fmt.num(supply.length)} জন কালেক্টর`, `${fmt.num(supply.length)} ${supply.length === 1 ? "collector" : "collectors"}`)}
+                </p>
               </div>
+              {supply.length > 0 && (
+                <Link href="/dealer/supply" className="inline-flex shrink-0 items-center gap-1 text-body-sm font-semibold text-[#147D64] hover:underline">
+                  {L("সব দেখুন", "View all")}
+                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              )}
+            </div>
+            {supply.length === 0 ? (
+              <p className="px-5 pb-6 pt-3 text-body-sm text-neutral-500 sm:px-6">
+                {L("এখন কোনো কালেক্টরের মাল তালিকায় নেই।", "No collector stock listed right now.")}
+              </p>
+            ) : (
+              <ul className="mt-2 divide-y divide-neutral-100 px-5 pb-3 sm:px-6">
+                {visibleSupply.map((s) => (
+                  <li key={s.collectorId} className="py-3">
+                    <p className="flex items-baseline justify-between gap-3">
+                      <span className="truncate text-body-sm font-semibold text-neutral-900">{s.collectorName}</span>
+                      <span className="shrink-0 text-body-sm font-bold tabular-nums text-neutral-900">{fmt.kg(s.totalWeightKg)}</span>
+                    </p>
+                    {s.serviceArea && <p className="truncate text-caption text-neutral-500">{shortArea(s.serviceArea)}</p>}
+                    <p className="mt-1 text-caption text-neutral-600">
+                      {s.materials.map((m) => `${matName(m.material)} ${fmt.kg(m.weightKg)}`).join(" · ")}
+                    </p>
+                  </li>
+                ))}
+              </ul>
             )}
           </section>
         </div>
 
-        {/* Right 4 Cols: Published Buying Rates + Available Collector Supply */}
+        {/* Right: your rates, then the purchase trend */}
         <div className="flex flex-col gap-6 lg:col-span-4">
-          {/* Published Buying Rates Card with Illustrated Stickers & Hills */}
-          <section className="relative overflow-hidden rounded-3xl border border-[#D4ECE0] bg-gradient-to-b from-white via-white to-[#EEF8F3] shadow-sm">
-            <div className="p-5 pb-2">
-              <div className="flex items-center justify-between mb-3">
-                <div className="flex items-center gap-2">
-                  <Building2 className="h-5 w-5 text-primary-700" />
-                  <h2 className="font-heading text-h4 font-bold text-neutral-900">
-                    {L("আপনার কেনার দর", "Your Buying Rates")}
-                  </h2>
-                </div>
-                <Link
-                  href="/dealer/profile"
-                  className="text-caption font-semibold text-primary-700 hover:underline"
-                >
-                  {L("বদলান", "Edit")}
-                </Link>
+          <section className="rounded-3xl border border-[#DFECE5] bg-white shadow-sm">
+            <div className="flex items-start justify-between gap-3 px-5 pt-5 sm:px-6 sm:pt-6">
+              <div className="min-w-0">
+                <h2 className={portalType.sectionTitle}>{L("আপনার কেনার দর", "Your buying rates")}</h2>
+                <p className={portalType.sectionIntro}>{L("কালেক্টররা এই দর দেখে", "What collectors see")}</p>
               </div>
-              <div className="divide-y divide-neutral-100">
-                {Object.entries(profile?.buyingRates ?? {}).map(([cat, rate]) => (
-                  <div key={cat} className="flex items-center justify-between gap-3 py-2">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <MaterialCategorySticker category={cat} className="h-9 w-11" />
-                      <span className="text-body-sm font-semibold text-neutral-800 truncate">
-                        {cat}
-                      </span>
-                    </div>
-                    <span className="shrink-0 font-data text-body-sm font-extrabold text-[#15803D]">
-                      ৳{rate} / kg
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-            <ImpactHillsArtwork className="-mt-4" />
-          </section>
-
-          {/* Available Collector Supply Snapshot */}
-          <section className="rounded-3xl border border-[#CBEAD9] bg-gradient-to-br from-[#EAF7F1] via-[#F4FBF7] to-[#E3F3EC] p-5 shadow-sm">
-            <div className="flex items-center justify-between mb-3">
-              <h2 className="font-heading text-h4 font-bold text-neutral-900">
-                {L("কালেক্টরদের কাছে থাকা মাল", "Available Collector Supply")}
-              </h2>
-              <Link
-                href="/dealer/supply"
-                className="text-caption font-semibold text-primary-700 hover:underline"
-              >
-                View All ({supply.length})
+              <Link href="/dealer/profile" className="shrink-0 text-body-sm font-semibold text-[#147D64] hover:underline">
+                {rates.length > RATES_PREVIEW ? L(`সব ${fmt.num(rates.length)}টি দেখুন`, `View all ${fmt.num(rates.length)}`) : L("বদলান", "Edit")}
               </Link>
             </div>
-            {supply.length === 0 ? (
-              <p className="text-body-sm text-neutral-600">{L("এখন কোনো কালেক্টরের মাল তালিকায় নেই।", "No collector stock currently listed.")}</p>
+            {rates.length === 0 ? (
+              <p className="px-5 pb-6 pt-3 text-body-sm text-neutral-500 sm:px-6">
+                {L("এখনো কোনো দর দেননি। দর দিলে কালেক্টররা আপনাকে খুঁজে পাবে।", "No rates yet. Add them so collectors can find you.")}
+              </p>
             ) : (
-              <div className="space-y-3">
-                {supply.slice(0, 4).map((s) => (
-                  <div
-                    key={s.collectorId}
-                    className="rounded-2xl border border-white/80 bg-white/90 backdrop-blur-sm p-3 shadow-sm"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="font-heading text-body-sm font-bold text-neutral-900">
-                        {s.collectorName}
-                      </span>
-                      <span className="font-data text-caption font-bold text-primary-700">
-                        {s.totalWeightKg} kg
-                      </span>
-                    </div>
-                    <p className="text-caption text-neutral-500 mt-1">{s.serviceArea}</p>
-                    <div className="flex flex-wrap gap-1.5 mt-2">
-                      {s.materials.map((m) => (
-                        <span
-                          key={m.material}
-                          className="inline-flex items-center gap-1 rounded-xl border border-[#DCEFE4] bg-[#E8F5EF] px-2 py-1 font-data text-[11px] font-bold text-[#147D64]"
-                        >
-                          <MaterialCategorySticker category={m.material} className="h-3.5 w-3.5 shrink-0" />
-                          <span>
-                            {matName(m.material)}: {fmtKg(m.weightKg)}
-                          </span>
-                        </span>
-                      ))}
-                    </div>
-                  </div>
+              <ul className="mt-2 divide-y divide-neutral-100 px-5 pb-3 sm:px-6">
+                {visibleRates.map(([cat, rate]) => (
+                  <li key={cat} className="flex items-center justify-between gap-3 py-2.5">
+                    <span className="flex min-w-0 items-center gap-2.5">
+                      <MaterialCategorySticker category={cat} className="h-7 w-8 shrink-0" />
+                      <span className="truncate text-body-sm font-medium text-neutral-800">{matName(cat)}</span>
+                    </span>
+                    <span className="shrink-0 text-body-sm font-bold tabular-nums text-neutral-900">
+                      {fmt.taka(Number(rate))}
+                      <span className="font-body text-caption font-medium text-neutral-500">/{L("কেজি", "kg")}</span>
+                    </span>
+                  </li>
                 ))}
+              </ul>
+            )}
+          </section>
+
+          <section className="flex flex-col rounded-3xl border border-[#DFECE5] bg-white px-5 py-5 shadow-sm sm:px-6 sm:py-6 lg:flex-1">
+            <h2 className={portalType.sectionTitle}>{L("শেষ ৬ মাসের কেনা", "Purchases, last 6 months")}</h2>
+            <p className={portalType.sectionIntro}>{L("প্রতি মাসে যাচাই করে কেনা মাল (কেজি)", "Verified weight bought each month (kg)")}</p>
+            {hasTrend ? (
+              <div className="mt-4 h-[180px] w-full lg:h-auto lg:min-h-[180px] lg:flex-1">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={trend} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
+                    <defs>
+                      <linearGradient id="dealerPurchaseGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#147D64" stopOpacity={0.22} />
+                        <stop offset="95%" stopColor="#147D64" stopOpacity={0.02} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="4 4" vertical={false} stroke="#E5EBE8" />
+                    <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fill: "#64748B", fontSize: 12 }} />
+                    <YAxis
+                      axisLine={false}
+                      tickLine={false}
+                      allowDecimals={false}
+                      tick={{ fill: "#64748B", fontSize: 12 }}
+                      tickFormatter={(v: number) => fmt.num(v)}
+                    />
+                    <RechartsTooltip
+                      formatter={(v) => [fmt.kg(Number(v)), L("কেনা", "Bought")]}
+                      contentStyle={{ backgroundColor: "#18252B", border: "none", borderRadius: "8px", color: "#FFFFFF", fontSize: "12px" }}
+                      labelStyle={{ color: "#FFFFFF" }}
+                      itemStyle={{ color: "#FFFFFF" }}
+                    />
+                    <Area type="monotone" dataKey="weightKg" stroke="#147D64" strokeWidth={2.5} fillOpacity={1} fill="url(#dealerPurchaseGrad)" />
+                  </AreaChart>
+                </ResponsiveContainer>
               </div>
+            ) : (
+              <p className="mt-4 text-body-sm text-neutral-500 lg:flex lg:flex-1 lg:items-center">
+                {L("এখনো কোনো কেনা হয়নি। প্রথম কেনার পর প্রতি মাসের হিসাব এখানে দেখাবে।", "No purchases yet. Monthly totals show here after your first purchase.")}
+              </p>
             )}
           </section>
         </div>

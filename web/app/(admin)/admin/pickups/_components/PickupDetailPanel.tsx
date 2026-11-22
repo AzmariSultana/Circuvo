@@ -29,7 +29,6 @@ import { Button } from "@/components/Button";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { Input } from "@/components/Input";
 import { Modal } from "@/components/Modal";
-import { StatusPill } from "@/components/StatusPill";
 import { cn } from "@/lib/utils";
 import {
   complaintStatusTone,
@@ -238,7 +237,7 @@ export function PickupDetailPanel({
 
   if (isLoading) {
     return (
-      <div className="p-6 text-center text-body-sm text-neutral-600">{t("detail.loading")}</div>
+      <div className="px-5 py-6 text-body-sm text-neutral-500">{t("detail.loading")}</div>
     );
   }
 
@@ -247,7 +246,7 @@ export function PickupDetailPanel({
       <div className="p-4 flex flex-col gap-3">
         <ErrorBanner>{fetchState.error ?? t("errors.detailFailed")}</ErrorBanner>
         {showCloseButton && (
-          <Button variant="secondary" onClick={onClose} className="min-h-[48px] self-start">
+          <Button variant="secondary" onClick={onClose} className="min-h-[36px] self-start rounded-full">
             {t("detail.close")}
           </Button>
         )}
@@ -271,223 +270,215 @@ export function PickupDetailPanel({
         ? t("actions.confirmUnassign")
         : t("actions.confirmReopen");
 
+  const kg = (v: number) => t("detail.kgValue", { kg: formatAdminNumber(v, locale, 1) });
+  const pill = "inline-flex min-h-[36px] items-center gap-1 rounded-full px-4 text-body-sm font-semibold transition-colors disabled:opacity-60";
+  const sectionCls = "px-5 py-4";
+  const h3 = "text-body-sm font-semibold text-neutral-900";
+  const startAction = (a: AdminPickupAction) => {
+    setActionError(null);
+    setActionSuccess(null);
+    setPendingAction(pendingAction === a ? null : a);
+  };
+  const tone = (v: string) =>
+    v === "success"
+      ? "bg-[#EAF7F0] text-[#147D64]"
+      : v === "error"
+        ? "bg-error-50 text-error-700"
+        : v === "warning"
+          ? "bg-warning-50 text-warning-700"
+          : v === "info"
+            ? "bg-info-50 text-info-700"
+            : "bg-neutral-100 text-neutral-700";
+  const smallPill = (v: string) => cn("inline-flex shrink-0 rounded-full px-2 py-0.5 text-caption font-semibold", tone(v));
+  const dates = [
+    `${t("detail.scheduledFor")}: ${formatAdminDate(detail.pickupDate, locale)}`,
+    `${t("detail.createdAt")}: ${formatAdminDateTime(detail.createdAt, locale)}`,
+  ];
+
+  const personRow = (
+    label: string,
+    person: { id: string; fullName: string; phone?: string | null; email?: string | null; avatarUrl?: string | null; isBanned?: boolean } | null,
+    tab: "households" | "collectors",
+    extra?: string | null,
+    tag?: string | null,
+  ) => (
+    <div className="flex items-center justify-between gap-3 py-2.5">
+      <div className="flex min-w-0 items-center gap-3">
+        {person ? (
+          <Avatar src={resolveAvatarUrl(person.avatarUrl ?? null)} name={person.fullName} size="sm" accent={tab === "households" ? "user" : "collector"} className="shrink-0" />
+        ) : (
+          <span className="h-8 w-8 shrink-0 rounded-full bg-neutral-100" aria-hidden="true" />
+        )}
+        <div className="min-w-0">
+          <p className="text-caption text-neutral-500">{label}</p>
+          {person ? (
+            <>
+              <p className="flex flex-wrap items-center gap-2 text-body-sm font-semibold text-neutral-900">
+                <span className="truncate">{person.fullName}</span>
+                {person.isBanned && <span className={smallPill("error")}>{t("detail.bannedTag")}</span>}
+                {tag && <span className={smallPill("info")}>{tag}</span>}
+              </p>
+              <p className="truncate text-caption text-neutral-500">
+                {[person.phone || person.email, extra].filter(Boolean).join(" · ")}
+              </p>
+            </>
+          ) : (
+            <p className="text-body-sm text-neutral-500">{t("detail.unassignedCollector")}</p>
+          )}
+        </div>
+      </div>
+      {person && (
+        <Link
+          href={`/admin/people?tab=${tab}&id=${encodeURIComponent(person.id)}`}
+          className="shrink-0 text-body-sm font-semibold text-[#147D64] hover:underline"
+        >
+          {t("detail.viewPerson")}
+        </Link>
+      )}
+    </div>
+  );
+
+  const collectorExtra = detail.assignedCollector?.collectorProfile
+    ? detail.assignedCollector.collectorProfile.vehicleNumber?.trim()
+      ? `${getVehicleLabel(detail.assignedCollector.collectorProfile.vehicleType)} · ${detail.assignedCollector.collectorProfile.vehicleNumber}`
+      : getVehicleLabel(detail.assignedCollector.collectorProfile.vehicleType)
+    : null;
+
   return (
-    <div className="flex flex-col divide-y divide-neutral-200">
+    <div className="flex flex-col divide-y divide-neutral-100">
       {/* Header */}
-      <div className="p-4 bg-neutral-50 flex flex-col gap-3">
+      <div className={cn(sectionCls, "flex flex-col gap-2")}>
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-data text-h3 font-bold text-neutral-900">
-                {orderNumber(detail.id)}
-              </span>
-              <StatusPill tone={pickupStatusTone(detail.status)}>
-                {getStatusLabel(detail.status)}
-              </StatusPill>
+              <span className="font-heading text-[20px] font-bold leading-tight text-neutral-900">{orderNumber(detail.id)}</span>
+              <span className={smallPill(pickupStatusTone(detail.status))}>{getStatusLabel(detail.status)}</span>
             </div>
-            <div className="mt-1 flex flex-wrap items-center gap-2 text-caption text-neutral-600">
-              <span className="font-data break-all">{detail.id}</span>
+            <div className="mt-0.5 flex items-center gap-1 text-caption text-neutral-400">
+              <span className="truncate">{detail.id}</span>
               <button
                 type="button"
                 onClick={handleCopyId}
-                className="inline-flex min-h-[48px] items-center gap-1 rounded-md border border-neutral-200 bg-white px-3 text-caption font-medium text-neutral-800 hover:bg-neutral-50 focus-visible:outline-none focus-visible:shadow-focus"
+                aria-label={copiedId ? t("detail.copied") : t("detail.copyId")}
+                title={copiedId ? t("detail.copied") : t("detail.copyId")}
+                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full hover:bg-neutral-100 hover:text-neutral-700"
               >
-                {copiedId ? (
-                  <>
-                    <Check className="h-4 w-4 text-success-700" aria-hidden="true" />
-                    <span>{t("detail.copied")}</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="h-4 w-4 text-neutral-500" aria-hidden="true" />
-                    <span>{t("detail.copyId")}</span>
-                  </>
-                )}
+                {copiedId ? <Check className="h-3.5 w-3.5 text-[#147D64]" aria-hidden="true" /> : <Copy className="h-3.5 w-3.5" aria-hidden="true" />}
               </button>
             </div>
           </div>
-
           {showCloseButton && (
             <button
               type="button"
               onClick={onClose}
               aria-label={t("detail.close")}
-              className="inline-flex min-h-[48px] min-w-[48px] shrink-0 items-center justify-center rounded-lg border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50 focus-visible:outline-none focus-visible:shadow-focus"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-neutral-200 bg-white text-neutral-600 hover:text-neutral-900"
             >
-              <X className="h-5 w-5" aria-hidden="true" />
+              <X className="h-4 w-4" aria-hidden="true" />
             </button>
           )}
         </div>
 
-        <dl className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-body-sm">
-          <div>
-            <dt className="text-caption text-neutral-600">{t("detail.scheduledFor")}</dt>
-            <dd className="font-medium text-neutral-900">{formatAdminDate(detail.pickupDate, locale)}</dd>
-          </div>
-          <div>
-            <dt className="text-caption text-neutral-600">{t("detail.createdAt")}</dt>
-            <dd className="font-medium text-neutral-900">{formatAdminDateTime(detail.createdAt, locale)}</dd>
-          </div>
-          {detail.completedAt && (
-            <div>
-              <dt className="text-caption text-neutral-600">{t("detail.completedAt")}</dt>
-              <dd className="font-medium text-success-700">{formatAdminDateTime(detail.completedAt, locale)}</dd>
-            </div>
-          )}
-          {detail.stoppedAt && (
-            <div>
-              <dt className="text-caption text-neutral-600">{t("detail.stoppedAt")}</dt>
-              <dd className="font-medium text-error-700">{formatAdminDateTime(detail.stoppedAt, locale)}</dd>
-            </div>
-          )}
-        </dl>
-
-        <div className="flex items-start gap-2 text-body-sm text-neutral-800">
-          <MapPin className="h-4 w-4 shrink-0 text-neutral-500 mt-1" aria-hidden="true" />
-          <div className="min-w-0">
-            <p className="font-medium text-neutral-900 break-words">
-              {detail.pickupFormattedAddress ?? detail.serviceArea ?? "-"}
-            </p>
-            {(detail.serviceArea || detail.requester.cityCorporation) && (
-              <p className="text-caption text-neutral-600 mt-1">
-                {[detail.serviceArea, detail.requester.cityCorporation].filter(Boolean).join(" / ")}
-              </p>
+        <p className="text-caption text-neutral-600">{dates.join(" · ")}</p>
+        {(detail.completedAt || detail.stoppedAt) && (
+          <p className="text-caption">
+            {detail.completedAt && (
+              <span className="text-[#147D64]">{t("detail.completedAt")}: {formatAdminDateTime(detail.completedAt, locale)}</span>
             )}
-          </div>
-        </div>
-      </div>
+            {detail.completedAt && detail.stoppedAt && <span className="text-neutral-300"> · </span>}
+            {detail.stoppedAt && (
+              <span className="text-error-700">{t("detail.stoppedAt")}: {formatAdminDateTime(detail.stoppedAt, locale)}</span>
+            )}
+          </p>
+        )}
+        <p className="flex items-start gap-1.5 text-body-sm text-neutral-800">
+          <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-neutral-400" aria-hidden="true" />
+          <span className="min-w-0 break-words">
+            {(detail.pickupFormattedAddress ?? detail.serviceArea ?? "-").replace(/,\s*(Bangladesh|বাংলাদেশ)\s*$/i, "")}
+          </span>
+        </p>
 
-      {/* Admin Intervention Controls */}
-      <div className="p-4 flex flex-col gap-3">
-        <h3 className="text-body-sm font-semibold text-neutral-900">{t("actions.title")}</h3>
-
+        {/* Actions */}
         {actionSuccess && (
-          <div className="rounded-lg border border-success-500 bg-success-50 p-3 text-body-sm text-success-700">
-            {actionSuccess}
-          </div>
+          <div role="status" className="rounded-2xl bg-[#EAF7F0] px-4 py-2.5 text-body-sm font-semibold text-[#147D64]">{actionSuccess}</div>
         )}
         {actionError && <ErrorBanner>{actionError}</ErrorBanner>}
-
         {hasCompletedPayment ? (
-          <p className="text-caption text-neutral-600">{t("actions.lockedPaymentCompleted")}</p>
-        ) : !canCancel && !canUnassign && !canReopen ? (
-          <p className="text-caption text-neutral-600">{t("actions.noActionsAvailable")}</p>
-        ) : (
-          <div className="flex flex-wrap gap-2">
+          <p className="text-caption text-neutral-500">{t("actions.lockedPaymentCompleted")}</p>
+        ) : canCancel || canUnassign || canReopen ? (
+          <div className="mt-1 flex flex-wrap gap-2">
+            {canReopen && (
+              <button type="button" onClick={() => startAction("REOPEN")} className={cn(pill, "bg-[#147D64] text-white hover:bg-[#0F6550]")}>
+                {t("actions.reopenPickup")}
+              </button>
+            )}
             {canUnassign && (
-              <Button
-                variant="secondary"
-                className="min-h-[48px] bg-white"
-                onClick={() => {
-                  setActionError(null);
-                  setActionSuccess(null);
-                  setPendingAction(pendingAction === "UNASSIGN" ? null : "UNASSIGN");
-                }}
-              >
+              <button type="button" onClick={() => startAction("UNASSIGN")} className={cn(pill, "border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50")}>
                 {t("actions.unassignCollector")}
-              </Button>
+              </button>
             )}
             {canCancel && (
-              <Button
-                variant="destructive"
-                className="min-h-[48px]"
-                onClick={() => {
-                  setActionError(null);
-                  setActionSuccess(null);
-                  setPendingAction(pendingAction === "CANCEL" ? null : "CANCEL");
-                }}
-              >
+              <button type="button" onClick={() => startAction("CANCEL")} className={cn(pill, "border border-error-500/40 bg-white text-error-700 hover:bg-error-50")}>
                 {t("actions.cancelPickup")}
-              </Button>
-            )}
-            {canReopen && (
-              <Button
-                variant="primary"
-                className="min-h-[48px] bg-role-admin-700 hover:bg-role-admin-900"
-                onClick={() => {
-                  setActionError(null);
-                  setActionSuccess(null);
-                  setPendingAction(pendingAction === "REOPEN" ? null : "REOPEN");
-                }}
-              >
-                {t("actions.reopenPickup")}
-              </Button>
+              </button>
             )}
           </div>
-        )}
+        ) : null}
 
         {pendingAction && (
-          <div className="rounded-lg border border-neutral-300 bg-neutral-50 p-3 flex flex-col gap-3">
-            <p className="text-body-sm font-medium text-neutral-900">{confirmText}</p>
+          <div className="mt-1 flex flex-col gap-3 rounded-2xl bg-neutral-50 p-4">
+            <p className="text-body-sm font-semibold text-neutral-900">{confirmText}</p>
             <Input
               label={t("actions.reasonLabel")}
               placeholder={t("actions.reasonPlaceholder")}
               value={actionReason}
               onChange={(e) => setActionReason(e.target.value)}
-              className="min-h-[48px]"
             />
-            <div className="flex flex-wrap gap-2 justify-end">
-              <Button
-                variant="secondary"
-                className="min-h-[48px] bg-white"
+            <div className="flex flex-wrap justify-end gap-2">
+              <button
+                type="button"
                 disabled={isSubmittingAction}
                 onClick={() => {
                   setPendingAction(null);
                   setActionReason("");
                 }}
+                className={cn(pill, "border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50")}
               >
                 {t("actions.cancelButton")}
-              </Button>
-              <Button
-                variant={pendingAction === "CANCEL" ? "destructive" : "primary"}
-                className={cn(
-                  "min-h-[48px]",
-                  pendingAction !== "CANCEL" && "bg-role-admin-700 hover:bg-role-admin-900",
-                )}
+              </button>
+              <button
+                type="button"
                 disabled={isSubmittingAction}
                 onClick={handleConfirmAction}
+                className={cn(pill, pendingAction === "CANCEL" ? "bg-error-700 text-white hover:bg-[#7F2121]" : "bg-[#147D64] text-white hover:bg-[#0F6550]")}
               >
                 {isSubmittingAction ? t("actions.working") : t("actions.confirmButton")}
-              </Button>
+              </button>
             </div>
           </div>
         )}
       </div>
 
-      {/* Weight / Cash Dispute Alerts */}
-      {((detail.weightRecord && detail.weightRecord.rejectionCount > 0) ||
-        detail.payment?.cashDisputedAt) && (
-        <div className="p-4 flex flex-col gap-2 bg-warning-50">
+      {/* Weight / cash disputes */}
+      {((detail.weightRecord && detail.weightRecord.rejectionCount > 0) || detail.payment?.cashDisputedAt) && (
+        <div className={cn(sectionCls, "flex flex-col gap-2 bg-warning-50")}>
           {detail.weightRecord && detail.weightRecord.rejectionCount > 0 && (
             <div className="flex items-start gap-2 text-body-sm text-warning-700">
-              <AlertTriangle className="h-4 w-4 shrink-0 mt-1" aria-hidden="true" />
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <div className="min-w-0">
-                <p className="font-semibold">
-                  {t("detail.weightRejectionAlert", {
-                    count: detail.weightRecord.rejectionCount,
-                  })}
-                </p>
+                <p className="font-semibold">{t("detail.weightRejectionAlert", { count: detail.weightRecord.rejectionCount })}</p>
                 {detail.weightRecord.lastRejectionReason && (
-                  <p className="text-caption mt-1">
-                    {t("detail.lastRejectionReason", {
-                      reason: detail.weightRecord.lastRejectionReason,
-                    })}
-                  </p>
+                  <p className="text-caption">{t("detail.lastRejectionReason", { reason: detail.weightRecord.lastRejectionReason })}</p>
                 )}
               </div>
             </div>
           )}
           {detail.payment?.cashDisputedAt && (
             <div className="flex flex-wrap items-center justify-between gap-2 text-body-sm text-error-700">
-              <span className="font-semibold">
-                {t("detail.cashDisputeAlert", { count: detail.payment.cashRejectionCount })}
-              </span>
-              <Link
-                href="/admin/money?disputed=true"
-                className="inline-flex min-h-[48px] items-center gap-1 rounded-lg border border-error-500 bg-white px-3 text-label font-semibold text-error-700 hover:bg-error-50"
-              >
-                <span>{t("detail.openMoney")}</span>
-                <ExternalLink className="h-4 w-4" aria-hidden="true" />
+              <span className="font-semibold">{t("detail.cashDisputeAlert", { count: detail.payment.cashRejectionCount })}</span>
+              <Link href="/admin/money?disputed=true" className="inline-flex items-center gap-1 text-body-sm font-semibold hover:underline">
+                {t("detail.openMoney")}
+                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
             </div>
           )}
@@ -495,311 +486,165 @@ export function PickupDetailPanel({
       )}
 
       {/* People */}
-      <div className="p-4 flex flex-col gap-4">
-        <div className="rounded-lg border border-neutral-200 p-3 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <Avatar
-              src={resolveAvatarUrl(detail.requester.avatarUrl)}
-              name={detail.requester.fullName}
-              size="md"
-              accent="user"
-              className="shrink-0"
-            />
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-caption font-semibold uppercase text-neutral-500">
-                  {t("detail.householdSection")}
-                </span>
-                {detail.requester.isBanned && (
-                  <StatusPill tone="error">{t("detail.bannedTag")}</StatusPill>
-                )}
-                {detail.placedByAdminId && (
-                  <StatusPill tone="info">
-                    {detail.placedBy ? t("detail.phoneOrderBy", { name: detail.placedBy.fullName }) : t("detail.phoneOrder")}
-                  </StatusPill>
-                )}
-              </div>
-              <p className="text-body-sm font-semibold text-neutral-900 truncate">
-                {detail.requester.fullName}
-              </p>
-              <p className="text-caption text-neutral-600 truncate">
-                {detail.requester.phone || detail.requester.email || "-"}
-              </p>
-            </div>
-          </div>
-          <Link
-            href={`/admin/people?tab=households&id=${encodeURIComponent(detail.requester.id)}`}
-            className="inline-flex min-h-[48px] shrink-0 items-center rounded-lg border border-neutral-300 bg-white px-3 text-label font-semibold text-neutral-800 hover:bg-neutral-50"
-          >
-            {t("detail.viewPerson")}
-          </Link>
-        </div>
-
-        <div className="rounded-lg border border-neutral-200 p-3">
-          <div className="flex items-center justify-between gap-2 mb-2">
-            <span className="text-caption font-semibold uppercase text-neutral-500">
-              {t("detail.collectorSection")}
-            </span>
-          </div>
-          {detail.assignedCollector ? (
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3 min-w-0">
-                <Avatar
-                  src={resolveAvatarUrl(detail.assignedCollector.avatarUrl)}
-                  name={detail.assignedCollector.fullName}
-                  size="md"
-                  accent="collector"
-                  className="shrink-0"
-                />
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-body-sm font-semibold text-neutral-900 truncate">
-                      {detail.assignedCollector.fullName}
-                    </p>
-                    {detail.assignedCollector.isBanned && (
-                      <StatusPill tone="error">{t("detail.bannedTag")}</StatusPill>
-                    )}
-                  </div>
-                  <p className="text-caption text-neutral-600 truncate">
-                    {detail.assignedCollector.phone || detail.assignedCollector.email || "-"}
-                  </p>
-                  {detail.assignedCollector.collectorProfile && (
-                    <p className="text-caption text-neutral-600 mt-1">
-                      {detail.assignedCollector.collectorProfile.vehicleNumber?.trim()
-                        ? `${getVehicleLabel(detail.assignedCollector.collectorProfile.vehicleType)} (${detail.assignedCollector.collectorProfile.vehicleNumber})`
-                        : getVehicleLabel(detail.assignedCollector.collectorProfile.vehicleType)}
-                    </p>
-                  )}
-                </div>
-              </div>
-              <Link
-                href={`/admin/people?tab=collectors&id=${encodeURIComponent(detail.assignedCollector.id)}`}
-                className="inline-flex min-h-[48px] shrink-0 items-center rounded-lg border border-neutral-300 bg-white px-3 text-label font-semibold text-neutral-800 hover:bg-neutral-50"
-              >
-                {t("detail.viewPerson")}
-              </Link>
-            </div>
-          ) : (
-            <p className="text-body-sm text-neutral-600">{t("detail.unassignedCollector")}</p>
-          )}
-        </div>
+      <div className="flex flex-col divide-y divide-neutral-100 px-5 py-1.5">
+        {personRow(
+          t("detail.householdSection"),
+          detail.requester,
+          "households",
+          null,
+          // Booked by call-center staff for a household without the app.
+          detail.placedByAdminId
+            ? detail.placedBy
+              ? t("detail.phoneOrderBy", { name: detail.placedBy.fullName })
+              : t("detail.phoneOrder")
+            : null,
+        )}
+        {personRow(t("detail.collectorSection"), detail.assignedCollector, "collectors", collectorExtra)}
       </div>
 
-      {/* Scrap items, description & photos */}
-      <div className="p-4 flex flex-col gap-3">
-        <h3 className="text-body-sm font-semibold text-neutral-900">{t("detail.itemsSection")}</h3>
-
-        <ul className="divide-y divide-neutral-200 rounded-lg border border-neutral-200 bg-white">
+      {/* Scrap */}
+      <div className={cn(sectionCls, "flex flex-col gap-2")}>
+        <h3 className={h3}>{t("detail.itemsSection")}</h3>
+        <ul className="divide-y divide-neutral-100">
           {detail.items.map((item) => (
-            <li key={item.id} className="flex items-center justify-between gap-2 px-3 py-2 text-body-sm">
-              <span className="font-medium text-neutral-900">
+            <li key={item.id} className="flex items-center justify-between gap-2 py-1.5 text-body-sm">
+              <span className="text-neutral-800">
                 {getCategoryLabel(itemKey(item))}
-                {item.quantity != null && item.quantityUnit && item.exactWeightKg == null
-                  ? ` · ${formatItemAmount(item, locale === "bn")}`
-                  : ""}
+                {item.quantity != null && item.quantityUnit && item.exactWeightKg == null ? ` · ${formatItemAmount(item, locale === "bn")}` : ""}
               </span>
-              <span className="font-data tabular-nums text-neutral-700">
-                {item.exactWeightKg != null
-                  ? `${formatAdminNumber(item.exactWeightKg, locale, 1)} kg`
-                  : "-"}
-              </span>
+              <span className="tabular-nums font-semibold text-neutral-900">{item.exactWeightKg != null ? kg(item.exactWeightKg) : "-"}</span>
             </li>
           ))}
         </ul>
-
         {detail.weightRecord && (
-          <div className="text-caption text-neutral-700 flex flex-wrap gap-x-4 gap-y-1">
-            <span>
-              {t("detail.estimatedWeight", {
-                min: formatAdminNumber(detail.weightRecord.estimatedMinKg, locale, 1),
-                max: formatAdminNumber(detail.weightRecord.estimatedMaxKg, locale, 1),
-              })}
-            </span>
+          <p className="text-caption text-neutral-500">
+            {t("detail.estimatedWeight", {
+              min: formatAdminNumber(detail.weightRecord.estimatedMinKg, locale, 1),
+              max: formatAdminNumber(detail.weightRecord.estimatedMaxKg, locale, 1),
+            })}
             {detail.weightRecord.exactWeightKg != null && (
               <span className="font-semibold text-neutral-900">
-                {t("detail.exactTotalWeight", {
-                  kg: formatAdminNumber(detail.weightRecord.exactWeightKg, locale, 1),
-                })}
+                {" · "}
+                {t("detail.exactTotalWeight", { kg: formatAdminNumber(detail.weightRecord.exactWeightKg, locale, 1) })}
               </span>
             )}
-          </div>
+          </p>
         )}
-
         {detail.wasteDescription && (
-          <div>
-            <p className="text-caption font-semibold text-neutral-600 mb-1">
-              {t("detail.description")}
-            </p>
-            <p className="rounded-lg border border-neutral-200 bg-neutral-50 p-3 text-body-sm text-neutral-800 break-words">
-              {detail.wasteDescription}
-            </p>
-          </div>
+          <p className="text-body-sm text-neutral-700 break-words">
+            <span className="text-caption text-neutral-500">{t("detail.description")}: </span>
+            {detail.wasteDescription}
+          </p>
         )}
-
         {detail.photoUrls.length > 0 && (
-          <div>
-            <p className="text-caption font-semibold text-neutral-600 mb-2">{t("detail.photos")}</p>
-            <div className="flex flex-wrap gap-2">
-              {detail.photoUrls.map((url, idx) => {
-                const fullUrl = resolvePhotoUrl(url);
-                return (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => setPreviewPhotoUrl(fullUrl)}
-                    className="rounded-lg border border-neutral-200 overflow-hidden hover:opacity-90 focus-visible:outline-none focus-visible:shadow-focus"
-                  >
-                    <Image
-                      src={fullUrl}
-                      alt={t("detail.photoAlt", { index: idx + 1 })}
-                      width={72}
-                      height={72}
-                      unoptimized
-                      className="h-16 w-16 object-cover"
-                    />
-                  </button>
-                );
-              })}
-            </div>
+          <div className="flex flex-wrap gap-2">
+            {detail.photoUrls.map((url, idx) => {
+              const fullUrl = resolvePhotoUrl(url);
+              return (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => setPreviewPhotoUrl(fullUrl)}
+                  className="overflow-hidden rounded-xl hover:opacity-90 focus-visible:outline-none focus-visible:shadow-focus"
+                >
+                  <Image src={fullUrl} alt={t("detail.photoAlt", { index: idx + 1 })} width={72} height={72} unoptimized className="h-16 w-16 object-cover" />
+                </button>
+              );
+            })}
           </div>
         )}
       </div>
 
-      {/* Offers */}
-      <div className="p-4 flex flex-col gap-2">
-        <h3 className="text-body-sm font-semibold text-neutral-900">
-          {t("detail.offersSection", { count: detail.offers.length })}
-        </h3>
-        {detail.offers.length === 0 ? (
-          <p className="text-caption text-neutral-600">{t("detail.noOffers")}</p>
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {detail.offers.map((offer) => (
-              <li
-                key={offer.id}
-                className="rounded-lg border border-neutral-200 p-3 flex flex-col gap-1"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-body-sm font-semibold text-neutral-900 truncate">
-                    {offer.collector.fullName}
-                  </span>
-                  <StatusPill tone={offerStatusTone(offer.status)}>
-                    {getOfferStatusLabel(offer.status)}
-                  </StatusPill>
-                </div>
-                <div className="flex items-center justify-between gap-2 text-caption text-neutral-600">
-                  <span className="font-data tabular-nums font-semibold text-neutral-900">
-                    {formatCurrencyBdt(offer.bidAmount, locale)}
-                  </span>
-                  <span>{formatAdminDateTime(offer.createdAt, locale)}</span>
-                </div>
-                {offer.message && (
-                  <p className="text-caption text-neutral-700 mt-1 break-words">{offer.message}</p>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-
-      {/* Payment */}
-      <div className="p-4 flex flex-col gap-2">
-        <div className="flex items-center justify-between gap-2">
-          <h3 className="text-body-sm font-semibold text-neutral-900">{t("detail.paymentSection")}</h3>
-          {detail.payment && (
-            <Link
-              href={`/admin/money?search=${encodeURIComponent(orderNumber(detail.id))}`}
-              className="text-caption font-semibold text-role-admin-700 hover:underline"
-            >
-              {t("detail.openMoney")}
-            </Link>
+      {/* Offers and payment */}
+      <div className={cn(sectionCls, "flex flex-col gap-3")}>
+        <div>
+          <div className="flex items-baseline justify-between gap-2">
+            <h3 className={h3}>{t("detail.offersSection", { count: detail.offers.length })}</h3>
+            {detail.offers.length === 0 && <span className="text-caption text-neutral-500">{t("detail.noOffers")}</span>}
+          </div>
+          {detail.offers.length > 0 && (
+            <ul className="mt-1 divide-y divide-neutral-100">
+              {detail.offers.map((offer) => (
+                <li key={offer.id} className="py-2">
+                  <div className="flex items-center justify-between gap-2 text-body-sm">
+                    <span className="truncate font-medium text-neutral-900">{offer.collector.fullName}</span>
+                    <span className="flex items-center gap-2">
+                      <span className="tabular-nums font-semibold text-neutral-900">{formatCurrencyBdt(offer.bidAmount, locale)}</span>
+                      <span className={smallPill(offerStatusTone(offer.status))}>{getOfferStatusLabel(offer.status)}</span>
+                    </span>
+                  </div>
+                  <p className="text-caption text-neutral-500">{formatAdminDateTime(offer.createdAt, locale)}</p>
+                  {offer.message && <p className="text-caption text-neutral-700 break-words">{offer.message}</p>}
+                </li>
+              ))}
+            </ul>
           )}
         </div>
-        {detail.payment ? (
-          <div className="rounded-lg border border-neutral-200 p-3 flex flex-col gap-2 text-body-sm">
-            <div className="flex items-center justify-between gap-2">
-              <span className="font-data tabular-nums font-bold text-neutral-900">
-                {formatCurrencyBdt(detail.payment.amount, locale)}
-              </span>
-              <StatusPill tone={paymentStatusTone(detail.payment.status)}>
-                {getPaymentStatusLabel(detail.payment.status)}
-              </StatusPill>
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-2 text-caption text-neutral-600">
-              <span>{getPaymentMethodLabel(detail.payment.paymentMethod)}</span>
-              {detail.payment.transactionId && (
-                <span className="font-data">
-                  {t("detail.transactionId")}: {detail.payment.transactionId}
-                </span>
-              )}
-            </div>
+
+        <div>
+          <div className="flex items-baseline justify-between gap-2">
+            <h3 className={h3}>{t("detail.paymentSection")}</h3>
+            {detail.payment ? (
+              <Link href={`/admin/money?search=${encodeURIComponent(orderNumber(detail.id))}`} className="text-caption font-semibold text-[#147D64] hover:underline">
+                {t("detail.openMoney")}
+              </Link>
+            ) : (
+              <span className="text-caption text-neutral-500">{t("detail.noPaymentRecord")}</span>
+            )}
           </div>
-        ) : (
-          <p className="text-caption text-neutral-600">{t("detail.noPaymentRecord")}</p>
-        )}
+          {detail.payment && (
+            <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-body-sm">
+              <span className="tabular-nums font-semibold text-neutral-900">{formatCurrencyBdt(detail.payment.amount, locale)}</span>
+              <span className="flex items-center gap-2 text-caption text-neutral-500">
+                {getPaymentMethodLabel(detail.payment.paymentMethod)}
+                {detail.payment.transactionId && ` · ${t("detail.transactionId")}: ${detail.payment.transactionId}`}
+                <span className={smallPill(paymentStatusTone(detail.payment.status))}>{getPaymentStatusLabel(detail.payment.status)}</span>
+              </span>
+            </div>
+          )}
+        </div>
       </div>
 
-      {/* Stop Events & Complaints */}
+      {/* Stop logs & complaints */}
       {(detail.stopEvents.length > 0 || detail.complaints.length > 0) && (
-        <div className="p-4 flex flex-col gap-4">
+        <div className={cn(sectionCls, "flex flex-col gap-3")}>
           {detail.stopEvents.length > 0 && (
-            <div className="flex flex-col gap-2">
-              <h3 className="text-body-sm font-semibold text-neutral-900">
-                {t("detail.stopEventsSection")}
-              </h3>
-              <ul className="flex flex-col gap-2">
+            <div>
+              <h3 className={h3}>{t("detail.stopEventsSection")}</h3>
+              <ul className="mt-1 divide-y divide-neutral-100">
                 {detail.stopEvents.map((ev) => (
-                  <li
-                    key={ev.id}
-                    className="rounded-lg border border-neutral-200 bg-neutral-50 p-3 text-caption"
-                  >
-                    <div className="font-semibold text-neutral-900">
-                      {getStopReasonLabel(ev.reason)}
-                    </div>
-                    {ev.customReason && (
-                      <p className="text-neutral-700 mt-1 break-words">{ev.customReason}</p>
-                    )}
-                    <p className="text-neutral-600 mt-1">
-                      {ev.collector.fullName} ({formatAdminDateTime(ev.createdAt, locale)})
-                    </p>
+                  <li key={ev.id} className="py-2 text-caption">
+                    <p className="font-semibold text-neutral-900">{getStopReasonLabel(ev.reason)}</p>
+                    {ev.customReason && <p className="text-neutral-700 break-words">{ev.customReason}</p>}
+                    <p className="text-neutral-500">{ev.collector.fullName} · {formatAdminDateTime(ev.createdAt, locale)}</p>
                   </li>
                 ))}
               </ul>
             </div>
           )}
-
           {detail.complaints.length > 0 && (
-            <div className="flex flex-col gap-2">
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="text-body-sm font-semibold text-neutral-900">
-                  {t("detail.complaintsSection", { count: detail.complaints.length })}
-                </h3>
-                <Link
-                  href="/admin/inbox?queue=complaints"
-                  className="text-caption font-semibold text-role-admin-700 hover:underline"
-                >
+            <div>
+              <div className="flex items-baseline justify-between gap-2">
+                <h3 className={h3}>{t("detail.complaintsSection", { count: detail.complaints.length })}</h3>
+                <Link href="/admin/inbox?queue=complaints" className="text-caption font-semibold text-[#147D64] hover:underline">
                   {t("detail.openInbox")}
                 </Link>
               </div>
-              <ul className="flex flex-col gap-2">
+              <ul className="mt-1 divide-y divide-neutral-100">
                 {detail.complaints.map((c) => (
-                  <li key={c.id} className="rounded-lg border border-neutral-200 p-3 text-caption">
-                    <div className="flex items-center justify-between gap-2 mb-1">
+                  <li key={c.id} className="py-2 text-caption">
+                    <div className="flex items-center justify-between gap-2">
                       <span className="font-semibold text-neutral-900">{c.complainant.fullName}</span>
-                      <StatusPill tone={complaintStatusTone(c.status)}>
-                        {getComplaintStatusLabel(c.status)}
-                      </StatusPill>
+                      <span className={smallPill(complaintStatusTone(c.status))}>{getComplaintStatusLabel(c.status)}</span>
                     </div>
                     <p className="text-neutral-800 break-words">{c.description}</p>
                     {c.targetReply && (
-                      <div className="mt-2 rounded border border-info-500 bg-info-50 p-2 text-info-700 break-words">
-                        <span className="font-semibold block">{tComplaints("card.targetReply")}:</span>
-                        <span>{c.targetReply}</span>
-                      </div>
+                      <p className="mt-1 text-info-700 break-words">
+                        <span className="font-semibold">{tComplaints("card.targetReply")}: </span>
+                        {c.targetReply}
+                      </p>
                     )}
-                    {c.resolutionNotes && (
-                      <p className="text-neutral-600 mt-1 break-words">{c.resolutionNotes}</p>
-                    )}
+                    {c.resolutionNotes && <p className="text-neutral-500 break-words">{c.resolutionNotes}</p>}
                   </li>
                 ))}
               </ul>
@@ -810,94 +655,72 @@ export function PickupDetailPanel({
 
       {/* Rating & AI check */}
       {(detail.rating || detail.wasteAnalysisReport) && (
-        <div className="p-4 flex flex-col gap-3">
+        <div className={cn(sectionCls, "flex flex-col gap-3")}>
           {detail.rating && (
-            <div className="rounded-lg border border-neutral-200 p-3">
+            <div>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-caption font-semibold text-neutral-700">
-                  {t("detail.ratingSection")}
-                </span>
-                <span className="inline-flex items-center gap-1 font-data text-body-sm font-semibold text-neutral-900">
+                <h3 className={h3}>{t("detail.ratingSection")}</h3>
+                <span className="inline-flex items-center gap-1 text-body-sm font-semibold text-neutral-900">
                   <Star className="h-4 w-4 text-warning-500" aria-hidden="true" />
-                  {t("detail.ratingOutOfFive", {
-                    score: formatAdminNumber(detail.rating.score, locale),
-                  })}
+                  {t("detail.ratingOutOfFive", { score: formatAdminNumber(detail.rating.score, locale) })}
                 </span>
               </div>
-              {detail.rating.comment && (
-                <p className="text-caption text-neutral-700 mt-1 break-words">{detail.rating.comment}</p>
-              )}
+              {detail.rating.comment && <p className="text-caption text-neutral-700 break-words">{detail.rating.comment}</p>}
             </div>
           )}
-
           {detail.wasteAnalysisReport && (
-            <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-3 text-caption">
-              <div className="flex items-center justify-between gap-2 font-semibold text-neutral-900">
-                <span>{t("detail.aiReportSection")}</span>
+            <div>
+              <div className="flex items-center justify-between gap-2">
+                <h3 className={h3}>{t("detail.aiReportSection")}</h3>
                 {detail.wasteAnalysisReport.confidence != null && (
-                  <span className="font-data">
-                    {t("detail.aiConfidence", {
-                      pct: formatAdminNumber(
-                        Math.round(detail.wasteAnalysisReport.confidence * 100),
-                        locale,
-                      ),
-                    })}
+                  <span className="text-caption text-neutral-500">
+                    {t("detail.aiConfidence", { pct: formatAdminNumber(Math.round(detail.wasteAnalysisReport.confidence * 100), locale) })}
                   </span>
                 )}
               </div>
               {detail.wasteAnalysisReport.aiSummary && (
-                <p className="text-neutral-700 mt-1 break-words">
-                  {detail.wasteAnalysisReport.aiSummary}
-                </p>
+                <p className="text-caption text-neutral-700 break-words">{detail.wasteAnalysisReport.aiSummary}</p>
               )}
             </div>
           )}
         </div>
       )}
 
-      {/* Tracking timeline */}
-      {detail.trackingEvents.length > 0 && (
-        <div className="p-4 flex flex-col gap-2">
-          <h3 className="text-body-sm font-semibold text-neutral-900">
-            {t("detail.timelineSection")}
-          </h3>
-          <ul className="flex flex-col gap-2">
-            {detail.trackingEvents.map((ev) => (
-              <li key={ev.id} className="flex items-center justify-between gap-2 text-caption">
-                <span className="font-medium text-neutral-900">{getStatusLabel(ev.status)}</span>
-                <span className="text-neutral-600">{formatAdminDateTime(ev.createdAt, locale)}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      {/* Admin Audit Log */}
-      <div className="p-4 flex flex-col gap-2">
-        <h3 className="text-body-sm font-semibold text-neutral-900">{t("detail.auditSection")}</h3>
-        {detail.auditLogs.length === 0 ? (
-          <p className="text-caption text-neutral-600">{tAudit("empty")}</p>
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {detail.auditLogs.map((log) => (
-              <li
-                key={log.id}
-                className="rounded-lg border border-neutral-200 bg-neutral-50 p-3 text-caption"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-semibold text-neutral-900">
-                    {getAuditActionLabel(log.action)}
-                  </span>
-                  <span className="text-neutral-600">{formatAdminDateTime(log.createdAt, locale)}</span>
-                </div>
-                <p className="text-neutral-700 mt-1">
-                  {tAudit("by", { name: log.admin.fullName })}
-                </p>
-                {log.reason && <p className="text-neutral-800 mt-1 break-words">{log.reason}</p>}
-              </li>
-            ))}
-          </ul>
+      {/* Timeline and audit log */}
+      <div className={cn(sectionCls, "flex flex-col gap-3")}>
+        {detail.trackingEvents.length > 0 && (
+          <div>
+            <h3 className={h3}>{t("detail.timelineSection")}</h3>
+            <ul className="mt-1 space-y-1">
+              {detail.trackingEvents.map((ev) => (
+                <li key={ev.id} className="flex items-center justify-between gap-2 text-caption">
+                  <span className="font-medium text-neutral-800">{getStatusLabel(ev.status)}</span>
+                  <span className="text-neutral-500">{formatAdminDateTime(ev.createdAt, locale)}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
+        <div>
+          <div className="flex items-baseline justify-between gap-2">
+            <h3 className={h3}>{t("detail.auditSection")}</h3>
+            {detail.auditLogs.length === 0 && <span className="text-caption text-neutral-500">{t("detail.noAuditShort")}</span>}
+          </div>
+          {detail.auditLogs.length > 0 && (
+            <ul className="mt-1 divide-y divide-neutral-100">
+              {detail.auditLogs.map((log) => (
+                <li key={log.id} className="py-2 text-caption">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-neutral-900">{getAuditActionLabel(log.action)}</span>
+                    <span className="text-neutral-500">{formatAdminDateTime(log.createdAt, locale)}</span>
+                  </div>
+                  <p className="text-neutral-500">{tAudit("by", { name: log.admin.fullName })}</p>
+                  {log.reason && <p className="text-neutral-800 break-words">{log.reason}</p>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </div>
 
       {/* Photo Preview Modal */}

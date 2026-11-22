@@ -6,7 +6,9 @@ import type { WasteCategory } from "@/lib/api/dealers";
 import { useL } from "@/lib/useL";
 
 import * as React from "react";
-import { Building2, CheckCircle2, ClipboardCheck, MapPin, Plus, ShieldCheck } from "lucide-react";
+import { ClipboardCheck, Plus, X } from "lucide-react";
+import { Input } from "@/components/Input";
+import { portalType } from "@/components/portalType";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import {
   createGovernmentProgram,
@@ -35,6 +37,7 @@ export default function GovernmentProgramsPage() {
   const [partnerIds, setPartnerIds] = React.useState<string[]>([]);
   const [partners, setPartners] = React.useState<GovPartner[]>([]);
   const [detailId, setDetailId] = React.useState<string | null>(null);
+  const [showAllPrograms, setShowAllPrograms] = React.useState(false);
   const mat = useMaterialLabel();
   const f = useFormat();
   React.useEffect(() => {
@@ -52,7 +55,7 @@ export default function GovernmentProgramsPage() {
       setPrograms(progRes.programs ?? []);
       setFacilities(facRes.facilities ?? []);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : L("সংগ্রহ কার্যক্রম আনা যায়নি।", "Failed to load municipal programs."));
+      setError(errorText(err, L));
     } finally {
       setIsLoading(false);
     }
@@ -84,118 +87,104 @@ export default function GovernmentProgramsPage() {
       setShowCreateForm(false);
       await loadAll();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : L("সংগ্রহ কার্যক্রম তৈরি করা যায়নি।", "Could not create collection program."));
+      setError(errorText(err, L));
     } finally {
       setIsSubmitting(false);
     }
   };
 
+  const sectionCard = "rounded-3xl border border-[#DFECE5] bg-white shadow-sm";
+  const chip = (on: boolean) =>
+    cn(
+      "inline-flex min-h-[36px] items-center rounded-full border px-3.5 text-body-sm font-medium transition-colors",
+      on ? "border-[#147D64] bg-[#EAF7F0] text-[#147D64]" : "border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50",
+    );
+  const statusCls = (s: string) =>
+    s === "ONGOING" ? "bg-[#EAF7F0] text-[#147D64]" : s === "COMPLETED" ? "bg-neutral-100 text-neutral-600" : s === "CANCELLED" ? "bg-error-50 text-error-700" : "bg-info-50 text-info-700";
+  const facilityType = (type: string) =>
+    ({ SCRAP_DEALER: L("ভাঙারি ডিলার", "Scrap dealer"), RECYCLER: L("রিসাইক্লার", "Recycler"), AGGREGATOR: L("পাইকারি সংগ্রাহক", "Aggregator"), MANUFACTURER: L("উৎপাদনকারী", "Manufacturer") } as Record<string, string>)[type] ?? type;
+  const facilityStatus = (s: string) =>
+    s === "APPROVED"
+      ? { text: L("অনুমোদিত", "Approved"), cls: "bg-[#EAF7F0] text-[#147D64]" }
+      : s === "REJECTED"
+        ? { text: L("বাতিল", "Rejected"), cls: "bg-error-50 text-error-700" }
+        : { text: L("যাচাইয়ের অপেক্ষায়", "Pending"), cls: "bg-warning-50 text-warning-700" };
+  const shownPrograms = showAllPrograms ? programs : programs.slice(0, PROGRAM_PREVIEW);
+  const shortArea = (a: string) => a.replace(/\\/g, "/").replace(/,\s*(Bangladesh|বাংলাদেশ)\s*$/i, "");
+
   return (
     <div className="flex flex-col gap-6">
-      <section className="relative overflow-hidden flex flex-col gap-4 rounded-3xl border border-[#D4ECE0] bg-gradient-to-br from-[#FFFFFF] via-[#F2FAF6] to-[#E2F4EB] p-5 sm:p-6 lg:p-8 shadow-[0_12px_36px_-8px_rgba(20,125,100,0.08)] sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <span className="inline-block rounded-full bg-white/90 px-3 py-1 text-xs font-bold text-primary-700 border border-[#C6E7D7] shadow-sm mb-3">
-            {L("কঠিন বর্জ্য ব্যবস্থাপনা বিধিমালা ২০২১ · তদারকি", "Solid Waste Management Rules 2021 · Municipal Oversight")}
-          </span>
-          <h1 className="font-heading text-h1 font-bold text-neutral-900">
-            {L("অনুমোদিত সংগ্রহ কার্যক্রম ও কেন্দ্র", "Authorized collection programmes & facilities")}
-          </h1>
-          <p className="mt-1 text-body-sm text-neutral-600 max-w-2xl">
-            {L("ওয়ার্ডভিত্তিক উৎসে বাছাই কার্যক্রম ও অনুমোদিত রিসাইক্লিং প্রতিষ্ঠান তদারকি করুন।", "Monitor ward-level source-segregation campaigns and authorized downstream recycling facilities.")}
-          </p>
+      <section className={portalType.headerCard}>
+        <div className="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div className="min-w-0">
+            <h1 className={portalType.pageTitle}>{L("সংগ্রহ কার্যক্রম", "Collection programs")}</h1>
+            <p className={portalType.pageIntro}>
+              {L("কঠিন বর্জ্য ব্যবস্থাপনা বিধিমালা ২০২১ অনুযায়ী ওয়ার্ডভিত্তিক সংগ্রহ কার্যক্রম চালু ও তদারকি করুন।", "Launch and follow ward-level collection drives under the Solid Waste Management Rules 2021.")}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowCreateForm((v) => !v)}
+            aria-expanded={showCreateForm}
+            className={cn(
+              "inline-flex min-h-[44px] shrink-0 items-center gap-2 self-start rounded-full px-5 text-body-sm font-semibold transition-colors sm:self-auto",
+              showCreateForm ? "border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50" : "bg-[#147D64] text-white hover:bg-[#0F6550]",
+            )}
+          >
+            {showCreateForm ? <X className="h-4 w-4" aria-hidden="true" /> : <Plus className="h-4 w-4" aria-hidden="true" />}
+            {showCreateForm ? L("বাতিল", "Cancel") : L("নতুন কার্যক্রম", "Add program")}
+          </button>
         </div>
-
-        <button
-          type="button"
-          onClick={() => setShowCreateForm((v) => !v)}
-          className="inline-flex min-h-[48px] shrink-0 items-center gap-2 rounded-xl bg-primary-700 px-5 text-body-sm font-semibold text-white shadow-sm hover:bg-primary-800"
-        >
-          <Plus className="h-4 w-4" />
-          <span>{showCreateForm ? L("বাতিল", "Cancel") : L("নতুন কার্যক্রম শুরু করুন", "Launch New Program")}</span>
-        </button>
       </section>
 
       {error && <ErrorBanner>{error}</ErrorBanner>}
 
       {showCreateForm && (
-        <section className="rounded-2xl border-2 border-primary-600 bg-white p-5 sm:p-6 shadow-sm">
-          <h2 className="font-heading text-h3 font-bold text-neutral-900 mb-4">
-            {L("নতুন সংগ্রহ কার্যক্রম তৈরি করুন", "Create Authorized Municipal Collection Program")}
-          </h2>
-          <form onSubmit={(e) => void handleCreate(e)} className="space-y-4">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <label className="block text-body-sm font-semibold text-neutral-800 mb-1">
-                  {L("কার্যক্রমের নাম", "Program Title")}
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  placeholder={L("যেমন: প্লাস্টিক সংগ্রহ অভিযান, উত্তরা সেক্টর ৭", "e.g., Plastic Recovery Drive, Uttara Sector 7")}
-                  className="w-full rounded-xl border border-neutral-300 bg-white px-4 py-3 text-body-sm text-neutral-900"
-                />
-              </div>
-              <div>
-                <label className="block text-body-sm font-semibold text-neutral-800 mb-1">
-                  {L("পৃষ্ঠপোষক সংস্থা", "Sponsoring Agency")}
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={agency}
-                  onChange={(e) => setAgency(e.target.value)}
-                  className="w-full rounded-xl border border-neutral-300 bg-white px-4 py-3 text-body-sm text-neutral-900"
-                />
-              </div>
-              <div>
-                <label className="block text-body-sm font-semibold text-neutral-800 mb-1">
-                  {L("লক্ষ্য ওয়ার্ড / এলাকা", "Target Ward / Area")}
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={targetArea}
-                  onChange={(e) => setTargetArea(e.target.value)}
-                  placeholder={L("যেমন: মিরপুর / ওয়ার্ড ১১", "e.g., Mirpur / Ward 11")}
-                  className="w-full rounded-xl border border-neutral-300 bg-white px-4 py-3 text-body-sm text-neutral-900"
-                />
-              </div>
-              <div>
-                <label className="block text-body-sm font-semibold text-neutral-800 mb-1">
-                  {L("লক্ষ্য সংগ্রহ (কেজি)", "Target Recovery Weight (kg)")}
-                </label>
-                <input
-                  type="number"
-                  required
-                  min="50"
-                  value={targetWeightKg}
-                  onChange={(e) => setTargetWeightKg(Number(e.target.value))}
-                  className="w-full rounded-xl border border-neutral-300 bg-white px-4 py-3 font-data text-body-sm text-neutral-900"
-                />
-              </div>
-            </div>
-            <div>
-              <label className="block text-body-sm font-semibold text-neutral-800 mb-1">
-                {L("কার্যক্রমের পরিধি ও নির্দেশনা", "Programme scope & guidelines")}
-              </label>
-              <input
-                type="text"
+        <section className={sectionCard}>
+          <div className="px-5 pt-5 sm:px-6 sm:pt-6">
+            <h2 className={portalType.sectionTitle}>{L("নতুন সংগ্রহ কার্যক্রম", "New collection program")}</h2>
+            <p className={portalType.sectionIntro}>{L("প্রকাশ করলে কালেক্টর ও পরিবারগুলো দেখতে পাবে", "Collectors and households can see it once published")}</p>
+          </div>
+          <form onSubmit={(e) => void handleCreate(e)} className="flex flex-col gap-4 px-5 pb-5 pt-4 sm:px-6 sm:pb-6">
+            <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
+              <Input
+                label={L("কার্যক্রমের নাম", "Program name")}
+                required
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder={L("যেমন: প্লাস্টিক সংগ্রহ অভিযান, উত্তরা সেক্টর ৭", "e.g. Plastic drive, Uttara Sector 7")}
+              />
+              <Input label={L("পরিচালনাকারী সংস্থা", "Run by")} required value={agency} onChange={(e) => setAgency(e.target.value)} />
+              <Input
+                label={L("ওয়ার্ড / এলাকা", "Ward or area")}
+                required
+                value={targetArea}
+                onChange={(e) => setTargetArea(e.target.value)}
+                placeholder={L("যেমন: মিরপুর / ওয়ার্ড ১১", "e.g. Mirpur / Ward 11")}
+              />
+              <Input
+                label={L("লক্ষ্য (কেজি)", "Target (kg)")}
+                type="number"
+                required
+                min={50}
+                value={String(targetWeightKg)}
+                onChange={(e) => setTargetWeightKg(Number(e.target.value))}
+              />
+              <Input
+                label={L("কী ও কীভাবে সংগ্রহ হবে", "What and how")}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder={L("কোন মাল ও কীভাবে সংগ্রহ হবে তার সংক্ষিপ্ত বিবরণ", "Brief description of target materials and collection protocol")}
-                className="w-full rounded-xl border border-neutral-300 bg-white px-4 py-3 text-body-sm text-neutral-900"
+                placeholder={L("কোন মাল ও কীভাবে সংগ্রহ হবে তার ছোট বিবরণ", "A short note on materials and how they are collected")}
+                wrapperClassName="sm:col-span-2"
               />
             </div>
             <fieldset>
-              <legend className="mb-1 block text-body-sm font-semibold text-neutral-800">{L("যে মাল সংগ্রহ হবে", "Target materials")}</legend>
+              <legend className="mb-2 text-body-sm font-medium text-neutral-800">{L("যে মাল সংগ্রহ হবে", "Materials")}</legend>
               <div className="flex flex-wrap gap-2">
                 {PROGRAM_CATEGORIES.map((c) => {
                   const on = categories.includes(c);
                   return (
-                    <button key={c} type="button" aria-pressed={on} onClick={() => setCategories((x) => (on ? x.filter((y) => y !== c) : [...x, c]))}
-                      className={cn("min-h-[40px] rounded-lg border px-3 text-body-sm font-semibold", on ? "border-primary-600 bg-primary-50 text-primary-800" : "border-neutral-300 bg-white text-neutral-700")}>
+                    <button key={c} type="button" aria-pressed={on} onClick={() => setCategories((x) => (on ? x.filter((y) => y !== c) : [...x, c]))} className={chip(on)}>
                       {mat(c)}
                     </button>
                   );
@@ -204,13 +193,12 @@ export default function GovernmentProgramsPage() {
             </fieldset>
             {partners.length > 0 && (
               <fieldset>
-                <legend className="mb-1 block text-body-sm font-semibold text-neutral-800">{L("অংশীদার", "Partners")}</legend>
+                <legend className="mb-2 text-body-sm font-medium text-neutral-800">{L("অংশীদার", "Partners")}</legend>
                 <div className="flex flex-wrap gap-2">
                   {partners.map((p) => {
                     const on = partnerIds.includes(p.id);
                     return (
-                      <button key={p.id} type="button" aria-pressed={on} onClick={() => setPartnerIds((x) => (on ? x.filter((y) => y !== p.id) : [...x, p.id]))}
-                        className={cn("min-h-[40px] rounded-lg border px-3 text-body-sm font-semibold", on ? "border-primary-600 bg-primary-50 text-primary-800" : "border-neutral-300 bg-white text-neutral-700")}>
+                      <button key={p.id} type="button" aria-pressed={on} onClick={() => setPartnerIds((x) => (on ? x.filter((y) => y !== p.id) : [...x, p.id]))} className={chip(on)}>
                         {p.name}
                       </button>
                     );
@@ -222,9 +210,9 @@ export default function GovernmentProgramsPage() {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="rounded-xl bg-primary-600 px-6 py-3 text-body-sm font-semibold text-white hover:bg-primary-700 disabled:opacity-50"
+                className="inline-flex min-h-[44px] items-center rounded-full bg-[#147D64] px-6 text-body-sm font-semibold text-white transition-colors hover:bg-[#0F6550] disabled:opacity-50"
               >
-                {isSubmitting ? L("তৈরি হচ্ছে…", "Creating…") : L("সংগ্রহ কার্যক্রম প্রকাশ করুন", "Publish Collection Program")}
+                {isSubmitting ? L("তৈরি হচ্ছে…", "Creating…") : L("কার্যক্রম প্রকাশ করুন", "Publish program")}
               </button>
             </div>
           </form>
@@ -233,130 +221,125 @@ export default function GovernmentProgramsPage() {
 
       {detailId && <ProgramDetailModal id={detailId} partners={partners} onClose={() => setDetailId(null)} onSaved={() => void loadAll()} />}
 
-      {/* Programs Grid */}
-      <section className="rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6 shadow-sm">
-        <div className="flex items-center gap-2 mb-4">
-          <ClipboardCheck className="h-5 w-5 text-primary-700" />
-          <h2 className="font-heading text-h3 font-bold text-neutral-900">
-            {L("চলমান ও সম্পন্ন কার্যক্রম", "Active & completed programmes")} ({f.num(programs.length)})
-          </h2>
+      {/* Programs */}
+      <section className={cn(sectionCard, "overflow-hidden")}>
+        <div className="px-5 pt-5 sm:px-6 sm:pt-6">
+          <h2 className={portalType.sectionTitle}>{L("কার্যক্রম", "Programs")}</h2>
+          <p className={portalType.sectionIntro}>
+            {L(
+              `${f.num(programs.length)}টি · ${f.num(programs.filter((p) => p.status === "ONGOING").length)}টি চলমান`,
+              `${f.num(programs.length)} ${programs.length === 1 ? "program" : "programs"} · ${f.num(programs.filter((p) => p.status === "ONGOING").length)} ongoing`,
+            )}
+          </p>
         </div>
-
         {isLoading ? (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          <div className="flex flex-col gap-3 px-5 py-5 sm:px-6">
             {[0, 1, 2].map((i) => (
-              <div key={i} className="h-44 animate-pulse rounded-xl bg-neutral-100" />
+              <div key={i} className="h-16 animate-pulse rounded-xl bg-neutral-100" />
             ))}
           </div>
-        ) : (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-            {programs.map((prog) => {
-              const pct = Math.min(
-                100,
-                Math.round((prog.collectedWeightKg / Math.max(1, prog.targetWeightKg)) * 100),
-              );
-              return (
-                <div
-                  key={prog.id}
-                  className="rounded-xl border border-neutral-200 bg-neutral-50/70 p-5 flex flex-col justify-between gap-4"
-                >
-                  <div>
-                    <div className="flex items-start justify-between gap-2">
-                      <h3 className="font-heading text-h4 font-bold text-neutral-900">
-                        {prog.title}
-                      </h3>
-                      <span
-                        className={cn(
-                          "shrink-0 rounded-full px-3 py-1 text-[11px] font-bold",
-                          prog.status === "COMPLETED"
-                            ? "bg-primary-50 text-primary-700"
-                            : "bg-info-50 text-info-700",
-                        )}
-                      >
-                        {programStatusLabel(prog.status, L)}
-                      </span>
-                    </div>
-                    <p className="text-caption font-semibold text-primary-700 mt-1">{prog.agency}</p>
-                    {prog.description && (
-                      <p className="text-body-sm text-neutral-600 mt-2">{prog.description}</p>
-                    )}
-                  </div>
-
-                  <div>
-                    <div className="flex items-center justify-between text-caption font-semibold text-neutral-700 mb-1">
-                      <span className="font-data">
-                        {f.kg(prog.collectedWeightKg)} / {f.kg(prog.targetWeightKg)}
-                      </span>
-                      <span className="font-data text-primary-700">{pct}%</span>
-                    </div>
-                    <div className="h-2 w-full rounded-full bg-neutral-200 overflow-hidden">
-                      <div
-                        className="h-full rounded-full bg-primary-600"
-                        style={{ width: `${pct}%` }}
-                      />
-                    </div>
-                    <button type="button" onClick={() => setDetailId(prog.id)} className="mt-3 min-h-[44px] w-full rounded-lg border border-neutral-300 bg-white text-body-sm font-semibold text-neutral-800 hover:bg-neutral-50">
-                      {L("বিবরণ ও হালনাগাদ", "Details & update")}
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
+        ) : programs.length === 0 ? (
+          <div className="flex items-center gap-3 px-5 py-6 sm:px-6">
+            <ClipboardCheck className="h-6 w-6 shrink-0 text-neutral-300" aria-hidden="true" />
+            <p className="text-body-sm text-neutral-500">{L("এখনো কোনো কার্যক্রম নেই। \"নতুন কার্যক্রম\" দিয়ে প্রথমটি চালু করুন।", "No programs yet. Use “Add program” to launch the first one.")}</p>
           </div>
+        ) : (
+          <>
+            <ul className="mt-3 divide-y divide-neutral-100 border-t border-neutral-100">
+              {shownPrograms.map((prog) => {
+                const pct = Math.min(100, Math.round((prog.collectedWeightKg / Math.max(1, prog.targetWeightKg)) * 100));
+                return (
+                  <li key={prog.id} className="flex flex-col gap-3 px-5 py-4 sm:px-6 lg:flex-row lg:items-center lg:gap-6">
+                    <div className="min-w-0 flex-1">
+                      <p className="flex flex-wrap items-center gap-2">
+                        <span className="text-body-sm font-semibold text-neutral-900">{prog.title}</span>
+                        <span className={cn("rounded-full px-2 py-0.5 text-caption font-semibold", statusCls(prog.status))}>{programStatusLabel(prog.status, L)}</span>
+                      </p>
+                      <p className="mt-0.5 truncate text-caption text-neutral-500">
+                        {[prog.agency, prog.targetArea, `${f.date(prog.startDate)} – ${f.date(prog.endDate)}`].filter(Boolean).join(" · ")}
+                      </p>
+                      {prog.description && <p className="mt-1 line-clamp-1 text-caption text-neutral-600">{prog.description}</p>}
+                    </div>
+                    <div className="w-full shrink-0 lg:w-56">
+                      <div className="flex items-baseline justify-between text-caption">
+                        <span className="tabular-nums text-neutral-600">
+                          <span className="font-semibold text-neutral-900">{f.kg(prog.collectedWeightKg)}</span> / {f.kg(prog.targetWeightKg)}
+                        </span>
+                        <span className="font-semibold tabular-nums text-[#147D64]">{f.num(pct)}%</span>
+                      </div>
+                      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-neutral-100">
+                        <div className="h-full rounded-full bg-[#147D64]" style={{ width: `${Math.max(2, pct)}%` }} />
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setDetailId(prog.id)}
+                      className="inline-flex min-h-[36px] shrink-0 items-center self-start rounded-full border border-neutral-200 px-4 text-body-sm font-semibold text-neutral-700 transition-colors hover:border-[#147D64] hover:text-[#147D64] lg:self-auto"
+                    >
+                      {L("বিবরণ", "Details")}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+            {programs.length > PROGRAM_PREVIEW ? (
+              <div className="flex justify-center border-t border-neutral-100 py-2">
+                <button
+                  type="button"
+                  onClick={() => setShowAllPrograms((v) => !v)}
+                  className="inline-flex min-h-[40px] items-center rounded-full px-4 text-body-sm font-semibold text-[#147D64] transition-colors hover:bg-[#F4FBF7]"
+                >
+                  {showAllPrograms ? L("কম দেখান", "Show less") : L("আরও দেখান", "Show more")}
+                </button>
+              </div>
+            ) : (
+              <div className="h-2" />
+            )}
+          </>
         )}
       </section>
 
-      {/* Authorized Recycling Facilities */}
-      <section className="rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6 shadow-sm">
-        <div className="flex items-center gap-2 mb-4">
-          <Building2 className="h-5 w-5 text-primary-700" />
-          <div>
-            <h2 className="font-heading text-h3 font-bold text-neutral-900">
-              Authorized Downstream Recycling Facilities &amp; Dealers ({facilities.length})
-            </h2>
-            <p className="text-caption text-neutral-500">
-              {L("ঢাকায় নিবন্ধিত বাণিজ্যিক রিসাইক্লার ও ভাঙারি কেন্দ্র", "Registered Pathway A commercial processors and scrap hubs operating in Dhaka")}
-            </p>
-          </div>
+      {/* Registered recyclers and dealers (Pathway A) */}
+      <section className={cn(sectionCard, "overflow-hidden")}>
+        <div className="px-5 pt-5 sm:px-6 sm:pt-6">
+          <h2 className={portalType.sectionTitle}>{L("নিবন্ধিত রিসাইক্লার ও ডিলার", "Registered recyclers and dealers")}</h2>
+          <p className={portalType.sectionIntro}>{L("পথ ক · যারা কালেক্টরদের কাছ থেকে মাল কেনেন", "Pathway A · businesses that buy from collectors")}</p>
         </div>
-
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {facilities.map((fac) => (
-            <div
-              key={fac.id}
-              className="rounded-xl border border-neutral-200 bg-neutral-50/50 p-4 flex flex-col justify-between gap-3"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <h3 className="font-heading text-body font-bold text-neutral-900">{fac.name}</h3>
-                  <p className="text-caption text-neutral-500 mt-1 flex items-center gap-1">
-                    <MapPin className="h-4 w-4" />
-                    {fac.serviceArea} · {fac.address}
-                  </p>
-                </div>
-                <span className="inline-flex items-center gap-1 rounded-full bg-primary-50 px-3 py-1 text-[11px] font-bold text-primary-700">
-                  {fac.verificationStatus === "APPROVED" ? (
-                    <CheckCircle2 className="h-3 w-3" />
-                  ) : (
-                    <ShieldCheck className="h-3 w-3" />
-                  )}
-                  {fac.verificationStatus}
-                </span>
-              </div>
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-neutral-200/70 text-caption text-neutral-600">
-                <span>{L("ধরন:", "Type:")} <strong>{fac.type}</strong></span>
-                {fac.tradeLicenseNumber && (
-                  <span className="font-data">License: {fac.tradeLicenseNumber}</span>
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
+        {facilities.length === 0 ? (
+          <p className="px-5 pb-6 pt-3 text-body-sm text-neutral-500 sm:px-6">{L("এখনো কোনো নিবন্ধিত রিসাইক্লার বা ডিলার নেই।", "No registered recyclers or dealers yet.")}</p>
+        ) : (
+          <>
+            <ul className="mt-3 divide-y divide-neutral-100 border-t border-neutral-100">
+              {facilities.map((fac) => {
+                const st = facilityStatus(fac.verificationStatus);
+                return (
+                  <li key={fac.id} className="flex flex-col gap-1 px-5 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                    <div className="min-w-0">
+                      <p className="flex flex-wrap items-center gap-2">
+                        <span className="text-body-sm font-semibold text-neutral-900">{fac.name}</span>
+                        <span className={cn("rounded-full px-2 py-0.5 text-caption font-semibold", st.cls)}>{st.text}</span>
+                        <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-600">{facilityType(fac.type)}</span>
+                      </p>
+                      <p className="mt-0.5 truncate text-caption text-neutral-500">{[fac.serviceArea, fac.address ? shortArea(fac.address) : null].filter(Boolean).join(" · ")}</p>
+                    </div>
+                    {fac.tradeLicenseNumber && (
+                      <p className="shrink-0 text-caption text-neutral-500">
+                        {L("ট্রেড লাইসেন্স", "Trade licence")} <span className="font-medium tabular-nums text-neutral-700">{fac.tradeLicenseNumber}</span>
+                      </p>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="h-2" />
+          </>
+        )}
       </section>
     </div>
   );
 }
 
+const PROGRAM_PREVIEW = 6;
 const PROGRAM_CATEGORIES: WasteCategory[] = ["PAPER", "PLASTIC", "METAL", "GLASS", "ELECTRONIC", "OTHER"];
 
 function programStatusLabel(s: string, L: (bn: string, en: string) => string) {
@@ -411,7 +394,7 @@ function ProgramDetailModal({ id, partners, onClose, onSaved }: { id: string; pa
   const p = d?.program;
   return (
     <Modal
-      title={p?.title ?? L("কার্যক্রম", "Programme")}
+      title={p?.title ?? L("কার্যক্রম", "Program")}
       onClose={onClose}
       footer={
         <>
@@ -425,21 +408,26 @@ function ProgramDetailModal({ id, partners, onClose, onSaved }: { id: string; pa
         <p className="text-neutral-600">{L("আনা হচ্ছে…", "Loading…")}</p>
       ) : (
         <>
-          <dl className="grid grid-cols-2 gap-3 text-[14px]">
-            <div><dt className="text-neutral-600">{L("সংস্থা", "Agency")}</dt><dd className="font-semibold">{p.agency}</dd></div>
-            <div><dt className="text-neutral-600">{L("এলাকা", "Area")}</dt><dd className="font-semibold">{p.targetArea}</dd></div>
-            <div><dt className="text-neutral-600">{L("সময়", "Timeline")}</dt><dd>{f.date(p.startDate)} – {f.date(p.endDate)}</dd></div>
-            <div><dt className="text-neutral-600">{L("মাল", "Materials")}</dt><dd>{p.categories.map(mat).join(", ") || L("সব", "All")}</dd></div>
-            <div><dt className="text-neutral-600">{L("সংগৃহীত (প্রোগ্রাম হিসাব)", "Collected (programme tally)")}</dt><dd className="font-semibold tabular-nums">{f.kg(p.collectedWeightKg)} / {f.kg(p.targetWeightKg)}</dd></div>
-            <div><dt className="text-neutral-600">{L("যাচাইকৃত হস্তান্তর", "Verified handovers")}</dt><dd className="font-semibold tabular-nums">{f.kg(d.verifiedHandoverKg)} · {f.num(p.handovers.length)}</dd></div>
+          {p.description && <p className="text-body-sm text-neutral-600">{p.description}</p>}
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-3">
+            {[
+              [L("সংস্থা", "Run by"), p.agency],
+              [L("এলাকা", "Area"), p.targetArea],
+              [L("সময়", "Dates"), `${f.date(p.startDate)} – ${f.date(p.endDate)}`],
+              [L("মাল", "Materials"), p.categories.map(mat).join(", ") || L("সব", "All")],
+              [L("সংগৃহীত", "Collected"), `${f.kg(p.collectedWeightKg)} / ${f.kg(p.targetWeightKg)}`],
+              [L("যাচাইকৃত হস্তান্তর", "Verified handovers"), L(`${f.kg(d.verifiedHandoverKg)} · ${f.num(p.handovers.length)}টি`, `${f.kg(d.verifiedHandoverKg)} · ${f.num(p.handovers.length)}`)],
+              [L("অংশীদার", "Partners"), p.partners.map((x) => x.name).join(", ") || L("কেউ যুক্ত নেই", "None linked")],
+            ].map(([k, v]) => (
+              <div key={k} className="min-w-0">
+                <dt className="text-caption text-neutral-500">{k}</dt>
+                <dd className="text-body-sm font-medium text-neutral-900">{v}</dd>
+              </div>
+            ))}
           </dl>
-          {p.description && <p className="text-[14px] text-neutral-700">{p.description}</p>}
-          <div>
-            <p className="mb-1 font-semibold">{L("অংশীদার", "Partners")}</p>
-            <p className="text-[14px] text-neutral-700">{p.partners.map((x) => x.name).join(", ") || "-"}</p>
-          </div>
           {d.editable && (
-            <div className="flex flex-col gap-3 rounded-xl border border-neutral-200 p-3">
+            <div className="flex flex-col gap-3 border-t border-neutral-100 pt-4">
+              <p className="text-body-sm font-semibold text-neutral-900">{L("হালনাগাদ করুন", "Update")}</p>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <Field label={L("অবস্থা", "Status")}>
                   <Select value={status} onChange={(e) => setStatus(e.target.value)}>
@@ -459,7 +447,7 @@ function ProgramDetailModal({ id, partners, onClose, onSaved }: { id: string; pa
                     const on = pIds.includes(x.id);
                     return (
                       <button key={x.id} type="button" aria-pressed={on} onClick={() => setPIds((ids) => (on ? ids.filter((y) => y !== x.id) : [...ids, x.id]))}
-                        className={cn("min-h-[40px] rounded-lg border px-3 text-[14px] font-semibold", on ? "border-primary-600 bg-primary-50 text-primary-800" : "border-neutral-300 bg-white text-neutral-700")}>
+                        className={cn("inline-flex min-h-[36px] items-center rounded-full border px-3.5 text-body-sm font-medium", on ? "border-[#147D64] bg-[#EAF7F0] text-[#147D64]" : "border-neutral-200 bg-white text-neutral-700")}>
                         {x.name}
                       </button>
                     );
@@ -469,11 +457,11 @@ function ProgramDetailModal({ id, partners, onClose, onSaved }: { id: string; pa
             </div>
           )}
           {p.handovers.length > 0 && (
-            <div>
-              <p className="mb-1 font-semibold">{L("যাচাইকৃত হস্তান্তর", "Verified handovers")}</p>
-              <ul className="flex flex-col gap-1 text-[14px]">
+            <div className="border-t border-neutral-100 pt-4">
+              <p className="mb-1 text-body-sm font-semibold text-neutral-900">{L("যাচাইকৃত হস্তান্তর", "Verified handovers")}</p>
+              <ul className="flex flex-col divide-y divide-neutral-100 text-body-sm">
                 {p.handovers.map((h) => (
-                  <li key={h.id} className="flex justify-between border-b border-neutral-100 pb-1">
+                  <li key={h.id} className="flex justify-between py-2 text-neutral-700">
                     <span>{f.date(h.reviewedAt)} · {h.facility?.name ?? "-"}</span>
                     <span className="tabular-nums">{f.kg(h.receivedWeightKg ?? h.totalWeightKg)}</span>
                   </li>

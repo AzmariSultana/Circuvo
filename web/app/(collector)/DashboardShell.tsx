@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { CollectorMain } from "@/components/collector/CollectorMain";
-import { CollectorVerificationLock } from "@/components/CollectorVerificationLock";
+import { AccountLock } from "@/components/AccountLock";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { DashboardNav, type DashboardNavSection } from "@/components/DashboardNav";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
@@ -26,7 +26,7 @@ import { SupportHelpButton } from "@/components/SupportHelpSheet";
 import { getMyProfile, type UserProfile } from "@/lib/api/users";
 import { useRequireRole } from "@/lib/auth/AuthContext";
 import { CollectorProfileProvider } from "@/lib/collector/CollectorProfileContext";
-import { getCollectorLockStatus } from "@/lib/collectorVerification";
+import { collectorLockItems, getCollectorLockStatus } from "@/lib/collectorVerification";
 
 const UNLOCKED_PATHS = new Set(["/collector/profile"]);
 
@@ -205,9 +205,11 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
     >
       {isLocked ? (
         <CollectorMain>
-          <CollectorVerificationLock
+          <AccountLock
+            role="collector"
             status={lockStatus!}
-            rejectionReason={profile?.collectorProfile?.verificationRejectionReason ?? null}
+            items={collectorLockItems(profile)}
+            reason={profile?.collectorProfile?.verificationRejectionReason ?? null}
             onGoToProfile={() => router.push("/collector/profile")}
             onRefresh={fetchProfile}
             isRefreshing={isProfileLoading || isRefreshingProfile}

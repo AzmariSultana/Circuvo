@@ -6,6 +6,8 @@ import { useLiveChat } from "@/features/chat/hooks";
 import { useLiveJobs } from "@/features/jobs/hooks";
 import { useLiveNotifications } from "@/features/notifications/hooks";
 import { RoleAccentProvider } from "@/theme/ThemeProvider";
+import { AccountLockScreen } from "@/features/jobs/components/AccountLockScreen";
+import { useIsVerifiedCollector } from "@/features/jobs/components/VerificationBanner";
 
 function CollectorTabs() {
   useLiveNotifications();
@@ -27,9 +29,11 @@ function CollectorTabs() {
 }
 
 export default function CollectorLayout() {
+  // Locked until an admin approves the account (or approves changed details).
+  const verified = useIsVerifiedCollector();
   return (
     <RoleAccentProvider role="collector">
-      <CollectorTabs />
+      {verified === false ? <AccountLockScreen /> : <CollectorTabs />}
     </RoleAccentProvider>
   );
 }

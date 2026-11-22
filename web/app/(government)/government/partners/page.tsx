@@ -1,11 +1,14 @@
 "use client";
 
 import * as React from "react";
-import { PageHeader } from "@/components/PageHeader";
+import { Handshake, Plus } from "lucide-react";
+import { portalType } from "@/components/portalType";
 import { ErrorBanner } from "@/components/ErrorBanner";
-import { Badge, Empty, Field, Modal, Panel, PrimaryButton, SecondaryButton, Select, TextArea, TextInput, errorText } from "@/components/staff/StaffUI";
+import { Field, Modal, PrimaryButton, SecondaryButton, Select, TextArea, TextInput, errorText } from "@/components/staff/StaffUI";
 import { createGovPartner, getGovPartners, updateGovPartner, type GovPartner, type GovPartnerInput, type PartnerType } from "@/lib/api/launch";
 import { useL } from "@/lib/useL";
+
+const LIST_PREVIEW = 10;
 
 /** Institutional partners (NGOs, contractors, recyclers, agencies) with their agreements and linked programmes. */
 export default function GovernmentPartnersPage() {
@@ -13,6 +16,7 @@ export default function GovernmentPartnersPage() {
   const [rows, setRows] = React.useState<GovPartner[] | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [editing, setEditing] = React.useState<GovPartner | "new" | null>(null);
+  const [showAll, setShowAll] = React.useState(false);
 
   const typeLabel = (t: PartnerType) =>
     ({
@@ -33,43 +37,92 @@ export default function GovernmentPartnersPage() {
   React.useEffect(load, [load]);
 
   return (
-    <div className="flex flex-col gap-5">
-      <PageHeader
-        title={L("অংশীদার", "Partners")}
-        subtitle={L("অনুমোদিত অংশীদার, তাদের চুক্তি ও যুক্ত সংগ্রহ কার্যক্রম।", "Approved institutional partners, their agreements and linked collection programmes.")}
-        className="mb-0"
-      />
+    <div className="flex flex-col gap-6">
+      <section className={portalType.headerCard}>
+        <div className="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div className="min-w-0">
+            <h1 className={portalType.pageTitle}>{L("অংশীদার", "Partners")}</h1>
+            <p className={portalType.pageIntro}>{L("অনুমোদিত অংশীদার, তাদের চুক্তি ও যুক্ত সংগ্রহ কার্যক্রম।", "Approved partners, their agreements and the collection programs they run.")}</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setEditing("new")}
+            className="inline-flex min-h-[44px] shrink-0 items-center gap-2 self-start rounded-full bg-[#147D64] px-5 text-body-sm font-semibold text-white transition-colors hover:bg-[#0F6550] sm:self-auto"
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            {L("নতুন অংশীদার", "Add partner")}
+          </button>
+        </div>
+      </section>
       {error && <ErrorBanner>{error}</ErrorBanner>}
-      <Panel title={L("অংশীদারের তালিকা", "Partner list")} action={<PrimaryButton onClick={() => setEditing("new")}>{L("নতুন অংশীদার", "Add partner")}</PrimaryButton>}>
+      <section className="overflow-hidden rounded-3xl border border-[#DFECE5] bg-white shadow-sm">
+        <div className="px-5 pt-5 sm:px-6 sm:pt-6">
+          <h2 className={portalType.sectionTitle}>{L("অংশীদারের তালিকা", "All partners")}</h2>
+          <p className={portalType.sectionIntro}>
+            {rows === null ? L("আনা হচ্ছে…", "Loading…") : L(`${rows.length} জন অংশীদার · ${rows.filter((p) => p.status === "ACTIVE").length} জন সক্রিয়`, `${rows.length} ${rows.length === 1 ? "partner" : "partners"} · ${rows.filter((p) => p.status === "ACTIVE").length} active`)}
+          </p>
+        </div>
         {rows === null ? (
-          <p className="text-neutral-600">{L("আনা হচ্ছে…", "Loading…")}</p>
-        ) : rows.length === 0 ? (
-          <Empty>{L("এখনো কোনো অংশীদার নেই।", "No partners yet.")}</Empty>
-        ) : (
-          <ul className="flex flex-col divide-y divide-neutral-100">
-            {rows.map((p) => (
-              <li key={p.id} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="min-w-0">
-                  <p className="flex flex-wrap items-center gap-2 font-semibold">
-                    {p.name}
-                    <Badge tone={p.status === "ACTIVE" ? "green" : p.status === "PENDING" ? "amber" : "neutral"}>{statusLabel(p.status)}</Badge>
-                    <Badge tone="blue">{typeLabel(p.partnerType)}</Badge>
-                    {!p.cityCorporation && <Badge>{L("জাতীয়", "National")}</Badge>}
-                  </p>
-                  <p className="text-[14px] text-neutral-600">
-                    {[p.contactName, p.contactPhone, p.contactEmail].filter(Boolean).join(" · ") || "-"}
-                  </p>
-                  <p className="text-[13px] text-neutral-600">
-                    {p.agreementReference ? `${L("চুক্তি", "Agreement")}: ${p.agreementReference}` : L("চুক্তির তথ্য নেই", "No agreement on file")}
-                    {p.programs?.length ? ` · ${L("কার্যক্রম", "Programmes")}: ${p.programs.map((x) => x.title).join(", ")}` : ""}
-                  </p>
-                </div>
-                {p.cityCorporation && <SecondaryButton onClick={() => setEditing(p)}>{L("সম্পাদনা", "Edit")}</SecondaryButton>}
-              </li>
+          <div className="flex flex-col gap-3 px-5 py-5 sm:px-6">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="h-12 animate-pulse rounded-xl bg-neutral-100" />
             ))}
-          </ul>
+          </div>
+        ) : rows.length === 0 ? (
+          <div className="flex items-center gap-3 px-5 py-6 sm:px-6">
+            <Handshake className="h-6 w-6 shrink-0 text-neutral-300" aria-hidden="true" />
+            <p className="text-body-sm text-neutral-500">{L("এখনো কোনো অংশীদার নেই। চুক্তি হলে \"নতুন অংশীদার\" দিয়ে যোগ করুন।", "No partners yet. Use “Add partner” once an agreement is in place.")}</p>
+          </div>
+        ) : (
+          <>
+            <ul className="mt-3 divide-y divide-neutral-100 border-t border-neutral-100">
+              {(showAll ? rows : rows.slice(0, LIST_PREVIEW)).map((p) => (
+                <li key={p.id} className="flex flex-col gap-2 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                  <div className="min-w-0">
+                    <p className="flex flex-wrap items-center gap-2">
+                      <span className="text-body-sm font-semibold text-neutral-900">{p.name}</span>
+                      <span className={`rounded-full px-2 py-0.5 text-caption font-semibold ${p.status === "ACTIVE" ? "bg-[#EAF7F0] text-[#147D64]" : p.status === "PENDING" ? "bg-warning-50 text-warning-700" : "bg-neutral-100 text-neutral-500"}`}>{statusLabel(p.status)}</span>
+                      <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-600">{typeLabel(p.partnerType)}</span>
+                      {!p.cityCorporation && <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-600">{L("জাতীয়", "National")}</span>}
+                    </p>
+                    <p className="mt-0.5 text-caption text-neutral-500">{[p.contactName, p.contactPhone, p.contactEmail].filter(Boolean).join(" · ") || L("যোগাযোগের তথ্য নেই", "No contact on file")}</p>
+                    <p className="text-caption text-neutral-500">
+                      {[
+                        p.agreementReference ? `${L("চুক্তি", "Agreement")} ${p.agreementReference}` : L("চুক্তির তথ্য নেই", "No agreement on file"),
+                        p.programs?.length ? `${L("কার্যক্রম", "Programs")}: ${p.programs.map((x) => x.title).join(", ")}` : null,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </p>
+                  </div>
+                  {p.cityCorporation && (
+                    <button
+                      type="button"
+                      onClick={() => setEditing(p)}
+                      className="inline-flex min-h-[36px] shrink-0 items-center self-start rounded-full border border-neutral-200 px-4 text-body-sm font-semibold text-neutral-700 transition-colors hover:border-[#147D64] hover:text-[#147D64] sm:self-auto"
+                    >
+                      {L("সম্পাদনা", "Edit")}
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+            {rows.length > LIST_PREVIEW ? (
+              <div className="flex justify-center border-t border-neutral-100 py-2">
+                <button
+                  type="button"
+                  onClick={() => setShowAll((v) => !v)}
+                  className="inline-flex min-h-[40px] items-center rounded-full px-4 text-body-sm font-semibold text-[#147D64] transition-colors hover:bg-[#F4FBF7]"
+                >
+                  {showAll ? L("কম দেখান", "Show less") : L("আরও দেখান", "Show more")}
+                </button>
+              </div>
+            ) : (
+              <div className="h-2" />
+            )}
+          </>
         )}
-      </Panel>
+      </section>
       {editing && (
         <PartnerForm
           initial={editing === "new" ? null : editing}

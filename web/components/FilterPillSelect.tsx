@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ChevronDown } from "lucide-react";
+import { Check, ChevronDown } from "lucide-react";
 import { Icon } from "@/components/Icon";
 import { cn } from "@/lib/utils";
 
@@ -109,7 +109,7 @@ export function FilterPillSelect({
         onBlur={scheduleClose}
         onKeyDown={handleKeyDown}
         className={cn(
-          "inline-flex min-h-[48px] items-center gap-2 rounded-full border py-2 pl-4 pr-3 text-body-sm transition-colors",
+          "inline-flex min-h-[40px] items-center gap-2 rounded-full border py-1.5 pl-4 pr-3 text-body-sm transition-colors",
           "focus:outline-none focus-visible:shadow-focus",
           active
             ? "border-primary-500 bg-primary-50 text-primary-700"
@@ -128,7 +128,7 @@ export function FilterPillSelect({
           id={listboxId}
           role="listbox"
           aria-label={ariaLabel ?? label}
-          className="absolute left-0 top-full z-20 mt-1 max-h-64 min-w-full overflow-y-auto rounded-lg border border-neutral-200 bg-neutral-0 py-1 shadow-md"
+          className="absolute left-0 top-full z-20 mt-1.5 max-h-[22rem] min-w-full overflow-y-auto rounded-2xl border border-neutral-200 bg-white p-1 shadow-lg"
         >
           {options.map((option, index) => {
             const isSelected = option.value === value;
@@ -144,12 +144,13 @@ export function FilterPillSelect({
                 }}
                 onMouseEnter={() => setHighlightedIndex(index)}
                 className={cn(
-                  "cursor-pointer whitespace-nowrap px-3 py-2 text-body-sm text-neutral-900",
-                  isHighlighted ? "bg-primary-50 text-primary-700" : "hover:bg-neutral-50",
-                  isSelected && "font-semibold"
+                  "flex cursor-pointer items-center justify-between gap-3 whitespace-nowrap rounded-xl px-3 py-2 text-body-sm text-neutral-800",
+                  isHighlighted && "bg-[#F4FBF7]",
+                  isSelected && "font-semibold text-[#147D64]"
                 )}
               >
-                {option.label}
+                <span>{option.label}</span>
+                {isSelected && <Check className="h-4 w-4 shrink-0" aria-hidden="true" />}
               </li>
             );
           })}

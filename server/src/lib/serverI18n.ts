@@ -102,6 +102,9 @@ export type ServerNotificationTemplate =
   | { kind: "ADMIN_PICKUP_REOPENED"; reason?: string | null }
   | { kind: "COLLECTOR_VERIFICATION_REVIEWED"; approved: boolean; rejectionReason?: string | null }
   | { kind: "COLLECTOR_PROFILE_UPDATE_REVIEWED"; approved: boolean; rejectionReason?: string | null }
+  | { kind: "ACCOUNT_REVIEWED"; role: "COLLECTOR" | "DEALER"; decision: "APPROVED" | "REJECTED" | "REVOKED"; reason?: string | null }
+  | { kind: "ACCOUNT_CHANGES_IN_REVIEW"; role: "COLLECTOR" | "DEALER" }
+  | { kind: "WORK_AREA_CHANGE_IN_REVIEW" }
   | { kind: "COMPLAINT_RECEIVED"; complaintCode: string; pickupCode: string }
   | { kind: "COMPLAINT_FILED_AGAINST"; complaintCode: string; pickupCode: string }
   | { kind: "COMPLAINT_REPLIED"; complaintCode: string }
@@ -549,11 +552,55 @@ export function renderNotificationText(
         ? { title: "কালেক্টর যাচাই বাতিল হয়েছে", message: `আপনার কালেক্টর যাচাই আবেদন বাতিল হয়েছে।${reasonSuffix}` }
         : { title: "Collector verification rejected", message: `Your collector verification was rejected.${reasonSuffix}` };
     }
+    case "ACCOUNT_REVIEWED": {
+      const collector = template.role === "COLLECTOR";
+      const reason = template.reason?.trim();
+      const why = reason ? (bn ? ` কারণ: ${reason}` : ` Reason: ${reason}`) : "";
+      if (template.decision === "APPROVED") {
+        return bn
+          ? collector
+            ? { title: "আপনার কালেক্টর অ্যাকাউন্ট অনুমোদিত হয়েছে", message: "আপনার অ্যাকাউন্ট এখন চালু। খোলা পিকআপ দেখতে ও দাম পাঠাতে পারবেন।" }
+            : { title: "আপনার ডিলার অ্যাকাউন্ট অনুমোদিত হয়েছে", message: "আপনার ব্যবসা এখন চালু। কালেক্টররা আপনাকে দেখতে পাবেন, আপনি মাল কিনতে পারবেন।" }
+          : collector
+            ? { title: "Your collector account is approved", message: "Your account is now active. You can see open pickups and send offers." }
+            : { title: "Your dealer account is approved", message: "Your business is now active. Collectors can see you and you can buy scrap." };
+      }
+      if (template.decision === "REVOKED") {
+        return bn
+          ? {
+              title: collector ? "আপনার কালেক্টর অনুমোদন তুলে নেওয়া হয়েছে" : "আপনার ডিলার অনুমোদন তুলে নেওয়া হয়েছে",
+              message: `আপনার অ্যাকাউন্ট এখন বন্ধ।${why} প্রোফাইলের তথ্য ঠিক করে আবার জমা দিন, অ্যাডমিন অনুমোদন দিলে আবার চালু হবে।`,
+            }
+          : {
+              title: collector ? "Your collector approval was withdrawn" : "Your dealer approval was withdrawn",
+              message: `Your account is locked.${why} Update your profile and submit it again. It unlocks once an admin approves it.`,
+            };
+      }
+      return bn
+        ? {
+            title: collector ? "আপনার কালেক্টর আবেদন অনুমোদিত হয়নি" : "আপনার ডিলার আবেদন অনুমোদিত হয়নি",
+            message: `আপনার আবেদন এখন অনুমোদন করা যায়নি।${why} প্রোফাইলের তথ্য ঠিক করে আবার জমা দিন।`,
+          }
+        : {
+            title: collector ? "Your collector application wasn't approved" : "Your dealer application wasn't approved",
+            message: `We couldn't approve your application yet.${why} Update your profile and submit it again.`,
+          };
+    }
+    case "ACCOUNT_CHANGES_IN_REVIEW": {
+      return bn
+        ? { title: "আপনার পরিবর্তন যাচাই হচ্ছে", message: "গুরুত্বপূর্ণ তথ্য বদলেছেন, তাই অ্যাডমিন যাচাই না করা পর্যন্ত অ্যাকাউন্ট সাময়িক বন্ধ থাকবে। অনুমোদন হলে জানিয়ে দেব।" }
+        : { title: "Your changes are being reviewed", message: "You changed important details, so your account is paused until an admin checks them. We'll let you know once it's approved." };
+    }
+    case "WORK_AREA_CHANGE_IN_REVIEW": {
+      return bn
+        ? { title: "নতুন কাজের এলাকা যাচাই হচ্ছে", message: "অ্যাডমিন অনুমোদন না দেওয়া পর্যন্ত আপনি আগের এলাকাতেই কাজ চালিয়ে যেতে পারবেন। অনুমোদন হলে জানিয়ে দেব।" }
+        : { title: "Your new work area is being checked", message: "You can keep working in your current area until an admin approves it. We'll let you know once it's done." };
+    }
     case "COLLECTOR_PROFILE_UPDATE_REVIEWED": {
       if (template.approved) {
         return bn
-          ? { title: "প্রোফাইল পরিবর্তন অনুমোদিত", message: "আপনার প্রোফাইল পরিবর্তনের অনুরোধ অনুমোদন করা হয়েছে।" }
-          : { title: "Profile update approved", message: "Your requested profile update has been approved and applied." };
+          ? { title: "প্রোফাইল পরিবর্তন অনুমোদিত", message: "আপনার পরিবর্তন অনুমোদন হয়েছে এবং এখন থেকে কার্যকর।" }
+          : { title: "Profile update approved", message: "Your changes are approved and now in effect." };
       }
       const reasonSuffix = template.rejectionReason?.trim()
         ? bn
@@ -561,8 +608,8 @@ export function renderNotificationText(
           : ` Reason: ${template.rejectionReason.trim()}`
         : "";
       return bn
-        ? { title: "প্রোফাইল পরিবর্তন বাতিল হয়েছে", message: `আপনার প্রোফাইল পরিবর্তনের অনুরোধ বাতিল হয়েছে।${reasonSuffix} তথ্য মিলিয়ে আবার পাঠান।`.trim() }
-        : { title: "Profile update rejected", message: `Your requested profile update was rejected.${reasonSuffix} Please review your details and resubmit.` };
+        ? { title: "প্রোফাইল পরিবর্তন বাতিল হয়েছে", message: `আপনার প্রোফাইল পরিবর্তনের অনুরোধ বাতিল হয়েছে।${reasonSuffix} আগের তথ্যই থাকছে।`.trim() }
+        : { title: "Profile update rejected", message: `Your requested profile update was rejected.${reasonSuffix} Your earlier details stay in place.` };
     }
     case "COMPLAINT_RECEIVED": {
       const cc = formatOrderCodeForLocale(template.complaintCode, locale);
@@ -820,7 +867,7 @@ export function renderPasswordResetEmailContent(
 export function renderAccountStatusEmailCopy(
   fullName: string,
   action: "BAN" | "UNBAN",
-  role: "USER" | "COLLECTOR",
+  role: "USER" | "COLLECTOR" | "DEALER",
   locale: AppLocale,
   reason?: string,
 ): {
@@ -839,7 +886,9 @@ export function renderAccountStatusEmailCopy(
       action === "BAN"
         ? role === "COLLECTOR"
           ? "আপনার কালেক্টর অ্যাকাউন্ট স্থগিত হয়েছে"
-          : "আপনার সার্কুভো অ্যাকাউন্ট স্থগিত হয়েছে"
+          : role === "DEALER"
+            ? "আপনার ডিলার অ্যাকাউন্ট স্থগিত হয়েছে"
+            : "আপনার সার্কুভো অ্যাকাউন্ট স্থগিত হয়েছে"
         : "আপনার সার্কুভো অ্যাকাউন্ট আবার চালু হয়েছে";
     const message =
       action === "BAN"
@@ -860,7 +909,9 @@ export function renderAccountStatusEmailCopy(
     action === "BAN"
       ? role === "COLLECTOR"
         ? "Your Circuvo collector account has been suspended"
-        : "Your Circuvo account has been suspended"
+        : role === "DEALER"
+          ? "Your Circuvo dealer account has been suspended"
+          : "Your Circuvo account has been suspended"
       : "Your Circuvo account has been reinstated";
   const message =
     action === "BAN"

@@ -116,6 +116,8 @@ export interface CollectorSupplyItem {
   isAvailable: boolean;
   totalWeightKg: number;
   materials: { material: string; weightKg: number }[];
+  /** This dealer already sent an offer the collector hasn't answered yet. */
+  hasPendingOffer?: boolean;
 }
 
 export function getDealersDirectory(category?: string): Promise<{ dealers: DealerDirectoryItem[] }> {

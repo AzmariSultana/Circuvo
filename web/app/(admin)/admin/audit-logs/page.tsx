@@ -4,10 +4,14 @@ import { useL } from "@/lib/useL";
 
 import * as React from "react";
 import { useTranslations } from "next-intl";
-import { ShieldAlert, Clock } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 import { ErrorBanner } from "@/components/ErrorBanner";
-import { RecyclingHeroArtwork } from "@/components/illustrations/EcoIllustrations";
+import { PageContainer } from "@/components/PageContainer";
+import { portalType } from "@/components/portalType";
 import { getAdminGlobalAuditLogs, type AdminAuditLogEntry } from "@/lib/api/admin";
+import { cn } from "@/lib/utils";
+
+const PREVIEW = 20;
 
 export default function AdminAuditLogsPage() {
   const L = useL();
@@ -33,12 +37,14 @@ export default function AdminAuditLogsPage() {
       PRICE: L("দাম", "Price"),
       INBOUND_REQUEST: L("যোগাযোগ অনুরোধ", "Contact request"),
     })[e] ?? e;
+  const roleLabel = (r: string) =>
+    ({ GOVERNMENT: L("সরকারি", "Government"), DEALER: L("ডিলার", "Dealer"), COLLECTOR: L("কালেক্টর", "Collector") } as Record<string, string>)[r] ?? r;
   const [logs, setLogs] = React.useState<AdminAuditLogEntry[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
+  const [showAll, setShowAll] = React.useState(false);
 
   React.useEffect(() => {
-    setIsLoading(true);
     getAdminGlobalAuditLogs(60)
       .then((res) => setLogs(res.logs ?? []))
       .catch((err: unknown) =>
@@ -47,80 +53,80 @@ export default function AdminAuditLogsPage() {
       .finally(() => setIsLoading(false));
   }, [L]);
 
+  const fmt = (iso: string) =>
+    new Intl.DateTimeFormat(L("bn-BD", "en-GB"), { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Dhaka" }).format(new Date(iso));
+  const visible = showAll ? logs : logs.slice(0, PREVIEW);
+
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 flex flex-col gap-6">
-      <section className="relative overflow-hidden rounded-3xl border border-[#D4ECE0] bg-gradient-to-br from-[#FFFFFF] via-[#F2FAF6] to-[#E2F4EB] p-6 lg:p-7 shadow-[0_8px_28px_rgba(11,36,24,0.06)] flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3.5">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#E1F5EB] text-[#00734D] border border-[#BFDFCF] shadow-sm">
-            <ShieldAlert className="h-6 w-6" />
-          </div>
-          <div>
-            <h1 className="font-heading text-h1 font-bold text-neutral-900">
-              {L("প্ল্যাটফর্ম অডিট লগ", "Platform Audit Logs")}
-            </h1>
-            <p className="text-body-sm text-neutral-600">
-              {L("পিকআপ, কালেক্টর, ডিলার ও অভিযোগে অ্যাডমিনের সব কাজের অপরিবর্তনীয় রেকর্ড।", "Immutable trail of administrative actions across pickups, collectors, dealers, and complaints.")}
-            </p>
-          </div>
-        </div>
-        <div className="hidden lg:block w-[200px] shrink-0 -my-3 pointer-events-none select-none">
-          <RecyclingHeroArtwork className="w-full h-auto" />
+    <PageContainer className="max-w-7xl py-8 lg:py-10">
+      <section className={cn(portalType.headerCard, "mb-6")}>
+        <div className="relative z-10">
+          <h1 className={portalType.pageTitle}>{L("অডিট লগ", "Audit log")}</h1>
+          <p className={portalType.pageIntro}>
+            {L(
+              "পিকআপ, কালেক্টর, ডিলার, অভিযোগ ও সেটিংসে কে কী বদলেছেন তার স্থায়ী রেকর্ড।",
+              "A permanent record of who changed what across pickups, collectors, dealers, complaints and settings.",
+            )}
+          </p>
         </div>
       </section>
 
-      {error && <ErrorBanner>{error}</ErrorBanner>}
+      {error && <ErrorBanner className="mb-4">{error}</ErrorBanner>}
 
-      <section className="rounded-2xl border border-neutral-200 bg-white shadow-sm overflow-hidden">
-        {isLoading ? (
-          <div className="p-6 space-y-3 animate-pulse">
-            {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="h-14 rounded-xl bg-neutral-100" />
-            ))}
-          </div>
-        ) : logs.length === 0 ? (
-          <div className="p-10 text-center text-body-sm text-neutral-500">
-            {L("এখনো কোনো অ্যাডমিন কার্যক্রম রেকর্ড হয়নি।", "No administrative audit events recorded yet.")}
-          </div>
-        ) : (
-          <div className="divide-y divide-neutral-200">
-            {logs.map((entry) => (
-              <div
-                key={entry.id}
-                className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between"
-              >
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-md bg-primary-50 px-3 py-1 font-data text-caption font-bold text-primary-800 border border-primary-200">
+      {isLoading ? (
+        <div className="rounded-3xl border border-[#DFECE5] bg-white px-5 py-6 text-body-sm text-neutral-500 shadow-sm sm:px-6">
+          {L("লোড হচ্ছে...", "Loading...")}
+        </div>
+      ) : logs.length === 0 ? (
+        <div className="flex items-center gap-3 rounded-3xl border border-[#DFECE5] bg-white px-5 py-6 shadow-sm sm:px-6">
+          <ShieldCheck className="h-5 w-5 shrink-0 text-neutral-300" aria-hidden="true" />
+          <p className="text-body-sm text-neutral-600">{L("এখনো কোনো কাজ রেকর্ড হয়নি।", "Nothing recorded yet.")}</p>
+        </div>
+      ) : (
+        <section className="overflow-hidden rounded-3xl border border-[#DFECE5] bg-white shadow-sm">
+          <ul className="divide-y divide-neutral-100">
+            {visible.map((entry) => (
+              <li key={entry.id} className="flex flex-col gap-1 px-5 py-3.5 sm:flex-row sm:items-start sm:justify-between sm:gap-4 sm:px-6">
+                <div className="min-w-0">
+                  <p className="flex flex-wrap items-center gap-2">
+                    <span className="text-body-sm font-semibold text-neutral-900">
                       {tAudit.has(`actions.${entry.action}`) ? tAudit(`actions.${entry.action}`) : entry.action}
                     </span>
-                    <span className="text-body-sm font-semibold text-neutral-900">
-                      {entityLabel(entry.entityType)} · <code className="font-data text-caption">{entry.entityId.slice(0, 10)}</code>
+                    <span className="text-caption text-neutral-500">
+                      {entityLabel(entry.entityType)} · {entry.entityId.slice(0, 10)}
                     </span>
-                  </div>
+                  </p>
                   {entry.reason && (
-                    <p className="text-caption text-neutral-600 mt-1">{L("কারণ", "Reason")}: {entry.reason}</p>
+                    <p className="text-caption text-neutral-600 break-words">
+                      {L("কারণ", "Reason")}: {entry.reason}
+                    </p>
                   )}
                 </div>
-
-                <div className="text-left sm:text-right text-caption text-neutral-500">
+                <div className="shrink-0 text-caption sm:text-right">
                   <p className="font-semibold text-neutral-800">
                     {entry.admin?.fullName || L("অ্যাডমিন", "Admin")}
                     {entry.actorRole && entry.actorRole !== "ADMIN" && (
-                      <span className="ml-2 rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] font-semibold text-neutral-700">
-                        {({ GOVERNMENT: L("সরকারি", "Government"), DEALER: L("ডিলার", "Dealer"), COLLECTOR: L("কালেক্টর", "Collector") } as Record<string, string>)[entry.actorRole] ?? entry.actorRole}
-                      </span>
+                      <span className="ml-2 rounded-full bg-neutral-100 px-2 py-0.5 font-semibold text-neutral-600">{roleLabel(entry.actorRole)}</span>
                     )}
                   </p>
-                  <p className="inline-flex items-center gap-1 font-data">
-                    <Clock className="h-3 w-3" />
-                    {new Date(entry.createdAt).toLocaleString(L("bn-BD", "en-GB"), { timeZone: "Asia/Dhaka" })}
-                  </p>
+                  <p className="text-neutral-500">{fmt(entry.createdAt)}</p>
                 </div>
-              </div>
+              </li>
             ))}
-          </div>
-        )}
-      </section>
-    </div>
+          </ul>
+          {logs.length > PREVIEW && (
+            <div className="flex justify-center border-t border-neutral-100 py-2">
+              <button
+                type="button"
+                onClick={() => setShowAll((v) => !v)}
+                className="inline-flex min-h-[40px] items-center rounded-full px-4 text-body-sm font-semibold text-[#147D64] transition-colors hover:bg-[#F4FBF7]"
+              >
+                {showAll ? L("কম দেখুন", "Show less") : L("আরও দেখুন", "Show more")}
+              </button>
+            </div>
+          )}
+        </section>
+      )}
+    </PageContainer>
   );
 }

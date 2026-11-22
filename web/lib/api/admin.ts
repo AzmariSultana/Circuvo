@@ -1491,6 +1491,50 @@ export function getAdminGlobalAuditLogs(limit = 50): Promise<{ logs: AdminAuditL
 }
 
 
+export function banDealer(
+  id: string,
+  action: "BAN" | "UNBAN",
+  reason?: string,
+): Promise<{ user: { id: string; isBanned: boolean; bannedAt: string | null } }> {
+  return authFetch(`/admin/dealers/${id}/ban`, {
+    method: "POST",
+    body: JSON.stringify({ action, reason }),
+    headers: { "x-csrf-token": readCsrfToken() },
+  });
+}
+
+export interface AdminDealerDetail {
+  dealer: Omit<AdminDealerRow, "stats" | "_count"> & {
+    avatarUrl: string | null;
+    bannedAt: string | null;
+    isEmailVerified: boolean;
+    dealerProfile: (NonNullable<AdminDealerRow["dealerProfile"]> & {
+      verificationRejectionReason: string | null;
+      verificationReviewedAt: string | null;
+      acceptedCategories: string[];
+      buyingRates: Record<string, number> | null;
+    }) | null;
+  };
+  /** By transaction status (PENDING, ACCEPTED, REJECTED…): count, kg and taka. */
+  totals: Record<string, { count: number; kg: number; bdt: number }>;
+  recentTransactions: {
+    id: string;
+    status: string;
+    totalWeightKg: number;
+    totalAmountBdt: number;
+    initiatedBy: string;
+    createdAt: string;
+    completedAt: string | null;
+    collector: { id: string; fullName: string };
+  }[];
+  inventory: { material: string; weightKg: number; storageLocation: string | null }[];
+  auditLogs: { id: string; action: string; reason: string | null; createdAt: string; admin?: { fullName: string } | null }[];
+}
+
+export function getAdminDealerDetail(id: string): Promise<AdminDealerDetail> {
+  return authFetch<AdminDealerDetail>(`/admin/dealers/${id}`);
+}
+
 // --- Call center -------------------------------------------------------------------------------
 
 export type CallCenterReason =

@@ -58,3 +58,38 @@ input[type=number] {
 html[lang="bn"] .font-data {
   font-family: var(--font-bengali), var(--font-data), ui-monospace, monospace;
 }
+
+/* Legal documents (terms, privacy, refund): clauses numbered 1.1, 1.2 under their section,
+   in Bangla digits on Bangla pages. Section numbers come from the page (counter-set). */
+.legal-doc section {
+  counter-reset: clause;
+}
+.legal-doc section ul {
+  list-style: none;
+  padding-left: 0;
+}
+.legal-doc section ul > li {
+  counter-increment: clause;
+  position: relative;
+  padding-left: 2.75rem;
+}
+.legal-doc section ul > li + li {
+  margin-top: 0.5rem;
+}
+.legal-doc section ul > li::before {
+  content: counter(sec) "." counter(clause);
+  position: absolute;
+  left: 0;
+  font-weight: 600;
+  color: #526b62;
+  font-variant-numeric: tabular-nums;
+}
+.legal-doc[data-bn="true"] section ul > li::before {
+  content: counter(sec, bengali) "." counter(clause, bengali);
+}
+@media print {
+  .legal-doc {
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+}

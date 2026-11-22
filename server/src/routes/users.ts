@@ -3,6 +3,7 @@ import { OPEN_HANDOVER_STATUSES } from "../lib/handoverStatus";
 import multer, { MulterError } from "multer";
 import { Prisma, type CollectorProfile, type DealerProfile, type User, type CollectorProfileUpdateRequest } from "@prisma/client";
 import { releaseActiveWork } from "../lib/releaseActiveWork";
+import { changedSensitiveFields, countActiveCollectorJobs, sendCollectorChangesForReview, splitWorkAreaChange } from "../lib/collectorReview";
 import { dhakaDayKey, startOfTodayInDhaka } from "../lib/dhakaTime";
 import { prisma } from "../lib/prisma";
 import { requireAuth, requireRole, requireSession } from "../lib/rbac";
@@ -244,6 +245,12 @@ usersRouter.patch(
     // write directly to CollectorProfile so verification queues & lock checks see their real data.
     if (!existingProfile || existingProfile.verificationStatus !== "APPROVED") {
       const updatedProfile = await prisma.$transaction(async (tx) => {
+        // A document sent for review earlier is kept when the whole application is resubmitted.
+        const pendingReview = await tx.collectorProfileUpdateRequest.findFirst({
+          where: { collectorId: userId, status: "PENDING" },
+          select: { requestedChanges: true },
+        });
+        const reviewedDoc = (pendingReview?.requestedChanges as { verificationDocumentUrl?: unknown } | null)?.verificationDocumentUrl;
         const saved = await tx.collectorProfile.upsert({
           where: { userId },
           create: {
@@ -253,6 +260,7 @@ usersRouter.patch(
           },
           update: {
             ...profileFields,
+            ...(typeof reviewedDoc === "string" ? { verificationDocumentUrl: reviewedDoc } : {}),
             verificationStatus: "PENDING",
             verificationRejectionReason: null,
             verificationReviewedAt: null,
@@ -284,36 +292,43 @@ usersRouter.patch(
       return;
     }
 
-    // Already APPROVED collectors submit a change request for admin review.
-    const existingPendingRequest = await prisma.collectorProfileUpdateRequest.findFirst({
-      where: {
-        collectorId: userId,
-        status: "PENDING",
-      },
+    // Already APPROVED. Identity and vehicle details go back to review and pause the account.
+    // Where they work (base, city, a wide range) goes to review too, but they keep working in the
+    // approved area meanwhile. Small changes (narrower range, area label) save at once.
+    const { vehicleType, vehicleNumber, licenseNumber, nidNumber, ...workArea } = profileFields;
+    const sensitive = changedSensitiveFields(existingProfile, { vehicleType, vehicleNumber, licenseNumber, nidNumber });
+    const pause = Object.keys(sensitive).length > 0;
+    if (pause && (await countActiveCollectorJobs(userId)) > 0) {
+      sendError(res, 409, "FINISH_ACTIVE_JOBS_FIRST", "Finish your current pickups before changing these details.");
+      return;
+    }
+    const owner = await prisma.user.findUnique({ where: { id: userId }, select: { cityCorporation: true } });
+    const { direct, review } = splitWorkAreaChange(
+      { ...existingProfile, cityCorporation: owner?.cityCorporation ?? null },
+      { ...workArea, ...(cityCorporation !== undefined ? { cityCorporation } : {}) },
+    );
+    const { cityCorporation: directCity, ...directProfile } = direct;
+
+    const saved = await prisma.$transaction(async (tx) => {
+      const profile = await tx.collectorProfile.update({ where: { userId }, data: directProfile });
+      if (directCity !== undefined) {
+        await tx.user.update({ where: { id: userId }, data: { cityCorporation: directCity } });
+      }
+      return profile;
     });
 
-    if (existingPendingRequest) {
-      await prisma.collectorProfileUpdateRequest.update({
-        where: { id: existingPendingRequest.id },
-        data: {
-          requestedChanges: parsed.data as Prisma.InputJsonValue,
-        },
-      });
-    } else {
-      await prisma.collectorProfileUpdateRequest.create({
-        data: {
-          collectorId: userId,
-          status: "PENDING",
-          requestedChanges: parsed.data as Prisma.InputJsonValue,
-        },
-      });
+    const forReview = { ...sensitive, ...review };
+    if (Object.keys(forReview).length === 0) {
+      void invalidateAdminOverviewCache();
+      sendData(res, 200, { collectorProfile: toPublicCollectorProfile(saved), mode: "DIRECT" });
+      return;
     }
 
-    // Bump the profile's updatedAt so the admin review list (sorted by it in SQL) surfaces this collector first.
-    await prisma.collectorProfile.updateMany({ where: { userId }, data: { updatedAt: new Date() } });
-    void invalidateAdminOverviewCache();
-
-    sendData(res, 200, { collectorProfile: toPublicCollectorProfile(existingProfile), mode: "UPDATE_REQUEST" });
+    await sendCollectorChangesForReview(userId, forReview, { pause });
+    sendData(res, 200, {
+      collectorProfile: toPublicCollectorProfile(pause ? { ...saved, verificationStatus: "PENDING" } : saved),
+      mode: pause ? "UPDATE_REQUEST" : "AREA_REVIEW",
+    });
   }),
 );
 
@@ -360,6 +375,22 @@ usersRouter.post(
     } catch (err) {
       logger.error({ err }, "Cloudinary verification document upload failed");
       sendError(res, 502, "UPLOAD_FAILED", "Couldn't upload that document. Please try again.");
+      return;
+    }
+
+    const current = await prisma.collectorProfile.findUnique({ where: { userId: req.user!.id } });
+    if (current?.verificationStatus === "APPROVED") {
+      // A new document for an approved collector is a sensitive change: it waits for review.
+      if ((await countActiveCollectorJobs(req.user!.id)) > 0) {
+        sendError(res, 409, "FINISH_ACTIVE_JOBS_FIRST", "Finish your current pickups before changing these details.");
+        return;
+      }
+      await sendCollectorChangesForReview(req.user!.id, { verificationDocumentUrl: docUrl });
+      sendData(res, 200, {
+        verificationDocumentUrl: current.verificationDocumentUrl,
+        collectorProfile: toPublicCollectorProfile({ ...current, verificationStatus: "PENDING" }),
+        mode: "UPDATE_REQUEST",
+      });
       return;
     }
 

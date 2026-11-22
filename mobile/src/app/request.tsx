@@ -1,9 +1,9 @@
 import { Image } from "expo-image";
 import { useProfile } from "@/features/profile/hooks";
 import { router, Stack, useLocalSearchParams } from "expo-router";
-import { BadgeCheck, ScanSearch, X } from "lucide-react-native";
+import { BadgeCheck, PhoneCall, ScanSearch, X } from "lucide-react-native";
 import { useState, type ReactNode } from "react";
-import { StyleSheet, View } from "react-native";
+import { Linking, StyleSheet, View } from "react-native";
 
 import type { UploadFile } from "@/api/client";
 import type { CreatePickupInput, WasteCategory } from "@/api/pickups";
@@ -18,6 +18,7 @@ import { DatePicker, toPickupDate } from "@/features/pickups/request/DatePicker"
 import { MAX_PHOTOS, PhotoPicker } from "@/features/pickups/request/PhotoPicker";
 import { useScan } from "@/features/scan/hooks";
 import { useT } from "@/i18n/I18nProvider";
+import { env } from "@/lib/env";
 import { errorMessage } from "@/lib/errors";
 import { resolveImageUrl } from "@/lib/media";
 import { useTheme } from "@/theme/ThemeProvider";
@@ -166,6 +167,22 @@ export default function RequestPickup() {
             </View>
           </Card>
         )}
+
+        {/* The call center answers this helpline and can book the pickup for the household. */}
+        <Card
+          onPress={() => void Linking.openURL(`tel:${env.supportHotline.replace(/[^\d+]/g, "")}`)}
+          style={styles.scanPrompt}
+          accessibilityRole="link"
+          accessibilityLabel={`${t.request.byPhone} ${t.request.byPhoneBody(env.supportHotline)}`}
+        >
+          <PhoneCall size={22} color={accent.text} strokeWidth={iconStroke} aria-hidden />
+          <View style={styles.headerText}>
+            <Text variant="smallStrong">{t.request.byPhone}</Text>
+            <Text variant="small" tone="muted">
+              {t.request.byPhoneBody(env.supportHotline)}
+            </Text>
+          </View>
+        </Card>
 
         <Section number="01" title={t.request.materials} hint={t.request.materialsHint}>
           <CategoryPicker value={categories} onChange={setCategories} />

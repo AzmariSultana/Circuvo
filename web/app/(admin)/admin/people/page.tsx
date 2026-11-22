@@ -9,10 +9,11 @@ import { useIsLargeScreen } from "@/hooks/useIsLargeScreen";
 import { cn } from "@/lib/utils";
 import { Modal } from "@/components/Modal";
 import { PageContainer } from "@/components/PageContainer";
-import { PageHeader } from "@/components/PageHeader";
+import { portalType } from "@/components/portalType";
 import { CollectorsTab } from "./_components/CollectorsTab";
 import { HouseholdsTab } from "./_components/HouseholdsTab";
 import { DealersPanel } from "../dealers/_components/DealersPanel";
+import { DealerDetailPanel } from "../dealers/_components/DealerDetailPanel";
 import { GovernmentTab } from "../settings/_components/GovernmentTab";
 import { PersonDetailPanel } from "./_components/PersonDetailPanel";
 
@@ -55,20 +56,21 @@ function PeopleContent() {
     [pathname, router, searchParams],
   );
 
-  // Only collectors and households open the person panel; dealers and officers have their own cards.
-  const hasSidePanel = isLargeScreen && Boolean(selectedId) && (tab === "collectors" || tab === "households");
+  // Collectors, households and dealers open an Inspect panel; officers have their own cards.
+  const hasSidePanel = isLargeScreen && Boolean(selectedId) && tab !== "government";
   const personKind = tab === "households" ? "household" : "collector";
 
   return (
     <PageContainer className="py-8 lg:py-10 max-w-7xl">
-      <div className="relative overflow-hidden rounded-3xl border border-[#D4ECE0] bg-gradient-to-br from-[#FFFFFF] via-[#F2FAF6] to-[#E2F4EB] p-5 sm:p-6 lg:p-7 shadow-[0_8px_28px_rgba(11,36,24,0.06)] flex flex-wrap items-center justify-between gap-4 mb-6">
-        <div className="max-w-2xl">
-          <PageHeader title={t("title")} subtitle={t("subtitle")} className="mb-0" />
+      <section className={cn(portalType.headerCard, "mb-6")}>
+        <div className="relative z-10">
+          <h1 className={portalType.pageTitle}>{t("title")}</h1>
+          <p className={portalType.pageIntro}>{t("subtitle")}</p>
         </div>
         <div
           role="tablist"
           aria-label={t("title")}
-          className="inline-flex flex-wrap gap-1 rounded-xl border border-[#D4ECE0] bg-white p-1 shadow-sm"
+          className="relative z-10 mt-4 inline-flex flex-wrap rounded-full border border-[#DFECE5] bg-white p-1"
         >
           {TABS.map((key) => (
             <button
@@ -85,15 +87,15 @@ function PeopleContent() {
                 })
               }
               className={cn(
-                "min-h-[48px] rounded-lg px-5 text-body-sm font-semibold transition-colors focus-visible:outline-none focus-visible:shadow-focus",
-                tab === key ? "bg-role-admin-700 text-white" : "text-neutral-700 hover:bg-neutral-50",
+                "min-h-[36px] rounded-full px-4 text-body-sm font-semibold transition-colors focus-visible:outline-none focus-visible:shadow-focus",
+                tab === key ? "bg-[#147D64] text-white" : "text-neutral-600 hover:bg-[#F4FBF7]",
               )}
             >
               {t(`tabs.${key}`)}
             </button>
           ))}
         </div>
-      </div>
+      </section>
 
       <div
         className={cn(
@@ -114,7 +116,12 @@ function PeopleContent() {
               onPersonMutated={() => setDetailRefreshNonce((n) => n + 1)}
             />
           ) : tab === "dealers" ? (
-            <DealersPanel embedded />
+            <DealersPanel
+              embedded
+              selectedId={selectedId}
+              onSelect={(id) => updateUrlParams({ id: selectedId === id ? null : id })}
+              onMutated={() => setDetailRefreshNonce((n) => n + 1)}
+            />
           ) : tab === "government" ? (
             <GovernmentTab accountsOnly />
           ) : (
@@ -131,19 +138,36 @@ function PeopleContent() {
 
         {/* Desktop (lg+) sticky Person Detail panel */}
         {hasSidePanel && selectedId && (
-          <aside className="sticky top-6 rounded-xl border border-neutral-200 bg-white overflow-hidden max-h-[calc(100vh-3rem)] overflow-y-auto">
-            <PersonDetailPanel
-              key={`${personKind}:${selectedId}:${detailRefreshNonce}`}
-              kind={personKind}
-              personId={selectedId}
-              showCloseButton
-              onClose={() => updateUrlParams({ id: null })}
-            />
+          <aside className="sticky top-6 max-h-[calc(100vh-3rem)] overflow-hidden overflow-y-auto rounded-3xl border border-[#DFECE5] bg-white shadow-sm">
+            {tab === "dealers" ? (
+              <DealerDetailPanel
+                key={`dealer:${selectedId}:${detailRefreshNonce}`}
+                dealerId={selectedId}
+                onClose={() => updateUrlParams({ id: null })}
+              />
+            ) : (
+              <PersonDetailPanel
+                key={`${personKind}:${selectedId}:${detailRefreshNonce}`}
+                kind={personKind}
+                personId={selectedId}
+                showCloseButton
+                onClose={() => updateUrlParams({ id: null })}
+              />
+            )}
           </aside>
         )}
       </div>
 
       {/* Mobile / Tablet (<1024px) Person Detail modal */}
+      {selectedId && !isLargeScreen && tab === "dealers" && (
+        <Modal isOpen onClose={() => updateUrlParams({ id: null })} title={t("detail.title")} maxWidthClassName="max-w-2xl">
+          <DealerDetailPanel
+            key={`dealer:${selectedId}:${detailRefreshNonce}`}
+            dealerId={selectedId}
+            onClose={() => updateUrlParams({ id: null })}
+          />
+        </Modal>
+      )}
       {selectedId && !isLargeScreen && (tab === "collectors" || tab === "households") && (
         <Modal
           isOpen

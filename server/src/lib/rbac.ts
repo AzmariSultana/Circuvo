@@ -3,6 +3,7 @@ import type { Role, CityCorporation } from "@prisma/client";
 import { verifyAccessToken } from "./jwt";
 import { sendError } from "./apiResponse";
 import { cookieNames, portalForRole, requestPortal } from "./cookies";
+import { approvalGate } from "./accountApproval";
 
 declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace
@@ -55,9 +56,12 @@ function authenticate(req: Request, res: Response, next: NextFunction, allowInco
   next();
 }
 
-/** Signed in, email verified, no pending forced password change. Use for everything. */
+/**
+ * Signed in, email verified, no pending forced password change, and (collectors and dealers)
+ * approved by an admin unless the route is part of finishing the profile. Use for everything.
+ */
 export function requireAuth(req: Request, res: Response, next: NextFunction): void {
-  authenticate(req, res, next, false);
+  authenticate(req, res, () => void approvalGate(req, res, next), false);
 }
 
 /**

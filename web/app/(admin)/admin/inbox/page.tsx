@@ -22,14 +22,10 @@ import { resolveApiError } from "@/lib/apiError";
 import { useRequireRole } from "@/lib/auth/AuthContext";
 import { useCursorPagination } from "@/hooks/useCursorPagination";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/Button";
-import { Card } from "@/components/Card";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { FilterPillSelect } from "@/components/FilterPillSelect";
-import { Input } from "@/components/Input";
-import { LoadMoreButton } from "@/components/LoadMoreButton";
 import { PageContainer } from "@/components/PageContainer";
-import { PageHeader } from "@/components/PageHeader";
+import { portalType } from "@/components/portalType";
 import { formatAdminNumber } from "../_lib/format";
 import {
   CashDisputeModal,
@@ -71,6 +67,7 @@ function InboxContent() {
   const searchParams = useSearchParams();
 
   const tInbox = useTranslations("adminInbox");
+  const tCommon = useTranslations("common");
   const tComplaints = useTranslations("adminComplaints");
   const tCollectors = useTranslations("adminCollectors");
   const tErrors = useTranslations("apiErrors");
@@ -257,125 +254,127 @@ function InboxContent() {
         ? resolveApiError(inboxLoadError, tErrors, tFields, tInbox("errors.loadFailed"))
         : null);
 
+  const showMoreBtn = (onClick: () => void, loading: boolean) => (
+    <div className="flex justify-center border-t border-neutral-100 py-2">
+      <button
+        type="button"
+        onClick={onClick}
+        disabled={loading}
+        className="inline-flex min-h-[40px] items-center rounded-full px-4 text-body-sm font-semibold text-[#147D64] transition-colors hover:bg-[#F4FBF7] disabled:opacity-60"
+      >
+        {loading ? tCommon("loadingMore") : tCommon("showMore")}
+      </button>
+    </div>
+  );
+  const quietBox = (icon: React.ReactNode, title: string, description?: string) => (
+    <div className="flex items-start gap-3 rounded-3xl border border-[#DFECE5] bg-white px-5 py-6 shadow-sm sm:px-6">
+      {icon}
+      <div>
+        <p className="text-body-sm font-semibold text-neutral-800">{title}</p>
+        {description && <p className="text-caption text-neutral-500">{description}</p>}
+      </div>
+    </div>
+  );
+  const loadingBox = (
+    <div className="rounded-3xl border border-[#DFECE5] bg-white px-5 py-6 text-body-sm text-neutral-500 shadow-sm sm:px-6">{tInbox("loading")}</div>
+  );
+
   return (
     <PageContainer className="py-8 lg:py-10 max-w-7xl">
-      <div className="relative overflow-hidden rounded-3xl border border-[#D4ECE0] bg-gradient-to-br from-[#FFFFFF] via-[#F2FAF6] to-[#E2F4EB] p-5 sm:p-6 lg:p-7 shadow-[0_8px_28px_rgba(11,36,24,0.06)] flex flex-wrap items-center justify-between gap-4 mb-6">
-        <div className="max-w-2xl">
-          <PageHeader title={tInbox("title")} subtitle={tInbox("subtitle")} className="mb-0" />
+      <section className={cn(portalType.headerCard, "mb-6")}>
+        <div className="relative z-10 flex items-start justify-between gap-4">
+          <div className="min-w-0">
+            <h1 className={portalType.pageTitle}>{tInbox("title")}</h1>
+            <p className={portalType.pageIntro}>{tInbox("subtitle")}</p>
+          </div>
+          <button
+            type="button"
+            onClick={refreshActiveView}
+            disabled={isRefreshing}
+            aria-label={tInbox("refresh")}
+            title={tInbox("refresh")}
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-neutral-200 bg-white text-neutral-600 transition-colors hover:text-[#147D64] disabled:opacity-60"
+          >
+            <RefreshCw className={cn("h-4 w-4", isRefreshing && "animate-spin")} aria-hidden="true" />
+          </button>
         </div>
-        <Button
-          variant="secondary"
-          className="min-h-[48px] bg-white gap-2 shrink-0"
-          onClick={refreshActiveView}
-          disabled={isRefreshing}
-        >
-          <RefreshCw
-            className={cn("h-4 w-4", isRefreshing && "animate-spin")}
-            aria-hidden="true"
-          />
-          <span>{tInbox("refresh")}</span>
-        </Button>
-      </div>
 
-      {/* Queue Tabs + Live Counts */}
-      <div
-        role="tablist"
-        aria-label={tInbox("title")}
-        className="flex flex-wrap items-center gap-2 mb-4"
-      >
-        {QUEUE_TABS.map((tab) => {
-          const isSelected = activeQueue === tab;
-          const count = readTabCount(tab);
-          return (
-            <button
-              key={tab}
-              type="button"
-              role="tab"
-              aria-selected={isSelected}
-              onClick={() =>
-                updateUrlParams({
-                  queue: tab === "ALL" ? null : tab,
-                  mode: null,
-                })
-              }
-              className={cn(
-                "inline-flex min-h-[48px] items-center gap-2 rounded-lg border px-4 text-body-sm font-semibold transition-colors focus-visible:outline-none focus-visible:shadow-focus",
-                isSelected
-                  ? "border-role-admin-700 bg-role-admin-700 text-white"
-                  : "border-neutral-300 bg-white text-neutral-800 hover:bg-neutral-50",
-              )}
-            >
-              <span>{tInbox(`queues.${tab}`)}</span>
-              {count !== null && (
-                <span
+        {/* Queue tabs with live counts */}
+        <div
+          role="tablist"
+          aria-label={tInbox("title")}
+          className="relative z-10 mt-4 flex w-fit max-w-full overflow-x-auto rounded-full border border-[#DFECE5] bg-white p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          {QUEUE_TABS.map((tab) => {
+            const isSelected = activeQueue === tab;
+            const count = readTabCount(tab);
+            const urgent =
+              count !== null &&
+              count > 0 &&
+              (tab === "cashDisputes" || tab === "complaints" || (tab === "support" && (counts?.supportUnread ?? 0) > 0));
+            return (
+              <button
+                key={tab}
+                type="button"
+                role="tab"
+                aria-selected={isSelected}
+                onClick={() => updateUrlParams({ queue: tab === "ALL" ? null : tab, mode: null })}
+                className={cn(
+                  "inline-flex min-h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-body-sm font-semibold transition-colors focus-visible:outline-none focus-visible:shadow-focus",
+                  isSelected ? "bg-[#147D64] text-white" : "text-neutral-600 hover:bg-[#F4FBF7]",
+                )}
+              >
+                <span>{tInbox(`queues.${tab}`)}</span>
+                {count !== null && (
+                  <span
+                    className={cn(
+                      "tabular-nums text-caption",
+                      isSelected ? "text-white/80" : urgent ? "font-bold text-error-700" : "text-neutral-400",
+                    )}
+                  >
+                    {formatAdminNumber(count, locale)}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {!isSupportTab && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <p className="text-caption text-neutral-500">{tInbox("sla.legend")}</p>
+          {activeQueue === "complaints" && (
+            <div className="inline-flex rounded-full border border-[#DFECE5] bg-white p-1">
+              {[
+                { on: !isHistoryMode, label: tInbox("complaintsView.openQueue"), mode: null },
+                { on: isHistoryMode, label: tInbox("complaintsView.historySearch"), mode: "history" },
+              ].map((b) => (
+                <button
+                  key={b.label}
+                  type="button"
+                  aria-pressed={b.on}
+                  onClick={() => updateUrlParams({ mode: b.mode })}
                   className={cn(
-                    "inline-flex min-w-[24px] items-center justify-center rounded-full px-2 py-0 font-data tabular-nums text-caption font-bold",
-                    isSelected
-                      ? "bg-white text-role-admin-900"
-                      : count > 0 &&
-                          (tab === "cashDisputes" ||
-                            tab === "complaints" ||
-                            (tab === "support" && (counts?.supportUnread ?? 0) > 0))
-                        ? "bg-error-50 text-error-700"
-                        : "bg-neutral-100 text-neutral-800",
+                    "inline-flex min-h-[32px] items-center rounded-full px-3.5 text-caption font-semibold transition-colors",
+                    b.on ? "bg-[#147D64] text-white" : "text-neutral-600 hover:bg-[#F4FBF7]",
                   )}
                 >
-                  {formatAdminNumber(count, locale)}
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* SLA Guidance & Complaints History Mode Toggle */}
-      {!isSupportTab && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-neutral-200 bg-white px-4 py-3 mb-6">
-          <p className="text-caption text-neutral-700">{tInbox("sla.legend")}</p>
-
-          {activeQueue === "complaints" && (
-            <div className="inline-flex rounded-lg border border-neutral-200 bg-neutral-50 p-1 gap-1">
-              <button
-                type="button"
-                aria-pressed={!isHistoryMode}
-                onClick={() => updateUrlParams({ mode: null })}
-                className={cn(
-                  "min-h-[48px] rounded-md px-3 text-caption font-semibold transition-colors",
-                  !isHistoryMode
-                    ? "bg-role-admin-700 text-white"
-                    : "text-neutral-700 hover:bg-white",
-                )}
-              >
-                {tInbox("complaintsView.openQueue")}
-              </button>
-              <button
-                type="button"
-                aria-pressed={isHistoryMode}
-                onClick={() => updateUrlParams({ mode: "history" })}
-                className={cn(
-                  "min-h-[48px] rounded-md px-3 text-caption font-semibold transition-colors",
-                  isHistoryMode
-                    ? "bg-role-admin-700 text-white"
-                    : "text-neutral-700 hover:bg-white",
-                )}
-              >
-                {tInbox("complaintsView.historySearch")}
-              </button>
+                  {b.label}
+                </button>
+              ))}
             </div>
           )}
         </div>
       )}
 
       {successMsg && (
-        <div
-          role="status"
-          className="mb-6 rounded-xl border border-success-500 bg-success-50 p-4 text-body-sm font-medium text-success-700"
-        >
+        <div role="status" className="mb-4 rounded-2xl bg-[#EAF7F0] px-4 py-2.5 text-body-sm font-semibold text-[#147D64]">
           {successMsg}
         </div>
       )}
       {activeError && (
-        <ErrorBanner title={tComplaints("actionFailed")} className="mb-6">
+        <ErrorBanner title={tComplaints("actionFailed")} className="mb-4">
           {activeError}
         </ErrorBanner>
       )}
@@ -389,17 +388,19 @@ function InboxContent() {
               e.preventDefault();
               setHistorySearch(historySearchDraft.trim());
             }}
-            className="flex flex-wrap items-center gap-3 mb-6"
+            className="mb-4 flex flex-wrap items-center gap-2"
+            role="search"
           >
-            <Input
-              value={historySearchDraft}
-              onChange={(e) => setHistorySearchDraft(e.target.value)}
-              placeholder={tComplaints("filters.searchPlaceholder")}
-              aria-label={tComplaints("filters.searchPlaceholder")}
-              icon={<Search className="h-4 w-4 text-neutral-400" />}
-              wrapperClassName="min-w-[220px] flex-1 max-w-md"
-              className="min-h-[48px]"
-            />
+            <div className="relative w-full sm:w-72">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" aria-hidden="true" />
+              <input
+                value={historySearchDraft}
+                onChange={(e) => setHistorySearchDraft(e.target.value)}
+                placeholder={tComplaints("filters.searchPlaceholder")}
+                aria-label={tComplaints("filters.searchPlaceholder")}
+                className="h-10 w-full rounded-full border border-neutral-200 bg-white pl-9 pr-3 text-body-sm text-neutral-900 outline-none focus:border-[#147D64] focus:ring-2 focus:ring-[#147D64]/15"
+              />
+            </div>
             <FilterPillSelect
               label={tComplaints("filters.statusLabel")}
               value={historyStatus}
@@ -407,62 +408,45 @@ function InboxContent() {
               onChange={setHistoryStatus}
               active={historyStatus !== "ALL"}
             />
-            <Button type="submit" variant="secondary" className="min-h-[48px] bg-white">
-              {tComplaints("filters.apply")}
-            </Button>
+            <button type="submit" className="sr-only">{tComplaints("filters.apply")}</button>
           </form>
 
           {isHistoryInitialLoading ? (
-            <div className="rounded-xl border border-neutral-200 bg-white p-8 text-center text-neutral-600">
-              {tInbox("loading")}
-            </div>
+            loadingBox
           ) : historyComplaints.length === 0 ? (
-            <Card className="py-16 text-center flex flex-col items-center justify-center bg-white border border-dashed border-neutral-300 shadow-none rounded-xl">
-              <MessageSquare className="w-12 h-12 text-neutral-400 mb-4" aria-hidden="true" />
-              <p className="text-body font-medium text-neutral-900">{tComplaints("empty.title")}</p>
-              <p className="text-body-sm text-neutral-600 mt-1">
-                {tComplaints("empty.description")}
-              </p>
-            </Card>
+            quietBox(
+              <MessageSquare className="mt-0.5 h-5 w-5 shrink-0 text-neutral-300" aria-hidden="true" />,
+              tComplaints("empty.title"),
+              tComplaints("empty.description"),
+            )
           ) : (
-            <div className="flex flex-col gap-4">
-              {historyComplaints.map((complaint) => (
-                <ComplaintQueueCard
-                  key={complaint.id}
-                  complaint={complaint}
-                  showQueueLabel={false}
-                  onUpdateStatus={setEditingComplaint}
-                  onPreviewPhoto={setPreviewPhotoUrl}
-                />
-              ))}
-              {historyHasMore && (
-                <div className="flex justify-center mt-2">
-                  <LoadMoreButton
-                    hasMore={historyHasMore}
-                    isLoading={isHistoryLoadingMore}
-                    onClick={historyLoadMore}
+            <div className="overflow-hidden rounded-3xl border border-[#DFECE5] bg-white shadow-sm">
+              <div className="divide-y divide-neutral-100">
+                {historyComplaints.map((complaint) => (
+                  <ComplaintQueueCard
+                    key={complaint.id}
+                    complaint={complaint}
+                    showQueueLabel={false}
+                    onUpdateStatus={setEditingComplaint}
+                    onPreviewPhoto={setPreviewPhotoUrl}
                   />
-                </div>
-              )}
+                ))}
+              </div>
+              {historyHasMore && showMoreBtn(historyLoadMore, isHistoryLoadingMore)}
             </div>
           )}
         </>
       ) : isInboxInitialLoading ? (
-        <div className="rounded-xl border border-neutral-200 bg-white p-8 text-center text-neutral-600">
-          {tInbox("loading")}
-        </div>
+        loadingBox
       ) : inboxItems.length === 0 ? (
-        <Card className="py-16 text-center flex flex-col items-center justify-center bg-white border border-dashed border-neutral-300 shadow-none rounded-xl">
-          <Inbox className="w-12 h-12 text-neutral-400 mb-4" aria-hidden="true" />
-          <p className="text-body font-medium text-neutral-900">
-            {tInbox(`empty.${activeQueue}.title`)}
-          </p>
-          <p className="text-body-sm text-neutral-600 mt-1 max-w-md">
-            {tInbox(`empty.${activeQueue}.description`)}
-          </p>
-        </Card>
+        quietBox(
+          <Inbox className="mt-0.5 h-5 w-5 shrink-0 text-neutral-300" aria-hidden="true" />,
+          tInbox(`empty.${activeQueue}.title`),
+          tInbox(`empty.${activeQueue}.description`),
+        )
       ) : (
-        <div className="flex flex-col gap-4">
+        <div className="overflow-hidden rounded-3xl border border-[#DFECE5] bg-white shadow-sm">
+          <div className="divide-y divide-neutral-100">
           {inboxItems.map((item) => {
             const showQueueLabel = activeQueue === "ALL";
             switch (item.queue) {
@@ -519,16 +503,8 @@ function InboxContent() {
                 );
             }
           })}
-
-          {inboxHasMore && (
-            <div className="flex justify-center mt-2">
-              <LoadMoreButton
-                hasMore={inboxHasMore}
-                isLoading={isInboxLoadingMore}
-                onClick={inboxLoadMore}
-              />
-            </div>
-          )}
+          </div>
+          {inboxHasMore && showMoreBtn(inboxLoadMore, isInboxLoadingMore)}
         </div>
       )}
 

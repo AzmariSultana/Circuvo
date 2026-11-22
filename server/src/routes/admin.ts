@@ -23,20 +23,16 @@ import { formatOrderNumber } from "../lib/orderCode";
 import { paginationQuerySchema, paginationArgs, paginateResults } from "../lib/pagination";
 import { VerificationStatus, WasteCategory, ComplaintStatus, CityCorporation, VehicleType, PickupStatus, Prisma } from "@prisma/client";
 import { createNotification } from "../lib/notifications";
-import {
-  normalizeLocale,
-  renderAccountStatusEmailCopy,
-} from "../lib/serverI18n";
 import { logger } from "../lib/logger";
 import { toPublicCollectorProfile } from "./users";
 import { releaseActiveWork } from "../lib/releaseActiveWork";
-import { getIO, userRoomName } from "../realtime/socket";
+import { invalidateAccountApproval } from "../lib/accountApproval";
 import { updateComplaintStatusSchema } from "./complaints.schemas";
 import { hashPassword } from "../lib/passwords";
 import { getDataSharingSettings, updateDataSharingSettings } from "../lib/dataSharingSettings";
 import { adminOverviewQuerySchema, getAdminOverview, invalidateAdminOverviewCache } from "../lib/adminOverview";
 import { invalidateCache } from "../lib/cache";
-import { recordActorAudit, recordAdminAudit } from "../lib/adminAudit";
+import { getAdminAuditLogs, recordActorAudit, recordAdminAudit } from "../lib/adminAudit";
 import { buildPhoneSearchVariants, parseAdminSearchQuery } from "../lib/adminSearch";
 import {
   adminPickupActionSchema,
@@ -50,7 +46,7 @@ import {
   adminHouseholdsQuerySchema,
   adminHouseholdCitySchema,
   setPersonCityCorporation,
-  banOrUnbanHousehold,
+  banOrUnbanAccount,
   getAdminPersonDetail,
   listAdminHouseholds,
 } from "../lib/adminPeople";
@@ -89,10 +85,16 @@ import { writeRateLimiter } from "../middleware/security";
 
 export const adminRouter = Router();
 
-const verifySchema = z.object({
-  action: z.enum(["APPROVE", "REJECT"]),
-  rejectionReason: z.string().optional(),
-});
+const verifySchema = z
+  .object({
+    action: z.enum(["APPROVE", "REJECT"]),
+    rejectionReason: z.string().trim().max(500).optional(),
+  })
+  // Rejecting or revoking emails the person the reason, so it's required; approving needs none.
+  .refine((v) => v.action !== "REJECT" || (v.rejectionReason?.length ?? 0) >= 3, {
+    path: ["rejectionReason"],
+    message: "Give a reason.",
+  });
 
 adminRouter.get(
   "/overview",
@@ -398,79 +400,27 @@ adminRouter.get(
   }),
 );
 
-adminRouter.post(
-  "/collectors/:id/ban",
-  requireAuth,
-  requireRole("ADMIN"),
-  requireCsrf,
-  asyncHandler(async (req: Request, res: Response) => {
-    const parsed = adminBanActionSchema.safeParse(req.body);
-    if (!parsed.success) {
-      sendValidationError(res, parsed.error);
-      return;
-    }
-
-    const { id } = req.params;
-    const { action, reason } = parsed.data;
-
-    const collector = await prisma.collectorProfile.findUnique({ where: { userId: id } });
-    if (!collector) {
-      sendError(res, 404, "NOT_FOUND", "Collector not found.");
-      return;
-    }
-
-    const updated = await prisma.$transaction(async (tx) => {
-      const user = await tx.user.update({
-        where: { id },
-        data: {
-          isBanned: action === "BAN",
-          bannedAt: action === "BAN" ? new Date() : null,
-        },
-      });
-      await recordAdminAudit(tx, {
-        adminId: req.user!.id,
-        action: action === "BAN" ? "COLLECTOR_BAN" : "COLLECTOR_UNBAN",
-        entityType: "COLLECTOR",
-        entityId: id,
-        reason,
-      });
-      return user;
-    });
-
-    if (action === "BAN") {
-      // Cut access now, not in 15 minutes: kill refresh tokens and live sockets,
-      // and hand their jobs back to the board so households aren't stranded.
-      await prisma.refreshToken.updateMany({ where: { userId: id, revokedAt: null }, data: { revokedAt: new Date() } });
-      try {
-        getIO().in(userRoomName(id)).disconnectSockets(true);
-      } catch (err) {
-        logger.debug({ err, userId: id }, "Skipped socket disconnect during collector ban");
+for (const [kind, role] of [["collectors", "COLLECTOR"], ["dealers", "DEALER"]] as const) {
+  adminRouter.post(
+    `/${kind}/:id/ban`,
+    requireAuth,
+    requireRole("ADMIN"),
+    requireCsrf,
+    asyncHandler(async (req: Request, res: Response) => {
+      const parsed = adminBanActionSchema.safeParse(req.body);
+      if (!parsed.success) {
+        sendValidationError(res, parsed.error);
+        return;
       }
-      await releaseActiveWork(id, "SUSPENDED");
-    }
-
-    void invalidateAdminOverviewCache();
-
-    {
-      const copy = renderAccountStatusEmailCopy(
-        updated.fullName,
-        action === "BAN" ? "BAN" : "UNBAN",
-        "COLLECTOR",
-        normalizeLocale(updated.preferredLocale),
-        reason,
-      );
-      void createNotification({ userId: id, type: "SECURITY_ALERT", title: copy.title, message: copy.message });
-    }
-
-    sendData(res, 200, {
-      user: {
-        id: updated.id,
-        isBanned: updated.isBanned,
-        bannedAt: updated.bannedAt,
-      },
-    });
-  }),
-);
+      const result = await banOrUnbanAccount(req.params.id, req.user!.id, parsed.data, role);
+      if (!result.ok) {
+        sendError(res, result.status, result.code, result.message);
+        return;
+      }
+      sendData(res, 200, { user: result.user });
+    }),
+  );
+}
 
 adminRouter.patch(
   "/collectors/:id/verify",
@@ -495,6 +445,17 @@ adminRouter.patch(
       sendError(res, 404, "NOT_FOUND", "Collector not found.");
       return;
     }
+
+    // Changed details waiting for review are decided with the profile-update buttons instead.
+    const pendingUpdate = await prisma.collectorProfileUpdateRequest.findFirst({
+      where: { collectorId: id, status: "PENDING" },
+      select: { id: true },
+    });
+    if (pendingUpdate && collector.verificationStatus !== "APPROVED") {
+      sendError(res, 409, "PROFILE_UPDATE_PENDING", "Review this collector's changed details first.");
+      return;
+    }
+    const revoking = action === "REJECT" && collector.verificationStatus === "APPROVED";
 
     // Every approved collector belongs to a city corporation, or city figures stop adding up.
     let cityToSet: "DNCC" | "DSCC" | null = null;
@@ -525,7 +486,7 @@ adminRouter.patch(
       });
       await recordAdminAudit(tx, {
         adminId: req.user!.id,
-        action: action === "APPROVE" ? "COLLECTOR_APPROVE" : "COLLECTOR_REJECT",
+        action: action === "APPROVE" ? "COLLECTOR_APPROVE" : revoking ? "COLLECTOR_REVOKE" : "COLLECTOR_REJECT",
         entityType: "COLLECTOR",
         entityId: id,
         reason: rejectionReason,
@@ -534,6 +495,9 @@ adminRouter.patch(
       return profile;
     });
 
+    await invalidateAccountApproval(id);
+    // A revoked collector stops working now: their jobs go back on the board, bids withdrawn.
+    if (revoking) await releaseActiveWork(id, "SUSPENDED");
     void invalidateAdminOverviewCache();
 
     const publicCollector = {
@@ -547,16 +511,16 @@ adminRouter.patch(
       }
     };
 
-    const verificationTemplate = {
-      kind: "COLLECTOR_VERIFICATION_REVIEWED" as const,
-      approved: action === "APPROVE",
-      rejectionReason: rejectionReason ?? null,
-    };
-
     void createNotification({
       userId: id,
       type: "VERIFICATION_UPDATE",
-      template: verificationTemplate,
+      template: {
+        kind: "ACCOUNT_REVIEWED",
+        role: "COLLECTOR",
+        decision: action === "APPROVE" ? "APPROVED" : revoking ? "REVOKED" : "REJECTED",
+        reason: action === "APPROVE" ? null : (rejectionReason ?? null),
+      },
+      email: true,
     });
 
 
@@ -564,10 +528,15 @@ adminRouter.patch(
   }),
 );
 
-const profileUpdateActionSchema = z.object({
-  action: z.enum(["APPROVE", "REJECT"]),
-  rejectionReason: z.string().trim().max(500).optional(),
-});
+const profileUpdateActionSchema = z
+  .object({
+    action: z.enum(["APPROVE", "REJECT"]),
+    rejectionReason: z.string().trim().max(500).optional(),
+  })
+  .refine((v) => v.action !== "REJECT" || (v.rejectionReason?.length ?? 0) >= 3, {
+    path: ["rejectionReason"],
+    message: "Give a reason.",
+  });
 
 adminRouter.post(
   "/collectors/:id/profile-updates/:requestId",
@@ -612,8 +581,9 @@ adminRouter.post(
         serviceAreaLatitude?: number | null;
         serviceAreaLongitude?: number | null;
         serviceAreaRadiusKm?: number | null;
+        verificationDocumentUrl?: string;
       };
-      const { cityCorporation, vehicleType, vehicleNumber, licenseNumber, nidNumber, serviceArea, serviceAreaPlaceId, serviceAreaLatitude, serviceAreaLongitude, serviceAreaRadiusKm } = changes;
+      const { cityCorporation, vehicleType, vehicleNumber, licenseNumber, nidNumber, serviceArea, serviceAreaPlaceId, serviceAreaLatitude, serviceAreaLongitude, serviceAreaRadiusKm, verificationDocumentUrl } = changes;
       
       await prisma.$transaction(async (tx) => {
         await tx.collectorProfileUpdateRequest.update({
@@ -637,6 +607,12 @@ adminRouter.post(
             ...(serviceAreaLatitude !== undefined && { serviceAreaLatitude }),
             ...(serviceAreaLongitude !== undefined && { serviceAreaLongitude }),
             ...(serviceAreaRadiusKm !== undefined && { serviceAreaRadiusKm }),
+            ...(verificationDocumentUrl !== undefined && { verificationDocumentUrl }),
+            // The changes were the only thing holding the account: it's approved again.
+            verificationStatus: VerificationStatus.APPROVED,
+            verificationRejectionReason: null,
+            verificationReviewedAt: new Date(),
+            verificationReviewedByAdminId: req.user!.id,
           },
         });
 
@@ -656,12 +632,14 @@ adminRouter.post(
         });
       });
 
+      await invalidateAccountApproval(id);
       void invalidateAdminOverviewCache();
 
       void createNotification({
         userId: id,
         type: "VERIFICATION_UPDATE",
         template: { kind: "COLLECTOR_PROFILE_UPDATE_REVIEWED", approved: true },
+        email: true,
       });
 
       sendData(res, 200, { success: true });
@@ -677,6 +655,12 @@ adminRouter.post(
           },
         });
 
+        // The approved details stay, so a collector paused only for this review is active again.
+        await tx.collectorProfile.updateMany({
+          where: { userId: id, verificationStatus: VerificationStatus.PENDING },
+          data: { verificationStatus: VerificationStatus.APPROVED },
+        });
+
         await recordAdminAudit(tx, {
           adminId: req.user!.id,
           action: "COLLECTOR_PROFILE_UPDATE_REJECT",
@@ -687,6 +671,7 @@ adminRouter.post(
         });
       });
 
+      await invalidateAccountApproval(id);
       void invalidateAdminOverviewCache();
 
       void createNotification({
@@ -697,6 +682,7 @@ adminRouter.post(
           approved: false,
           rejectionReason: cleanRejectionReason,
         },
+        email: true,
       });
 
       sendData(res, 200, { success: true });
@@ -870,7 +856,7 @@ adminRouter.post(
       return;
     }
 
-    const result = await banOrUnbanHousehold(req.params.id, req.user!.id, parsed.data);
+    const result = await banOrUnbanAccount(req.params.id, req.user!.id, parsed.data, "USER");
     if (!result.ok) {
       sendError(res, result.status, result.code, result.message);
       return;
@@ -1651,6 +1637,69 @@ adminRouter.get(
   }),
 );
 
+// Everything the admin needs to judge a dealer: contact, business details, purchases, stock, history.
+adminRouter.get(
+  "/dealers/:id",
+  requireAuth,
+  requireRole("ADMIN"),
+  asyncHandler(async (req: Request, res: Response) => {
+    const id = req.params.id;
+    const dealer = await prisma.user.findFirst({
+      where: { id, role: "DEALER" },
+      select: {
+        id: true,
+        fullName: true,
+        email: true,
+        phone: true,
+        avatarUrl: true,
+        isBanned: true,
+        bannedAt: true,
+        isEmailVerified: true,
+        cityCorporation: true,
+        createdAt: true,
+        dealerProfile: true,
+      },
+    });
+    if (!dealer) {
+      sendError(res, 404, "NOT_FOUND", "Dealer not found.");
+      return;
+    }
+    const [byStatus, recentTransactions, inventory, auditLogs] = await Promise.all([
+      prisma.dealerTransaction.groupBy({
+        by: ["status"],
+        where: { dealerId: id },
+        _sum: { totalWeightKg: true, totalAmountBdt: true },
+        _count: { _all: true },
+      }),
+      prisma.dealerTransaction.findMany({
+        where: { dealerId: id },
+        orderBy: { createdAt: "desc" },
+        take: 15,
+        select: {
+          id: true,
+          status: true,
+          totalWeightKg: true,
+          totalAmountBdt: true,
+          initiatedBy: true,
+          createdAt: true,
+          completedAt: true,
+          collector: { select: { id: true, fullName: true } },
+        },
+      }),
+      prisma.dealerInventory.findMany({ where: { dealerId: id, weightKg: { gt: 0 } }, orderBy: { weightKg: "desc" } }),
+      getAdminAuditLogs("DEALER", id, 30),
+    ]);
+    const totals = Object.fromEntries(
+      byStatus.map((r) => [
+        r.status,
+        { count: r._count._all, kg: Math.round((r._sum.totalWeightKg ?? 0) * 100) / 100, bdt: Math.round(r._sum.totalAmountBdt ?? 0) },
+      ]),
+    );
+    void recordActorAudit(req.user!, { action: "PERSON_VIEW", entityType: "DEALER", entityId: id });
+    sendData(res, 200, { dealer, totals, recentTransactions, inventory, auditLogs });
+  }),
+);
+
 adminRouter.post(
   "/dealers/:userId/verify",
   requireAuth,
@@ -1668,37 +1717,44 @@ adminRouter.post(
     const newStatus =
       action === "APPROVE" ? VerificationStatus.APPROVED : VerificationStatus.REJECTED;
 
+    const current = await prisma.dealerProfile.findUnique({ where: { userId }, select: { verificationStatus: true } });
+    if (!current) {
+      sendError(res, 404, "NOT_FOUND", "Dealer not found.");
+      return;
+    }
+    const revoking = action === "REJECT" && current.verificationStatus === "APPROVED";
+
     const updated = await prisma.dealerProfile.update({
       where: { userId },
       data: {
         verificationStatus: newStatus,
         verificationReviewedAt: new Date(),
         verificationReviewedByAdminId: req.user!.id,
-        verificationRejectionReason: action === "REJECT" ? (rejectionReason ?? "Not approved") : null,
+        verificationRejectionReason: action === "REJECT" ? (rejectionReason ?? null) : null,
       },
     });
 
     await recordAdminAudit(prisma, {
       adminId: req.user!.id,
-      action: action === "APPROVE" ? "DEALER_APPROVE" : "DEALER_REJECT",
+      action: action === "APPROVE" ? "DEALER_APPROVE" : revoking ? "DEALER_REVOKE" : "DEALER_REJECT",
       entityType: "DEALER",
       entityId: userId,
       reason: rejectionReason ?? null,
     });
 
+    await invalidateAccountApproval(userId);
     void invalidateAdminOverviewCache();
     void createNotification({
       userId,
-      type: "GENERIC",
-      title:
-        action === "APPROVE"
-          ? "Dealer & Recycler Account Verified"
-          : "Dealer Verification Update",
-      message:
-        action === "APPROVE"
-          ? "Your business trade license and dealer profile have been approved by Circuvo Admin. You are now listed as a verified buyer."
-          : `Your dealer verification was not approved: ${rejectionReason ?? "Please review your trade license details."}`,
+      type: "VERIFICATION_UPDATE",
+      template: {
+        kind: "ACCOUNT_REVIEWED",
+        role: "DEALER",
+        decision: action === "APPROVE" ? "APPROVED" : revoking ? "REVOKED" : "REJECTED",
+        reason: action === "APPROVE" ? null : (rejectionReason ?? null),
+      },
       url: "/dealer/profile",
+      email: true,
     });
 
     sendData(res, 200, { dealerProfile: updated });

@@ -57,54 +57,59 @@ export default function GovernmentLayout({ children }: { children: React.ReactNo
             label: t("nav.categories"),
             href: "/government/categories",
             icon: PieChart,
-            active: pathname.startsWith("/government/categories") ? true : undefined,
+            active: pathname.startsWith("/government/categories"),
           },
           {
             label: t("nav.hotspots"),
             href: "/government/hotspots",
             icon: Map,
-            active: pathname.startsWith("/government/hotspots") ? true : undefined,
-          },
-          {
-            label: t("nav.collectors"),
-            href: "/government/collectors",
-            icon: Truck,
-            active: pathname.startsWith("/government/collectors") ? true : undefined,
-          },
-          {
-            label: t("nav.handovers"),
-            href: "/government/handovers",
-            icon: Archive,
-            active: pathname.startsWith("/government/handovers") ? true : undefined,
-          },
-          {
-            label: L("সংগ্রহ কার্যক্রম", "Collection Programs"),
-            href: "/government/programs",
-            icon: ClipboardCheck,
-            active: pathname.startsWith("/government/programs") ? true : undefined,
-          },
-          {
-            label: L("অনুমোদিত কেন্দ্র", "Authorized Facilities"),
-            href: "/government/facilities",
-            icon: Warehouse,
-            active: pathname.startsWith("/government/facilities") ? true : undefined,
-          },
-          {
-            label: L("অংশীদার", "Partners"),
-            href: "/government/partners",
-            icon: Handshake,
-            active: pathname.startsWith("/government/partners") ? true : undefined,
+            active: pathname.startsWith("/government/hotspots"),
           },
           {
             label: t("nav.reports"),
             href: "/government/reports",
             icon: FileText,
-            active: pathname.startsWith("/government/reports") ? true : undefined,
+            active: pathname.startsWith("/government/reports"),
+          },
+        ],
+      },
+      {
+        section: t("sectionField"),
+        items: [
+          {
+            label: t("nav.collectors"),
+            href: "/government/collectors",
+            icon: Truck,
+            active: pathname.startsWith("/government/collectors"),
+          },
+          {
+            label: t("nav.handovers"),
+            href: "/government/handovers",
+            icon: Archive,
+            active: pathname.startsWith("/government/handovers"),
+          },
+          {
+            label: t("nav.programs"),
+            href: "/government/programs",
+            icon: ClipboardCheck,
+            active: pathname.startsWith("/government/programs"),
+          },
+          {
+            label: t("nav.facilities"),
+            href: "/government/facilities",
+            icon: Warehouse,
+            active: pathname.startsWith("/government/facilities"),
+          },
+          {
+            label: t("nav.partners"),
+            href: "/government/partners",
+            icon: Handshake,
+            active: pathname.startsWith("/government/partners"),
           },
         ],
       },
     ],
-    [pathname, t, L],
+    [pathname, t],
   );
 
   if (isLoading) return null;
@@ -148,7 +153,7 @@ export default function GovernmentLayout({ children }: { children: React.ReactNo
               <Link href="/government" className="flex items-center gap-2 font-brand text-xl font-bold text-[#152822] shrink-0">
                 <Image
                   src="/images/circuvo.png"
-                  alt={L("সার্কুভো লোগো", "Circuvo Logo")}
+                  alt={L("সার্কুভো লোগো", "Circuvo logo")}
                   width={200}
                   height={40}
                   className="h-6 w-auto rounded-sm shrink-0"

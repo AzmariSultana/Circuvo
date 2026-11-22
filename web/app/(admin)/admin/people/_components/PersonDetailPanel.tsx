@@ -68,6 +68,7 @@ const KNOWN_AUDIT_ACTIONS = new Set([
   "PICKUP_REOPEN",
   "COLLECTOR_APPROVE",
   "COLLECTOR_REJECT",
+  "COLLECTOR_REVOKE",
   "COLLECTOR_BAN",
   "COLLECTOR_UNBAN",
   "COLLECTOR_PROFILE_UPDATE_APPROVE",
@@ -253,7 +254,7 @@ export function PersonDetailPanel({
             />
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h3 className="text-h4 font-bold text-neutral-900 break-words">
+                <h3 className="font-heading text-[18px] font-bold leading-tight text-neutral-900 break-words">
                   {person.fullName}
                 </h3>
                 <StatusPill tone="info">
@@ -267,7 +268,7 @@ export function PersonDetailPanel({
                 <p className="text-caption text-neutral-700 break-all mt-1">{person.email}</p>
               )}
               {person.phone && (
-                <p className="font-data text-caption text-neutral-700 mt-1">{person.phone}</p>
+                <p className="text-caption text-neutral-700 mt-1">{person.phone}</p>
               )}
               <div className="flex flex-wrap gap-x-3 gap-y-1 text-caption text-neutral-600 mt-1">
                 <span>{t("joinedOn", { date: formatAdminDate(person.createdAt, locale) })}</span>
@@ -328,7 +329,7 @@ export function PersonDetailPanel({
       <div className="p-4 grid grid-cols-2 gap-3">
         <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-3">
           <div className="text-caption font-semibold text-neutral-600">{t("totalPickups")}</div>
-          <div className="font-data tabular-nums text-data-lg font-bold text-neutral-900 mt-1">
+          <div className="font-heading text-[20px] font-bold tabular-nums leading-tight text-neutral-900 mt-1">
             {formatAdminNumber(stats.totalPickups, locale)}
           </div>
           <div className="text-caption text-neutral-600 mt-1">
@@ -341,7 +342,7 @@ export function PersonDetailPanel({
 
         <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-3">
           <div className="text-caption font-semibold text-neutral-600">{t("moneyTotal")}</div>
-          <div className="font-data tabular-nums text-data-lg font-bold text-neutral-900 mt-1">
+          <div className="font-heading text-[20px] font-bold tabular-nums leading-tight text-neutral-900 mt-1">
             {formatCurrencyBdt(stats.totalPaidOrEarnedBdt, locale)}
           </div>
           <div className="text-caption text-neutral-600 mt-1">
@@ -354,7 +355,7 @@ export function PersonDetailPanel({
         {!isCollector ? (
           <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-3">
             <div className="text-caption font-semibold text-neutral-600">{t("pointsBalance")}</div>
-            <div className="font-data tabular-nums text-data-lg font-bold text-neutral-900 mt-1">
+            <div className="font-heading text-[20px] font-bold tabular-nums leading-tight text-neutral-900 mt-1">
               {formatAdminNumber(stats.pointsBalance, locale)}
             </div>
             <div className="text-caption text-neutral-600 mt-1">
@@ -369,7 +370,7 @@ export function PersonDetailPanel({
             <div className="text-caption font-semibold text-neutral-600">
               {tCollectors("card.rating")}
             </div>
-            <div className="font-data tabular-nums text-data-lg font-bold text-neutral-900 mt-1">
+            <div className="font-heading text-[20px] font-bold tabular-nums leading-tight text-neutral-900 mt-1">
               {person.collectorProfile?.averageRating != null
                 ? formatAdminNumber(person.collectorProfile.averageRating, locale, 1)
                 : "-"}
@@ -387,7 +388,7 @@ export function PersonDetailPanel({
 
         <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-3">
           <div className="text-caption font-semibold text-neutral-600">{t("complaintsStat")}</div>
-          <div className="font-data tabular-nums text-data-lg font-bold text-neutral-900 mt-1">
+          <div className="font-heading text-[20px] font-bold tabular-nums leading-tight text-neutral-900 mt-1">
             {formatAdminNumber(stats.complaintsFiledCount + stats.complaintsAgainstCount, locale)}
           </div>
           <div className="text-caption text-neutral-600 mt-1">
@@ -402,7 +403,7 @@ export function PersonDetailPanel({
           <>
             <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-3">
               <div className="text-caption font-semibold text-neutral-600">{t("currentStock")}</div>
-              <div className="font-data tabular-nums text-data-lg font-bold text-neutral-900 mt-1">
+              <div className="font-heading text-[20px] font-bold tabular-nums leading-tight text-neutral-900 mt-1">
                 {`${formatAdminNumber(stats.currentStockKg, locale, 1)} ${t("unitKg")}`}
               </div>
               <div className="text-caption text-neutral-600 mt-1">
@@ -414,7 +415,7 @@ export function PersonDetailPanel({
               <div className="text-caption font-semibold text-neutral-600">
                 {t("stoppedPickups")}
               </div>
-              <div className="font-data tabular-nums text-data-lg font-bold text-neutral-900 mt-1">
+              <div className="font-heading text-[20px] font-bold tabular-nums leading-tight text-neutral-900 mt-1">
                 {formatAdminNumber(stats.stoppedPickupsCount, locale)}
               </div>
               <div className="text-caption text-neutral-600 mt-1">{t("stoppedPickupsHint")}</div>
@@ -463,13 +464,13 @@ export function PersonDetailPanel({
             </div>
             <div>
               <dt className="text-neutral-600">{tCollectors("card.driverLicense")}</dt>
-              <dd className="font-data font-medium text-neutral-900">
+              <dd className="font-medium text-neutral-900">
                 {person.collectorProfile.licenseNumber}
               </dd>
             </div>
             <div>
               <dt className="text-neutral-600">{tCollectors("card.nidNumber")}</dt>
-              <dd className="font-data font-medium text-neutral-900">
+              <dd className="font-medium text-neutral-900">
                 {person.collectorProfile.nidNumber}
               </dd>
             </div>
@@ -494,7 +495,7 @@ export function PersonDetailPanel({
                       unoptimized
                       className="h-10 w-14 rounded object-cover"
                     />
-                    <span className="font-semibold text-role-admin-700 pr-2">
+                    <span className="font-semibold text-[#147D64] pr-2">
                       {tCollectors("card.viewDocument")}
                     </span>
                   </button>
@@ -525,7 +526,7 @@ export function PersonDetailPanel({
               className={cn(
                 "min-h-[48px] rounded-lg px-3 text-caption font-semibold transition-colors border",
                 effectiveTab === tab.key
-                  ? "border-role-admin-700 bg-role-admin-700 text-white"
+                  ? "border-[#147D64] bg-[#147D64] text-white"
                   : "border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50",
               )}
             >
@@ -547,7 +548,7 @@ export function PersonDetailPanel({
                   className="rounded-lg border border-neutral-200 p-3 flex flex-col gap-2 text-caption"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-data font-bold text-neutral-900">
+                    <span className="font-bold text-neutral-900">
                       {orderNumber(p.id)}
                     </span>
                     <StatusPill tone={pickupStatusTone(p.status)}>
@@ -556,7 +557,7 @@ export function PersonDetailPanel({
                   </div>
                   <div className="flex flex-wrap items-center justify-between gap-2 text-neutral-700">
                     <span>{formatAdminDate(p.pickupDate, locale)}</span>
-                    <span className="font-data tabular-nums font-semibold text-neutral-900">
+                    <span className="tabular-nums font-semibold text-neutral-900">
                       {p.payment ? formatCurrencyBdt(p.payment.amount, locale) : "-"}
                     </span>
                   </div>
@@ -567,7 +568,7 @@ export function PersonDetailPanel({
                   <div>
                     <Link
                       href={`/admin/pickups?id=${encodeURIComponent(p.id)}`}
-                      className="inline-flex min-h-[48px] items-center gap-1 text-caption font-semibold text-role-admin-700 hover:underline"
+                      className="inline-flex min-h-[48px] items-center gap-1 text-caption font-semibold text-[#147D64] hover:underline"
                     >
                       <span>{t("openPickup")}</span>
                       <ExternalLink className="h-4 w-4" aria-hidden="true" />
@@ -591,7 +592,7 @@ export function PersonDetailPanel({
                   className="rounded-lg border border-neutral-200 p-3 flex flex-col gap-1 text-caption"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-data tabular-nums text-body-sm font-bold text-neutral-900">
+                    <span className="tabular-nums text-body-sm font-bold text-neutral-900">
                       {formatCurrencyBdt(pay.amount, locale)}
                     </span>
                     <StatusPill tone={paymentStatusTone(pay.status)}>
@@ -605,7 +606,7 @@ export function PersonDetailPanel({
                   {pay.pickupId && (
                     <Link
                       href={`/admin/pickups?id=${encodeURIComponent(pay.pickupId)}`}
-                      className="inline-flex min-h-[48px] items-center gap-1 font-semibold text-role-admin-700 hover:underline self-start"
+                      className="inline-flex min-h-[48px] items-center gap-1 font-semibold text-[#147D64] hover:underline self-start"
                     >
                       <span>
                         {t("openPickup")} ({orderNumber(pay.pickupId)})
@@ -623,7 +624,7 @@ export function PersonDetailPanel({
         {effectiveTab === "stock" && isCollector && (
           <div className="flex flex-col gap-4">
             <div className="flex flex-col gap-2">
-              <h5 className="text-caption font-semibold uppercase text-neutral-600">
+              <h5 className="text-caption font-semibold text-neutral-500">
                 {t("stockBreakdownTitle")}
               </h5>
               {collectorStocks.length === 0 ? (
@@ -639,7 +640,7 @@ export function PersonDetailPanel({
                         {getCategoryLabel(stock.material)}
                       </span>
                       <div className="text-right">
-                        <span className="font-data tabular-nums font-bold text-neutral-900 block">
+                        <span className="tabular-nums font-bold text-neutral-900 block">
                           {`${formatAdminNumber(stock.weightKg, locale, 1)} ${t("unitKg")}`}
                         </span>
                         <span className="text-neutral-500">
@@ -653,7 +654,7 @@ export function PersonDetailPanel({
             </div>
 
             <div className="flex flex-col gap-2">
-              <h5 className="text-caption font-semibold uppercase text-neutral-600">
+              <h5 className="text-caption font-semibold text-neutral-500">
                 {t("handoversTitle")}
               </h5>
               {handovers.length === 0 ? (
@@ -670,7 +671,7 @@ export function PersonDetailPanel({
                         className="rounded-lg border border-neutral-200 p-3 flex flex-col gap-2 text-caption"
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-data tabular-nums text-body-sm font-bold text-neutral-900">
+                          <span className="tabular-nums text-body-sm font-bold text-neutral-900">
                             {`${formatAdminNumber(handover.totalWeightKg, locale, 1)} ${t("unitKg")}`}
                           </span>
                           <StatusPill tone={handoverStatusTone(handover.status)}>
@@ -730,7 +731,7 @@ export function PersonDetailPanel({
                   </div>
                   <span
                     className={cn(
-                      "font-data tabular-nums font-bold shrink-0",
+                      "tabular-nums font-bold shrink-0",
                       tx.points >= 0 ? "text-success-700" : "text-error-700",
                     )}
                   >
@@ -785,14 +786,14 @@ export function PersonDetailPanel({
                       {c.pickupRequestId && (
                         <Link
                           href={`/admin/pickups?id=${encodeURIComponent(c.pickupRequestId)}`}
-                          className="inline-flex min-h-[48px] items-center font-semibold text-role-admin-700 hover:underline"
+                          className="inline-flex min-h-[48px] items-center font-semibold text-[#147D64] hover:underline"
                         >
                           {orderNumber(c.pickupRequestId)}
                         </Link>
                       )}
                       <Link
                         href="/admin/inbox?queue=complaints"
-                        className="inline-flex min-h-[48px] items-center font-semibold text-role-admin-700 hover:underline"
+                        className="inline-flex min-h-[48px] items-center font-semibold text-[#147D64] hover:underline"
                       >
                         {t("openInbox")}
                       </Link>

@@ -2,15 +2,14 @@
 
 import { useL } from "@/lib/useL";
 import * as React from "react";
-import { Edit3, RefreshCw, Save } from "lucide-react";
+import { Edit3, RefreshCw } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { getMarketPrices, updateMarketPrice, type MarketPriceRange } from "@/lib/api/admin";
 import { resolveApiError } from "@/lib/apiError";
-import { Button } from "@/components/Button";
 import { ErrorBanner } from "@/components/ErrorBanner";
-import { Input } from "@/components/Input";
 import { MaterialCategorySticker } from "@/components/illustrations/EcoIllustrations";
 import { cn } from "@/lib/utils";
+import { portalType } from "@/components/portalType";
 
 const CATEGORIES = ["PLASTIC", "PAPER", "ORGANIC", "GLASS", "METAL", "ELECTRONIC", "OTHER"] as const;
 const FOCUS_REFRESH_THROTTLE_MS = 10_000;
@@ -159,230 +158,136 @@ export function MarketPricesTab() {
     }
   };
 
+  const pill = "inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-4 text-body-sm font-semibold transition-colors disabled:opacity-50";
+  const priceInput = "h-9 w-20 rounded-full border border-neutral-200 bg-white px-3 text-right text-body-sm tabular-nums text-neutral-900 outline-none focus:border-[#147D64] focus:ring-2 focus:ring-[#147D64]/15";
+
   return (
-    <div className="space-y-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h2 className="text-h4 font-semibold text-neutral-900">{t("pageTitle")}</h2>
-          <p className="text-body-sm text-neutral-600 mt-1">{t("pageSubtitle")}</p>
+    <section className="overflow-hidden rounded-3xl border border-[#DFECE5] bg-white shadow-sm">
+      <div className="flex items-start justify-between gap-3 px-5 pt-5 sm:px-6 sm:pt-6">
+        <div className="min-w-0">
+          <h2 className={portalType.sectionTitle}>{t("pageTitle")}</h2>
+          <p className={portalType.sectionIntro}>{t("pageSubtitle")}</p>
         </div>
-        <Button
-          variant="secondary"
+        <button
+          type="button"
           onClick={() => void refreshPrices()}
           disabled={isRefreshing}
-          className="min-h-[48px] shrink-0"
+          aria-label={t("refresh")}
+          title={t("refresh")}
+          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-neutral-200 bg-white text-neutral-600 transition-colors hover:text-[#147D64] disabled:opacity-60"
         >
           <RefreshCw className={cn("h-4 w-4", isRefreshing && "animate-spin")} aria-hidden="true" />
-          <span>{isRefreshing ? t("refreshing") : t("refresh")}</span>
-        </Button>
+        </button>
       </div>
 
-      {successMsg && (
-        <div role="status" className="rounded-xl border border-success-500 bg-success-50 p-4 text-body-sm font-medium text-success-700">
-          {successMsg}
-        </div>
-      )}
-      {error && <ErrorBanner title={t("actionFailed")}>{error}</ErrorBanner>}
+      <div className="px-5 sm:px-6">
+        {successMsg && (
+          <div role="status" className="mt-3 rounded-2xl bg-[#EAF7F0] px-4 py-2.5 text-body-sm font-semibold text-[#147D64]">
+            {successMsg}
+          </div>
+        )}
+        {error && (
+          <ErrorBanner title={t("actionFailed")} className="mt-3">
+            {error}
+          </ErrorBanner>
+        )}
+      </div>
 
       {isLoading ? (
-        <div className="rounded-xl border border-neutral-200 bg-white p-8 text-center text-body-sm text-neutral-600">
-          {t("loading")}
-        </div>
+        <p className="px-5 py-6 text-body-sm text-neutral-500 sm:px-6">{t("loading")}</p>
       ) : (
-        <>
-          <div className="md:hidden rounded-xl border border-neutral-200 bg-white divide-y divide-neutral-200">
-            {CATEGORIES.map((category) => {
-              const label = t(`categories.${category}` as Parameters<typeof t>[0]);
-              const isEditing = editingCategory === category;
-              const range = prices[category];
-              return (
-                <div key={category} className="p-4 space-y-3">
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#F2FAF6] border border-[#D4ECE0] p-1.5">
-                        <MaterialCategorySticker category={category} className="h-9 w-9" />
-                      </div>
-                      <div>
-                        <p className="text-body font-semibold text-neutral-900">{label}</p>
-                        {!isEditing && (
-                          <p className="font-data tabular-nums text-body font-semibold text-primary-700 mt-0.5">
-                            {range ? formatPriceRange(range) : t("notSet")}
-                          </p>
-                        )}
-                        {!isEditing && range?.effectiveFrom && (
-                          <p className="text-caption text-neutral-500">
-                            {L("কার্যকর", "Effective")} {new Date(range.effectiveFrom).toLocaleDateString(L("bn-BD", "en-GB"), { timeZone: "Asia/Dhaka" })}
-                            {range.updatedBy ? ` · ${range.updatedBy}` : ""} · {L("আনুমানিক দর, বাধ্যতামূলক নয়", "indicative, not a fixed price")}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                    {!isEditing && (
-                      <Button
-                        variant="secondary"
-                        onClick={() => startEditing(category)}
-                        aria-label={t("editPriceAlt", { category: label })}
-                        className="min-h-[48px] shrink-0"
-                      >
-                        <Edit3 className="h-4 w-4" aria-hidden="true" />
-                        <span>{t("edit")}</span>
-                      </Button>
+        <ul className="mt-3 divide-y divide-neutral-100 border-t border-neutral-100">
+          {CATEGORIES.map((category) => {
+            const label = t(`categories.${category}` as Parameters<typeof t>[0]);
+            const isEditing = editingCategory === category;
+            const range = prices[category];
+            return (
+              <li
+                key={category}
+                className={cn(
+                  "flex flex-col gap-3 px-5 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6",
+                  isEditing && "bg-[#F4FBF7]",
+                )}
+              >
+                <div className="flex min-w-0 items-center gap-3">
+                  <MaterialCategorySticker category={category} className="h-9 w-9 shrink-0" />
+                  <div className="min-w-0">
+                    <p className="text-body-sm font-semibold text-neutral-900">{label}</p>
+                    {range?.effectiveFrom && (
+                      <p className="text-caption text-neutral-500">
+                        {L("কার্যকর", "Effective")}{" "}
+                        {new Date(range.effectiveFrom).toLocaleDateString(L("bn-BD", "en-GB"), { timeZone: "Asia/Dhaka" })}
+                        {range.updatedBy ? ` · ${range.updatedBy}` : ""}
+                      </p>
                     )}
                   </div>
-
-                  {isEditing && (
-                    <div className="space-y-3">
-                      <div className="flex items-center gap-2">
-                        <Input
-                          type="number"
-                          min="0"
-                          step="any"
-                          value={editMinValue}
-                          onChange={(e) => setEditMinValue(e.target.value)}
-                          placeholder={t("minPricePlaceholder")}
-                          aria-label={t("minPriceInputLabel", { category: label })}
-                          wrapperClassName="flex-1"
-                          className="min-h-[48px]"
-                          autoFocus
-                        />
-                        <span className="text-body-sm text-neutral-500 shrink-0">-</span>
-                        <Input
-                          type="number"
-                          min="0"
-                          step="any"
-                          value={editMaxValue}
-                          onChange={(e) => setEditMaxValue(e.target.value)}
-                          placeholder={t("maxPricePlaceholder")}
-                          aria-label={t("maxPriceInputLabel", { category: label })}
-                          wrapperClassName="flex-1"
-                          className="min-h-[48px]"
-                        />
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Button
-                          variant="primary"
-                          onClick={() => void savePrice(category)}
-                          disabled={isSaving}
-                          className="min-h-[48px] flex-1"
-                        >
-                          <Save className="h-4 w-4" aria-hidden="true" />
-                          <span>{t("save")}</span>
-                        </Button>
-                        <Button
-                          variant="secondary"
-                          onClick={() => setEditingCategory(null)}
-                          disabled={isSaving}
-                          className="min-h-[48px] flex-1"
-                        >
-                          {t("cancel")}
-                        </Button>
-                      </div>
-                    </div>
-                  )}
                 </div>
-              );
-            })}
-          </div>
 
-          <div className="hidden md:block rounded-3xl border border-[#DCEFE4] bg-white overflow-hidden shadow-[0_8px_24px_rgba(11,36,24,0.04)]">
-            <table className="w-full text-left">
-              <thead className="border-b border-[#DCEFE4] bg-gradient-to-r from-[#F4FBF7] to-[#FFFFFF] text-caption font-semibold uppercase text-neutral-600">
-                <tr>
-                  <th className="px-5 py-3.5">{t("table.category")}</th>
-                  <th className="px-5 py-3.5 text-right">{t("table.pricePerKg")}</th>
-                  <th className="px-5 py-3.5 text-right">{t("table.action")}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-neutral-100">
-                {CATEGORIES.map((category) => {
-                  const label = t(`categories.${category}` as Parameters<typeof t>[0]);
-                  const isEditing = editingCategory === category;
-                  const range = prices[category];
-                  return (
-                    <tr key={category} className="hover:bg-[#F7FCF9] transition-colors">
-                      <td className="px-5 py-3.5 text-body-sm font-semibold text-neutral-900">
-                        <div className="flex items-center gap-3">
-                          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#F2FAF6] border border-[#D4ECE0] p-1.5">
-                            <MaterialCategorySticker category={category} className="h-8 w-8" />
-                          </div>
-                          <span>{label}</span>
-                        </div>
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        {isEditing ? (
-                          <div className="inline-flex items-center gap-2">
-                            <Input
-                              type="number"
-                              min="0"
-                              step="any"
-                              value={editMinValue}
-                              onChange={(e) => setEditMinValue(e.target.value)}
-                              placeholder={t("minPricePlaceholder")}
-                              aria-label={t("minPriceInputLabel", { category: label })}
-                              wrapperClassName="w-24"
-                              className="min-h-[48px] text-right font-data tabular-nums"
-                              autoFocus
-                            />
-                            <span className="text-body-sm text-neutral-500">-</span>
-                            <Input
-                              type="number"
-                              min="0"
-                              step="any"
-                              value={editMaxValue}
-                              onChange={(e) => setEditMaxValue(e.target.value)}
-                              placeholder={t("maxPricePlaceholder")}
-                              aria-label={t("maxPriceInputLabel", { category: label })}
-                              wrapperClassName="w-24"
-                              className="min-h-[48px] text-right font-data tabular-nums"
-                            />
-                          </div>
-                        ) : (
-                          <span className="font-data tabular-nums text-data-base font-semibold text-primary-700">
-                            {range ? formatPriceRange(range) : t("notSet")}
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        {isEditing ? (
-                          <div className="inline-flex items-center gap-2">
-                            <Button
-                              variant="primary"
-                              onClick={() => void savePrice(category)}
-                              disabled={isSaving}
-                              className="min-h-[48px]"
-                            >
-                              <Save className="h-4 w-4" aria-hidden="true" />
-                              <span>{t("save")}</span>
-                            </Button>
-                            <Button
-                              variant="secondary"
-                              onClick={() => setEditingCategory(null)}
-                              disabled={isSaving}
-                              className="min-h-[48px]"
-                            >
-                              {t("cancel")}
-                            </Button>
-                          </div>
-                        ) : (
-                          <Button
-                            variant="secondary"
-                            onClick={() => startEditing(category)}
-                            aria-label={t("editPriceAlt", { category: label })}
-                            className="min-h-[48px]"
-                          >
-                            <Edit3 className="h-4 w-4" aria-hidden="true" />
-                            <span>{t("edit")}</span>
-                          </Button>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </>
+                {isEditing ? (
+                  <div className="flex flex-wrap items-center gap-2 pl-12 sm:pl-0">
+                    <input
+                      type="number"
+                      min="0"
+                      step="any"
+                      value={editMinValue}
+                      onChange={(e) => setEditMinValue(e.target.value)}
+                      placeholder={t("minPricePlaceholder")}
+                      aria-label={t("minPriceInputLabel", { category: label })}
+                      className={priceInput}
+                      autoFocus
+                    />
+                    <span className="text-neutral-400">–</span>
+                    <input
+                      type="number"
+                      min="0"
+                      step="any"
+                      value={editMaxValue}
+                      onChange={(e) => setEditMaxValue(e.target.value)}
+                      placeholder={t("maxPricePlaceholder")}
+                      aria-label={t("maxPriceInputLabel", { category: label })}
+                      className={priceInput}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setEditingCategory(null)}
+                      disabled={isSaving}
+                      className={cn(pill, "border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50")}
+                    >
+                      {t("cancel")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void savePrice(category)}
+                      disabled={isSaving}
+                      className={cn(pill, "bg-[#147D64] text-white hover:bg-[#0F6550]")}
+                    >
+                      {t("save")}
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex items-center justify-between gap-4 pl-12 sm:justify-end sm:pl-0">
+                    <span className="tabular-nums text-body-sm font-semibold text-neutral-900">
+                      {range ? formatPriceRange(range) : <span className="font-normal text-neutral-400">{t("notSet")}</span>}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => startEditing(category)}
+                      aria-label={t("editPriceAlt", { category: label })}
+                      className={cn(pill, "px-3 text-[#147D64] hover:bg-[#F4FBF7]")}
+                    >
+                      <Edit3 className="h-4 w-4" aria-hidden="true" />
+                      {t("edit")}
+                    </button>
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
       )}
-    </div>
+      <p className="border-t border-neutral-100 px-5 py-3 text-caption text-neutral-500 sm:px-6">
+        {L("আনুমানিক দর, বাধ্যতামূলক নয়।", "Indicative prices, not fixed.")}
+      </p>
+    </section>
   );
 }

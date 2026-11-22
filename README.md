@@ -6,7 +6,7 @@
 | [`server/`](server) | Express + Prisma API (`/api/v1`) and Socket.IO realtime server |
 | [`mobile/`](mobile) | React Native + Expo app for households and collectors, see [`MOBILE_APP_PLAN.md`](MOBILE_APP_PLAN.md) |
 
-## Requirements
+## Requirements:
 
 Node.js **24.22.1** or newer (the current LTS security release), pinned in [`.nvmrc`](.nvmrc), run `nvm use` if you use nvm. Every `package.json` declares it under `engines`.
 

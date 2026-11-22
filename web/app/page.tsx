@@ -296,7 +296,7 @@ export default async function Home() {
                   {([
                     { key: "collector", icon: Truck, href: "/signup?role=COLLECTOR" },
                     { key: "dealer", icon: Building2, href: "/signup?role=DEALER" },
-                    { key: "government", icon: Landmark, href: "/government/login" },
+                    { key: "government", icon: Landmark, href: "/partnerships" },
                   ] as const).map(({ key, icon: AudienceIcon, href }) => (
                     <a
                       key={key}

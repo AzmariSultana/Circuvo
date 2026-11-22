@@ -4,22 +4,31 @@ import { dealerRate, familyOf, useMaterials } from "@/lib/materials";
 import { useL } from "@/lib/useL";
 
 import * as React from "react";
-import { MapPin, PackageSearch, Phone, Star, Truck } from "lucide-react";
+import { CheckCircle2, MapPin, PackageSearch, Phone, Star } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+import { portalType } from "@/components/portalType";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { MaterialCategorySticker } from "@/components/illustrations/EcoIllustrations";
 import { getCollectorSupply, getDealerDashboard, type CollectorSupplyItem, type WasteCategory } from "@/lib/api/dealers";
 import { makeDealerOffer } from "@/lib/api/launch";
-import { Field, Modal, PrimaryButton, SecondaryButton, TextInput, errorText, useFormat, useMaterialLabel } from "@/components/staff/StaffUI";
+import { AuthApiError } from "@/lib/api/auth";
+import { Modal, PrimaryButton, SecondaryButton, errorText, useFormat, useMaterialLabel } from "@/components/staff/StaffUI";
 import { cn } from "@/lib/utils";
+
+const LIST_PREVIEW = 8;
+const FAMILIES = ["PLASTIC", "PAPER", "METAL", "GLASS", "ELECTRONIC", "ORGANIC", "TEXTILE", "OTHER"];
 
 export default function DealerSupplyPage() {
   const L = useL();
   const f = useFormat();
   const mat = useMaterialLabel();
+  const tVehicle = useTranslations("collectorProfile.vehicleTypes");
+  const locale = useLocale();
   const [offerFor, setOfferFor] = React.useState<CollectorSupplyItem | null>(null);
   const [notice, setNotice] = React.useState<string | null>(null);
   const [supply, setSupply] = React.useState<CollectorSupplyItem[]>([]);
   const [materialFilter, setMaterialFilter] = React.useState<string>("ALL");
+  const [showAll, setShowAll] = React.useState(false);
   const [isLoading, setIsLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -28,7 +37,7 @@ export default function DealerSupplyPage() {
     getCollectorSupply()
       .then((res) => setSupply(res.supply ?? []))
       .catch((err: unknown) =>
-        setError(err instanceof Error ? err.message : L("কালেক্টরদের মালের তালিকা আনা যায়নি।", "Failed to load collector supply.")),
+        setError(errorText(err, L)),
       )
       .finally(() => setIsLoading(false));
   }, [L]);
@@ -38,156 +47,191 @@ export default function DealerSupplyPage() {
     return supply.filter((s) => s.materials.some((m) => familyOf(m.material) === materialFilter));
   }, [supply, materialFilter]);
 
+  // Only offer filters for materials someone actually has, with how many collectors hold each.
+  const filters = React.useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const s of supply) {
+      for (const fam of new Set(s.materials.map((m) => familyOf(m.material)))) counts.set(fam, (counts.get(fam) ?? 0) + 1);
+    }
+    return FAMILIES.filter((fam) => counts.has(fam)).map((fam) => ({ key: fam, count: counts.get(fam) ?? 0 }));
+  }, [supply]);
+
+  const totalKg = filtered.reduce((sum, s) => sum + s.totalWeightKg, 0);
+  const ratingFmt = new Intl.NumberFormat(locale === "bn" ? "bn-BD" : "en-BD", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const shortArea = (a: string) => a.replace(/\\/g, "/").replace(/,\s*(Bangladesh|বাংলাদেশ)\s*$/i, "");
+  const vehicleLabel = (v: string | null | undefined) => (v ? (tVehicle.has(v) ? tVehicle(v) : v) : "");
+
   return (
     <div className="flex flex-col gap-6">
-      <section className="relative overflow-hidden flex flex-col gap-4 rounded-3xl border border-[#D4ECE0] bg-gradient-to-br from-[#FFFFFF] via-[#F2FAF6] to-[#E2F4EB] p-5 sm:p-6 lg:p-8 shadow-[0_12px_36px_-8px_rgba(20,125,100,0.08)] sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="font-heading text-h1 font-bold text-neutral-900">
-            {L("কালেক্টরদের কাছে থাকা মাল", "Available Collector Supply")}
-          </h1>
-          <p className="mt-1 text-body-sm text-neutral-600">
-            {L("ঢাকা জুড়ে যাচাইকৃত কালেক্টরদের কাছে কেনার জন্য প্রস্তুত মাল।", "Live recyclable stock held by verified collectors across Dhaka ready for commercial purchase.")}
+      <section className={portalType.headerCard}>
+        <div className="relative z-10">
+          <h1 className={portalType.pageTitle}>{L("কালেক্টরদের কাছে থাকা মাল", "Available scrap")}</h1>
+          <p className={portalType.pageIntro}>
+            {L("যাচাইকৃত কালেক্টরদের কাছে এখন যে বাছাই করা মাল আছে। পছন্দের মালে কেনার প্রস্তাব দিন।", "Sorted stock verified collectors hold right now. Make an offer on what you want to buy.")}
           </p>
-        </div>
-
-        <div className="flex flex-wrap gap-2">
-          {["ALL", "PLASTIC", "PAPER", "METAL", "GLASS", "ELECTRONIC"].map((cat) => (
-            <button
-              key={cat}
-              type="button"
-              onClick={() => setMaterialFilter(cat)}
-              className={cn(
-                "rounded-xl px-3 py-2 text-caption font-semibold transition-colors",
-                materialFilter === cat
-                  ? "bg-primary-700 text-white shadow-sm"
-                  : "border border-[#C5E3D4] bg-white/90 text-neutral-700 hover:bg-white",
-              )}
-            >
-              {cat === "ALL" ? L("সব", "All") : mat(cat)}
-            </button>
-          ))}
         </div>
       </section>
 
       {error && <ErrorBanner>{error}</ErrorBanner>}
 
-      {isLoading ? (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="h-44 animate-pulse rounded-2xl border border-neutral-200 bg-white p-5" />
-          ))}
+      {supply.length > 0 && (
+        <div className="flex flex-wrap gap-2" role="group" aria-label={L("মাল অনুযায়ী দেখুন", "Filter by material")}>
+          {[{ key: "ALL", count: supply.length }, ...filters].map(({ key, count }) => {
+            const active = materialFilter === key;
+            return (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={active}
+                onClick={() => {
+                  setMaterialFilter(key);
+                  setShowAll(false);
+                }}
+                className={cn(
+                  "inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-4 text-body-sm font-semibold transition-colors",
+                  active ? "bg-[#147D64] text-white" : "border border-[#DFECE5] bg-white text-neutral-700 hover:bg-[#F4FBF7]",
+                )}
+              >
+                {key === "ALL" ? L("সব", "All") : mat(key)}
+                <span className={cn("text-caption tabular-nums", active ? "text-white/80" : "text-neutral-400")}>{f.num(count)}</span>
+              </button>
+            );
+          })}
         </div>
-      ) : filtered.length === 0 ? (
-        <div className="rounded-2xl border border-neutral-200 bg-white p-10 text-center">
-          <PackageSearch className="mx-auto h-10 w-10 text-primary-600 mb-3" />
-          <h2 className="font-heading text-h3 font-bold text-neutral-900">{L("মিলছে এমন কোনো মাল নেই", "No Matching Stock Available")}</h2>
-          <p className="text-body-sm text-neutral-600 mt-1">
-            {L("কালেক্টররা বাসা থেকে পিকআপ শেষ করলে তাদের বাছাই করা মাল এখানে নিজে থেকেই দেখাবে।", "When collectors complete household pickups, their sorted inventory appears here automatically.")}
-          </p>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {filtered.map((item) => (
-            <div
-              key={item.collectorId}
-              className="rounded-3xl border border-[#DFECE5] bg-gradient-to-b from-white via-white to-[#F4FAF7] p-5 sm:p-6 shadow-sm flex flex-col justify-between"
-            >
-              <div>
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h2 className="font-heading text-h4 font-bold text-neutral-900">
-                        {item.collectorName}
-                      </h2>
-                      <span
-                        className={cn(
-                          "rounded-full px-2 py-1 text-[11px] font-bold",
-                          item.isAvailable
-                            ? "bg-primary-50 text-primary-700"
-                            : "bg-neutral-100 text-neutral-600",
-                        )}
-                      >
-                        {item.isAvailable ? L("অনলাইন", "Online") : L("অফলাইন", "Offline")}
-                      </span>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-3 mt-1 text-caption text-neutral-500">
-                      <span className="inline-flex items-center gap-1">
-                        <MapPin className="h-4 w-4 text-primary-600" />
-                        {item.serviceArea}
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <Truck className="h-4 w-4 text-primary-600" />
-                        {item.vehicleType}
-                      </span>
-                      {item.averageRating !== null && (
-                        <span className="inline-flex items-center gap-1 font-data font-semibold text-neutral-700">
-                          <Star className="h-4 w-4 text-warning-500" />
-                          {item.averageRating.toFixed(1)}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    <span className="text-caption text-neutral-500 block">{L("মোট মাল", "Total Stock")}</span>
-                    <span className="font-data text-data-lg font-extrabold text-primary-700">
-                      {f.kg(item.totalWeightKg)}
-                    </span>
-                  </div>
-                </div>
+      )}
 
-                <div className="mt-4 pt-3 border-t border-neutral-100">
-                  <span className="text-caption font-semibold text-neutral-500 block mb-2">
-                    {L("হাতে থাকা মাল:", "Materials on Hand:")}
-                  </span>
-                  <div className="grid grid-cols-2 gap-2">
+      <section className="overflow-hidden rounded-3xl border border-[#DFECE5] bg-white shadow-sm">
+        <div className="flex items-end justify-between gap-3 px-5 pt-5 sm:px-6 sm:pt-6">
+          <div className="min-w-0">
+            <h2 className={portalType.sectionTitle}>{L("কালেক্টর", "Collectors")}</h2>
+            <p className={portalType.sectionIntro}>
+              {L(`${f.num(filtered.length)} জন · মোট ${f.kg(totalKg)}`, `${f.num(filtered.length)} ${filtered.length === 1 ? "collector" : "collectors"} · ${f.kg(totalKg)} in total`)}
+            </p>
+          </div>
+        </div>
+
+        {isLoading ? (
+          <div className="flex flex-col gap-3 px-5 py-5 sm:px-6">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="h-16 animate-pulse rounded-xl bg-neutral-100" />
+            ))}
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="flex items-center gap-3 px-5 py-6 sm:px-6">
+            <PackageSearch className="h-6 w-6 shrink-0 text-neutral-300" aria-hidden="true" />
+            <p className="text-body-sm text-neutral-500">
+              {L("এখন কোনো মাল নেই। কালেক্টররা পিকআপ শেষ করলে তাদের বাছাই করা মাল এখানে নিজে থেকেই দেখাবে।", "Nothing listed right now. When collectors finish pickups, their sorted stock shows here on its own.")}
+            </p>
+          </div>
+        ) : (
+          <ul className="mt-2 divide-y divide-neutral-100">
+            {(showAll ? filtered : filtered.slice(0, LIST_PREVIEW)).map((item) => (
+              <li key={item.collectorId} className="flex flex-col gap-3 px-5 py-3.5 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
+                <div className="min-w-0 flex-1">
+                  <p className="flex flex-wrap items-center gap-2">
+                    <span className="text-body-sm font-semibold text-neutral-900">{item.collectorName}</span>
+                    <span
+                      className={cn(
+                        "rounded-full px-2 py-0.5 text-caption font-semibold",
+                        item.isAvailable ? "bg-[#EAF7F0] text-[#147D64]" : "bg-neutral-100 text-neutral-500",
+                      )}
+                    >
+                      {item.isAvailable ? L("অনলাইন", "Online") : L("অফলাইন", "Offline")}
+                    </span>
+                  </p>
+                  <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-caption text-neutral-500">
+                    {item.serviceArea && (
+                      <span className="inline-flex items-center gap-1">
+                        <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+                        {shortArea(item.serviceArea)}
+                      </span>
+                    )}
+                    {item.vehicleType && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span>{vehicleLabel(item.vehicleType)}</span>
+                      </>
+                    )}
+                    {item.averageRating !== null && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span className="inline-flex items-center gap-1">
+                          <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" aria-hidden="true" />
+                          {ratingFmt.format(item.averageRating)}
+                        </span>
+                      </>
+                    )}
+                  </p>
+                  <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1">
                     {item.materials.map((m) => (
-                      <div
-                        key={m.material}
-                        className="flex items-center gap-2 rounded-xl border border-[#DFECE5] bg-white px-2 py-1 shadow-sm"
-                      >
-                        <MaterialCategorySticker category={m.material} className="h-8 w-9" />
-                        <div className="min-w-0">
-                          <span className="block text-[11px] font-bold text-neutral-700 truncate">
-                            {mat(m.material)}
-                          </span>
-                          <span className="font-data text-caption font-extrabold text-[#15803D]">
-                            {f.kg(m.weightKg)}
-                          </span>
-                        </div>
-                      </div>
+                      <span key={m.material} className="inline-flex items-center gap-1 rounded-full bg-[#F4FBF7] py-0.5 pl-1.5 pr-2.5 text-caption text-neutral-600">
+                        <MaterialCategorySticker category={m.material} className="h-4 w-5 shrink-0" />
+                        {mat(m.material)}
+                        <span className="font-semibold tabular-nums text-neutral-800">{f.kg(m.weightKg)}</span>
+                      </span>
                     ))}
                   </div>
                 </div>
-              </div>
 
-              <PrimaryButton className="mt-4 w-full" onClick={() => setOfferFor(item)}>
-                {L("কেনার প্রস্তাব দিন", "Make a purchase offer")}
-              </PrimaryButton>
-
-              {item.phone && (
-                <div className="mt-4 pt-3 border-t border-neutral-100 flex items-center justify-between">
-                  <span className="text-caption text-neutral-500">{L("কালেক্টরের সাথে সরাসরি যোগাযোগ", "Direct Collector Contact")}</span>
-                  <a
-                    href={`tel:${item.phone}`}
-                    className="inline-flex items-center gap-2 rounded-lg bg-neutral-100 px-3 py-2 font-data text-caption font-bold text-neutral-800 hover:bg-primary-50 hover:text-primary-700"
-                  >
-                    <Phone className="h-4 w-4" />
-                    {item.phone}
-                  </a>
+                <div className="flex shrink-0 items-center justify-between gap-4 lg:justify-end">
+                  <div className="lg:text-right">
+                    <p className="text-caption text-neutral-500">{L("মোট", "Total")}</p>
+                    <p className="text-body-sm font-bold tabular-nums text-neutral-900">{f.kg(item.totalWeightKg)}</p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {item.phone && (
+                      <a
+                        href={`tel:${item.phone}`}
+                        title={item.phone}
+                        aria-label={L(`${item.collectorName}-কে কল করুন`, `Call ${item.collectorName}`)}
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-neutral-200 text-neutral-600 transition-colors hover:border-[#147D64] hover:text-[#147D64]"
+                      >
+                        <Phone className="h-4 w-4" aria-hidden="true" />
+                      </a>
+                    )}
+                    {item.hasPendingOffer ? (
+                      <span className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-[#EAF7F0] px-4 text-body-sm font-semibold text-[#147D64]">
+                        <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                        {L("প্রস্তাব পাঠানো হয়েছে", "Offer sent")}
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setOfferFor(item)}
+                        className="inline-flex min-h-[36px] items-center rounded-full bg-[#147D64] px-4 text-body-sm font-semibold text-white transition-colors hover:bg-[#0F6550]"
+                      >
+                        {L("প্রস্তাব দিন", "Make offer")}
+                      </button>
+                    )}
+                  </div>
                 </div>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
-      {notice && <p role="status" className="rounded-xl bg-primary-50 p-4 text-[15px] text-primary-900">{notice}</p>}
+              </li>
+            ))}
+          </ul>
+        )}
+        {!isLoading && filtered.length > LIST_PREVIEW ? (
+          <div className="flex justify-center border-t border-neutral-100 py-2">
+            <button
+              type="button"
+              onClick={() => setShowAll((v) => !v)}
+              className="inline-flex min-h-[40px] items-center rounded-full px-4 text-body-sm font-semibold text-[#147D64] transition-colors hover:bg-[#F4FBF7]"
+            >
+              {showAll ? L("কম দেখান", "Show less") : L("আরও দেখান", "Show more")}
+            </button>
+          </div>
+        ) : null}
+      </section>
+
+      {notice && <p role="status" className="rounded-2xl bg-[#EAF7F0] px-4 py-3 text-body-sm font-semibold text-[#147D64]">{notice}</p>}
       {offerFor && (
         <OfferModal
           item={offerFor}
           onClose={() => setOfferFor(null)}
           onSent={() => {
+            const sentTo = offerFor.collectorId;
+            setSupply((rows) => rows.map((r) => (r.collectorId === sentTo ? { ...r, hasPendingOffer: true } : r)));
             setOfferFor(null);
-            setNotice(L("প্রস্তাব পাঠানো হয়েছে। কালেক্টর রাজি হলে লেনদেনে দেখাবে।", "Offer sent. It shows in Purchase requests once the collector agrees."));
+            setNotice(L("প্রস্তাব পাঠানো হয়েছে। কালেক্টর রাজি হলে কেনার অনুরোধে দেখাবে।", "Offer sent. It shows in Purchase requests once the collector agrees."));
           }}
         />
       )}
@@ -227,40 +271,101 @@ function OfferModal({ item, onClose, onSent }: { item: CollectorSupplyItem; onCl
       await makeDealerOffer({ collectorId: item.collectorId, items });
       onSent();
     } catch (e) {
+      // Sent earlier (another tab or a double tap): show it as sent instead of an error.
+      if (e instanceof AuthApiError && e.code === "OFFER_ALREADY_EXISTS") return onSent();
       setError(errorText(e, L));
       setBusy(false);
     }
   };
 
+  const setRow = (i: number, patch: Partial<(typeof rows)[number]>) =>
+    setRows((rs) => rs.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+  const cell =
+    "h-10 w-full rounded-lg border border-neutral-200 bg-white px-2.5 text-right text-body-sm tabular-nums text-neutral-900 outline-none transition-colors focus:border-[#147D64] focus:ring-2 focus:ring-[#147D64]/15";
+
   return (
     <Modal
-      title={`${L("প্রস্তাব", "Offer")} · ${item.collectorName}`}
+      title={L(`${item.collectorName}-কে প্রস্তাব`, `Offer to ${item.collectorName}`)}
       onClose={onClose}
       footer={
         <>
           <SecondaryButton onClick={onClose}>{L("বাতিল", "Cancel")}</SecondaryButton>
           <PrimaryButton disabled={busy || items.length === 0 || tooMuch} onClick={() => void send()}>
-            {busy ? L("পাঠানো হচ্ছে…", "Sending…") : `${L("প্রস্তাব পাঠান", "Send offer")} · ${f.taka(total)}`}
+            {busy ? L("পাঠানো হচ্ছে…", "Sending…") : L("প্রস্তাব পাঠান", "Send offer")}
           </PrimaryButton>
         </>
       }
     >
       {error && <ErrorBanner>{error}</ErrorBanner>}
-      <p className="text-[14px] text-neutral-600">{L("যে জিনিস কিনতে চান শুধু তার ওজন ও দর লিখুন। কালেক্টর রাজি হলে মাল পৌঁছানোর পর ওজন যাচাই করবেন।", "Fill in only what you want to buy. Once the collector agrees, verify the weight on delivery.")}</p>
-      {rows.map((r, i) => (
-        <div key={r.material} className="grid grid-cols-2 gap-3 rounded-xl border border-neutral-200 p-3">
-          <p className="col-span-2 font-semibold">
-            {mat(r.material)} <span className="font-normal text-neutral-600">· {L("আছে", "available")} {f.kg(r.max)}</span>
-          </p>
-          <Field label={L("কেজি", "kg")}>
-            <TextInput type="number" inputMode="decimal" min={0} max={r.max} step="0.1" value={r.weight} onChange={(e) => setRows((rs) => rs.map((x, j) => (j === i ? { ...x, weight: e.target.value } : x)))} />
-          </Field>
-          <Field label={L("দর (৳/কেজি)", "Rate (৳/kg)")}>
-            <TextInput type="number" inputMode="decimal" min={0} step="0.5" value={r.rate} onChange={(e) => setRows((rs) => rs.map((x, j) => (j === i ? { ...x, rate: e.target.value } : x)))} />
-          </Field>
+      <p className="text-body-sm text-neutral-600">
+        {L("যা কিনতে চান শুধু তার ওজন লিখুন। কালেক্টর রাজি হলে মাল পৌঁছানোর পর ওজন মিলিয়ে নেবেন।", "Enter the weight only for what you want. Once the collector agrees, you check the weight on delivery.")}
+      </p>
+
+      <div className="overflow-hidden rounded-xl border border-neutral-200">
+        <div className="grid grid-cols-[minmax(0,1fr)_88px_80px_76px] items-center gap-2 bg-neutral-50 px-3 py-2 text-caption font-semibold text-neutral-500">
+          <span>{L("মাল", "Material")}</span>
+          <span className="text-right">{L("কেজি", "kg")}</span>
+          <span className="text-right">{L("৳/কেজি", "৳/kg")}</span>
+          <span className="text-right">{L("দাম", "Amount")}</span>
         </div>
-      ))}
-      {tooMuch && <p className="text-[14px] text-error-700">{L("কালেক্টরের কাছে যতটা আছে তার বেশি দেওয়া যাবে না।", "You can't offer for more than the collector has.")}</p>}
+        <ul className="divide-y divide-neutral-100">
+          {rows.map((r, i) => {
+            const over = Number(r.weight) > r.max;
+            const sub = Number(r.weight) > 0 && Number(r.rate) > 0 ? Number(r.weight) * Number(r.rate) : 0;
+            return (
+              <li key={r.material} className="grid grid-cols-[minmax(0,1fr)_88px_80px_76px] items-center gap-2 px-3 py-2.5">
+                <div className="flex min-w-0 items-center gap-2">
+                  <MaterialCategorySticker category={r.material} className="h-6 w-7 shrink-0" />
+                  <div className="min-w-0">
+                    <p className="truncate text-body-sm font-semibold text-neutral-900">{mat(r.material)}</p>
+                    <button
+                      type="button"
+                      onClick={() => setRow(i, { weight: String(r.max) })}
+                      className="text-caption text-neutral-500 hover:text-[#147D64]"
+                      title={L("সবটা নিন", "Take all")}
+                    >
+                      {L("আছে", "Has")} {f.kg(r.max)} · <span className="font-semibold text-[#147D64]">{L("সব", "All")}</span>
+                    </button>
+                  </div>
+                </div>
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  min={0}
+                  max={r.max}
+                  step="0.1"
+                  placeholder="0"
+                  aria-label={L(`${mat(r.material)}: কেজি`, `${mat(r.material)}: kg`)}
+                  value={r.weight}
+                  onChange={(e) => setRow(i, { weight: e.target.value })}
+                  className={cn(cell, over && "border-error-500 focus:border-error-500 focus:ring-error-500/15")}
+                />
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  min={0}
+                  step="0.5"
+                  aria-label={L(`${mat(r.material)}: কেজি প্রতি দর`, `${mat(r.material)}: rate per kg`)}
+                  value={r.rate}
+                  onChange={(e) => setRow(i, { rate: e.target.value })}
+                  className={cell}
+                />
+                <span className={cn("text-right text-body-sm tabular-nums", sub > 0 ? "font-semibold text-neutral-900" : "text-neutral-400")}>
+                  {f.taka(sub)}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+        <div className="flex items-center justify-between border-t border-neutral-200 bg-[#F4FBF7] px-3 py-2.5">
+          <span className="text-body-sm font-semibold text-neutral-700">{L("মোট", "Total")}</span>
+          <span className="text-body font-bold tabular-nums text-[#147D64]">{f.taka(total)}</span>
+        </div>
+      </div>
+
+      {tooMuch && (
+        <p className="text-body-sm text-error-700">{L("কালেক্টরের কাছে যতটা আছে তার বেশি দেওয়া যাবে না।", "You can't offer for more than the collector has.")}</p>
+      )}
     </Modal>
   );
 }

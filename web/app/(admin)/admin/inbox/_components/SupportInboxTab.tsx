@@ -25,12 +25,8 @@ import {
 import { getSupportHotlineHref } from "@/lib/support";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/Button";
-import { Card } from "@/components/Card";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { FilterPillSelect } from "@/components/FilterPillSelect";
-import { Input } from "@/components/Input";
-import { LoadMoreButton } from "@/components/LoadMoreButton";
-import { StatusPill } from "@/components/StatusPill";
 
 interface SupportInboxTabProps {
   onCountsChanged?: () => void;
@@ -38,6 +34,7 @@ interface SupportInboxTabProps {
 
 export function SupportInboxTab({ onCountsChanged }: SupportInboxTabProps) {
   const t = useTranslations("adminInbox.supportChat");
+  const tCommon = useTranslations("common");
   const tErrors = useTranslations("apiErrors");
   const tFields = useTranslations("apiErrorFields");
   const locale = useLocale();
@@ -259,17 +256,19 @@ export function SupportInboxTab({ onCountsChanged }: SupportInboxTabProps) {
           e.preventDefault();
           setSearch(searchDraft.trim());
         }}
-        className="flex flex-wrap items-center gap-3"
+        className="flex flex-wrap items-center gap-2"
+        role="search"
       >
-        <Input
-          value={searchDraft}
-          onChange={(e) => setSearchDraft(e.target.value)}
-          placeholder={t("filters.searchPlaceholder")}
-          aria-label={t("filters.searchPlaceholder")}
-          icon={<Search className="h-4 w-4 text-neutral-400" />}
-          wrapperClassName="min-w-[220px] flex-1 max-w-md"
-          className="min-h-[48px]"
-        />
+        <div className="relative w-full sm:w-72">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" aria-hidden="true" />
+          <input
+            value={searchDraft}
+            onChange={(e) => setSearchDraft(e.target.value)}
+            placeholder={t("filters.searchPlaceholder")}
+            aria-label={t("filters.searchPlaceholder")}
+            className="h-10 w-full rounded-full border border-neutral-200 bg-white pl-9 pr-3 text-body-sm text-neutral-900 outline-none focus:border-[#147D64] focus:ring-2 focus:ring-[#147D64]/15"
+          />
+        </div>
         <FilterPillSelect
           label={t("filters.statusLabel")}
           value={statusFilter}
@@ -277,29 +276,34 @@ export function SupportInboxTab({ onCountsChanged }: SupportInboxTabProps) {
           onChange={(val) => setStatusFilter(val as "OPEN" | "RESOLVED" | "ALL")}
           active={statusFilter !== "OPEN"}
         />
-        <Button type="submit" variant="secondary" className="min-h-[48px] bg-white">
-          {t("filters.apply")}
-        </Button>
+        <button type="submit" className="sr-only">{t("filters.apply")}</button>
       </form>
 
       {(actionError || loadErrorMessage) && (
         <ErrorBanner>{actionError ?? loadErrorMessage}</ErrorBanner>
       )}
 
+      {!isInitialLoading && threads.length === 0 && !selectedThreadId ? (
+        <div className="flex items-start gap-3 rounded-3xl border border-[#DFECE5] bg-white px-5 py-6 shadow-sm sm:px-6">
+          <Headset className="mt-0.5 h-5 w-5 shrink-0 text-neutral-300" aria-hidden="true" />
+          <div>
+            <p className="text-body-sm font-semibold text-neutral-800">{t("emptyThreadsTitle")}</p>
+            <p className="text-caption text-neutral-500">{t("emptyThreadsDescription")}</p>
+          </div>
+        </div>
+      ) : (
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         {/* Threads list */}
-        <Card
+        <section
           className={cn(
-            "lg:col-span-5 p-0 overflow-hidden border border-neutral-200 bg-white shadow-none",
+            "lg:col-span-5 overflow-hidden rounded-3xl border border-[#DFECE5] bg-white shadow-sm",
             selectedThreadId ? "hidden lg:block" : "block",
           )}
         >
-          <div className="border-b border-neutral-200 bg-neutral-50 px-4 py-3">
-            <h2 className="text-body-sm font-bold text-neutral-900">{t("threadsHeading")}</h2>
-          </div>
+          <h2 className="border-b border-neutral-100 px-5 py-3 text-body-sm font-semibold text-neutral-900">{t("threadsHeading")}</h2>
 
           {isInitialLoading ? (
-            <div className="p-8 text-center text-body-sm text-neutral-600">{t("loadingThreads")}</div>
+            <div className="px-5 py-6 text-body-sm text-neutral-500">{t("loadingThreads")}</div>
           ) : threads.length === 0 ? (
             <div className="p-10 text-center flex flex-col items-center">
               <Headset className="h-10 w-10 text-neutral-400 mb-3" aria-hidden="true" />
@@ -307,7 +311,7 @@ export function SupportInboxTab({ onCountsChanged }: SupportInboxTabProps) {
               <p className="text-caption text-neutral-600 mt-1">{t("emptyThreadsDescription")}</p>
             </div>
           ) : (
-            <div className="divide-y divide-neutral-200 max-h-[560px] overflow-y-auto">
+            <div className="divide-y divide-neutral-100 max-h-[560px] overflow-y-auto">
               {threads.map((thread) => {
                 const isSelected = thread.id === selectedThreadId;
                 return (
@@ -316,23 +320,23 @@ export function SupportInboxTab({ onCountsChanged }: SupportInboxTabProps) {
                     type="button"
                     onClick={() => void openThread(thread.id)}
                     className={cn(
-                      "w-full text-left px-4 py-3 min-h-[72px] transition-colors hover:bg-neutral-50 flex flex-col gap-1",
-                      isSelected && "bg-role-admin-50",
+                      "flex w-full flex-col gap-0.5 px-5 py-3 text-left transition-colors hover:bg-[#FAFCFB]",
+                      isSelected && "bg-[#F4FBF7]",
                     )}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-body-sm font-bold text-neutral-900 truncate">
+                      <span className="truncate text-body-sm font-semibold text-neutral-900">
                         {thread.user.fullName}
                       </span>
                       <div className="flex items-center gap-2 shrink-0">
                         {thread.unreadByAdmin > 0 && (
-                          <span className="inline-flex min-w-[24px] items-center justify-center rounded-full bg-error-500 px-2 py-0 text-caption font-bold text-white">
+                          <span className="inline-flex min-w-[20px] items-center justify-center rounded-full bg-error-700 px-1.5 text-caption font-bold text-white">
                             {thread.unreadByAdmin}
                           </span>
                         )}
-                        <StatusPill tone={thread.status === "OPEN" ? "warning" : "success"}>
+                        <span className={cn("rounded-full px-2 py-0.5 text-caption font-semibold", thread.status === "OPEN" ? "bg-warning-50 text-warning-700" : "bg-[#EAF7F0] text-[#147D64]")}>
                           {thread.status === "OPEN" ? t("statusOpen") : t("statusResolved")}
-                        </StatusPill>
+                        </span>
                       </div>
                     </div>
 
@@ -342,10 +346,10 @@ export function SupportInboxTab({ onCountsChanged }: SupportInboxTabProps) {
                     </p>
 
                     <div className="flex items-center justify-between gap-2">
-                      <p className="text-body-sm text-neutral-700 truncate">
+                      <p className="truncate text-caption text-neutral-700">
                         {thread.lastMessagePreview || t("noPreview")}
                       </p>
-                      <span className="text-caption text-neutral-500 shrink-0 font-data">
+                      <span className="shrink-0 text-caption text-neutral-500">
                         {formatTimestamp(thread.lastMessageAt)}
                       </span>
                     </div>
@@ -354,36 +358,39 @@ export function SupportInboxTab({ onCountsChanged }: SupportInboxTabProps) {
               })}
 
               {hasMoreThreads && (
-                <div className="p-3 flex justify-center">
-                  <LoadMoreButton
-                    hasMore={hasMoreThreads}
-                    isLoading={isLoadingMoreThreads}
+                <div className="flex justify-center py-2">
+                  <button
+                    type="button"
                     onClick={loadMoreThreads}
-                  />
+                    disabled={isLoadingMoreThreads}
+                    className="inline-flex min-h-[40px] items-center rounded-full px-4 text-body-sm font-semibold text-[#147D64] transition-colors hover:bg-[#F4FBF7] disabled:opacity-60"
+                  >
+                    {isLoadingMoreThreads ? tCommon("loadingMore") : tCommon("showMore")}
+                  </button>
                 </div>
               )}
             </div>
           )}
-        </Card>
+        </section>
 
         {/* Active conversation */}
-        <Card
+        <section
           className={cn(
-            "lg:col-span-7 p-0 overflow-hidden border border-neutral-200 bg-white shadow-none",
+            "lg:col-span-7 overflow-hidden rounded-3xl border border-[#DFECE5] bg-white shadow-sm",
             !selectedThreadId ? "hidden lg:flex lg:flex-col" : "flex flex-col",
           )}
         >
           {!selectedThreadId || !activeThread ? (
-            <div className="h-[560px] flex flex-col items-center justify-center p-8 text-center">
-              <Headset className="h-12 w-12 text-neutral-400 mb-3" aria-hidden="true" />
-              <p className="text-body font-semibold text-neutral-900">{t("selectThreadTitle")}</p>
-              <p className="text-body-sm text-neutral-600 mt-1 max-w-sm">
+            <div className="flex min-h-[240px] flex-col items-center justify-center p-8 text-center">
+              <Headset className="mb-2 h-6 w-6 text-neutral-300" aria-hidden="true" />
+              <p className="text-body-sm font-semibold text-neutral-800">{t("selectThreadTitle")}</p>
+              <p className="mt-0.5 max-w-sm text-caption text-neutral-500">
                 {t("selectThreadDescription")}
               </p>
             </div>
           ) : (
             <>
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-200 bg-neutral-50 px-4 py-3">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-100 px-5 py-3">
                 <div className="flex items-center gap-3 min-w-0">
                   <button
                     type="button"
@@ -391,7 +398,7 @@ export function SupportInboxTab({ onCountsChanged }: SupportInboxTabProps) {
                       setSelectedThreadId(null);
                       setActiveThread(null);
                     }}
-                    className="lg:hidden inline-flex min-h-[48px] min-w-[48px] items-center justify-center rounded-md border border-neutral-300 bg-white text-neutral-800"
+                    className="lg:hidden inline-flex h-9 w-9 items-center justify-center rounded-full border border-neutral-200 bg-white text-neutral-700"
                     aria-label={t("backToThreads")}
                   >
                     <ArrowLeft className="h-5 w-5" aria-hidden="true" />
@@ -399,12 +406,12 @@ export function SupportInboxTab({ onCountsChanged }: SupportInboxTabProps) {
 
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <h3 className="text-body font-bold text-neutral-900 truncate">
+                      <h3 className="truncate text-body-sm font-semibold text-neutral-900">
                         {activeThread.user.fullName}
                       </h3>
-                      <StatusPill tone={activeThread.status === "OPEN" ? "warning" : "success"}>
+                      <span className={cn("rounded-full px-2 py-0.5 text-caption font-semibold", activeThread.status === "OPEN" ? "bg-warning-50 text-warning-700" : "bg-[#EAF7F0] text-[#147D64]")}>
                         {activeThread.status === "OPEN" ? t("statusOpen") : t("statusResolved")}
-                      </StatusPill>
+                      </span>
                     </div>
                     <p className="text-caption text-neutral-600 truncate">
                       {activeThread.user.role === "COLLECTOR" ? t("roleCollector") : t("roleHousehold")} ·{" "}
@@ -417,17 +424,17 @@ export function SupportInboxTab({ onCountsChanged }: SupportInboxTabProps) {
                   {activeThread.user.phone && (
                     <a
                       href={getSupportHotlineHref(activeThread.user.phone)}
-                      className="inline-flex min-h-[48px] items-center gap-2 rounded-md border border-neutral-300 bg-white px-3 text-caption font-semibold text-neutral-800 hover:bg-neutral-50"
+                      className="inline-flex min-h-[36px] items-center gap-2 rounded-full border border-neutral-200 bg-white px-3 text-body-sm font-semibold text-neutral-700 hover:bg-neutral-50"
                     >
-                      <Phone className="h-4 w-4 text-primary-700" aria-hidden="true" />
-                      <span className="font-data">{activeThread.user.phone}</span>
+                      <Phone className="h-4 w-4 text-[#147D64]" aria-hidden="true" />
+                      <span>{activeThread.user.phone}</span>
                     </a>
                   )}
                   <Button
                     type="button"
                     variant="secondary"
                     disabled={isUpdatingStatus}
-                    className="min-h-[48px] bg-white gap-2"
+                    className="min-h-[36px] gap-2 rounded-full bg-white"
                     onClick={() =>
                       void handleToggleStatus(
                         activeThread.status === "OPEN" ? "RESOLVED" : "OPEN",
@@ -459,7 +466,7 @@ export function SupportInboxTab({ onCountsChanged }: SupportInboxTabProps) {
                       type="button"
                       disabled={isLoadingOlder}
                       onClick={() => void handleLoadOlder()}
-                      className="min-h-[48px] rounded-md border border-neutral-300 bg-white px-4 text-caption font-semibold text-neutral-800 hover:bg-neutral-50 disabled:opacity-50"
+                      className="min-h-[32px] rounded-full px-3 text-caption font-semibold text-[#147D64] hover:bg-[#F4FBF7] disabled:opacity-50"
                     >
                       {isLoadingOlder ? t("loadingMessages") : t("loadOlder")}
                     </button>
@@ -489,7 +496,7 @@ export function SupportInboxTab({ onCountsChanged }: SupportInboxTabProps) {
                           className={cn(
                             "max-w-[80%] rounded-2xl px-4 py-3 text-body-sm leading-snug break-words whitespace-pre-wrap",
                             isAdmin
-                              ? "rounded-br-sm bg-role-admin-700 text-white"
+                              ? "rounded-br-sm bg-[#147D64] text-white"
                               : "rounded-bl-sm bg-neutral-100 text-neutral-900",
                           )}
                         >
@@ -506,7 +513,7 @@ export function SupportInboxTab({ onCountsChanged }: SupportInboxTabProps) {
 
               <form
                 onSubmit={(e) => void handleSendReply(e)}
-                className="flex items-center gap-2 border-t border-neutral-200 bg-neutral-50 p-3"
+                className="flex items-center gap-2 border-t border-neutral-100 p-3"
               >
                 <input
                   type="text"
@@ -516,21 +523,22 @@ export function SupportInboxTab({ onCountsChanged }: SupportInboxTabProps) {
                   disabled={isSending}
                   placeholder={t("replyPlaceholder")}
                   aria-label={t("replyPlaceholder")}
-                  className="min-h-[48px] flex-1 rounded-full border border-neutral-300 bg-white px-4 text-body-sm text-neutral-900 focus:border-role-admin-700 focus:outline-none"
+                  className="h-10 flex-1 rounded-full border border-neutral-200 bg-white px-4 text-body-sm text-neutral-900 focus:border-[#147D64] focus:outline-none"
                 />
                 <Button
                   type="submit"
                   disabled={!replyDraft.trim() || isSending}
                   aria-label={t("send")}
-                  className="min-h-[48px] min-w-[48px] rounded-full bg-role-admin-700 hover:bg-role-admin-900 text-white px-4 shrink-0"
+                  className="h-10 w-10 shrink-0 rounded-full bg-[#147D64] p-0 text-white hover:bg-[#0F6550]"
                 >
                   <Send className="h-4 w-4" aria-hidden="true" />
                 </Button>
               </form>
             </>
           )}
-        </Card>
+        </section>
       </div>
+      )}
     </div>
   );
 }

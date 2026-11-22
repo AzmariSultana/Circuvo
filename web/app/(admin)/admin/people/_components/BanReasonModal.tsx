@@ -56,7 +56,7 @@ function BanReasonForm({
       {error && <ErrorBanner>{error}</ErrorBanner>}
 
       <Input
-        label={t("reasonLabel")}
+        label={action === "BAN" ? t("reasonLabelRequired") : t("reasonLabel")}
         placeholder={t("reasonPlaceholder")}
         value={reason}
         onChange={(e) => setReason(e.target.value)}
@@ -68,7 +68,7 @@ function BanReasonForm({
         <Button
           type="button"
           variant="secondary"
-          className="min-h-[48px] bg-white"
+          className="min-h-[40px] rounded-full bg-white"
           disabled={isSubmitting}
           onClick={onClose}
         >
@@ -79,9 +79,10 @@ function BanReasonForm({
           variant={action === "BAN" ? "destructive" : "primary"}
           className={cn(
             "min-h-[48px]",
-            action === "UNBAN" && "bg-role-admin-700 hover:bg-role-admin-900",
+            action === "UNBAN" && "bg-[#147D64] hover:bg-[#0F6550]",
           )}
-          disabled={isSubmitting}
+          // The person is emailed the reason, so a ban can't go without one.
+          disabled={isSubmitting || (action === "BAN" && reason.trim().length < 3)}
         >
           {isSubmitting
             ? t("submitting")

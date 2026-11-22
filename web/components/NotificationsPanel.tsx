@@ -143,8 +143,11 @@ export function NotificationsPanel() {
     <div className="relative shrink-0" ref={panelRef}>
       <button
         onClick={() => setIsOpen((prev) => !prev)}
-        className="relative flex h-10 w-10 items-center justify-center rounded-full border border-[#DFECE5] bg-[#F7FCF9] hover:border-[#B6E2CC] hover:bg-[#EFF9F4] focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 transition-colors"
+        className={`relative flex h-10 w-10 items-center justify-center rounded-full border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 ${
+          isOpen ? "border-[#B6E2CC] bg-[#EAF7F0]" : "border-[#DFECE5] bg-[#F7FCF9] hover:border-[#B6E2CC] hover:bg-[#EFF9F4]"
+        }`}
         aria-label={t('title')}
+        aria-expanded={isOpen}
       >
         <Icon icon={Bell} size="sm" className="text-[#152822]" />
         {unreadCount > 0 && (
@@ -180,12 +183,12 @@ export function NotificationsPanel() {
             {isInitialLoading ? (
               <div className="px-4 py-8 text-center text-body-sm text-neutral-600">{t("loading")}</div>
             ) : notifications.length === 0 ? (
-              <div className="flex flex-col items-center justify-center px-4 py-12 text-center">
-                <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[#EAF7F0]">
-                  <Icon icon={Bell} size="md" className="text-[#147D64]" />
-                </div>
+              <div className="flex flex-col items-center justify-center px-5 py-8 text-center">
+                <span className="mb-2.5 flex h-10 w-10 items-center justify-center rounded-full bg-[#F4FBF7]">
+                  <Icon icon={Bell} size="sm" className="text-[#147D64]" />
+                </span>
                 <p className="text-body-sm font-semibold text-neutral-900">{t("allCaughtUp")}</p>
-                <p className="mt-1 text-caption text-neutral-500">{t("checkBackLater")}</p>
+                <p className="mt-0.5 text-caption text-neutral-500">{t("checkBackLater")}</p>
               </div>
             ) : (
               <ul className="divide-y divide-neutral-100">

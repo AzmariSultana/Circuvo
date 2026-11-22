@@ -12,6 +12,7 @@ import { getCategorySettings, getPlatformFees, invalidateCatalogCache } from "..
 import { getMaterials, invalidateMaterials } from "../lib/materials";
 import { recordActorAudit } from "../lib/adminAudit";
 import { cached } from "../lib/cache";
+import { normalizeBdPhone } from "../lib/pinAuth";
 
 /** Public: which materials are bought right now, how they are graded, today's indicative prices. */
 export const catalogRouter = Router();
@@ -380,7 +381,16 @@ const inboundSchema = z
     /** Honeypot: real people never fill this hidden field. */
     website: z.string().max(0).optional().or(z.literal("")),
   })
-  .refine((d) => Boolean(d.email || d.phone), { path: ["email"], message: "Give an email or a phone number" });
+  .refine((d) => Boolean(d.email || d.phone), { path: ["email"], message: "Give an email or a phone number" })
+  // A partnership or business request has to say who it's from.
+  .refine((d) => d.kind === "CONTACT" || Boolean(d.organizationName), {
+    path: ["organizationName"],
+    message: "Give the name of your organisation",
+  })
+  .refine((d) => !d.phone || normalizeBdPhone(d.phone) !== null, {
+    path: ["phone"],
+    message: "Give a valid Bangladeshi mobile number",
+  });
 
 inboundRouter.post(
   "/",
@@ -396,7 +406,7 @@ inboundRouter.post(
       data: {
         ...rest,
         email: email || null,
-        phone: phone || null,
+        phone: phone ? normalizeBdPhone(phone) : null,
         organizationName: organizationName || null,
         organizationType: organizationType || null,
       },

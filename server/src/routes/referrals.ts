@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { randomBytes } from "node:crypto";
-import { requireAuth } from "../lib/rbac";
+import { requireAuth, requireRole } from "../lib/rbac";
 import { asyncHandler } from "../lib/asyncHandler";
 import { prisma } from "../lib/prisma";
 import { sendData, sendError } from "../lib/apiResponse";
@@ -44,6 +44,8 @@ const REWARD_LABELS: Record<"en" | "bn", Record<ReferralRewardCode, string>> = {
 referralsRouter.get(
   "/dashboard",
   requireAuth,
+  // Only households invite and earn referral points.
+  requireRole("USER"),
   asyncHandler(async (req, res) => {
     const parsedQuery = paginationQuerySchema.safeParse(req.query);
     if (!parsedQuery.success) {

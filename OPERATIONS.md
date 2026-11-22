@@ -46,7 +46,8 @@ Migrations are additive by convention (new tables/columns with defaults). CI war
 
 **Migrations apply automatically on deploy.** The API's `npm start` runs `server/scripts/migrate-deploy.mjs` first, which runs `prisma migrate deploy` (only pending migrations; about a second when there are none). If a migration fails, the new instance doesn't start and the host keeps serving the previous version, so check the deploy log for `[migrate]` lines.
 
-- Set `DIRECT_URL` to Neon's **non-pooled** connection string (the host without `-pooler`). Migrations need an advisory lock that the pooled URL can't hold; `DATABASE_URL` stays pooled for the app.
+- Set `DIRECT_URL` to Neon's **non-pooled** connection string (the host without `-pooler`). Migrations need an advisory lock that the pooled URL can't hold; `DATABASE_URL` stays pooled for the app. Without `DIRECT_URL`, the start script drops `-pooler` from the host by itself.
+- A deploy stuck on "Timed out trying to acquire a postgres advisory lock": an earlier run left the lock on a pooled session. End it in Neon's SQL Editor with `SELECT pg_terminate_backend(pid) FROM pg_locks WHERE locktype = 'advisory' AND objid = 72707369;`
 - `SKIP_MIGRATIONS=1` turns the step off, if migrations are ever run another way.
 - The migration history can't be replayed onto an empty database (an August migration re-adds an existing column), so new environments start from `prisma db push` plus `prisma migrate resolve --applied`, not from `migrate deploy` alone.
 
@@ -85,12 +86,12 @@ Write-heavy flows (create pickup, offers, weighing) need an authenticated test; 
 - [ ] `SSLCOMMERZ_STORE_ID` / `SSLCOMMERZ_STORE_PASS`, live credentials.
 - [ ] `API_URL` / `APP_URL`, https.
 - [ ] `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` on the API and `NEXT_PUBLIC_VAPID_PUBLIC_KEY` on the web, push notifications. Email now only carries verification and reset codes, so without push, users only see alerts when they open the app.
-- [ ] Email: `SMTP_HOST`/`SMTP_USER`/`SMTP_PASS`, or `EMAIL_USER=resend` with `EMAIL_PASS=<Resend API key>`, verification and password-reset codes only.
+- [ ] Email: `EMAIL_PASS=<Resend API key>` and `EMAIL_FROM` on a Resend-verified domain (or `SMTP_HOST`/`SMTP_USER`/`SMTP_PASS` for another provider), verification and password-reset codes only.
 
 **Product and legal**
 
 - [ ] Lawyer reviews `/privacy`, `/terms` and `/refund` (drafted from how the app actually works).
-- [ ] Set real contact details (`NEXT_PUBLIC_SUPPORT_HOTLINE`, the default is a placeholder).
+- [ ] Set real contact details (`NEXT_PUBLIC_SUPPORT_HOTLINE` on the web and `EXPO_PUBLIC_SUPPORT_HOTLINE` in the mobile app, the default is a placeholder).
 - [ ] Decide whether e-waste stays enabled (Admin → Settings → Materials & grading). The Hazardous Waste (E-waste) Management Rules 2021 apply; restrict it until a licensed partner is in place.
 - [ ] Platform fees (Admin → Finance) start at 0%. Change only after the pilot shows collector economics can bear it.
 - [ ] Government handovers: only add authorised facilities with a written agreement on file.

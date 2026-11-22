@@ -23,7 +23,11 @@ export default function WebOnly() {
           <Button
             label={t.auth.openDashboard}
             size="lg"
-            onPress={() => void WebBrowser.openBrowserAsync(`${env.appOrigin}${government ? "/government" : "/admin"}`)}
+            onPress={() =>
+              void WebBrowser.openBrowserAsync(
+                `${env.appOrigin}${government ? "/government" : user?.role === "DEALER" ? "/dealer" : "/admin"}`,
+              )
+            }
           />
           <Button label={t.auth.signOut} variant="ghost" onPress={() => void signOut()} />
         </>

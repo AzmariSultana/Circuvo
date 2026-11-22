@@ -1,6 +1,5 @@
-import Link from "next/link";
-import { Bullets, InfoPage } from "@/components/public/InfoPage";
-import { InboundForm } from "@/components/public/InboundForm";
+import { ClipboardCheck, PackageSearch, Store, Warehouse } from "lucide-react";
+import { AudiencePage } from "@/components/public/AudiencePage";
 import { getServerL } from "@/lib/serverL";
 import { localizedMetadata } from "@/lib/pageMeta";
 
@@ -14,34 +13,31 @@ export const generateMetadata = localizedMetadata(
 export default async function ForBusinessesPage() {
   const L = await getServerL();
   return (
-    <InfoPage
-      title={L("ডিলার ও রিসাইক্লিং ব্যবসার জন্য", "For dealers and recycling businesses")}
-      intro={L("যাচাইকৃত কালেক্টরদের কাছ থেকে বাছাই করা মাল কিনুন, ওজন ও টাকার পরিষ্কার হিসাবসহ।", "Buy sorted scrap from verified collectors, with weights and payments on record.")}
-      sections={[
-        {
-          heading: L("আপনি যা পাবেন", "What you get"),
-          body: (
-            <Bullets
-              items={[
-                L("কেজিপ্রতি কেনার দর প্রকাশ, কালেক্টররা দেখে আপনার কাছে বিক্রি করেন।", "Publish per-kg buying rates, collectors see them and sell to you."),
-                L("কালেক্টরদের হাতে থাকা মাল দেখে নিজে কেনার প্রস্তাব।", "See collectors' stock and make your own purchase offers."),
-                L("মাল পৌঁছালে ওজন ও গ্রেড যাচাই, পরিশোধ রেকর্ড।", "Verify weight and grade on delivery and record payment."),
-                L("মজুদ, সরবরাহকারী ও মাসিক রিপোর্ট।", "Inventory, supplier list and monthly reports."),
-              ]}
-            />
-          ),
-        },
-        {
-          heading: L("কীভাবে শুরু করবেন", "How to start"),
-          body: <p>{L("ডিলার অ্যাকাউন্ট খুলে ট্রেড লাইসেন্সের তথ্য দিন। সার্কুভো যাচাই করলে কালেক্টররা আপনাকে দেখতে পাবেন।", "Open a dealer account and add your trade licence details. Collectors can see you once Circuvo verifies your business.")}</p>,
-        },
+    <AudiencePage
+      bangla={L("bn", "en") === "bn"}
+      eyebrow={L("ডিলার ও রিসাইক্লারদের জন্য", "For dealers and recyclers")}
+      title={L("যাচাইকৃত কালেক্টরদের কাছ থেকে বাছাই করা মাল কিনুন", "Buy sorted scrap from verified collectors")}
+      intro={L(
+        "কেনার দর প্রকাশ করুন, কালেক্টরদের মজুদ দেখে প্রস্তাব দিন, এবং ওজন ও টাকার পরিষ্কার হিসাব রাখুন।",
+        "Publish your buying rates, make offers on collectors’ stock, and keep a clear record of every weight and payment.",
+      )}
+      primary={{ href: "/signup?role=DEALER", label: L("ডিলার হিসেবে নিবন্ধন", "Register as a dealer") }}
+      featuresTitle={L("আপনি যা পাবেন", "What you get")}
+      features={[
+        { icon: Store, title: L("কেনার দর প্রকাশ", "Publish your rates"), body: L("কেজিপ্রতি দর দিন; কালেক্টররা দেখে আপনার কাছে বিক্রি করেন।", "Set per-kg rates; collectors see them and sell to you.") },
+        { icon: PackageSearch, title: L("মজুদ দেখে কিনুন", "Buy from live stock"), body: L("কালেক্টরদের হাতে থাকা মাল দেখে কেনার প্রস্তাব দিন।", "See what collectors hold and make purchase offers.") },
+        { icon: ClipboardCheck, title: L("যাচাই করে পরিশোধ", "Verify, then pay"), body: L("মাল পৌঁছালে ওজন ও গ্রেড মিলিয়ে পরিশোধ রেকর্ড করুন।", "Check weight and grade on delivery and record the payment.") },
+        { icon: Warehouse, title: L("মজুদ ও রিপোর্ট", "Stock and reports"), body: L("মজুদ, সরবরাহকারী ও মাসিক রিপোর্ট এক জায়গায়।", "Inventory, suppliers and monthly reports in one place.") },
       ]}
-    >
-      <Link href="/signup?role=DEALER" className="inline-flex min-h-[52px] w-fit items-center rounded-xl bg-primary-700 px-6 text-[17px] font-semibold text-white">
-        {L("ডিলার হিসেবে নিবন্ধন", "Register as a dealer")}
-      </Link>
-      <h2 className="font-heading text-[20px] font-bold text-neutral-900">{L("প্রশ্ন আছে? লিখুন", "Questions? Write to us")}</h2>
-      <InboundForm kind="BUSINESS" />
-    </InfoPage>
+      stepsTitle={L("কীভাবে শুরু করবেন", "How to start")}
+      steps={[
+        { title: L("নিবন্ধন করুন", "Register"), body: L("ডিলার হিসেবে অ্যাকাউন্ট খুলুন।", "Create a dealer account.") },
+        { title: L("ব্যবসার তথ্য দিন", "Add business details"), body: L("ব্যবসার নাম, ট্রেড লাইসেন্স নম্বর ও ঠিকানা দিন।", "Add your business name, trade licence number and address.") },
+        { title: L("অনুমোদনের পর শুরু", "Start once approved"), body: L("সার্কুভো যাচাই করলে কালেক্টররা আপনাকে দেখতে পাবেন।", "Once Circuvo verifies your business, collectors can see you.") },
+      ]}
+      formTitle={L("প্রশ্ন আছে?", "Have a question?")}
+      formIntro={L("বড় পরিমাণে কেনা বা অংশীদারিত্ব নিয়ে কথা বলতে চাইলে আমাদের লিখুন।", "Write to us about bulk buying or working together.")}
+      contactLabel={L("যোগাযোগ করুন", "Contact us")}
+    />
   );
 }

@@ -32,6 +32,14 @@ export function Modal({ isOpen, onClose, title, children, maxWidthClassName = "m
     () => false,
   );
 
+  // Parents usually pass a new inline onClose on every render (e.g. each keystroke in a reason
+  // box). Keep the latest in a ref so the open/focus effect runs only when the dialog opens,
+  // instead of stealing focus back to the first button after every character typed.
+  const onCloseRef = React.useRef(onClose);
+  React.useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
   React.useEffect(() => {
     if (!isOpen || !mounted) return;
 
@@ -46,7 +54,7 @@ export function Modal({ isOpen, onClose, title, children, maxWidthClassName = "m
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
         event.preventDefault();
-        onClose();
+        onCloseRef.current();
         return;
       }
       if (event.key !== "Tab") return;
@@ -73,7 +81,7 @@ export function Modal({ isOpen, onClose, title, children, maxWidthClassName = "m
         triggerElementRef.current.focus();
       }
     };
-  }, [isOpen, onClose, mounted]);
+  }, [isOpen, mounted]);
 
   if (!isOpen || !mounted) return null;
 

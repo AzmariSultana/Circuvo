@@ -18,6 +18,7 @@ import {
 } from "@/lib/api/government";
 import { Button } from "@/components/Button";
 import { ErrorBanner } from "@/components/ErrorBanner";
+import { portalType } from "@/components/portalType";
 import { StatusPill } from "@/components/StatusPill";
 import { cn } from "@/lib/utils";
 
@@ -87,22 +88,24 @@ export default function GovernmentSettings() {
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
-      <div className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
-        <h1 className="text-h2 font-bold text-neutral-900">{t("title")}</h1>
-        <p className="text-body-sm text-neutral-600 mt-1">{t("subtitle")}</p>
-      </div>
+    <div className="space-y-6">
+      <section className={portalType.headerCard}>
+        <div className="relative z-10">
+          <h1 className={portalType.pageTitle}>{t("title")}</h1>
+          <p className={portalType.pageIntro}>{t("subtitle")}</p>
+        </div>
+      </section>
 
       {/* Live Admin Data Sharing Permissions Matrix */}
-      <section className="rounded-2xl border border-neutral-200 bg-white overflow-hidden shadow-sm">
-        <div className="border-b border-neutral-200 bg-neutral-50 p-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <section className="rounded-3xl border border-[#DFECE5] bg-white overflow-hidden shadow-sm">
+        <div className="px-5 pt-5 sm:px-6 sm:pt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-700">
               <ShieldCheck className="h-5 w-5" aria-hidden="true" />
             </div>
             <div>
-              <h2 className="text-h4 font-semibold text-neutral-900">{t("permissionsMatrix.title")}</h2>
-              <p className="text-body-sm text-neutral-600 mt-1">{t("permissionsMatrix.subtitle")}</p>
+              <h2 className={portalType.sectionTitle}>{t("permissionsMatrix.title")}</h2>
+              <p className={portalType.sectionIntro}>{t("permissionsMatrix.subtitle")}</p>
             </div>
           </div>
 
@@ -117,7 +120,7 @@ export default function GovernmentSettings() {
           </Button>
         </div>
 
-        <div className="p-5 space-y-4">
+        <div className="space-y-4 px-5 pb-5 pt-4 sm:px-6 sm:pb-6">
           {error && <ErrorBanner>{error}</ErrorBanner>}
 
           {isLoading && !status ? (
@@ -168,13 +171,13 @@ export default function GovernmentSettings() {
       </section>
 
       {/* Organization Profile */}
-      <section className="rounded-2xl border border-neutral-200 bg-white overflow-hidden shadow-sm">
-        <div className="border-b border-neutral-200 bg-neutral-50 p-5">
-          <h2 className="text-h4 font-semibold text-neutral-900">{t("account.title")}</h2>
-          <p className="text-body-sm text-neutral-600 mt-1">{t("account.subtitle")}</p>
+      <section className="rounded-3xl border border-[#DFECE5] bg-white overflow-hidden shadow-sm">
+        <div className="px-5 pt-5 sm:px-6 sm:pt-6">
+          <h2 className={portalType.sectionTitle}>{t("account.title")}</h2>
+          <p className={portalType.sectionIntro}>{t("account.subtitle")}</p>
         </div>
 
-        <div className="p-5 grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4 px-5 pb-5 pt-4 sm:px-6 sm:pb-6 lg:grid-cols-2">
           <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-4 flex items-start gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white border border-neutral-200 text-neutral-700">
               <Building2 className="h-5 w-5" aria-hidden="true" />
@@ -198,30 +201,30 @@ export default function GovernmentSettings() {
       </section>
 
       {/* Security Boundaries */}
-      <section className="rounded-2xl border border-neutral-200 bg-white overflow-hidden shadow-sm">
-        <div className="border-b border-neutral-200 bg-neutral-50 p-5 flex flex-wrap items-center justify-between gap-3">
+      <section className="rounded-3xl border border-[#DFECE5] bg-white overflow-hidden shadow-sm">
+        <div className="px-5 pt-5 sm:px-6 sm:pt-6 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-start gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white border border-neutral-200 text-neutral-700">
               <Shield className="h-5 w-5" aria-hidden="true" />
             </div>
             <div>
-              <h2 className="text-h4 font-semibold text-neutral-900">{t("security.title")}</h2>
-              <p className="text-body-sm text-neutral-600 mt-1">{t("security.subtitle")}</p>
+              <h2 className={portalType.sectionTitle}>{t("security.title")}</h2>
+              <p className={portalType.sectionIntro}>{t("security.subtitle")}</p>
             </div>
           </div>
           <StatusPill tone="success">{t("security.accessBadge")}</StatusPill>
         </div>
 
-        <div className="p-5 grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4 px-5 pb-5 pt-4 sm:px-6 sm:pb-6 lg:grid-cols-2">
           <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-4">
-            <p className="text-caption font-bold uppercase tracking-wider text-neutral-600 mb-2">
+            <p className="mb-1 text-caption font-medium text-neutral-500">
               {t("security.permissionsLabel")}
             </p>
             <p className="text-body-sm font-medium text-neutral-900">{t("security.permissionsValue")}</p>
           </div>
 
           <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-4">
-            <p className="text-caption font-bold uppercase tracking-wider text-neutral-600 mb-2">
+            <p className="mb-1 text-caption font-medium text-neutral-500">
               {t("security.restrictionsLabel")}
             </p>
             <p className="text-body-sm font-medium text-neutral-900">{t("security.restrictionsValue")}</p>

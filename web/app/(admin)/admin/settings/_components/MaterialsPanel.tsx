@@ -2,7 +2,9 @@
 
 import * as React from "react";
 import { ErrorBanner } from "@/components/ErrorBanner";
-import { Badge, Field, Modal, Panel, PrimaryButton, SecondaryButton, Select, TextInput, errorText, useFormat, useMaterialLabel } from "@/components/staff/StaffUI";
+import { Field, Modal, PrimaryButton, SecondaryButton, Select, TextInput, errorText, useFormat, useMaterialLabel } from "@/components/staff/StaffUI";
+import { portalType } from "@/components/portalType";
+import { cn } from "@/lib/utils";
 import { createAdminMaterial, getAdminMaterials, updateAdminMaterial, type CollectorRateStats, type MaterialInput, type ScrapMaterial } from "@/lib/api/launch";
 import type { WasteCategory } from "@/lib/api/dealers";
 import { useL } from "@/lib/useL";
@@ -46,59 +48,96 @@ export function MaterialsPanel() {
     }
   };
 
+  const [fam, setFam] = React.useState<WasteCategory>(FAMILIES[0]);
+  const list = (rows ?? []).filter((m) => m.family === fam);
+  const tag = (cls: string, text: string) => <span className={cn("rounded-full px-2 py-0.5 text-caption font-semibold", cls)}>{text}</span>;
+  const pill = "inline-flex min-h-[34px] items-center rounded-full px-3.5 text-body-sm font-semibold transition-colors disabled:opacity-40";
+
   return (
-    <Panel title={L("জিনিসের ধরন ও দাম", "Material types & prices")}>
-      <p className="mb-4 text-[14px] text-neutral-600">
-        {L(
-          "প্রতিটি জিনিসের নিজের দাম থাকে, তাই তামা আর লোহা আলাদা দামে দেখায়। নতুন ধরন বন্ধ অবস্থায় যোগ হয়, কালেক্টরদের সাথে আসল দর মিলিয়ে দাম দিন, তারপর চালু করুন।",
-          "Each material has its own price, so copper and iron no longer share one range. New materials start switched off, confirm real rates with collectors, set the price, then switch them on.",
-        )}
-      </p>
-      {error && <ErrorBanner>{error}</ErrorBanner>}
-      {rows === null ? (
-        <p className="text-neutral-600">{L("আনা হচ্ছে…", "Loading…")}</p>
-      ) : (
-        <div className="flex flex-col gap-5">
-          {FAMILIES.map((fam) => (
-            <div key={fam} className="rounded-xl border border-neutral-200">
-              <div className="flex items-center justify-between gap-2 border-b border-neutral-200 bg-neutral-50 px-3 py-2">
-                <span className="font-semibold">{family(fam)}</span>
-                <SecondaryButton onClick={() => setEditing({ family: fam })}>{L("নতুন ধরন", "Add type")}</SecondaryButton>
-              </div>
-              <ul className="divide-y divide-neutral-100">
-                {rows
-                  .filter((m) => m.family === fam)
-                  .map((m) => (
-                    <li key={m.key} className="flex flex-col gap-2 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between">
-                      <div className="min-w-0">
-                        <p className="flex flex-wrap items-center gap-2 font-semibold text-neutral-900">
-                          {L(m.nameBn, m.nameEn)}
-                          {m.key === m.family && <Badge>{L("মিশ্র / সাধারণ", "Mixed / general")}</Badge>}
-                          <Badge tone={m.isActive ? "green" : "neutral"}>{m.isActive ? L("চালু", "On") : L("বন্ধ", "Off")}</Badge>
-                          {m.isActive && m.key !== m.family && !m.updatedById && (
-                            <Badge tone="amber">{L("শুরুর আনুমানিক দাম, যাচাই করুন", "Starting estimate, please confirm")}</Badge>
-                          )}
-                        </p>
-                        <p className="text-[13px] text-neutral-600">
-                          {m.pricePerKgMin != null && m.pricePerKgMax != null
-                            ? `${f.taka(m.pricePerKgMin)} – ${f.taka(m.pricePerKgMax)} / ${L("কেজি", "kg")}`
-                            : L("দাম দেওয়া হয়নি", "No price set")}
-                          {L(m.examplesBn ?? "", m.examplesEn ?? "") ? ` · ${L(m.examplesBn ?? "", m.examplesEn ?? "")}` : ""}
-                        </p>
-                        <CollectorRateLine m={m} stats={rates[m.key]} />
-                      </div>
-                      <div className="flex gap-2">
-                        <SecondaryButton onClick={() => setEditing(m)}>{L("সম্পাদনা", "Edit")}</SecondaryButton>
-                        <SecondaryButton disabled={busy === m.key || (!m.isActive && m.pricePerKgMin == null)} onClick={() => void toggle(m)}>
-                          {m.isActive ? L("বন্ধ করুন", "Switch off") : L("চালু করুন", "Switch on")}
-                        </SecondaryButton>
-                      </div>
-                    </li>
-                  ))}
-              </ul>
-            </div>
-          ))}
+    <section className="overflow-hidden rounded-3xl border border-[#DFECE5] bg-white shadow-sm">
+      <div className="px-5 pt-5 sm:px-6 sm:pt-6">
+        <h2 className={portalType.sectionTitle}>{L("জিনিসের ধরন ও দাম", "Material types & prices")}</h2>
+        <p className={portalType.sectionIntro}>
+          {L(
+            "প্রতিটি জিনিসের নিজের দাম। নতুন ধরন বন্ধ অবস্থায় যোগ হয়: কালেক্টরদের সাথে দর মিলিয়ে দাম দিন, তারপর চালু করুন।",
+            "Each material has its own price. New types start switched off: confirm the rate with collectors, set a price, then switch it on.",
+          )}
+        </p>
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex max-w-full overflow-x-auto rounded-full border border-[#DFECE5] bg-white p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist">
+            {FAMILIES.map((k) => {
+              const n = (rows ?? []).filter((m) => m.family === k).length;
+              return (
+                <button
+                  key={k}
+                  type="button"
+                  role="tab"
+                  aria-selected={fam === k}
+                  onClick={() => setFam(k)}
+                  className={cn(
+                    "inline-flex min-h-[34px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-body-sm font-semibold transition-colors",
+                    fam === k ? "bg-[#147D64] text-white" : "text-neutral-600 hover:bg-[#F4FBF7]",
+                  )}
+                >
+                  {family(k)}
+                  <span className={cn("text-caption tabular-nums", fam === k ? "text-white/80" : "text-neutral-400")}>{f.num(n)}</span>
+                </button>
+              );
+            })}
+          </div>
+          <button type="button" onClick={() => setEditing({ family: fam })} className={cn(pill, "bg-[#147D64] text-white hover:bg-[#0F6550]")}>
+            {L("নতুন ধরন", "Add type")}
+          </button>
         </div>
+        {error && <ErrorBanner className="mt-3">{error}</ErrorBanner>}
+      </div>
+
+      {rows === null ? (
+        <p className="px-5 py-6 text-body-sm text-neutral-500 sm:px-6">{L("লোড হচ্ছে…", "Loading…")}</p>
+      ) : (
+        <ul className="mt-4 divide-y divide-neutral-100 border-t border-neutral-100">
+          {list.map((m) => {
+            const noPrice = m.pricePerKgMin == null || m.pricePerKgMax == null;
+            const examples = L(m.examplesBn ?? "", m.examplesEn ?? "");
+            return (
+              <li key={m.key} className="flex flex-col gap-2 px-5 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                <div className="min-w-0">
+                  <p className="flex flex-wrap items-center gap-2">
+                    <span className="text-body-sm font-semibold text-neutral-900">{L(m.nameBn, m.nameEn)}</span>
+                    {m.isActive ? tag("bg-[#EAF7F0] text-[#147D64]", L("চালু", "On")) : tag("bg-neutral-100 text-neutral-500", L("বন্ধ", "Off"))}
+                    {m.key === m.family && <span className="text-caption text-neutral-500">{L("মিশ্র / সাধারণ", "Mixed / general")}</span>}
+                    {m.isActive && m.key !== m.family && !m.updatedById && tag("bg-warning-50 text-warning-700", L("শুরুর আনুমানিক দাম, যাচাই করুন", "Starting estimate, please confirm"))}
+                  </p>
+                  <p className="text-caption text-neutral-600">
+                    {noPrice ? (
+                      <span className="text-neutral-400">{L("দাম দেওয়া হয়নি", "No price set")}</span>
+                    ) : (
+                      <span className="font-semibold text-neutral-900">
+                        {f.taka(m.pricePerKgMin!)} – {f.taka(m.pricePerKgMax!)} / {L("কেজি", "kg")}
+                      </span>
+                    )}
+                    {examples ? <span className="text-neutral-500"> · {examples}</span> : null}
+                  </p>
+                  <CollectorRateLine m={m} stats={rates[m.key]} />
+                </div>
+                <div className="flex shrink-0 items-center gap-1">
+                  <button type="button" onClick={() => setEditing(m)} className={cn(pill, "text-[#147D64] hover:bg-[#F4FBF7]")}>
+                    {L("সম্পাদনা", "Edit")}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy === m.key || (!m.isActive && noPrice)}
+                    title={!m.isActive && noPrice ? L("আগে দাম দিন", "Set a price first") : undefined}
+                    onClick={() => void toggle(m)}
+                    className={cn(pill, "border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50")}
+                  >
+                    {m.isActive ? L("বন্ধ করুন", "Switch off") : L("চালু করুন", "Switch on")}
+                  </button>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
       )}
       {editing && (
         <MaterialForm
@@ -111,7 +150,7 @@ export function MaterialsPanel() {
           }}
         />
       )}
-    </Panel>
+    </section>
   );
 }
 
@@ -124,7 +163,7 @@ function CollectorRateLine({ m, stats }: { m: ScrapMaterial; stats?: CollectorRa
   const f = useFormat();
   if (!stats) {
     return m.isActive ? (
-      <p className="text-[13px] text-neutral-500">{L("গত ৩০ দিনে কালেক্টরদের কোনো প্রস্তাব নেই।", "No collector offers in the last 30 days.")}</p>
+      <p className="text-caption text-neutral-400">{L("গত ৩০ দিনে কালেক্টরদের কোনো প্রস্তাব নেই।", "No collector offers in the last 30 days.")}</p>
     ) : null;
   }
   const off =
@@ -133,9 +172,9 @@ function CollectorRateLine({ m, stats }: { m: ScrapMaterial; stats?: CollectorRa
     m.pricePerKgMax != null &&
     (stats.median < m.pricePerKgMin * 0.8 || stats.median > m.pricePerKgMax * 1.2);
   return (
-    <p className={off ? "text-[13px] font-semibold text-warning-800" : "text-[13px] text-neutral-600"}>
-      {L("কালেক্টরদের আসল প্রস্তাব (৩০ দিন)", "Collectors actually offered (30 days)")}: {f.taka(stats.p25)} – {f.taka(stats.p75)}, {L("মাঝামাঝি", "median")}{" "}
-      {f.taka(stats.median)} · {f.num(stats.offers)} {L("টি প্রস্তাব", "offers")}
+    <p className={off ? "text-caption font-semibold text-warning-700" : "text-caption text-neutral-500"}>
+      {L("কালেক্টরদের প্রস্তাব (৩০ দিন)", "Collector offers (30 days)")}: {f.taka(stats.p25)} – {f.taka(stats.p75)}, {L("মাঝামাঝি", "median")}{" "}
+      {f.taka(stats.median)} · {L(`${f.num(stats.offers)}টি প্রস্তাব`, stats.offers === 1 ? "1 offer" : `${stats.offers} offers`)}
       {off && ` · ${L("প্রকাশিত দাম মিলছে না, হালনাগাদ করুন", "published price is out of line, consider updating")}`}
     </p>
   );
@@ -227,8 +266,8 @@ function MaterialForm({ initial, family, onClose, onSaved }: { initial: ScrapMat
           </Select>
         </Field>
       </div>
-      {!pricesOk && <p className="text-[14px] text-error-700">{L("দুটো দামই দিন, আর সর্বোচ্চটি সর্বনিম্নের চেয়ে কম হবে না।", "Give both prices, with the max at least the min.")}</p>}
-      <p className="text-[13px] text-neutral-500">{L("দাম আনুমানিক, চূড়ান্ত টাকা ঠিক হয় ওজন ও কালেক্টরের দরে।", "Prices are indicative, the final amount comes from the weight and the collector's rate.")}</p>
+      {!pricesOk && <p className="text-body-sm text-error-700">{L("দুটো দামই দিন, আর সর্বোচ্চটি সর্বনিম্নের চেয়ে কম হবে না।", "Give both prices, with the max at least the min.")}</p>}
+      <p className="text-caption text-neutral-500">{L("দাম আনুমানিক, চূড়ান্ত টাকা ঠিক হয় ওজন ও কালেক্টরের দরে।", "Prices are indicative, the final amount comes from the weight and the collector's rate.")}</p>
     </Modal>
   );
 }

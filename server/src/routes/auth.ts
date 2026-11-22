@@ -21,6 +21,7 @@ import {
   OAUTH_STATE_COOKIE,
   cookieNames,
   loginPortal,
+  wrongSignInPortal,
   portalForRole,
   requestPortal,
   type Portal,
@@ -147,13 +148,15 @@ authRouter.post(
       password ? hashPassword(password) : Promise.resolve(null),
     ]);
 
+    // Referrals are a household programme: only a new household can use a code, and only a
+    // household's code counts. A code sent with a collector or dealer signup is ignored.
     let referredById: string | undefined = undefined;
-    if (referralCode) {
+    if (referralCode && role === "USER") {
       const referrer = await prisma.user.findUnique({
         where: { referralCode },
-        select: { id: true },
+        select: { id: true, role: true, isBanned: true },
       });
-      if (!referrer) {
+      if (!referrer || referrer.role !== "USER" || referrer.isBanned) {
         sendError(res, 400, "INVALID_REFERRAL_CODE", "The referral code is invalid.");
         return;
       }
@@ -448,6 +451,13 @@ authRouter.post(
         sendError(res, 403, "ACCOUNT_BANNED", "This account has been banned.");
         return;
       }
+    }
+
+    // Wrong sign-in page (staff on the main login, anyone else on a staff page): answer exactly
+    // like a wrong password, so the main login never hints that staff pages exist.
+    if (wrongSignInPortal(req, user.role)) {
+      sendError(res, 401, "INVALID_CREDENTIALS", "Incorrect email/phone or password.");
+      return;
     }
 
     const tokens = await issueTokenPair(user);
@@ -814,6 +824,10 @@ async function completeOAuthLogin(
     }
     if (result.user.isBanned) {
       return { redirectUrl: loginErrorRedirect("account_banned") };
+    }
+    // Admins and government officers sign in only on their own page, never through Google.
+    if (result.user.role === "ADMIN" || result.user.role === "GOVERNMENT") {
+      return { redirectUrl: loginErrorRedirect("oauth_failed") };
     }
     const tokens = await issueTokenPair(result.user);
     const home =

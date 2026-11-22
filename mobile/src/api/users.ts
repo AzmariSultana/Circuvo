@@ -27,6 +27,8 @@ export interface UserProfile {
   cityCorporation?: "DNCC" | "DSCC" | null;
   avatarUrl: string | null;
   collectorProfile: CollectorProfile | null;
+  /** Changed details waiting for admin review (the account is paused meanwhile). */
+  pendingProfileUpdate?: { id: string; createdAt: string } | null;
 }
 
 export const getMyProfile = () => request<{ user: UserProfile }>("/users/me");

@@ -2,7 +2,6 @@ import { Router, type Request, type Response } from "express";
 import { z } from "zod";
 import { HandoverStatus, MaterialGrade, PaymentMethod, WasteCategory } from "@prisma/client";
 import { familyOf, getMaterials, materialKeySchema } from "../lib/materials";
-import { env } from "../lib/env";
 import { prisma } from "../lib/prisma";
 import { asyncHandler } from "../lib/asyncHandler";
 import { requireAuth, requireRole } from "../lib/rbac";
@@ -15,6 +14,7 @@ import {
   removeFromStock,
 } from "../lib/collectorStock";
 import { invalidateAdminOverviewCache } from "../lib/adminOverview";
+import { invalidateAccountApproval } from "../lib/accountApproval";
 import { createNotification } from "../lib/notifications";
 import { recordActorAudit } from "../lib/adminAudit";
 import { feeFor, getPlatformFees } from "../lib/catalog";
@@ -72,87 +72,12 @@ const createDealerTransactionSchema = z.object({
     .min(1),
 });
 
-async function ensureDefaultDemoDealers() {
-  // Demo data only: never seed fake "approved" businesses into a real database.
-  if (env.NODE_ENV === "production") return;
-  const count = await prisma.user.count({ where: { role: "DEALER" } });
-  if (count > 0) return;
-
-  try {
-    await prisma.user.create({
-      data: {
-        email: "dhaka.green.recycler@circuvo.demo",
-        phone: "+8801711009901",
-        fullName: "Dhaka Green Polymer & Metal Recycling Ltd.",
-        role: "DEALER",
-        isEmailVerified: true,
-        preferredLocale: "en",
-        cityCorporation: "DNCC",
-        formattedAddress: "Tejgaon Industrial Area, Dhaka 1208",
-        dealerProfile: {
-          create: {
-            businessName: "Dhaka Green Polymer & Metal Recycling Ltd.",
-            businessType: "RECYCLER",
-            tradeLicenseNumber: "TRAD/DNCC/048291/2025",
-            serviceArea: "Tejgaon / Mirpur / Uttara",
-            formattedAddress: "Tejgaon Industrial Area, Dhaka 1208",
-            acceptedCategories: ["PLASTIC", "METAL", "PAPER", "ELECTRONIC"],
-            buyingRates: {
-              PLASTIC: 34,
-              METAL: 62,
-              PAPER: 20,
-              ELECTRONIC: 135,
-              GLASS: 10,
-            },
-            verificationStatus: "APPROVED",
-            verificationReviewedAt: new Date(),
-          },
-        },
-      },
-    });
-
-    await prisma.user.create({
-      data: {
-        email: "buriganga.scrap.hub@circuvo.demo",
-        phone: "+8801711009902",
-        fullName: "Buriganga Bhangari & Paper Hub",
-        role: "DEALER",
-        isEmailVerified: true,
-        preferredLocale: "bn",
-        cityCorporation: "DSCC",
-        formattedAddress: "Postogola Industrial Zone, Dhaka 1204",
-        dealerProfile: {
-          create: {
-            businessName: "Buriganga Bhangari & Paper Hub",
-            businessType: "SCRAP_DEALER",
-            tradeLicenseNumber: "TRAD/DSCC/091420/2025",
-            serviceArea: "Dhanmondi / Jatrabari / Motijheel",
-            formattedAddress: "Postogola Industrial Zone, Dhaka 1204",
-            acceptedCategories: ["PAPER", "PLASTIC", "GLASS", "METAL"],
-            buyingRates: {
-              PAPER: 22,
-              PLASTIC: 31,
-              GLASS: 11,
-              METAL: 58,
-            },
-            verificationStatus: "APPROVED",
-            verificationReviewedAt: new Date(),
-          },
-        },
-      },
-    });
-  } catch {
-    // Ignore unique constraint race if called concurrently
-  }
-}
-
 // 1. Directory of Scrap Dealers & Recyclers (Pathway A buyers)
 dealersRouter.get(
   "/",
   requireAuth,
   requireRole("COLLECTOR", "ADMIN"),
   asyncHandler(async (req: Request, res: Response) => {
-    await ensureDefaultDemoDealers();
 
     const categoryFilter = Object.values(WasteCategory).includes(req.query.category as WasteCategory)
       ? (req.query.category as WasteCategory)
@@ -340,6 +265,20 @@ dealersRouter.patch(
       buyingRates,
     } = parsed.data;
 
+    // Business identity an admin checked: changing it sends an approved dealer back to review
+    // (locked until approved again). A rejected dealer editing their profile is re-applying.
+    const before = await prisma.dealerProfile.findUnique({
+      where: { userId },
+      select: { verificationStatus: true, businessName: true, businessType: true, tradeLicenseNumber: true },
+    });
+    const sensitive = before
+      ? (["businessName", "businessType", "tradeLicenseNumber"] as const).filter(
+          (f) => parsed.data[f] !== undefined && parsed.data[f] !== before[f],
+        )
+      : [];
+    const backToReview =
+      (before?.verificationStatus === "APPROVED" && sensitive.length > 0) || before?.verificationStatus === "REJECTED";
+
     const updated = await prisma.dealerProfile.upsert({
       where: { userId },
       create: {
@@ -360,6 +299,7 @@ dealersRouter.patch(
         ...(formattedAddress !== undefined ? { formattedAddress } : {}),
         ...(acceptedCategories !== undefined ? { acceptedCategories } : {}),
         ...(buyingRates !== undefined ? { buyingRates } : {}),
+        ...(backToReview ? { verificationStatus: "PENDING" as const, verificationRejectionReason: null } : {}),
       },
     });
 
@@ -367,20 +307,43 @@ dealersRouter.patch(
       action: "DEALER_PROFILE_UPDATE",
       entityType: "DEALER",
       entityId: req.user!.id,
-      metadata: { fields: Object.keys(parsed.data) },
+      // Keep the approved values so the admin can see what changed.
+      metadata: {
+        fields: Object.keys(parsed.data),
+        ...(sensitive.length > 0 && before ? { previous: Object.fromEntries(sensitive.map((f) => [f, before[f]])) } : {}),
+      },
     });
+    if (backToReview && before?.verificationStatus === "APPROVED") {
+      await invalidateAccountApproval(userId);
+      void invalidateAdminOverviewCache();
+      void createNotification({
+        userId,
+        type: "VERIFICATION_UPDATE",
+        template: { kind: "ACCOUNT_CHANGES_IN_REVIEW", role: "DEALER" },
+        url: "/dealer/profile",
+      });
+    } else if (backToReview) {
+      void invalidateAdminOverviewCache();
+    }
     sendData(res, 200, { profile: updated });
   }),
 );
 
 // 4. Available Collector Supply (for Dealers to inspect available stock in the network)
+/** A dealer's offer the collector hasn't agreed to or declined yet (same rule as loadOfferForCollector). */
+const awaitingAnswer = { initiatedBy: "DEALER", status: HandoverStatus.PENDING, collectorAgreedAt: null } as const;
+
 dealersRouter.get(
   "/supply",
   requireAuth,
   requireRole("DEALER", "ADMIN"),
-  asyncHandler(async (_req: Request, res: Response) => {
+  asyncHandler(async (req: Request, res: Response) => {
     const stocks = await prisma.collectorStock.findMany({
-      where: { weightKg: { gt: 0.1 } },
+      // Only approved, active collectors are shown to buyers.
+      where: {
+        weightKg: { gt: 0.1 },
+        collector: { isBanned: false, collectorProfile: { is: { verificationStatus: "APPROVED" } } },
+      },
       include: {
         collector: {
           select: {
@@ -440,7 +403,19 @@ dealersRouter.get(
       }
     }
 
-    sendData(res, 200, { supply: Array.from(groupedByCollector.values()) });
+    // A dealer's offer still waiting for the collector's answer: the list shows "Offer sent" instead of the button.
+    const waiting =
+      req.user!.role === "DEALER"
+        ? await prisma.dealerTransaction.findMany({
+            where: { ...awaitingAnswer, dealerId: req.user!.id, collectorId: { in: [...groupedByCollector.keys()] } },
+            select: { collectorId: true },
+          })
+        : [];
+    const offered = new Set(waiting.map((w) => w.collectorId));
+
+    sendData(res, 200, {
+      supply: Array.from(groupedByCollector.values(), (s) => ({ ...s, hasPendingOffer: offered.has(s.collectorId) })),
+    });
   }),
 );
 
@@ -838,11 +813,20 @@ dealersRouter.post(
     }
     const { collectorId, items, paymentMethod, notes } = parsed.data;
     const collector = await prisma.user.findFirst({
-      where: { id: collectorId, role: "COLLECTOR", isBanned: false },
+      where: { id: collectorId, role: "COLLECTOR", isBanned: false, collectorProfile: { is: { verificationStatus: "APPROVED" } } },
       select: { id: true },
     });
     if (!collector) {
       sendError(res, 404, "NOT_FOUND", "Collector not found.");
+      return;
+    }
+    // One open offer per dealer and collector: wait for the answer before offering again.
+    const open = await prisma.dealerTransaction.findFirst({
+      where: { ...awaitingAnswer, dealerId: req.user!.id, collectorId },
+      select: { id: true },
+    });
+    if (open) {
+      sendError(res, 409, "OFFER_ALREADY_EXISTS", "You already sent this collector an offer. Wait for their answer.");
       return;
     }
     const stock = await getCollectorStockWithCommitments(collectorId);
