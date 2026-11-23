@@ -141,7 +141,7 @@ export function PaymentsSection({ onPaymentUpdated }: PaymentsSectionProps = {})
           </div>
           <p className="text-body-sm text-neutral-600 max-w-sm">{t("empty")}</p>
         </div>
-      ) : (
+      ) : payments.length === 0 ? null : (
         <ul className="flex flex-col divide-y divide-neutral-100 overflow-hidden rounded-3xl border border-[#DFECE5] bg-white shadow-sm">
           {payments.map((p) => {
             const awaiting = isAwaitingCashConfirmation(p);
@@ -169,6 +169,8 @@ export function PaymentsSection({ onPaymentUpdated }: PaymentsSectionProps = {})
                       <p className="mt-0.5 truncate text-caption text-neutral-500">
                         {p.pickupId ? `${orderNumber(p.pickupId)} · ` : ""}
                         {date(p.updatedAt)} · {online ? t("online") : t("cash")}
+                        {/* The state badge is hidden on phones for space; keep non-paid states visible here. */}
+                        {state !== "received" && <span className="sm:hidden"> · {t(`state.${state}`)}</span>}
                       </p>
                     </div>
                   </div>

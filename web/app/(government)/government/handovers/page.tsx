@@ -322,7 +322,8 @@ function GovernmentHandoversContent() {
                     active ? "bg-[#147D64] text-white" : "border border-[#DFECE5] bg-white text-neutral-700 hover:bg-[#F4FBF7]",
                   )}
                 >
-                  {st === "ALL" ? t("filters.all") : t(`statuses.${st}` as Parameters<typeof t>[0])}
+                  {/* The server's PENDING filter returns every open stage (review, scheduled, in transit…), not only new requests. */}
+                  {st === "ALL" ? t("filters.all") : st === "PENDING" ? L("চলমান", "In progress") : t(`statuses.${st}` as Parameters<typeof t>[0])}
                 </button>
               );
             })}
@@ -431,7 +432,7 @@ function GovernmentHandoversContent() {
         </>
       )}
 
-      {detailId && <HandoverDetailModal id={detailId} onClose={() => setDetailId(null)} onChanged={() => void loadData()} />}
+      {detailId && <HandoverDetailModal id={detailId} onClose={() => setDetailId(null)} onChanged={() => void loadData()} collectorDetailsShared={collectorDetailsShared} />}
 
       {/* Accept Confirmation Modal */}
       <Modal
@@ -510,6 +511,7 @@ function GovernmentHandoversContent() {
                 onChange={(e) => setRejectionReason(e.target.value)}
                 placeholder={t("rejectModal.placeholder")}
                 rows={4}
+                maxLength={500}
                 required
                 className="w-full rounded-xl border border-neutral-300 bg-white p-3 text-body-sm text-neutral-900 focus:border-primary-700 focus:outline-none focus-visible:shadow-focus"
               />

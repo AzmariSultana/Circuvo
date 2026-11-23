@@ -46,6 +46,12 @@ export function SignupForm({ defaultRoleChoice, defaultReferralCode }: SignupFor
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
   const [botToken, setBotToken] = React.useState<string | null>(null);
+  // Security-check tokens work once: after a failed attempt, remount the widget for a fresh one.
+  const [botWidgetKey, setBotWidgetKey] = React.useState(0);
+  const resetBotCheck = () => {
+    setBotToken(null);
+    setBotWidgetKey((k) => k + 1);
+  };
   const [roleChoice, setRoleChoice] = React.useState<SignupRoleChoice>(defaultRoleChoice);
   const [agreed, setAgreed] = React.useState(false);
   const [householdAuthMode, setHouseholdAuthMode] = React.useState<"pin" | "password">("pin");
@@ -126,6 +132,7 @@ export function SignupForm({ defaultRoleChoice, defaultReferralCode }: SignupFor
             })
             .catch((err: unknown) => {
               setErrorMessage(resolveApiError(err, tErrors, tFields, t("errors.UNKNOWN")));
+              resetBotCheck();
               setIsSubmitting(false);
             });
           return;
@@ -183,6 +190,7 @@ export function SignupForm({ defaultRoleChoice, defaultReferralCode }: SignupFor
           })
           .catch((err: unknown) => {
             setErrorMessage(resolveApiError(err, tErrors, tFields, t("errors.UNKNOWN")));
+              resetBotCheck();
             setIsSubmitting(false);
           });
       }}
@@ -459,7 +467,7 @@ export function SignupForm({ defaultRoleChoice, defaultReferralCode }: SignupFor
         </React.Fragment>
       )}
 
-      <TurnstileWidget onToken={setBotToken} />
+      <TurnstileWidget key={botWidgetKey} onToken={setBotToken} />
       <Button
         type="submit"
         size="lg"

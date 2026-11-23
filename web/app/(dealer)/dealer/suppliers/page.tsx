@@ -24,7 +24,7 @@ export default function DealerSuppliersPage() {
 
   React.useEffect(() => {
     getDealerSuppliers()
-      .then((r) => setRows(r.suppliers))
+      .then((r) => setRows(r.suppliers ?? []))
       .catch((e) => setError(errorText(e, L)));
   }, [L]);
 
@@ -77,7 +77,7 @@ export default function DealerSuppliersPage() {
         </div>
 
         {rows === null ? (
-          <div className="flex flex-col gap-3 px-5 py-5 sm:px-6">
+          error ? <div className="h-4" /> : <div className="flex flex-col gap-3 px-5 py-5 sm:px-6">
             {[0, 1, 2].map((i) => (
               <div key={i} className="h-12 animate-pulse rounded-xl bg-neutral-100" />
             ))}
@@ -120,7 +120,7 @@ export default function DealerSuppliersPage() {
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="flex flex-wrap items-center gap-2">
-                        <span className="truncate text-body-sm font-semibold text-neutral-900">{name}</span>
+                        <span className="min-w-0 max-w-full truncate text-body-sm font-semibold text-neutral-900">{name}</span>
                         {s.verified && (
                           <span className="rounded-full bg-[#EAF7F0] px-2 py-0.5 text-caption font-semibold text-[#147D64]">{L("যাচাইকৃত", "Verified")}</span>
                         )}

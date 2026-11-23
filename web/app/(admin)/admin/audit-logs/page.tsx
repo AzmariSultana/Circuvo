@@ -10,12 +10,15 @@ import { PageContainer } from "@/components/PageContainer";
 import { portalType } from "@/components/portalType";
 import { getAdminGlobalAuditLogs, type AdminAuditLogEntry } from "@/lib/api/admin";
 import { cn } from "@/lib/utils";
+import { resolveApiError } from "@/lib/apiError";
 
 const PREVIEW = 20;
 
 export default function AdminAuditLogsPage() {
   const L = useL();
   const tAudit = useTranslations("adminAudit");
+  const tErrors = useTranslations("apiErrors");
+  const tFields = useTranslations("apiErrorFields");
   const entityLabel = (e: string) =>
     ({
       PICKUP: L("পিকআপ", "Pickup"),
@@ -48,10 +51,10 @@ export default function AdminAuditLogsPage() {
     getAdminGlobalAuditLogs(60)
       .then((res) => setLogs(res.logs ?? []))
       .catch((err: unknown) =>
-        setError(err instanceof Error ? err.message : L("অডিট লগ আনা যায়নি।", "Failed to load audit logs.")),
+        setError(resolveApiError(err, tErrors, tFields, L("অডিট লগ আনা যায়নি।", "Failed to load audit logs."))),
       )
       .finally(() => setIsLoading(false));
-  }, [L]);
+  }, [L, tErrors, tFields]);
 
   const fmt = (iso: string) =>
     new Intl.DateTimeFormat(L("bn-BD", "en-GB"), { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Dhaka" }).format(new Date(iso));

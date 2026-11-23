@@ -1,6 +1,6 @@
 "use client";
 
-import { errorText, useFormat, useMaterialLabel } from "@/components/staff/StaffUI";
+import { Modal, PrimaryButton, SecondaryButton, errorText, useFormat, useMaterialLabel } from "@/components/staff/StaffUI";
 import { useL } from "@/lib/useL";
 
 import * as React from "react";
@@ -44,6 +44,7 @@ export default function DealerDashboardPage() {
   const [isLoading, setIsLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [actionBusyId, setActionBusyId] = React.useState<string | null>(null);
+  const [declining, setDeclining] = React.useState<DealerTransactionItem | null>(null);
 
   const loadAll = React.useCallback(async () => {
     setIsLoading(true);
@@ -67,10 +68,17 @@ export default function DealerDashboardPage() {
   }, [loadAll]);
 
 
-  const handleReject = async (txId: string) => {
+  const handleReject = async (tx: DealerTransactionItem) => {
+    const txId = tx.id;
+    setDeclining(null);
     setActionBusyId(txId);
     try {
-      await rejectDealerTransaction(txId, L("ওজন যাচাইয়ের সময় ফিরিয়ে দেওয়া হয়েছে", "Declined during weight verification"));
+      await rejectDealerTransaction(
+        txId,
+        tx.initiatedBy === "DEALER"
+          ? L("ডিলার প্রস্তাব তুলে নিয়েছেন", "Offer withdrawn by the dealer")
+          : L("ওজন যাচাইয়ের সময় ফিরিয়ে দেওয়া হয়েছে", "Declined during weight verification"),
+      );
       await loadAll();
     } catch (err: unknown) {
       setError(errorText(err, L));
@@ -124,7 +132,7 @@ export default function DealerDashboardPage() {
     inventoryByMaterial: {},
   };
   const recentTx = dashboard?.recentTransactions ?? [];
-  const pendingCount = recentTx.filter((t) => t.status === "PENDING").length;
+  const pendingCount = recentTx.filter((t) => t.status === "PENDING" && !(t.initiatedBy === "DEALER" && !t.collectorAgreedAt)).length;
   const visibleTx = recentTx.slice(0, SALES_PREVIEW);
   const rates = Object.entries(profile?.buyingRates ?? {}).filter(([, rate]) => Number(rate) > 0);
   const visibleRates = rates.slice(0, RATES_PREVIEW);
@@ -133,12 +141,14 @@ export default function DealerDashboardPage() {
   const hasTrend = trend.some((p) => p.weightKg > 0);
   const isVerified = profile?.verificationStatus === "APPROVED";
 
-  const statusPill = (status: DealerTransactionItem["status"]) =>
-    status === "ACCEPTED"
+  const statusPill = (tx: DealerTransactionItem) =>
+    tx.status === "ACCEPTED"
       ? { text: L("সম্পন্ন", "Completed"), cls: "bg-[#EAF7F0] text-[#147D64]" }
-      : status === "REJECTED"
+      : tx.status === "REJECTED"
         ? { text: L("ফিরিয়ে দেওয়া", "Declined"), cls: "bg-error-50 text-error-700" }
-        : { text: L("ওজনের অপেক্ষায়", "To weigh"), cls: "bg-warning-50 text-warning-700" };
+        : tx.initiatedBy === "DEALER" && !tx.collectorAgreedAt
+          ? { text: L("কালেক্টরের সম্মতির অপেক্ষায়", "Waiting for collector"), cls: "bg-warning-50 text-warning-700" }
+          : { text: L("ওজনের অপেক্ষায়", "To weigh"), cls: "bg-warning-50 text-warning-700" };
 
   const methodLabel = (method: string) =>
     method === "CASH"
@@ -278,7 +288,7 @@ export default function DealerDashboardPage() {
               <>
                 <ul className="mt-2 divide-y divide-neutral-100 px-5 sm:px-6">
                   {visibleTx.map((tx) => {
-                    const pill = statusPill(tx.status);
+                    const pill = statusPill(tx);
                     const materials = Array.isArray(tx.materials) ? tx.materials : [];
                     return (
                       <li key={tx.id} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
@@ -306,18 +316,19 @@ export default function DealerDashboardPage() {
                             <button
                               type="button"
                               disabled={actionBusyId === tx.id}
-                              onClick={() => void handleReject(tx.id)}
+                              onClick={() => setDeclining(tx)}
                               className="min-h-[40px] rounded-full border border-neutral-200 bg-white px-4 text-body-sm font-semibold text-neutral-700 transition-colors hover:bg-neutral-50 disabled:opacity-50"
                             >
-                              {L("ফিরিয়ে দিন", "Decline")}
+                              {tx.initiatedBy === "DEALER" ? L("বাতিল", "Withdraw") : L("ফিরিয়ে দিন", "Decline")}
                             </button>
-                            {/* Weighing happens on the transactions page (received kg, grade, payment). */}
-                            <Link
+                            {/* Weighing happens on the transactions page (received kg, grade, payment).
+                                Your own offer can't be weighed until the collector agrees (the server returns 409). */}
+                            {!(tx.initiatedBy === "DEALER" && !tx.collectorAgreedAt) && <Link
                               href="/dealer/transactions"
                               className="inline-flex min-h-[40px] items-center rounded-full bg-[#147D64] px-4 text-body-sm font-semibold text-white transition-colors hover:bg-[#0F6550]"
                             >
                               {L("ওজন করুন", "Weigh")}
-                            </Link>
+                            </Link>}
                           </div>
                         )}
                       </li>
@@ -441,6 +452,28 @@ export default function DealerDashboardPage() {
           </section>
         </div>
       </div>
+
+      {declining && (
+        <Modal
+          title={declining.initiatedBy === "DEALER" ? L("প্রস্তাব তুলে নেবেন?", "Withdraw this offer?") : L("বিক্রি ফিরিয়ে দেবেন?", "Decline this sale?")}
+          onClose={() => setDeclining(null)}
+          footer={
+            <>
+              <SecondaryButton onClick={() => setDeclining(null)}>{L("না, রাখুন", "No, keep it")}</SecondaryButton>
+              <PrimaryButton onClick={() => void handleReject(declining)} className="bg-error-700 hover:bg-error-700">
+                {declining.initiatedBy === "DEALER" ? L("প্রস্তাব তুলে নিন", "Withdraw offer") : L("ফিরিয়ে দিন", "Decline")}
+              </PrimaryButton>
+            </>
+          }
+        >
+          <p className="text-body-sm text-neutral-700">
+            {L(
+              `${declining.collector?.fullName || "কালেক্টর"} · ${fmt.kg(declining.totalWeightKg)} · ${fmt.taka(declining.totalAmountBdt)}। এটি আর ফেরানো যাবে না; কালেক্টরকে জানানো হবে।`,
+              `${declining.collector?.fullName || "Collector"} · ${fmt.kg(declining.totalWeightKg)} · ${fmt.taka(declining.totalAmountBdt)}. This can't be undone; the collector will be notified.`,
+            )}
+          </p>
+        </Modal>
+      )}
     </div>
   );
 }

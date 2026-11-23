@@ -14,7 +14,7 @@ import {
   type GovernmentCategoriesResponse,
 } from "@/lib/api/government";
 import { resolveApiError } from "@/lib/apiError";
-import { isWasteCategory } from "@/lib/wasteCategories";
+import { useMaterialName } from "@/lib/materials";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/Button";
 import { ErrorBanner } from "@/components/ErrorBanner";
@@ -41,7 +41,6 @@ function GovernmentCategoriesContent() {
   const searchParams = useSearchParams();
 
   const t = useTranslations("governmentCategories");
-  const tWaste = useTranslations("wasteCategories");
   const tCommon = useTranslations("common");
   const tErrors = useTranslations("apiErrors");
   const tFields = useTranslations("apiErrorFields");
@@ -110,8 +109,8 @@ function GovernmentCategoriesContent() {
     [intlLocale],
   );
 
-  const formatCategory = (category: string) =>
-    isWasteCategory(category) ? tWaste(`${category}.label`) : category;
+  // Handles both families ("PAPER") and sub-type keys ("PAPER_CARTON"), like the dashboard.
+  const formatCategory = useMaterialName();
 
   const sorted = React.useMemo(() => {
     const rows = [...(data?.categories ?? [])];
@@ -130,10 +129,10 @@ function GovernmentCategoriesContent() {
   );
 
   const sectionCard = "rounded-3xl border border-[#DFECE5] bg-white shadow-sm";
-  const pillGroup = "inline-flex rounded-full border border-[#DFECE5] bg-white p-1";
+  const pillGroup = "inline-flex max-w-full overflow-x-auto rounded-full border border-[#DFECE5] bg-white p-1";
   const pillBtn = (active: boolean) =>
     cn(
-      "min-h-[32px] rounded-full px-3 text-caption font-semibold transition-colors focus:outline-none focus-visible:shadow-focus",
+      "min-h-[32px] shrink-0 whitespace-nowrap rounded-full px-2.5 sm:px-3 text-caption font-semibold transition-colors focus:outline-none focus-visible:shadow-focus",
       active ? "bg-[#147D64] text-white" : "text-neutral-600 hover:bg-[#F4FBF7]",
     );
 
@@ -145,7 +144,7 @@ function GovernmentCategoriesContent() {
             <h1 className={portalType.pageTitle}>{t("title")}</h1>
             <p className={portalType.pageIntro}>{t("subtitle")}</p>
           </div>
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
             <div className={pillGroup} role="group" aria-label={t("ranges.label")}>
               {RANGES.map((item) => (
                 <button key={item} type="button" aria-pressed={range === item} onClick={() => updateRange(item)} className={pillBtn(range === item)}>

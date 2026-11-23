@@ -25,6 +25,7 @@ export default function DealerTransactionsPage() {
   const [error, setError] = React.useState<string | null>(null);
   const [busyId, setBusyId] = React.useState<string | null>(null);
   const [verifying, setVerifying] = React.useState<DealerTransactionItem | null>(null);
+  const [declining, setDeclining] = React.useState<DealerTransactionItem | null>(null);
   const [showAll, setShowAll] = React.useState(false);
 
   const statusLabel = (s: string) =>
@@ -53,10 +54,17 @@ export default function DealerTransactionsPage() {
     void loadTx();
   }, [loadTx]);
 
-  const handleReject = async (id: string) => {
+  const handleReject = async (tx: DealerTransactionItem) => {
+    const id = tx.id;
+    setDeclining(null);
     setBusyId(id);
     try {
-      await rejectDealerTransaction(id, L("ওজন যাচাইয়ের সময় ফিরিয়ে দেওয়া হয়েছে", "Declined during weight verification"));
+      await rejectDealerTransaction(
+        id,
+        tx.initiatedBy === "DEALER"
+          ? L("ডিলার প্রস্তাব তুলে নিয়েছেন", "Offer withdrawn by the dealer")
+          : L("ওজন যাচাইয়ের সময় ফিরিয়ে দেওয়া হয়েছে", "Declined during weight verification"),
+      );
       await loadTx();
     } catch (err: unknown) {
       setError(errorText(err, L));
@@ -194,7 +202,7 @@ export default function DealerTransactionsPage() {
                             <button
                               type="button"
                               disabled={busyId === tx.id}
-                              onClick={() => void handleReject(tx.id)}
+                              onClick={() => setDeclining(tx)}
                               className="inline-flex min-h-[36px] items-center rounded-full border border-neutral-200 bg-white px-4 text-body-sm font-semibold text-neutral-700 transition-colors hover:bg-neutral-50 disabled:opacity-50"
                             >
                               {ownOffer ? L("বাতিল", "Withdraw") : L("ফিরিয়ে দিন", "Decline")}
@@ -232,6 +240,28 @@ export default function DealerTransactionsPage() {
         )}
       </section>
 
+      {declining && (
+        <Modal
+          title={declining.initiatedBy === "DEALER" ? L("প্রস্তাব তুলে নেবেন?", "Withdraw this offer?") : L("বিক্রি ফিরিয়ে দেবেন?", "Decline this sale?")}
+          onClose={() => setDeclining(null)}
+          footer={
+            <>
+              <SecondaryButton onClick={() => setDeclining(null)}>{L("না, রাখুন", "No, keep it")}</SecondaryButton>
+              <PrimaryButton onClick={() => void handleReject(declining)} className="bg-error-700 hover:bg-error-700">
+                {declining.initiatedBy === "DEALER" ? L("প্রস্তাব তুলে নিন", "Withdraw offer") : L("ফিরিয়ে দিন", "Decline")}
+              </PrimaryButton>
+            </>
+          }
+        >
+          <p className="text-body-sm text-neutral-700">
+            {L(
+              `${declining.collector?.fullName || "কালেক্টর"} · ${f.kg(declining.totalWeightKg)} · ${f.taka(declining.totalAmountBdt)}। এটি আর ফেরানো যাবে না; কালেক্টরকে জানানো হবে।`,
+              `${declining.collector?.fullName || "Collector"} · ${f.kg(declining.totalWeightKg)} · ${f.taka(declining.totalAmountBdt)}. This can't be undone; the collector will be notified.`,
+            )}
+          </p>
+        </Modal>
+      )}
+
       {verifying && (
         <VerifyModal
           tx={verifying}
@@ -259,6 +289,8 @@ function VerifyModal({ tx, onClose, onDone }: { tx: DealerTransactionItem; onClo
   const [error, setError] = React.useState<string | null>(null);
   const total = rows.reduce((a, r) => a + Math.min(Number(r.weight) || 0, r.offered) * r.rate, 0);
   const tooMuch = rows.some((r) => Number(r.weight) > r.offered);
+  const badWeight = rows.some((r) => r.weight.trim() !== "" && !(Number(r.weight) >= 0));
+  const nothingReceived = !rows.some((r) => Number(r.weight) > 0);
 
   const submit = async () => {
     setBusy(true);
@@ -279,7 +311,7 @@ function VerifyModal({ tx, onClose, onDone }: { tx: DealerTransactionItem; onClo
     setRows((rs) => rs.map((x, j) => (j === i ? { ...x, ...patch } : x)));
   const cell =
     "h-10 w-full rounded-lg border border-neutral-200 bg-white px-2.5 text-body-sm text-neutral-900 outline-none transition-colors focus:border-[#147D64] focus:ring-2 focus:ring-[#147D64]/15";
-  const grid = "grid grid-cols-[minmax(0,1fr)_84px_64px_72px] items-center gap-2";
+  const grid = "grid grid-cols-[minmax(0,1fr)_72px_56px_64px] items-center gap-2 sm:grid-cols-[minmax(0,1fr)_84px_64px_72px]";
 
   return (
     <Modal
@@ -288,7 +320,7 @@ function VerifyModal({ tx, onClose, onDone }: { tx: DealerTransactionItem; onClo
       footer={
         <>
           <SecondaryButton onClick={onClose}>{L("বাতিল", "Cancel")}</SecondaryButton>
-          <PrimaryButton disabled={busy || tooMuch} onClick={() => void submit()}>
+          <PrimaryButton disabled={busy || tooMuch || badWeight || nothingReceived} onClick={() => void submit()}>
             {busy ? L("সংরক্ষণ হচ্ছে…", "Saving…") : L("গ্রহণ করুন", "Accept")}
           </PrimaryButton>
         </>
@@ -313,7 +345,7 @@ function VerifyModal({ tx, onClose, onDone }: { tx: DealerTransactionItem; onClo
             return (
               <li key={r.material} className={cn(grid, "px-3 py-2.5")}>
                 <div className="flex min-w-0 items-center gap-2">
-                  <MaterialCategorySticker category={r.material} className="h-6 w-7 shrink-0" />
+                  <MaterialCategorySticker category={r.material} className="hidden h-6 w-7 shrink-0 sm:block" />
                   <div className="min-w-0">
                     <p className="truncate text-body-sm font-semibold text-neutral-900">{mat(r.material)}</p>
                     <p className="text-caption tabular-nums text-neutral-500">
@@ -358,6 +390,12 @@ function VerifyModal({ tx, onClose, onDone }: { tx: DealerTransactionItem; onClo
       <p className="text-caption text-neutral-500">{L("গ্রেড: A পরিষ্কার ও আলাদা · B সাধারণ · C ময়লা বা মিশ্র", "Grade: A clean & sorted · B normal · C dirty or mixed")}</p>
 
       {tooMuch && <p className="text-body-sm text-error-700">{L("প্রস্তাবের চেয়ে বেশি ওজন লেখা যাবে না।", "The received weight can't be more than offered.")}</p>}
+      {badWeight && <p className="text-body-sm text-error-700">{L("ওজন শূন্য বা তার বেশি হতে হবে।", "Weight must be zero or more.")}</p>}
+      {!tooMuch && !badWeight && nothingReceived && (
+        <p className="text-body-sm text-warning-700">
+          {L("অন্তত একটি মালের ওজন লিখুন। কিছুই না এলে বিক্রিটি ফিরিয়ে দিন।", "Enter the weight of at least one material. If nothing arrived, decline the sale instead.")}
+        </p>
+      )}
 
       <label className="flex min-h-[44px] items-center gap-3 text-body-sm text-neutral-800">
         <input type="checkbox" className="h-5 w-5 accent-[#147D64]" checked={paid} onChange={(e) => setPaid(e.target.checked)} />

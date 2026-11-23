@@ -64,27 +64,6 @@ const KNOWN_OFFER_STATUSES = new Set(["PENDING", "ACCEPTED", "REJECTED", "WITHDR
 const KNOWN_PAYMENT_METHODS = new Set(["ONLINE", "COD", "NOT_SELECTED"]);
 const KNOWN_PAYMENT_STATUSES = new Set(["COMPLETED", "PENDING", "FAILED", "CANCELLED"]);
 const KNOWN_COMPLAINT_STATUSES = new Set(["OPEN", "IN_REVIEW", "RESOLVED", "DISMISSED"]);
-const KNOWN_AUDIT_ACTIONS = new Set([
-  "PICKUP_CANCEL",
-  "PICKUP_UNASSIGN",
-  "PICKUP_REOPEN",
-  "COLLECTOR_APPROVE",
-  "COLLECTOR_REJECT",
-  "COLLECTOR_BAN",
-  "COLLECTOR_UNBAN",
-  "COLLECTOR_PROFILE_UPDATE_APPROVE",
-  "COLLECTOR_PROFILE_UPDATE_REJECT",
-  "HOUSEHOLD_BAN",
-  "HOUSEHOLD_UNBAN",
-  "COMPLAINT_STATUS_UPDATE",
-  "PAYMENT_DISPUTE_MARK_PAID",
-  "PAYMENT_DISPUTE_REOPEN",
-  "WASTE_REVIEW_APPROVE",
-  "WASTE_REVIEW_DISMISS",
-  "HANDOVER_ACCEPT",
-  "HANDOVER_REJECT",
-  "DATA_SHARING_UPDATE",
-]);
 
 function offerStatusTone(status: string): "success" | "warning" | "error" | "neutral" {
   switch (status) {
@@ -192,7 +171,7 @@ export function PickupDetailPanel({
       : status;
 
   const getAuditActionLabel = (action: string) =>
-    KNOWN_AUDIT_ACTIONS.has(action)
+    tAudit.has(`actions.${action}` as Parameters<typeof tAudit>[0])
       ? tAudit(`actions.${action}` as Parameters<typeof tAudit>[0])
       : tAudit("unknownAction", { action });
 

@@ -134,7 +134,8 @@ export default function DealerReportsPage() {
         ))}
       </section>
 
-      {data && !hasData ? (
+      {/* Nothing to chart until the report loads (or if it failed: the error banner says why). */}
+      {!data ? null : !hasData ? (
         <section className="flex items-center gap-3 rounded-3xl border border-[#DFECE5] bg-white px-5 py-6 shadow-sm sm:px-6">
           <BarChart3 className="h-6 w-6 shrink-0 text-neutral-300" aria-hidden="true" />
           <p className="text-body-sm text-neutral-500">

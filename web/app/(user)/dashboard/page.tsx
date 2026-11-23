@@ -24,6 +24,7 @@ import {
   type PaymentRecord,
 } from "@/lib/api/payments";
 import { getRewardsBalance, type RewardsBalance } from "@/lib/api/rewards";
+import { getHouseholdStats, type HouseholdStats } from "@/lib/api/users";
 import { cn } from "@/lib/utils";
 import { portalType } from "@/components/portalType";
 
@@ -81,18 +82,22 @@ export default function HomePage() {
   const [payments, setPayments] = React.useState<PaymentRecord[] | null>(null);
   const [withOffers, setWithOffers] = React.useState<Set<string>>(new Set());
   const [rewards, setRewards] = React.useState<RewardsBalance | null>(null);
+  const [householdStats, setHouseholdStats] = React.useState<HouseholdStats | null>(null);
   const [loadError, setLoadError] = React.useState<string | null>(null);
   const [retryKey, setRetryKey] = React.useState(0);
 
   React.useEffect(() => {
     let active = true;
     Promise.allSettled([
-      listPickups({ limit: 20 }),
-      listPaymentsHistory({ limit: 20 }),
+      listPickups({ limit: 100 }),
+      listPaymentsHistory({ limit: 100 }),
       getRewardsBalance(),
+      getHouseholdStats(),
     ])
-      .then(async ([pickupsRes, paymentsRes, balanceRes]) => {
+      .then(async ([pickupsRes, paymentsRes, balanceRes, statsRes]) => {
         if (!active) return;
+        // Totals over every record; if this fails the headline numbers fall back to the loaded page.
+        setHouseholdStats(statsRes.status === "fulfilled" ? statsRes.value : null);
 
         let nextError: string | null = null;
         if (pickupsRes.status === "fulfilled") {
@@ -146,10 +151,13 @@ export default function HomePage() {
   );
   const ongoing = (pickups ?? []).filter((p) => ONGOING.includes(p.status));
   const completedPickupsList = (pickups ?? []).filter((p) => p.status === "COMPLETED");
-  const earned = completedPayments.reduce((sum, p) => sum + p.amount, 0);
+  const earned = householdStats?.earnedBdt ?? completedPayments.reduce((sum, p) => sum + p.amount, 0);
+  const paidCount = householdStats?.paidPaymentsCount ?? completedPayments.length;
+  const completedPickupsCount = householdStats?.completedPickupsCount ?? completedPickupsList.length;
   const totalKg =
     Math.round(
-      completedPickupsList.reduce((sum, p) => sum + p.items.reduce((acc, item) => acc + itemKg(item), 0), 0) * 10,
+      (householdStats?.totalKg ??
+        completedPickupsList.reduce((sum, p) => sum + p.items.reduce((acc, item) => acc + itemKg(item), 0), 0)) * 10,
     ) / 10;
 
   const todos: Todo[] = [
@@ -176,14 +184,14 @@ export default function HomePage() {
     {
       label: t("earned"),
       value: `৳${nf.format(Math.round(earned))}`,
-      sub: t("paidCount", { count: completedPayments.length }),
+      sub: t("paidCount", { count: paidCount }),
       href: "/dashboard/money",
       loading: payments === null && !loadError,
     },
     {
       label: t("activePickups"),
       value: nf.format(ongoing.length),
-      sub: t("doneCount", { count: completedPickupsList.length }),
+      sub: t("doneCount", { count: completedPickupsCount }),
       href: "/dashboard/pickups",
       loading: isLoadingHome,
     },

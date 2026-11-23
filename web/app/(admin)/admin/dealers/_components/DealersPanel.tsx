@@ -3,7 +3,8 @@
 import { useL } from "@/lib/useL";
 
 import * as React from "react";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { resolveApiError } from "@/lib/apiError";
 import { Building2, RefreshCw, Search } from "lucide-react";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { portalType } from "@/components/portalType";
@@ -34,6 +35,8 @@ export function DealersPanel({
 }) {
   const L = useL();
   const locale = useLocale();
+  const tErrors = useTranslations("apiErrors");
+  const tFields = useTranslations("apiErrorFields");
   const [dealers, setDealers] = React.useState<AdminDealerRow[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
@@ -53,11 +56,11 @@ export function DealersPanel({
       const res = await getAdminDealers();
       setDealers(res.dealers ?? []);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : L("ডিলারদের তালিকা আনা যায়নি।", "Failed to load dealers."));
+      setError(resolveApiError(err, tErrors, tFields, L("ডিলারদের তালিকা আনা যায়নি।", "Failed to load dealers.")));
     } finally {
       setIsLoading(false);
     }
-  }, [L]);
+  }, [L, tErrors, tFields]);
 
   React.useEffect(() => {
     void loadDealers();
@@ -73,7 +76,7 @@ export function DealersPanel({
       onMutated?.();
       await loadDealers();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : L("যাচাইয়ের অবস্থা বদলানো যায়নি।", "Could not update verification status."));
+      setError(resolveApiError(err, tErrors, tFields, L("যাচাইয়ের অবস্থা বদলানো যায়নি।", "Could not update verification status.")));
     } finally {
       setBusyId(null);
     }
@@ -280,7 +283,10 @@ export function DealersPanel({
                       <button
                         type="button"
                         disabled={busyId === d.id}
-                        onClick={() => setRejectTarget({ id: d.id, name: p?.businessName || d.fullName, revoke: status === "APPROVED" })}
+                        onClick={() => {
+                          setError(null);
+                          setRejectTarget({ id: d.id, name: p?.businessName || d.fullName, revoke: status === "APPROVED" });
+                        }}
                         className={cn(pill, "border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50")}
                       >
                         {status === "APPROVED" ? L("অনুমোদন তুলে নিন", "Revoke approval") : L("বাতিল", "Reject")}
@@ -342,6 +348,8 @@ export function DealersPanel({
               ? L("ডিলারের পোর্টাল বন্ধ হয়ে যাবে। কারণটি ইমেইল ও নোটিফিকেশনে পাঠানো হবে।", "Their portal locks right away. The reason is emailed to them and shown in their app.")
               : L("কারণটি ডিলারকে ইমেইল ও নোটিফিকেশনে পাঠানো হবে, তাই পরিষ্কার করে লিখুন।", "The reason is emailed to the dealer and shown in their app, so write it clearly.")}
           </p>
+          {/* The page banner sits behind the modal, so repeat a failed reject here. */}
+          {error && <ErrorBanner>{error}</ErrorBanner>}
           <Input
             label={L("কারণ (আবশ্যক)", "Reason (required)")}
             placeholder={L("যেমন: ট্রেড লাইসেন্স নম্বর মিলছে না", "e.g. Trade licence number doesn't match")}

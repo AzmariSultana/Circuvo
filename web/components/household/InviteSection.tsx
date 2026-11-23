@@ -24,6 +24,7 @@ export function InviteSection() {
   const [error, setError] = useState<string | null>(null);
   const [loadMoreError, setLoadMoreError] = useState<string | null>(null);
   const [copiedMsg, setCopiedMsg] = useState<string | null>(null);
+  const [copyError, setCopyError] = useState<string | null>(null);
   const [retryKey, setRetryKey] = React.useState(0);
   const feedbackTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -88,17 +89,28 @@ export function InviteSection() {
     }
   };
 
+  // Clipboard access can be missing (non-HTTPS, older WebViews) or refused; say so instead of doing nothing.
+  const copyText = (text: string, okMsg: string) => {
+    setCopyError(null);
+    try {
+      void navigator.clipboard
+        .writeText(text)
+        .then(() => showFeedback(okMsg))
+        .catch(() => setCopyError(t("copyFailed")));
+    } catch {
+      setCopyError(t("copyFailed"));
+    }
+  };
+
   const handleCopyCode = () => {
     if (data?.referralCode) {
-      void navigator.clipboard.writeText(data.referralCode).then(() => {
-        showFeedback(t("codeCopied"));
-      });
+      copyText(data.referralCode, t("codeCopied"));
     }
   };
 
   const handleShareLink = () => {
     if (data?.referralCode) {
-      const link = `${window.location.origin}/signup?ref=${data.referralCode}`;
+      const link = `${window.location.origin}/signup?ref=${encodeURIComponent(data.referralCode)}`;
       if (navigator.share) {
         navigator
           .share({
@@ -107,16 +119,12 @@ export function InviteSection() {
             url: link,
           })
           .catch((err) => {
-            if (err.name !== "AbortError") {
-              void navigator.clipboard.writeText(link).then(() => {
-                showFeedback(t("linkCopied"));
-              });
+            if (err?.name !== "AbortError") {
+              copyText(link, t("linkCopied"));
             }
           });
       } else {
-        void navigator.clipboard.writeText(link).then(() => {
-          showFeedback(t("linkCopied"));
-        });
+        copyText(link, t("linkCopied"));
       }
     }
   };
@@ -209,6 +217,7 @@ export function InviteSection() {
             <span>{copiedMsg}</span>
           </p>
         )}
+        {copyError && <ErrorBanner className="mt-4">{copyError}</ErrorBanner>}
       </section>
 
       {/* Numbers: one plain strip with dividers, not three cards */}

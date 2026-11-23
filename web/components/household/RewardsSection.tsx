@@ -525,6 +525,12 @@ export function RewardsSection() {
               </div>
             ) : (
               <div className="mt-4 flex flex-col gap-4">
+                {/* A filter with no matching entries would otherwise leave the list blank. */}
+                {groupedTransactions.length === 0 && (
+                  <p className="rounded-2xl border border-dashed border-neutral-300 px-4 py-6 text-center text-body-sm text-neutral-600">
+                    {t("noFilteredHistory")}
+                  </p>
+                )}
                 {groupedTransactions.map((group) => (
                   <div key={group.label}>
                     <h4 className="text-caption font-semibold text-neutral-500">{group.label}</h4>

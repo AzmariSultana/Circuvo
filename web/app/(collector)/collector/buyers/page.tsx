@@ -32,7 +32,8 @@ interface StockItem {
 
 export default function CollectorScrapBuyersPage() {
   const locale = useLocale();
-  const L = (bn: string, en: string) => (locale === "bn" ? bn : en);
+  const L = useL();
+  const saleCardRef = React.useRef<HTMLElement>(null);
   const fmt = useFormat();
   const tGroups = useTranslations("sell.groups");
   const shortMaterial = (cat: string) => (tGroups.has(cat as "PAPER") ? tGroups(cat as "PAPER") : matName(cat));
@@ -81,11 +82,17 @@ export default function CollectorScrapBuyersPage() {
       setStock(stockRes.stock ?? []);
       setTransactions(txRes.transactions ?? []);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : L("ক্রেতাদের তালিকা আনা যায়নি।", "Failed to load scrap buyers directory."));
+      // Server messages are English; Bangla mode gets a Bangla line instead.
+      setError(
+        L(
+          "ক্রেতাদের তালিকা আনা যায়নি। আবার চেষ্টা করুন।",
+          err instanceof Error && err.message ? err.message : "Failed to load scrap buyers directory.",
+        ),
+      );
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [L]);
 
   React.useEffect(() => {
     void loadData();
@@ -103,11 +110,13 @@ export default function CollectorScrapBuyersPage() {
     setSelectedWeights(initial);
     setSuccessMsg(null);
     setError(null);
+    // The sale card sits above the dealer list; bring it into view on phones.
+    requestAnimationFrame(() => saleCardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
   };
 
   const handleSubmitSale = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedDealer) return;
+    if (!selectedDealer || isSubmitting) return;
 
     const items = Object.entries(selectedWeights)
       .filter(([, w]) => w > 0)
@@ -138,7 +147,12 @@ export default function CollectorScrapBuyersPage() {
       setNotes("");
       await loadData();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : L("বিক্রির অনুরোধ পাঠানো যায়নি।", "Could not submit sale transaction."));
+      setError(
+        L(
+          "বিক্রির অনুরোধ পাঠানো যায়নি। ওজন মিলিয়ে আবার চেষ্টা করুন।",
+          err instanceof Error && err.message ? err.message : "Could not submit sale transaction.",
+        ),
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -186,9 +200,9 @@ export default function CollectorScrapBuyersPage() {
 
       {/* Sale Modal / Drawer Card when Dealer is Selected */}
       {selectedDealer && (
-        <section className="rounded-3xl border border-[#147D64] bg-white p-5 sm:p-6 shadow-sm">
+        <section ref={saleCardRef} className="scroll-mt-24 rounded-3xl border border-[#147D64] bg-white p-5 sm:p-6 shadow-sm">
           <div className="flex items-start justify-between gap-4 border-b border-neutral-200 pb-4 mb-4">
-            <div>
+            <div className="min-w-0 break-words">
               <span className="text-caption font-semibold text-[#147D64]">
                 {L("ডিলারের কাছে বিক্রি লিখুন", "Record a sale to a dealer")}
               </span>
@@ -200,13 +214,13 @@ export default function CollectorScrapBuyersPage() {
             <button
               type="button"
               onClick={() => setSelectedDealer(null)}
-              className="min-h-[36px] rounded-full border border-neutral-200 px-4 text-body-sm font-semibold text-neutral-600 hover:bg-neutral-50"
+              className="min-h-[40px] shrink-0 rounded-full border border-neutral-200 px-4 text-body-sm font-semibold text-neutral-600 hover:bg-neutral-50"
             >
               {L("বাতিল", "Cancel")}
             </button>
           </div>
 
-          {stock.length === 0 ? (
+          {totalStockKg <= 0 ? (
             <div className="rounded-xl bg-neutral-50 p-4 text-body-sm text-neutral-600">
               {L("এখন আপনার হাতে কোনো মাল নেই। আগে বাসা থেকে পিকআপ শেষ করুন।", "You currently have 0 kg of collected stock on hand. Complete household pickups first to accumulate stock.")}
             </div>
@@ -244,7 +258,7 @@ export default function CollectorScrapBuyersPage() {
                         </span>
                         <input
                           type="number"
-                          step="0.1"
+                          step="any"
                           min="0"
                           max={maxSellable}
                           value={val}
@@ -278,10 +292,11 @@ export default function CollectorScrapBuyersPage() {
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="block text-body-sm font-semibold text-neutral-800 mb-1">
+                  <label htmlFor="sale-payment-method" className="block text-body-sm font-semibold text-neutral-800 mb-1">
                     {L("টাকা নেওয়ার উপায়", "How you'll be paid")}
                   </label>
                   <select
+                    id="sale-payment-method"
                     value={paymentMethod}
                     onChange={(e) => setPaymentMethod(e.target.value as "CASH" | "MOBILE_BANKING")}
                     className="w-full rounded-xl border border-neutral-300 bg-white px-3 py-3 text-body-sm text-neutral-900"
@@ -291,11 +306,13 @@ export default function CollectorScrapBuyersPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-body-sm font-semibold text-neutral-800 mb-1">
+                  <label htmlFor="sale-notes" className="block text-body-sm font-semibold text-neutral-800 mb-1">
                     {L("নোট (ইচ্ছা হলে)", "Notes (optional)")}
                   </label>
                   <input
+                    id="sale-notes"
                     type="text"
+                    maxLength={500}
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
                     placeholder={L("যেমন: বাছাই করা প্লাস্টিক, বিকেল ৪টায় আসছি", "e.g. sorted plastic, arriving at 4 PM")}
@@ -332,6 +349,21 @@ export default function CollectorScrapBuyersPage() {
 
         {isLoading ? (
           <div className="h-48 animate-pulse rounded-3xl border border-neutral-200 bg-white" />
+        ) : dealers.length === 0 ? (
+          <p className="rounded-3xl border border-[#DFECE5] bg-white px-5 py-8 text-center text-body-sm text-neutral-600 shadow-sm">
+            {error
+              ? L("তালিকা আনা যায়নি।", "The list could not be loaded.")
+              : L("এখনো কোনো যাচাইকৃত ক্রেতা নেই। পরে আবার দেখুন।", "No verified buyers yet. Please check back later.")}
+            {error && (
+              <button
+                type="button"
+                onClick={() => void loadData()}
+                className="ml-2 inline-flex min-h-[40px] items-center rounded-full px-3 font-semibold text-[#147D64] hover:bg-[#F4FBF7]"
+              >
+                {L("আবার চেষ্টা করুন", "Try again")}
+              </button>
+            )}
+          </p>
         ) : (
           <ul className="divide-y divide-neutral-100 overflow-hidden rounded-3xl border border-[#DFECE5] bg-white shadow-sm">
             {dealers.map((dealer) => {

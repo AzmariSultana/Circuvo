@@ -19,6 +19,7 @@ import { HouseholdMain } from "@/components/household/HouseholdMain";
 import { MaterialCategorySticker } from "@/components/illustrations/EcoIllustrations";
 import { ImpactChartArtwork } from "@/components/illustrations/ImpactChartArtwork";
 import { listPickups, type PickupRequestSummary } from "@/lib/api/pickups";
+import { getHouseholdStats, type HouseholdStats } from "@/lib/api/users";
 import { resolveApiError } from "@/lib/apiError";
 import { cn } from "@/lib/utils";
 import { portalType } from "@/components/portalType";
@@ -32,49 +33,48 @@ export default function RecyclingImpactPage() {
   const tErrors = useTranslations("apiErrors");
   const tFields = useTranslations("apiErrorFields");
 
+  // Server totals over every completed pickup; the latest page of pickups is only a fallback.
+  const [householdStats, setHouseholdStats] = React.useState<HouseholdStats | null>(null);
   const [pickups, setPickups] = React.useState<PickupRequestSummary[] | null>(null);
   const [loadError, setLoadError] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     let active = true;
-    Promise.allSettled([listPickups({ limit: 50 })])
-      .then(([pickupsRes]) => {
-        if (!active) return;
-        if (pickupsRes.status === "fulfilled") {
-          setPickups(pickupsRes.value.items);
-        } else {
-          setLoadError(
-            resolveApiError(
-              pickupsRes.reason,
-              tErrors,
-              tFields,
-              t("loadError"),
-            ),
-          );
-        }
+    getHouseholdStats()
+      .then((stats) => {
+        if (active) setHouseholdStats(stats);
       })
+      .catch(() =>
+        listPickups({ limit: 100 }).then((res) => {
+          if (active) setPickups(res.items);
+        }),
+      )
       .catch((err: unknown) => {
         if (!active) return;
-        setLoadError(
-          resolveApiError(err, tErrors, tFields, t("loadError")),
-        );
+        setLoadError(resolveApiError(err, tErrors, tFields, t("loadError")));
       });
     return () => {
       active = false;
     };
-  }, [tErrors, tFields]);
+  }, [t, tErrors, tFields]);
 
   const nf = new Intl.NumberFormat(intlLocale, { maximumFractionDigits: 1 });
   const completedPickups = (pickups ?? []).filter((p) => p.status === "COMPLETED");
+  const completedCount = householdStats?.completedPickupsCount ?? completedPickups.length;
 
   // Material breakdown
   const categoryTotals: Record<string, number> = {};
   let totalKg = 0;
-  for (const p of completedPickups) {
-    for (const item of p.items) {
-      const w = itemKg(item);
-      totalKg += w;
-      categoryTotals[item.category] = (categoryTotals[item.category] ?? 0) + w;
+  if (householdStats) {
+    for (const c of householdStats.categoryKg) categoryTotals[c.category] = c.kg;
+    totalKg = householdStats.totalKg;
+  } else {
+    for (const p of completedPickups) {
+      for (const item of p.items) {
+        const w = itemKg(item);
+        totalKg += w;
+        categoryTotals[item.category] = (categoryTotals[item.category] ?? 0) + w;
+      }
     }
   }
   const roundedTotalKg = Math.round(totalKg * 10) / 10;
@@ -86,9 +86,16 @@ export default function RecyclingImpactPage() {
 
   // 6-month cumulative / monthly trend
   const monthlyTrend = (() => {
-    const now = new Date();
     // Month names in the page's language (Bangla months in Bangla mode).
     const monthFmt = new Intl.DateTimeFormat(intlLocale, { month: "short" });
+    if (householdStats) {
+      return householdStats.monthlyKg.map((m) => {
+        const [y, mo] = m.month.split("-").map(Number);
+        // Mid-month so the label is the same month in any timezone.
+        return { label: monthFmt.format(new Date(Date.UTC(y, mo - 1, 15))), kg: Math.round(m.kg * 10) / 10 };
+      });
+    }
+    const now = new Date();
     const points: { label: string; kg: number }[] = [];
     for (let i = 5; i >= 0; i--) {
       const start = new Date(now.getFullYear(), now.getMonth() - i, 1);
@@ -109,13 +116,13 @@ export default function RecyclingImpactPage() {
     return points;
   })();
 
-  const isLoading = pickups === null && !loadError;
+  const isLoading = householdStats === null && pickups === null && !loadError;
   const plasticKg = Math.round((categoryTotals["PLASTIC"] ?? 0) * 10) / 10;
 
   // The three headline numbers, all straight from recorded (weighed) pickups.
   const stats: { label: string; value: string }[] = [
     { label: t("metrics.totalRecycled"), value: isLoading ? "–" : `${nf.format(roundedTotalKg)} ${t("unitKg")}` },
-    { label: t("kpi.pickupsTitle"), value: isLoading ? "–" : nf.format(completedPickups.length) },
+    { label: t("kpi.pickupsTitle"), value: isLoading ? "–" : nf.format(completedCount) },
     { label: t("metrics.plasticSold"), value: isLoading ? "–" : `${nf.format(plasticKg)} ${t("unitKg")}` },
   ];
 
@@ -267,7 +274,7 @@ export default function RecyclingImpactPage() {
               color: "#FD9D24",
               title: t("sdgs.sdg11Title"),
               target: t("sdgs.sdg11Target"),
-              value: t("sdgs.sdg11Value", { count: completedPickups.length }),
+              value: t("sdgs.sdg11Value", { count: completedCount }),
             },
           ].map((g, i) => (
             <li key={g.code} className={cn("flex items-start gap-4 py-4", i === 0 ? "md:pr-6" : "md:pl-6")}>

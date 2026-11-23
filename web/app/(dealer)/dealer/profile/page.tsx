@@ -61,6 +61,8 @@ export default function DealerProfilePage() {
   const [isSaving, setIsSaving] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [savedSuccess, setSavedSuccess] = React.useState(false);
+  // If the profile never loaded, saving would overwrite it with the empty form and default rates.
+  const [loadFailed, setLoadFailed] = React.useState(false);
 
   React.useEffect(() => {
     setIsLoading(true);
@@ -79,14 +81,16 @@ export default function DealerProfilePage() {
           setBuyingRates((prev) => ({ ...prev, ...p.buyingRates }));
         }
       })
-      .catch((err: unknown) =>
-        setError(errorText(err, L)),
-      )
+      .catch((err: unknown) => {
+        setError(errorText(err, L));
+        setLoadFailed(true);
+      })
       .finally(() => setIsLoading(false));
   }, [L]);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (loadFailed || isSaving) return;
     setIsSaving(true);
     setError(null);
     setSavedSuccess(false);
@@ -285,7 +289,7 @@ export default function DealerProfilePage() {
         )}
         <button
           type="submit"
-          disabled={isSaving}
+          disabled={isSaving || loadFailed}
           className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#147D64] px-6 text-body-sm font-semibold text-white transition-colors hover:bg-[#0F6550] disabled:bg-neutral-100 disabled:text-neutral-500"
         >
           {isSaving ? L("সংরক্ষণ হচ্ছে…", "Saving…") : L("সংরক্ষণ করুন", "Save changes")}

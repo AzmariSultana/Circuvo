@@ -39,7 +39,18 @@ export function useHandoverStatusLabel() {
  * the next allowed step, and the receiving officer's confirmation (actual weights, discrepancies, documents).
  * Only meaningful where a documented agreement with an authorised receiving facility exists.
  */
-export function HandoverDetailModal({ id, onClose, onChanged }: { id: string; onClose: () => void; onChanged: () => void }) {
+export function HandoverDetailModal({
+  id,
+  onClose,
+  onChanged,
+  collectorDetailsShared = true,
+}: {
+  id: string;
+  onClose: () => void;
+  onChanged: () => void;
+  /** Mirrors the admin's "collector details" sharing switch; when off the collector's name is hidden here too. */
+  collectorDetailsShared?: boolean;
+}) {
   const L = useL();
   const f = useFormat();
   const mat = useMaterialLabel();
@@ -76,6 +87,7 @@ export function HandoverDetailModal({ id, onClose, onChanged }: { id: string; on
   }, [load]);
 
   const run = async (fn: () => Promise<unknown>) => {
+    if (busy) return;
     setBusy(true);
     setError(null);
     try {
@@ -114,12 +126,23 @@ export function HandoverDetailModal({ id, onClose, onChanged }: { id: string; on
   const next = h ? (HANDOVER_NEXT[h.status] ?? []) : [];
   const open = h ? OPEN_HANDOVER.includes(h.status) : false;
   const canVerify = h ? ["RECEIVED", "DISPUTED", "IN_TRANSIT", "SCHEDULED"].includes(h.status) : false;
+  // The server refuses "Scheduled" without a delivery date; keep the button off until one is set.
+  const needsDate = (s: HandoverStatus) => s === "SCHEDULED" && !scheduledFor && !h?.scheduledFor;
+  // Scale weights: each between 0 and the declared amount, and something must actually have arrived.
+  const receivedValid = h
+    ? h.materials.every((m) => {
+        const v = Number(received[m.material]);
+        return received[m.material] !== "" && Number.isFinite(v) && v >= 0 && v <= m.weightKg;
+      }) && h.materials.some((m) => Number(received[m.material]) > 0)
+    : false;
+  const docUrlValid = docUrl.trim() === "" || docUrl.trim().startsWith("https://");
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Dhaka" });
 
   return (
     <Modal title={L("হস্তান্তরের বিবরণ", "Handover details")} onClose={onClose} footer={<SecondaryButton onClick={onClose}>{L("বন্ধ করুন", "Close")}</SecondaryButton>}>
       {error && <ErrorBanner>{error}</ErrorBanner>}
       {!h ? (
-        <p className="text-neutral-600">{L("আনা হচ্ছে…", "Loading…")}</p>
+        error ? null : <p className="text-neutral-600">{L("আনা হচ্ছে…", "Loading…")}</p>
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-2">
@@ -131,7 +154,9 @@ export function HandoverDetailModal({ id, onClose, onChanged }: { id: string; on
           <dl className="grid grid-cols-2 gap-3 text-body-sm">
             <div>
               <dt className="text-neutral-600">{L("কালেক্টর", "Collector")}</dt>
-              <dd className="font-semibold">{h.collector.fullName}</dd>
+              <dd className="font-semibold">
+                {collectorDetailsShared && h.collector.fullName ? h.collector.fullName : L("কালেক্টরের তথ্য শেয়ার করা নেই", "Collector details not shared")}
+              </dd>
               <dd className="text-neutral-600">{h.collector.collectorProfile?.serviceArea ?? "-"}</dd>
             </div>
             <div>
@@ -188,7 +213,7 @@ export function HandoverDetailModal({ id, onClose, onChanged }: { id: string; on
                 </Field>
                 {next.includes("SCHEDULED") && (
                   <Field label={L("পৌঁছানোর দিন", "Delivery date")}>
-                    <TextInput type="date" value={scheduledFor} onChange={(e) => setScheduledFor(e.target.value)} />
+                    <TextInput type="date" min={today} value={scheduledFor} onChange={(e) => setScheduledFor(e.target.value)} />
                   </Field>
                 )}
               </div>
@@ -197,7 +222,7 @@ export function HandoverDetailModal({ id, onClose, onChanged }: { id: string; on
               </Field>
               <div className="flex flex-wrap gap-2">
                 {next.map((s) => (
-                  <SecondaryButton key={s} disabled={busy} onClick={() => void move(s)}>
+                  <SecondaryButton key={s} disabled={busy || needsDate(s)} title={needsDate(s) ? L("আগে পৌঁছানোর দিন বাছুন", "Choose a delivery date first") : undefined} onClick={() => void move(s)}>
                     → {statusLabel(s)}
                   </SecondaryButton>
                 ))}
@@ -230,8 +255,8 @@ export function HandoverDetailModal({ id, onClose, onChanged }: { id: string; on
               <Field label={L("নথির লিংক (https)", "Document link (https)")} hint={L("যেমন চালান বা গ্রহণপত্রের স্ক্যান।", "e.g. a scanned delivery note or receipt.")}>
                 <TextInput type="url" value={docUrl} maxLength={500} onChange={(e) => setDocUrl(e.target.value)} placeholder="https://" />
               </Field>
-              <PrimaryButton disabled={busy || (docUrl.trim() !== "" && !docUrl.trim().startsWith("https://"))} onClick={() => void verify()}>
-                {L("গ্রহণ ও যাচাই নিশ্চিত করুন", "Confirm receipt & verify")}
+              <PrimaryButton disabled={busy || !receivedValid || !docUrlValid} onClick={() => void verify()}>
+                {busy ? L("সংরক্ষণ হচ্ছে…", "Saving…") : L("গ্রহণ ও যাচাই নিশ্চিত করুন", "Confirm receipt & verify")}
               </PrimaryButton>
             </div>
           )}

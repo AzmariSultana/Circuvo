@@ -220,6 +220,7 @@ export interface CollectorStatsSummary {
   disputedPaymentsCount: number;
   pendingOffersCount: number;
   totalPaidBdt: number;
+  paidPaymentsCount?: number;
   currentStockKg: number;
   pendingHandoverKg: number;
 }
@@ -232,6 +233,26 @@ export interface CollectorStatsResponse {
 
 export function getMyStats(): Promise<CollectorStatsResponse> {
   return authFetch<CollectorStatsResponse>("/users/me/stats", {
+    method: "GET",
+  });
+}
+
+/** Household headline totals over every record (kg: weighed, else the estimate midpoint). */
+export interface HouseholdStats {
+  earnedBdt: number;
+  paidPaymentsCount: number;
+  pendingBdt: number;
+  pendingCount: number;
+  completedPickupsCount: number;
+  totalKg: number;
+  /** Heaviest first; categories with no kg are left out. */
+  categoryKg: { category: string; kg: number }[];
+  /** Last 6 Dhaka months, oldest first; month is "YYYY-MM". */
+  monthlyKg: { month: string; kg: number }[];
+}
+
+export function getHouseholdStats(): Promise<HouseholdStats> {
+  return authFetch<HouseholdStats>("/users/me/household-stats", {
     method: "GET",
   });
 }

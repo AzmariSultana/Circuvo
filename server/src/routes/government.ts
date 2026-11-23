@@ -573,10 +573,13 @@ const createProgramSchema = z.object({
   targetArea: z.string().trim().min(2).max(120),
   targetWeightKg: z.number().positive().max(100000),
   status: z.enum(["PLANNED", "ONGOING", "COMPLETED"]).default("ONGOING"),
-  startDate: z.string().optional(),
-  endDate: z.string().optional(),
+  startDate: z.string().datetime().optional(),
+  endDate: z.string().datetime().optional(),
   categories: z.array(z.nativeEnum(WasteCategory)).max(7).optional(),
   partnerIds: z.array(z.string().max(64)).max(20).optional(),
+}).refine((v) => !v.startDate || !v.endDate || new Date(v.endDate) >= new Date(v.startDate), {
+  message: "End date must be on or after the start date.",
+  path: ["endDate"],
 });
 
 /** Partners must be active and belong to this city (or be national). */
@@ -662,8 +665,8 @@ governmentRouter.get(
         name: d.dealerProfile!.businessName || d.fullName,
         type: d.dealerProfile!.businessType,
         tradeLicenseNumber: d.dealerProfile!.tradeLicenseNumber,
-        serviceArea: d.dealerProfile!.serviceArea || "Dhaka",
-        address: d.dealerProfile!.formattedAddress || d.formattedAddress || "Dhaka",
+        serviceArea: d.dealerProfile!.serviceArea || "",
+        address: d.dealerProfile!.formattedAddress || d.formattedAddress || "",
         cityCorporation: d.cityCorporation,
         acceptedCategories: d.dealerProfile!.acceptedCategories,
         verificationStatus: d.dealerProfile!.verificationStatus,
@@ -722,12 +725,21 @@ governmentRouter.patch(
       return;
     }
     const city = req.user!.cityCorporation!;
-    const existing = await prisma.governmentProgram.findFirst({ where: { id: req.params.id, cityCorporation: city }, select: { id: true } });
+    const existing = await prisma.governmentProgram.findFirst({
+      where: { id: req.params.id, cityCorporation: city },
+      select: { id: true, startDate: true, endDate: true },
+    });
     if (!existing) {
       sendError(res, 404, "NOT_FOUND", "Programme not found in your city.");
       return;
     }
     const { partnerIds, startDate, endDate, ...rest } = parsed.data;
+    const nextStart = startDate ? new Date(startDate) : existing.startDate;
+    const nextEnd = endDate ? new Date(endDate) : existing.endDate;
+    if (nextStart && nextEnd && nextEnd < nextStart) {
+      sendError(res, 400, "VALIDATION_REQUIRED", "End date must be on or after the start date.", { field: "endDate" });
+      return;
+    }
     const partners = partnerIds === undefined ? undefined : await cityPartnerIds(partnerIds, city);
     if (partners === null) {
       sendError(res, 400, "PARTNER_NOT_FOUND", "Choose active partners from your city.");

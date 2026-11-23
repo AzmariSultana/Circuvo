@@ -106,7 +106,8 @@ export function PastSalesSection() {
           </div>
           <p className="max-w-md text-body-sm text-neutral-600">{t("empty")}</p>
         </div>
-      ) : (
+      ) : finished.length === 0 ? null : (
+        // The first page can hold only ongoing sales; then just the Load more button shows, not an empty box.
         <ul className="flex flex-col divide-y divide-[#E8F2EC] overflow-hidden rounded-3xl border border-[#DFECE5] bg-white shadow-sm">
           {finished.map((p) => {
             const done = p.status === "COMPLETED";

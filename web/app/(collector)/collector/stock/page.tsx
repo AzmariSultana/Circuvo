@@ -14,6 +14,7 @@ import { Modal } from "@/components/Modal";
 import { authFetch, readCsrfToken } from "@/lib/api/auth";
 import { resolveApiError } from "@/lib/apiError";
 import { NOTIFICATION_RECEIVED_EVENT, PICKUP_STATUS_EVENT, getTrackingSocket } from "@/lib/socket";
+import { useL } from "@/lib/useL";
 import { cn } from "@/lib/utils";
 import { isWasteCategory } from "@/lib/wasteCategories";
 import { portalType } from "@/components/portalType";
@@ -22,10 +23,13 @@ interface StockItem {
   id: string;
   material: string;
   weightKg: number;
+  /** Part of weightKg not already held for an open handover or a pending dealer sale. */
+  availableKg?: number;
 }
 
 interface StockSummary {
   totalCurrentStock: number;
+  availableStock?: number;
   todayCollection: number;
   thisWeekCollection: number;
   pendingHandoverWeight: number;
@@ -131,6 +135,7 @@ export default function CollectorStockPage() {
   );
 
   const formatMaterial = useMaterialName();
+  const L = useL();
 
   const [stock, setStock] = React.useState<StockItem[]>([]);
   const [summary, setSummary] = React.useState<StockSummary | null>(null);
@@ -146,6 +151,8 @@ export default function CollectorStockPage() {
   const [isRequesting, setIsRequesting] = React.useState(false);
   const [isModalOpen, setIsModalOpen] = React.useState(false);
   const [feedback, setFeedback] = React.useState<{ message: string; type: "success" | "error" } | null>(null);
+  const [loadError, setLoadError] = React.useState<string | null>(null);
+  const [isRetrying, setIsRetrying] = React.useState(false);
 
   const feedbackTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -178,12 +185,15 @@ export default function CollectorStockPage() {
         setNextCursor(handoversRes.nextCursor ?? null);
         setHandoversEnabled(handoversRes.handoversEnabled ?? true);
       }
+      setLoadError(null);
     } catch (error) {
-      showFeedback(resolveApiError(error, tErrors, tFields, t("loadFailed")), "error");
+      // Kept on screen (not a 5-second toast) so empty numbers are never mistaken for an empty stock.
+      setLoadError(resolveApiError(error, tErrors, tFields, t("loadFailed")));
     } finally {
       setIsLoading(false);
+      setIsRetrying(false);
     }
-  }, [showFeedback, t, tErrors, tFields]);
+  }, [t, tErrors, tFields]);
 
   const loadMoreHandovers = React.useCallback(async () => {
     if (!nextCursor || isLoadingMore) return;
@@ -227,12 +237,21 @@ export default function CollectorStockPage() {
     };
   }, [loadData]);
 
+  // The server hands over only stock not already held for an open handover or pending dealer sale.
+  const handoverItems = stock
+    .map((item) => ({ ...item, handoverKg: item.availableKg ?? item.weightKg }))
+    .filter((item) => item.handoverKg > 0.001);
+  const handoverTotalKg =
+    summary?.availableStock ?? handoverItems.reduce((sum, item) => sum + item.handoverKg, 0);
+  const hasCommittedStock = stock.length > 0 && handoverItems.length === 0;
+
   const handleRequestHandover = async () => {
+    if (isRequesting) return;
     if (!handoversEnabled) {
       showFeedback(t("requestDisabledToast"), "error");
       return;
     }
-    if (stock.length === 0) {
+    if (handoverItems.length === 0) {
       showFeedback(t("noStockToast"), "error");
       return;
     }
@@ -277,6 +296,26 @@ export default function CollectorStockPage() {
           <CollectorLogisticsArtwork className="w-full h-[124px]" />
         </div>
       </section>
+
+      {loadError && (
+        <div
+          role="alert"
+          className="flex flex-col gap-3 rounded-2xl border border-error-500/30 bg-error-50 p-4 text-error-700 shadow-sm sm:flex-row sm:items-center sm:justify-between"
+        >
+          <p className="text-body-sm font-semibold">{loadError}</p>
+          <button
+            type="button"
+            disabled={isRetrying}
+            onClick={() => {
+              setIsRetrying(true);
+              void loadData();
+            }}
+            className="inline-flex min-h-[44px] shrink-0 items-center justify-center self-start rounded-full border border-error-500/40 bg-white px-5 text-body-sm font-semibold text-error-700 transition-colors hover:bg-error-50 disabled:opacity-60 sm:self-auto"
+          >
+            {tCommon("retry")}
+          </button>
+        </div>
+      )}
 
       {/* Inline Status / Error Feedback */}
       {feedback && (
@@ -342,7 +381,7 @@ export default function CollectorStockPage() {
           <button
             type="button"
             onClick={() => setIsModalOpen(true)}
-            disabled={isRequesting || stock.length === 0 || hasPending || !handoversEnabled}
+            disabled={isRequesting || handoverItems.length === 0 || hasPending || !handoversEnabled}
             className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-full bg-[#147D64] px-5 text-body-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#0F6550] disabled:cursor-not-allowed disabled:bg-neutral-100 disabled:text-neutral-500 disabled:shadow-none"
           >
             {isRequesting
@@ -359,6 +398,13 @@ export default function CollectorStockPage() {
           <p className="mt-3 rounded-xl bg-error-50 px-4 py-2.5 text-body-sm font-medium text-error-700">{t("handoversDisabledNote")}</p>
         ) : hasPending ? (
           <p className="mt-3 rounded-xl bg-warning-50 px-4 py-2.5 text-body-sm font-medium text-warning-700">{t("alreadyPendingNote")}</p>
+        ) : hasCommittedStock ? (
+          <p className="mt-3 rounded-xl bg-warning-50 px-4 py-2.5 text-body-sm font-medium text-warning-700">
+            {L(
+              "আপনার সব স্টক একটি অপেক্ষমাণ ক্রেতা বিক্রির জন্য রাখা আছে। সেটি শেষ হলে সেন্টারে হস্তান্তর করতে পারবেন।",
+              "All your stock is held for a pending buyer sale. You can hand over to the center once that is settled.",
+            )}
+          </p>
         ) : null}
 
         {stock.length > 0 ? (
@@ -460,11 +506,11 @@ export default function CollectorStockPage() {
 
           <div className="overflow-hidden rounded-2xl border border-neutral-200 bg-neutral-50">
             <div className="divide-y divide-neutral-200">
-              {stock.map((item) => (
+              {handoverItems.map((item) => (
                 <div key={item.id} className="flex items-center justify-between gap-4 px-4 py-3 text-body-sm">
-                  <span className="font-semibold text-neutral-700">{formatMaterial(item.material)}</span>
+                  <span className="min-w-0 break-words font-semibold text-neutral-700">{formatMaterial(item.material)}</span>
                   <span className="font-data font-bold text-neutral-900 tabular-nums shrink-0">
-                    {nf.format(item.weightKg)} {t("stats.unitKg")}
+                    {nf.format(item.handoverKg)} {t("stats.unitKg")}
                   </span>
                 </div>
               ))}
@@ -472,7 +518,7 @@ export default function CollectorStockPage() {
             <div className="flex items-center justify-between gap-4 border-t border-neutral-200 bg-white px-4 py-3 text-body font-bold text-neutral-900">
               <span>{t("modal.totalWeight")}</span>
               <span className="font-data text-role-collector-700 tabular-nums shrink-0">
-                {nf.format(totalCurrentKg)} {t("stats.unitKg")}
+                {nf.format(handoverTotalKg)} {t("stats.unitKg")}
               </span>
             </div>
           </div>

@@ -393,7 +393,7 @@ dealersRouter.get(
           collectorId: row.collectorId,
           collectorName: row.collector.fullName,
           phone: row.collector.phone,
-          serviceArea: row.collector.collectorProfile?.serviceArea || "Dhaka",
+          serviceArea: row.collector.collectorProfile?.serviceArea || "",
           vehicleType: row.collector.collectorProfile?.vehicleType || "BICYCLE_VAN",
           averageRating: row.collector.collectorProfile?.averageRating ?? null,
           isAvailable: row.collector.collectorProfile?.isAvailable ?? true,
@@ -520,7 +520,8 @@ dealersRouter.post(
 
     const materialPrices = new Map((await getMaterials()).map((m) => [m.key, m.pricePerKgMax]));
     const enrichedMaterials = items.map((item) => {
-      const rate = item.pricePerKg ?? dealerRateFor(dealerRates, item.material, materialPrices);
+      // Always the dealer's own published rate; a price sent by the client is ignored.
+      const rate = dealerRateFor(dealerRates, item.material, materialPrices);
       const weightKg = Math.round(item.weightKg * 100) / 100;
       const subtotalBdt = Math.round(weightKg * rate);
       return {
@@ -765,8 +766,11 @@ dealersRouter.post(
     void createNotification({
       userId: txRecord.collectorId,
       type: "GENERIC",
-      title: "Scrap Sale Offer Declined",
-      message: `Your ${txRecord.totalWeightKg} kg material sale request was declined (${reason}). Your stock remains available in inventory.`,
+      title: txRecord.initiatedBy === "DEALER" ? "Offer withdrawn" : "Scrap Sale Offer Declined",
+      message:
+        txRecord.initiatedBy === "DEALER"
+          ? `The buyer withdrew their offer of ৳${txRecord.totalAmountBdt} for ${txRecord.totalWeightKg} kg. Your stock remains available in inventory.`
+          : `Your ${txRecord.totalWeightKg} kg material sale request was declined (${reason}). Your stock remains available in inventory.`,
       url: "/collector/buyers",
     });
 

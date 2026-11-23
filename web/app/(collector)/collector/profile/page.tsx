@@ -22,6 +22,7 @@ import { useCollectorProfile } from "@/lib/collector/CollectorProfileContext";
 import { resolveApiError } from "@/lib/apiError";
 import { publicEnv } from "@/lib/env";
 import { normalizeBdPhone, normalizeDigits } from "@/lib/phoneNumber";
+import { useL } from "@/lib/useL";
 import { cn } from "@/lib/utils";
 import { type VehicleType } from "@/lib/vehicleType";
 import { VERIFICATION_STATUS_TONE } from "@/lib/verificationStatus";
@@ -172,6 +173,7 @@ function CollectorProfileInner() {
   const searchParams = useSearchParams();
   const { user, isLoading, refetchUser } = useRequireRole(["COLLECTOR"]);
   const { refetchProfile } = useCollectorProfile();
+  const L = useL();
 
   const dateFmt = React.useMemo(
     () =>
@@ -457,9 +459,17 @@ function CollectorProfileInner() {
     }
     setNidError(null);
     setDetailsSuccessMessage(null);
+    if (!details.serviceArea.trim()) {
+      setDetailsSave({
+        isSaving: false,
+        error: L("ম্যাপে আপনার কাজের এলাকা বেছে নিন।", "Pick your service area on the map."),
+      });
+      return;
+    }
     setDetailsSave({ isSaving: true, error: null });
+    let res: Awaited<ReturnType<typeof updateCollectorProfile>>;
     try {
-      const res = await updateCollectorProfile({
+      res = await updateCollectorProfile({
         vehicleType: details.vehicleType,
         vehicleNumber: details.vehicleNumber.trim(),
         licenseNumber: details.licenseNumber.trim(),
@@ -475,22 +485,29 @@ function CollectorProfileInner() {
             }
           : {}),
       });
-      await refreshExtras();
-      await refetchUser();
-      refetchProfile();
-      setDetailsSuccessMessage(
-        res.mode === "UPDATE_REQUEST"
-          ? t("detailsSubmittedUpdateRequest")
-          : res.mode === "AREA_REVIEW"
-            ? t("areaReviewSubmitted")
-            : t("detailsSavedDirect"),
-      );
-      setDetailsSave({ isSaving: false, error: null });
     } catch (err) {
       setDetailsSave({
         isSaving: false,
         error: resolveApiError(err, tErrors, tFields, t("errors.saveDetailsFailed")),
       });
+      return;
+    }
+    // The save went through; a failed refresh afterwards must not read as a failed save.
+    setDetailsSuccessMessage(
+      res.mode === "UPDATE_REQUEST"
+        ? t("detailsSubmittedUpdateRequest")
+        : res.mode === "AREA_REVIEW"
+          ? t("areaReviewSubmitted")
+          : t("detailsSavedDirect"),
+    );
+    try {
+      await refreshExtras();
+      await refetchUser();
+    } catch (err) {
+      setExtrasError(resolveApiError(err, tErrors, tFields, t("errors.loadProfileFailed")));
+    } finally {
+      refetchProfile();
+      setDetailsSave({ isSaving: false, error: null });
     }
   }
 
@@ -986,7 +1003,8 @@ function CollectorProfileInner() {
                               }
                             : null,
                         );
-                        if (picked) setDetails((prev) => ({ ...prev, serviceArea: picked.formattedAddress }));
+                        // The server caps the service-area label at 120 characters; long map addresses would fail to save.
+                        if (picked) setDetails((prev) => ({ ...prev, serviceArea: picked.formattedAddress.trim().slice(0, 120) }));
                       }}
                       radiusKm={serviceAreaRadiusKm}
                     />

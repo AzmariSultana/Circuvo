@@ -31,7 +31,7 @@ export default function DealerPortalLayout({ children }: { children: React.React
   const router = useRouter();
 
   // Everything but the profile stays locked until an admin approves the business (the API enforces it too).
-  const [account, setAccount] = React.useState<{ profile: DealerDashboardResponse["profile"] | null; loaded: boolean }>({
+  const [account, setAccount] = React.useState<{ profile: DealerDashboardResponse["profile"] | null; loaded: boolean; failed?: boolean }>({
     profile: null,
     loaded: false,
   });
@@ -39,8 +39,10 @@ export default function DealerPortalLayout({ children }: { children: React.React
   const loadAccount = React.useCallback(
     () =>
       getDealerDashboard()
-        .then((res) => setAccount({ profile: res.profile, loaded: true }))
-        .catch(() => setAccount((a) => ({ ...a, loaded: true }))),
+        .then((res) => setAccount({ profile: res.profile, loaded: true, failed: false }))
+        // A network/server error is not "details missing": keep the last known profile and let the page show
+        // its own error (the API still enforces approval).
+        .catch(() => setAccount((a) => ({ ...a, loaded: true, failed: a.profile === null }))),
     [],
   );
   const refetchAccount = React.useCallback(() => {
@@ -50,7 +52,7 @@ export default function DealerPortalLayout({ children }: { children: React.React
   React.useEffect(() => {
     if (user) void loadAccount();
   }, [user, loadAccount]);
-  const lockStatus = account.loaded ? getDealerLockStatus(account.profile) : null;
+  const lockStatus = account.loaded && !account.failed ? getDealerLockStatus(account.profile) : null;
   const isLocked = lockStatus !== null && !pathname.startsWith("/dealer/profile");
 
   const navSections: DashboardNavSection[] = React.useMemo(

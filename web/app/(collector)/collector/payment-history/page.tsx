@@ -25,6 +25,7 @@ import {
 } from "@/lib/api/pickups";
 import { resolveApiError } from "@/lib/apiError";
 import { useRequireRole } from "@/lib/auth/AuthContext";
+import { getMyStats, type CollectorStatsSummary } from "@/lib/api/users";
 import { orderNumber } from "@/lib/orderNumber";
 import { cn, formatAddressParts } from "@/lib/utils";
 import { isWasteCategory } from "@/lib/wasteCategories";
@@ -338,20 +339,38 @@ function CollectorMoneyAndJobsContent() {
     [rawPayments, user],
   );
 
+  // Headline numbers come from the server's totals (all records); the loaded pages are only a fallback.
+  const [serverSummary, setServerSummary] = React.useState<CollectorStatsSummary | null>(null);
+  React.useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+    getMyStats()
+      .then((r) => {
+        if (!cancelled && r.summary) setServerSummary(r.summary);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [user, rawPayments]);
+
   const totalPaidAmount = React.useMemo(
     () =>
-      payments
-        .filter((p) => p.status === "COMPLETED")
-        .reduce((sum, p) => sum + p.amount, 0),
-    [payments],
+      serverSummary
+        ? serverSummary.totalPaidBdt
+        : payments.filter((p) => p.status === "COMPLETED").reduce((sum, p) => sum + p.amount, 0),
+    [payments, serverSummary],
   );
   const dueOrDisputedCount = React.useMemo(
-    () => payments.filter((p) => p.status !== "COMPLETED").length,
-    [payments],
+    () => (serverSummary ? serverSummary.awaitingPaymentCount : payments.filter((p) => p.status !== "COMPLETED").length),
+    [payments, serverSummary],
   );
   const completedPaymentsCount = React.useMemo(
-    () => payments.filter((p) => p.status === "COMPLETED").length,
-    [payments],
+    () =>
+      serverSummary?.paidPaymentsCount != null
+        ? serverSummary.paidPaymentsCount
+        : payments.filter((p) => p.status === "COMPLETED").length,
+    [payments, serverSummary],
   );
 
   const filteredPayments = React.useMemo(() => {
@@ -791,8 +810,9 @@ function CollectorMoneyAndJobsContent() {
 }
 
 export default function CollectorPaymentHistoryPage() {
+  const t = useTranslations("collectorPaymentHistory");
   return (
-    <React.Suspense fallback={<PageSkeleton label="Loading" />}>
+    <React.Suspense fallback={<PageSkeleton label={t("loading")} />}>
       <CollectorMoneyAndJobsContent />
     </React.Suspense>
   );

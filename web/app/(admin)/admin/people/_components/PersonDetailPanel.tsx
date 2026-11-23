@@ -62,28 +62,6 @@ const KNOWN_PAYMENT_METHODS = new Set(["ONLINE", "COD", "NOT_SELECTED"]);
 const KNOWN_PAYMENT_STATUSES = new Set(["COMPLETED", "PENDING", "FAILED", "CANCELLED"]);
 const KNOWN_COMPLAINT_STATUSES = new Set(["OPEN", "IN_REVIEW", "RESOLVED", "DISMISSED"]);
 const KNOWN_LEVELS = new Set(["BRONZE", "SILVER", "GOLD", "PLATINUM"]);
-const KNOWN_AUDIT_ACTIONS = new Set([
-  "PICKUP_CANCEL",
-  "PICKUP_UNASSIGN",
-  "PICKUP_REOPEN",
-  "COLLECTOR_APPROVE",
-  "COLLECTOR_REJECT",
-  "COLLECTOR_REVOKE",
-  "COLLECTOR_BAN",
-  "COLLECTOR_UNBAN",
-  "COLLECTOR_PROFILE_UPDATE_APPROVE",
-  "COLLECTOR_PROFILE_UPDATE_REJECT",
-  "HOUSEHOLD_BAN",
-  "HOUSEHOLD_UNBAN",
-  "COMPLAINT_STATUS_UPDATE",
-  "PAYMENT_DISPUTE_MARK_PAID",
-  "PAYMENT_DISPUTE_REOPEN",
-  "WASTE_REVIEW_APPROVE",
-  "WASTE_REVIEW_DISMISS",
-  "HANDOVER_ACCEPT",
-  "HANDOVER_REJECT",
-  "DATA_SHARING_UPDATE",
-]);
 
 export interface PersonDetailPanelProps {
   kind: "household" | "collector";
@@ -119,13 +97,18 @@ export function PersonDetailPanel({
   const [activeTab, setActiveTab] = React.useState<DetailSubTab>("pickups");
   const L = useL();
   const [savingCity, setSavingCity] = React.useState(false);
+  const [cityError, setCityError] = React.useState<string | null>(null);
   const changeCity = async (city: "DNCC" | "DSCC" | null) => {
     setSavingCity(true);
+    setCityError(null);
     try {
       const { user } = await setAdminPersonCity(kind === "household" ? "households" : "collectors", personId, city);
       setFetchState((s) => (s.data ? { ...s, data: { ...s.data, person: { ...s.data.person, cityCorporation: user.cityCorporation } } } : s));
     } catch (err) {
-      setFetchState((s) => ({ ...s, error: resolveApiError(err, tErrors, tFields, t("loadFailed")) }));
+      // Only the city change failed: keep the panel and show the error next to the select.
+      setCityError(
+        resolveApiError(err, tErrors, tFields, L("এলাকা বদলানো যায়নি। আবার চেষ্টা করুন।", "Could not change the city. Please try again.")),
+      );
     } finally {
       setSavingCity(false);
     }
@@ -191,7 +174,7 @@ export function PersonDetailPanel({
       : level;
 
   const getAuditActionLabel = (action: string) =>
-    KNOWN_AUDIT_ACTIONS.has(action)
+    tAudit.has(`actions.${action}` as Parameters<typeof tAudit>[0])
       ? tAudit(`actions.${action}` as Parameters<typeof tAudit>[0])
       : tAudit("unknownAction", { action });
 
@@ -315,6 +298,9 @@ export function PersonDetailPanel({
                 <option value="DSCC">{L("ঢাকা দক্ষিণ (DSCC)", "Dhaka South (DSCC)")}</option>
               </select>
             </dd>
+            {cityError && (
+              <p role="alert" className="w-full text-caption text-error-700">{cityError}</p>
+            )}
           </div>
           {person.formattedAddress && (
             <div>

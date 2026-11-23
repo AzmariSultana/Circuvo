@@ -73,6 +73,7 @@ export default function DealerSupplyPage() {
       </section>
 
       {error && <ErrorBanner>{error}</ErrorBanner>}
+      {notice && <p role="status" className="rounded-2xl bg-[#EAF7F0] px-4 py-3 text-body-sm font-semibold text-[#147D64]">{notice}</p>}
 
       {supply.length > 0 && (
         <div className="flex flex-wrap gap-2" role="group" aria-label={L("মাল অনুযায়ী দেখুন", "Filter by material")}>
@@ -222,7 +223,6 @@ export default function DealerSupplyPage() {
         ) : null}
       </section>
 
-      {notice && <p role="status" className="rounded-2xl bg-[#EAF7F0] px-4 py-3 text-body-sm font-semibold text-[#147D64]">{notice}</p>}
       {offerFor && (
         <OfferModal
           item={offerFor}
@@ -231,7 +231,7 @@ export default function DealerSupplyPage() {
             const sentTo = offerFor.collectorId;
             setSupply((rows) => rows.map((r) => (r.collectorId === sentTo ? { ...r, hasPendingOffer: true } : r)));
             setOfferFor(null);
-            setNotice(L("প্রস্তাব পাঠানো হয়েছে। কালেক্টর রাজি হলে কেনার অনুরোধে দেখাবে।", "Offer sent. It shows in Purchase requests once the collector agrees."));
+            setNotice(L("প্রস্তাব পাঠানো হয়েছে। এটি কেনার অনুরোধে আছে; কালেক্টর রাজি হলে ওজন করতে পারবেন।", "Offer sent. It's in Purchase requests; you can weigh it once the collector agrees."));
           }}
         />
       )}
@@ -263,6 +263,9 @@ function OfferModal({ item, onClose, onSent }: { item: CollectorSupplyItem; onCl
     .filter((i) => i.weightKg > 0 && i.pricePerKg > 0);
   const total = items.reduce((a, i) => a + i.weightKg * i.pricePerKg, 0);
   const tooMuch = rows.some((r) => Number(r.weight) > r.max);
+  // A weight with no usable rate would be silently dropped from the offer; the server caps rates at ৳5000/kg.
+  const badRate = rows.some((r) => Number(r.weight) > 0 && !(Number(r.rate) > 0 && Number(r.rate) <= 5000));
+  const badWeight = rows.some((r) => r.weight.trim() !== "" && !(Number(r.weight) >= 0));
 
   const send = async () => {
     setBusy(true);
@@ -290,7 +293,7 @@ function OfferModal({ item, onClose, onSent }: { item: CollectorSupplyItem; onCl
       footer={
         <>
           <SecondaryButton onClick={onClose}>{L("বাতিল", "Cancel")}</SecondaryButton>
-          <PrimaryButton disabled={busy || items.length === 0 || tooMuch} onClick={() => void send()}>
+          <PrimaryButton disabled={busy || items.length === 0 || tooMuch || badRate || badWeight} onClick={() => void send()}>
             {busy ? L("পাঠানো হচ্ছে…", "Sending…") : L("প্রস্তাব পাঠান", "Send offer")}
           </PrimaryButton>
         </>
@@ -302,7 +305,7 @@ function OfferModal({ item, onClose, onSent }: { item: CollectorSupplyItem; onCl
       </p>
 
       <div className="overflow-hidden rounded-xl border border-neutral-200">
-        <div className="grid grid-cols-[minmax(0,1fr)_88px_80px_76px] items-center gap-2 bg-neutral-50 px-3 py-2 text-caption font-semibold text-neutral-500">
+        <div className="grid grid-cols-[minmax(0,1fr)_68px_60px_64px] items-center gap-2 bg-neutral-50 sm:grid-cols-[minmax(0,1fr)_88px_80px_76px] px-3 py-2 text-caption font-semibold text-neutral-500">
           <span>{L("মাল", "Material")}</span>
           <span className="text-right">{L("কেজি", "kg")}</span>
           <span className="text-right">{L("৳/কেজি", "৳/kg")}</span>
@@ -313,9 +316,9 @@ function OfferModal({ item, onClose, onSent }: { item: CollectorSupplyItem; onCl
             const over = Number(r.weight) > r.max;
             const sub = Number(r.weight) > 0 && Number(r.rate) > 0 ? Number(r.weight) * Number(r.rate) : 0;
             return (
-              <li key={r.material} className="grid grid-cols-[minmax(0,1fr)_88px_80px_76px] items-center gap-2 px-3 py-2.5">
+              <li key={r.material} className="grid grid-cols-[minmax(0,1fr)_68px_60px_64px] items-center gap-2 px-3 py-2.5 sm:grid-cols-[minmax(0,1fr)_88px_80px_76px]">
                 <div className="flex min-w-0 items-center gap-2">
-                  <MaterialCategorySticker category={r.material} className="h-6 w-7 shrink-0" />
+                  <MaterialCategorySticker category={r.material} className="hidden h-6 w-7 shrink-0 sm:block" />
                   <div className="min-w-0">
                     <p className="truncate text-body-sm font-semibold text-neutral-900">{mat(r.material)}</p>
                     <button
@@ -365,6 +368,12 @@ function OfferModal({ item, onClose, onSent }: { item: CollectorSupplyItem; onCl
 
       {tooMuch && (
         <p className="text-body-sm text-error-700">{L("কালেক্টরের কাছে যতটা আছে তার বেশি দেওয়া যাবে না।", "You can't offer for more than the collector has.")}</p>
+      )}
+      {badWeight && <p className="text-body-sm text-error-700">{L("ওজন শূন্য বা তার বেশি হতে হবে।", "Weight must be zero or more.")}</p>}
+      {badRate && (
+        <p className="text-body-sm text-error-700">
+          {L("যে মালের ওজন দিয়েছেন তার কেজি প্রতি দর ১ থেকে ৫০০০ টাকার মধ্যে দিন।", "Give a rate between ৳1 and ৳5,000 per kg for each material you entered a weight for.")}
+        </p>
       )}
     </Modal>
   );

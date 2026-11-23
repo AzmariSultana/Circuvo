@@ -369,7 +369,8 @@
     "howItWorksTitle": "How the program works",
     "howItWorksDesc": "Friends receive 50 bonus Green Points on signup, and you unlock 100 Green Points automatically once their first verified pickup reaches 5 kg.",
     "badge": "Community recycling rewards",
-    "heroVisualAlt": "A smiling old mobile phone sends an invitation to a newspaper and a glass jar, who wave back"
+    "heroVisualAlt": "A smiling old mobile phone sends an invitation to a newspaper and a glass jar, who wave back",
+    "copyFailed": "Couldn't copy. Please write the code down or copy it by hand."
   },
   "pickupStatus": {
     "PENDING": "Pending",
@@ -566,7 +567,8 @@
     "retry": "Try again",
     "unitKg": "kg",
     "showMore": "Show more ({count, number})",
-    "showLess": "Show less"
+    "showLess": "Show less",
+    "noFilteredHistory": "Nothing in this category yet."
   },
   "platinumGiftModal": {
     "gifts": {
@@ -3275,7 +3277,10 @@
       "COLLECTOR_REVOKE": "Collector approval revoked",
       "DEALER_REVOKE": "Dealer approval revoked",
       "DEALER_BAN": "Dealer banned",
-      "DEALER_UNBAN": "Dealer unbanned"
+      "DEALER_UNBAN": "Dealer unbanned",
+      "PICKUP_ADMIN_ASSIGN": "Collector assigned by admin",
+      "PHONE_ORDER_CREATE": "Phone order placed",
+      "PHONE_ORDER_WEIGHTS_CONFIRM": "Phone order weights confirmed"
     }
   },
   "adminInbox": {
@@ -3610,7 +3615,7 @@
     },
     "modal": {
       "title": "Confirm center handover",
-      "intro": "Send a request to hand over all scrap currently in hand:",
+      "intro": "Send a request to hand over the scrap that isn't held for a buyer sale:",
       "totalWeight": "Total weight",
       "cancel": "Cancel",
       "submitRequest": "Send Request"

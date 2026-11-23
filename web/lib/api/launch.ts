@@ -294,7 +294,7 @@ export interface GovHandoverDetail {
   scheduledFor: string | null;
   rejectionReason: string | null;
   createdAt: string;
-  collector: { fullName: string; phone: string | null; collectorProfile: { serviceArea: string } | null };
+  collector: { fullName: string | null; phone: string | null; collectorProfile: { serviceArea: string } | null };
   facility: GovFacility | null;
   program: { id: string; title: string } | null;
   events: { id: string; status: HandoverStatus; actorRole: string | null; note: string | null; createdAt: string }[];

@@ -9,6 +9,7 @@ import { RewardsSection } from "@/components/household/RewardsSection";
 import { MoneyWalletArtwork } from "@/components/illustrations/MoneyWalletArtwork";
 import { isAwaitingCashConfirmation, listPaymentsHistory } from "@/lib/api/payments";
 import { getRewardsBalance, type RewardsBalance } from "@/lib/api/rewards";
+import { getHouseholdStats } from "@/lib/api/users";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { cn } from "@/lib/utils";
 import { portalType } from "@/components/portalType";
@@ -54,11 +55,21 @@ export default function MoneyPage() {
   React.useEffect(() => {
     if (!user) return;
     let active = true;
-    Promise.allSettled([listPaymentsHistory({ limit: 50 }), getRewardsBalance()]).then(
-      ([paymentsRes, rewardsRes]) => {
+    // Server totals cover every payment; if that call fails, sum the latest page in the browser.
+    const totals = getHouseholdStats()
+      .then((s) => ({ ok: true as const, earned: s.earnedBdt, pending: s.pendingBdt }))
+      .catch(() =>
+        listPaymentsHistory({ limit: 100 }).then((r) => ({ ok: false as const, items: r.items })),
+      );
+    Promise.allSettled([totals, getRewardsBalance()]).then(
+      ([totalsRes, rewardsRes]) => {
         if (!active) return;
-        if (paymentsRes.status === "fulfilled") {
-          const mine = paymentsRes.value.items.filter((p) => p.customerId === user.id);
+        const totalsValue = totalsRes.status === "fulfilled" ? totalsRes.value : null;
+        if (totalsValue?.ok) {
+          setEarnedTotal(totalsValue.earned);
+          setPendingTotal(totalsValue.pending);
+        } else if (totalsValue) {
+          const mine = totalsValue.items.filter((p) => p.customerId === user.id);
           const completedSum = mine
             .filter((p) => p.status === "COMPLETED")
             .reduce((acc, p) => acc + p.amount, 0);

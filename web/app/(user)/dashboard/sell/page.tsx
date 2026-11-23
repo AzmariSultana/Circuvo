@@ -243,20 +243,31 @@ function SellPageContent() {
   function goNext() {
     setError(null);
     setSubmitUnavailableFallback(false);
+    // The error banner sits at the top while Next is at the bottom (or in the side card), so scroll
+    // up on a validation error too; otherwise the tap seems to do nothing.
+    const fail = (message: string) => {
+      setError(message);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
     if (step === 1) {
-      if (selected.length === 0) return setError(t("errors.pickItem"));
+      if (selected.length === 0) return fail(t("errors.pickItem"));
       setStep(2);
     } else if (step === 2) {
-      if (day === null || slot === null) return setError(t("errors.pickTime"));
-      if (!placeReady) return setError(t("errors.pickPlace"));
-      if (!phoneReady) return setError(t("errors.phone"));
+      if (day === null || slot === null) return fail(t("errors.pickTime"));
+      if (!placeReady) return fail(t("errors.pickPlace"));
+      if (!phoneReady) return fail(t("errors.phone"));
       setStep(3);
     }
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
+  // Stops a fast double tap from sending two pickup requests before `submitting` re-renders.
+  const submittingRef = React.useRef(false);
+
   async function submit(forceOpen = false) {
     if (!place || day === null || slot === null) return;
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     setSubmitting(true);
     setError(null);
     setSubmitUnavailableFallback(false);
@@ -294,7 +305,9 @@ function SellPageContent() {
       const unavailable = err instanceof AuthApiError && err.code === "COLLECTOR_UNAVAILABLE";
       setSubmitUnavailableFallback(unavailable);
       setError(resolveApiError(err, tErrors, tFields, t("errors.generic")));
+      window.scrollTo({ top: 0, behavior: "smooth" });
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   }

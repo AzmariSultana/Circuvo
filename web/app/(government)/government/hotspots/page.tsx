@@ -12,6 +12,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { AuthApiError } from "@/lib/api/auth";
 import {
   getGovernmentHotspots,
+  getGovernmentSharingStatus,
   type AnalyticsRange,
   type MunicipalHotspotRow,
 } from "@/lib/api/government";
@@ -52,6 +53,13 @@ function GovernmentHotspotsContent() {
   const [isRefreshing, setIsRefreshing] = React.useState(false);
   const [isDisabled, setIsDisabled] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  // The material filter only works when the admin shares waste analysis; otherwise the server ignores it.
+  const [materialFilterOn, setMaterialFilterOn] = React.useState(false);
+  React.useEffect(() => {
+    getGovernmentSharingStatus()
+      .then((s) => setMaterialFilterOn(s.permissions.showWasteAnalysisReport))
+      .catch(() => setMaterialFilterOn(false));
+  }, []);
 
   const requestCounterRef = React.useRef(0);
   const visibleHotspots = areaQuery.trim()
@@ -117,10 +125,10 @@ function GovernmentHotspotsContent() {
   const maxRequests = hotspots.length > 0 ? Math.max(1, ...visibleHotspots.map((h) => h.totalRequests)) : 1;
 
   const sectionCard = "rounded-3xl border border-[#DFECE5] bg-white shadow-sm";
-  const pillGroup = "inline-flex rounded-full border border-[#DFECE5] bg-white p-1";
+  const pillGroup = "inline-flex max-w-full overflow-x-auto rounded-full border border-[#DFECE5] bg-white p-1";
   const pillBtn = (active: boolean) =>
     cn(
-      "min-h-[32px] rounded-full px-3 text-caption font-semibold transition-colors focus:outline-none focus-visible:shadow-focus",
+      "min-h-[32px] shrink-0 whitespace-nowrap rounded-full px-2.5 sm:px-3 text-caption font-semibold transition-colors focus:outline-none focus-visible:shadow-focus",
       active ? "bg-[#147D64] text-white" : "text-neutral-600 hover:bg-[#F4FBF7]",
     );
   const cityName = user?.cityCorporation === "DSCC" ? L("ঢাকা দক্ষিণ সিটি কর্পোরেশন", "Dhaka South City Corporation") : L("ঢাকা উত্তর সিটি কর্পোরেশন", "Dhaka North City Corporation");
@@ -137,7 +145,7 @@ function GovernmentHotspotsContent() {
               {cityName} · {L("শুধু সার্কুভোতে রেকর্ড হওয়া কাজ", "Circuvo-recorded activity only")}
             </p>
           </div>
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
             <div className={pillGroup} role="group" aria-label={t("ranges.label")}>
               {RANGES.map((item) => (
                 <button key={item} type="button" aria-pressed={range === item} onClick={() => updateRange(item)} className={pillBtn(range === item)}>
@@ -190,10 +198,13 @@ function GovernmentHotspotsContent() {
             <div className="min-w-0">
               <h2 className={portalType.sectionTitle}>{t("rankedTitle")}</h2>
               <p className={portalType.sectionIntro}>
-                {L(`${nf.format(hotspots.length)}টি এলাকা · বেশি অনুরোধ আগে`, `${nf.format(hotspots.length)} ${hotspots.length === 1 ? "area" : "areas"} · most requests first`)}
+                {materialFilterOn && category !== "ALL"
+                  ? L(`${nf.format(hotspots.length)}টি এলাকা · বেশি ওজন আগে`, `${nf.format(hotspots.length)} ${hotspots.length === 1 ? "area" : "areas"} · most weight first`)
+                  : L(`${nf.format(hotspots.length)}টি এলাকা · বেশি অনুরোধ আগে`, `${nf.format(hotspots.length)} ${hotspots.length === 1 ? "area" : "areas"} · most requests first`)}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
+              {materialFilterOn && (
               <select
                 value={category}
                 onChange={(e) => updateCategory(e.target.value)}
@@ -205,6 +216,7 @@ function GovernmentHotspotsContent() {
                   <option key={c} value={c}>{mat(c)}</option>
                 ))}
               </select>
+              )}
               {hotspots.length > 0 && (
                 <label className="relative block w-full sm:w-52">
                   <span className="sr-only">{L("এলাকা / ওয়ার্ড খুঁজুন", "Find area / ward")}</span>

@@ -26,7 +26,10 @@ export function VerifyEmailForm() {
   const { user, isLoading, refetchUser } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirectTarget = searchParams.get("redirect") || "/";
+  // Only same-site paths: a crafted ?redirect=https://… or //host must not send the user off-site.
+  const rawRedirect = searchParams.get("redirect") ?? "";
+  const redirectTarget =
+    rawRedirect.startsWith("/") && !rawRedirect.startsWith("//") && !rawRedirect.startsWith("/\\") ? rawRedirect : "/";
 
   const [code, setCode] = React.useState("");
   const [isSubmitting, setIsSubmitting] = React.useState(false);

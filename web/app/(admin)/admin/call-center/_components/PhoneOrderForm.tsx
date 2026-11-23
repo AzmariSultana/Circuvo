@@ -44,8 +44,11 @@ export function PhoneOrderForm({ onPlaced }: { onPlaced: (message: string) => vo
   React.useEffect(() => {
     getCatalog()
       .then((c) => setTiles(sellTiles(c)))
-      .catch(() => setTiles([]));
-  }, []);
+      .catch((e: unknown) => {
+        setTiles([]);
+        setError(resolveApiError(e, tErrors, tFields, L("জিনিসের তালিকা আনা যায়নি। পেজটি আবার লোড করুন।", "Couldn't load the list of materials. Reload the page.")));
+      });
+  }, [L, tErrors, tFields]);
 
   const lookup = async () => {
     setLooking(true);

@@ -499,7 +499,13 @@ handoversRouter.get(
   requireGovernmentCity,
   asyncHandler(async (req: Request, res: Response) => {
     const handover = await loadGovHandover(req, res);
-    if (handover) sendData(res, 200, { handover });
+    if (!handover) return;
+    // Same rule as the list: no collector name or phone unless the admin shares collector details.
+    const settings = await getDataSharingSettings();
+    const collector = settings.showCollectorDetails
+      ? handover.collector
+      : { ...handover.collector, fullName: null, phone: null };
+    sendData(res, 200, { handover: { ...handover, collector } });
   }),
 );
 

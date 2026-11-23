@@ -29,6 +29,7 @@ import {
 } from "@/lib/api/users";
 import { resolveApiError } from "@/lib/apiError";
 import { useRequireRole } from "@/lib/auth/AuthContext";
+import { useL } from "@/lib/useL";
 import { useCollectorProfile } from "@/lib/collector/CollectorProfileContext";
 import { orderNumber } from "@/lib/orderNumber";
 import { usePickupStatusLabel } from "@/lib/pickupStatus";
@@ -91,7 +92,8 @@ function HomeSkeleton({ label }: { label: string }) {
 
 export default function CollectorDashboardPage() {
   const { user, isLoading: isAuthLoading } = useRequireRole(["COLLECTOR"]);
-  const { profile } = useCollectorProfile();
+  const { profile, refetchProfile } = useCollectorProfile();
+  const L = useL();
   const t = useTranslations("collectorDashboard");
   const tSell = useTranslations("sell");
   const tWaste = useTranslations("wasteCategories");
@@ -135,6 +137,7 @@ export default function CollectorDashboardPage() {
     profile?.collectorProfile?.isAvailable ?? true,
   );
   const [isTogglingAvailability, setIsTogglingAvailability] = React.useState(false);
+  const [availabilityError, setAvailabilityError] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     if (profile?.collectorProfile?.isAvailable !== undefined) {
@@ -146,10 +149,21 @@ export default function CollectorDashboardPage() {
     const nextVal = !isAvailable;
     setIsAvailable(nextVal);
     setIsTogglingAvailability(true);
+    setAvailabilityError(null);
     try {
       await updateCollectorAvailability(nextVal);
-    } catch {
+      // Keep the shared profile in step so a remount of this page shows the saved value.
+      refetchProfile();
+    } catch (err) {
       setIsAvailable(!nextVal);
+      setAvailabilityError(
+        resolveApiError(
+          err,
+          tErrors,
+          tFields,
+          L("অবস্থা পরিবর্তন করা যায়নি। আবার চেষ্টা করুন।", "Could not change your availability. Please try again."),
+        ),
+      );
     } finally {
       setIsTogglingAvailability(false);
     }
@@ -168,6 +182,8 @@ export default function CollectorDashboardPage() {
 
         if (assignedRes.status === "fulfilled") {
           setAssignedPickups(assignedRes.value.items);
+        } else if (statsRes.status === "fulfilled") {
+          setLoadError(resolveApiError(assignedRes.reason, tErrors, tFields, t("statsLoadError")));
         }
       })
       .finally(() => {
@@ -281,6 +297,7 @@ export default function CollectorDashboardPage() {
                   type="button"
                   role="switch"
                   aria-checked={isAvailable}
+                  aria-label={L("নতুন পিকআপের জন্য প্রস্তুত", "Available for new pickups")}
                   disabled={isTogglingAvailability}
                   onClick={() => void handleToggleAvailability()}
                   className={cn(
@@ -297,20 +314,21 @@ export default function CollectorDashboardPage() {
                 </button>
                 <div className="flex flex-col">
                   <span className="text-[13px] font-bold text-neutral-900 leading-tight">
-                    {locale === "bn" ? "নতুন পিকআপের জন্য প্রস্তুত" : "Available for new pickups"}
+                    {L("নতুন পিকআপের জন্য প্রস্তুত", "Available for new pickups")}
                   </span>
                   <span className="text-[11px] font-medium text-neutral-500">
                     {isAvailable
-                      ? locale === "bn"
-                        ? "সক্রিয় · এলাকা: " + (profile?.collectorProfile?.serviceArea || "ঢাকা")
-                        : `Online · ${profile?.collectorProfile?.serviceArea || "Dhaka"}`
-                      : locale === "bn"
-                        ? "অফলাইন"
-                        : "Paused"}
+                      ? `${L("সক্রিয় · এলাকা:", "Online ·")} ${profile?.collectorProfile?.serviceArea || L("ঢাকা", "Dhaka")}`
+                      : L("অফলাইন", "Paused")}
                   </span>
                 </div>
               </div>
 
+              {availabilityError && (
+                <ErrorBanner className="basis-full">
+                  {availabilityError}
+                </ErrorBanner>
+              )}
               <Link
                 href={hasDueWork ? "/collector/route" : "/collector/jobs"}
                 className="inline-flex min-h-[48px] shrink-0 items-center justify-center gap-2 rounded-full bg-[#147D64] px-6 text-body-sm font-bold text-white shadow-sm transition-colors hover:bg-[#0F6550] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2"

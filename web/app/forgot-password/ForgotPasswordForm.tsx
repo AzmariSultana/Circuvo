@@ -31,6 +31,7 @@ export function ForgotPasswordForm() {
   const [email, setEmail] = React.useState("");
   const [code, setCode] = React.useState("");
   const [botToken, setBotToken] = React.useState<string | null>(null);
+  const [botWidgetKey, setBotWidgetKey] = React.useState(0);
   const [newPin, setNewPin] = React.useState("");
   const [confirmPin, setConfirmPin] = React.useState("");
   const [newPassword, setNewPassword] = React.useState("");
@@ -53,11 +54,16 @@ export function ForgotPasswordForm() {
     setIsSubmitting(true);
     try {
       await forgotPassword({ email: email.trim() }, botToken);
+      // A security-check token works once; a resend needs a fresh one.
+      setBotToken(null);
       setInfoMessage(t("info.codeSent"));
       setStep("reset");
       setCooldown(RESEND_COOLDOWN_SECONDS);
     } catch (err) {
       setErrorMessage(resolveApiError(err, tErrors, tFields, t("errors.sendFailed")));
+      // The token was spent on the failed try; get a fresh one.
+      setBotToken(null);
+      setBotWidgetKey((k) => k + 1);
     } finally {
       setIsSubmitting(false);
     }
@@ -68,10 +74,12 @@ export function ForgotPasswordForm() {
     setIsSubmitting(true);
     try {
       await forgotPassword({ email: email.trim() }, botToken);
+      setBotToken(null);
       setInfoMessage(t("info.codeResent"));
       setCooldown(RESEND_COOLDOWN_SECONDS);
     } catch (err) {
       setErrorMessage(resolveApiError(err, tErrors, tFields, t("errors.resendFailed")));
+      setBotToken(null);
     } finally {
       setIsSubmitting(false);
     }
@@ -149,7 +157,7 @@ export function ForgotPasswordForm() {
                   disabled={isSubmitting}
                 />
 
-                <TurnstileWidget onToken={setBotToken} />
+                <TurnstileWidget key={botWidgetKey} onToken={setBotToken} />
                 <Button
                   type="submit"
                   size="xl"
@@ -320,10 +328,18 @@ export function ForgotPasswordForm() {
                 </Button>
               </form>
 
+              {/* Fresh security check for a resend (each token works only once). */}
+              {isBotCheckEnabled && cooldown === 0 && !botToken && (
+                <div className="mt-4">
+                  <TurnstileWidget onToken={setBotToken} />
+                </div>
+              )}
+
               <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-body-sm">
                 <button
                   type="button"
                   onClick={() => {
+                    setBotToken(null);
                     setStep("email");
                     setErrorMessage(null);
                     setInfoMessage(null);
@@ -335,7 +351,7 @@ export function ForgotPasswordForm() {
                 <button
                   type="button"
                   onClick={() => void handleResend()}
-                  disabled={isSubmitting || cooldown > 0}
+                  disabled={isSubmitting || cooldown > 0 || (isBotCheckEnabled && !botToken)}
                   className="min-h-[48px] px-2 text-primary-700 hover:text-primary-800 disabled:text-neutral-500 disabled:cursor-not-allowed underline"
                 >
                   {cooldown > 0 ? t("stepReset.resendCodeIn", { cooldown }) : t("stepReset.resendCode")}

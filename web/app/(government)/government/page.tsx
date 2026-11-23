@@ -329,10 +329,10 @@ function GovernmentDashboardContent() {
   const kg = (v: number) => t("units.kgValue", { value: nf1.format(v) });
   const sectionCard = "rounded-3xl border border-[#DFECE5] bg-white shadow-sm";
   const viewAllLink = "inline-flex shrink-0 items-center gap-1 text-body-sm font-semibold text-[#147D64] hover:underline";
-  const pillGroup = "inline-flex rounded-full border border-[#DFECE5] bg-white p-1";
+  const pillGroup = "inline-flex max-w-full overflow-x-auto rounded-full border border-[#DFECE5] bg-white p-1";
   const pillBtn = (active: boolean) =>
     cn(
-      "min-h-[32px] rounded-full px-3 text-caption font-semibold transition-colors focus:outline-none focus-visible:shadow-focus",
+      "min-h-[32px] shrink-0 whitespace-nowrap rounded-full px-2.5 sm:px-3 text-caption font-semibold transition-colors focus:outline-none focus-visible:shadow-focus",
       active ? "bg-[#147D64] text-white" : "text-neutral-600 hover:bg-[#F4FBF7]",
     );
   const programStatus = (s: string) =>
@@ -357,7 +357,7 @@ function GovernmentDashboardContent() {
             <h1 className={portalType.pageTitle}>{t("title")}</h1>
             <p className={portalType.pageIntro}>{t("subtitle")}</p>
           </div>
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
             <div className={pillGroup} role="group" aria-label={t("ranges.label")}>
               {RANGES.map((item) => (
                 <button key={item} type="button" aria-pressed={range === item} onClick={() => updateUrlParams({ range: item })} className={pillBtn(range === item)}>
@@ -801,7 +801,8 @@ function GovernmentDashboardContent() {
             </section>
           )}
 
-          {/* SDG alignment: plain rows, verified numbers only */}
+          {/* SDG alignment: plain rows, verified numbers only (hidden when the overview is not shared, so it never shows made-up zeros) */}
+          {permissions.showOverviewSummary && overview && (
           <section className={sectionCard}>
             <div className="flex items-start justify-between gap-3 px-5 pt-5 sm:px-6 sm:pt-6">
               <div className="min-w-0">
@@ -850,6 +851,7 @@ function GovernmentDashboardContent() {
               ))}
             </ul>
           </section>
+          )}
         </div>
       ) : null}
     </div>

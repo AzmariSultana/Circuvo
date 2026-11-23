@@ -4,7 +4,7 @@ import * as React from "react";
 import { Plus, Warehouse } from "lucide-react";
 import { portalType } from "@/components/portalType";
 import { ErrorBanner } from "@/components/ErrorBanner";
-import { Field, Modal, PrimaryButton, SecondaryButton, Select, TextInput, errorText, useMaterialLabel } from "@/components/staff/StaffUI";
+import { Field, Modal, PrimaryButton, SecondaryButton, Select, TextInput, errorText, useFormat, useMaterialLabel } from "@/components/staff/StaffUI";
 import { createGovFacility, getGovFacilities, updateGovFacility, type FacilityType, type GovFacility, type GovFacilityInput } from "@/lib/api/launch";
 import type { WasteCategory } from "@/lib/api/dealers";
 import { useL } from "@/lib/useL";
@@ -16,6 +16,7 @@ const CATEGORIES: WasteCategory[] = ["PAPER", "PLASTIC", "METAL", "GLASS", "ELEC
 export default function GovernmentFacilitiesPage() {
   const L = useL();
   const mat = useMaterialLabel();
+  const f = useFormat();
   const [rows, setRows] = React.useState<GovFacility[] | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [editing, setEditing] = React.useState<GovFacility | "new" | null>(null);
@@ -59,10 +60,30 @@ export default function GovernmentFacilitiesPage() {
         <div className="px-5 pt-5 sm:px-6 sm:pt-6">
           <h2 className={portalType.sectionTitle}>{L("কেন্দ্রের তালিকা", "All facilities")}</h2>
           <p className={portalType.sectionIntro}>
-            {rows === null ? L("আনা হচ্ছে…", "Loading…") : L(`${rows.length}টি কেন্দ্র · ${rows.filter((r) => r.isActive).length}টি চালু`, `${rows.length} ${rows.length === 1 ? "facility" : "facilities"} · ${rows.filter((r) => r.isActive).length} active`)}
+            {rows === null
+              ? error
+                ? L("তালিকা আনা যায়নি", "Could not load the list")
+                : L("আনা হচ্ছে…", "Loading…")
+              : L(
+                  `${f.num(rows.length)}টি কেন্দ্র · ${f.num(rows.filter((r) => r.isActive).length)}টি চালু`,
+                  `${f.num(rows.length)} ${rows.length === 1 ? "facility" : "facilities"} · ${f.num(rows.filter((r) => r.isActive).length)} active`,
+                )}
           </p>
         </div>
-        {rows === null ? (
+        {rows === null && error ? (
+          <div className="px-5 py-5 sm:px-6">
+            <button
+              type="button"
+              onClick={() => {
+                setError(null);
+                load();
+              }}
+              className="inline-flex min-h-[40px] items-center rounded-full border border-neutral-200 px-4 text-body-sm font-semibold text-neutral-700 hover:bg-neutral-50"
+            >
+              {L("আবার চেষ্টা করুন", "Try again")}
+            </button>
+          </div>
+        ) : rows === null ? (
           <div className="flex flex-col gap-3 px-5 py-5 sm:px-6">
             {[0, 1, 2].map((i) => (
               <div key={i} className="h-12 animate-pulse rounded-xl bg-neutral-100" />
@@ -91,7 +112,7 @@ export default function GovernmentFacilitiesPage() {
                       {[
                         r.acceptedCategories.map(mat).join(", ") || L("সব মাল", "All materials"),
                         r.agreementReference ? `${L("চুক্তি", "Agreement")} ${r.agreementReference}` : L("চুক্তির তথ্য নেই", "No agreement on file"),
-                        r._count ? L(`${r._count.handovers}টি হস্তান্তর`, `${r._count.handovers} handovers`) : null,
+                        r._count ? L(`${f.num(r._count.handovers)}টি হস্তান্তর`, `${f.num(r._count.handovers)} ${r._count.handovers === 1 ? "handover" : "handovers"}`) : null,
                       ]
                         .filter(Boolean)
                         .join(" · ")}
@@ -156,14 +177,18 @@ function FacilityForm({ initial, typeLabel, onClose, onSaved }: { initial: GovFa
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const set = <K extends keyof GovFacilityInput>(k: K, val: GovFacilityInput[K]) => setV((x) => ({ ...x, [k]: val }));
-  const docOk = !v.agreementDocumentUrl || v.agreementDocumentUrl.startsWith("https://");
+  const docUrl = v.agreementDocumentUrl?.trim() ?? "";
+  const docOk = !docUrl || /^https:\/\/[^\s/]+\.[^\s]+$/.test(docUrl);
   const valid = v.name.trim().length >= 2 && v.address.trim().length >= 3 && docOk;
 
   const save = async () => {
+    if (busy) return;
     setBusy(true);
     setError(null);
     const body = {
       ...v,
+      name: v.name.trim(),
+      address: v.address.trim(),
       ward: v.ward?.trim() || null,
       contactName: v.contactName?.trim() || null,
       contactPhone: v.contactPhone?.trim() || null,

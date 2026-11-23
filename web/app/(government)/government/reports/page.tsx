@@ -15,7 +15,7 @@ import {
   type GovernmentReportResponse,
 } from "@/lib/api/government";
 import { resolveApiError } from "@/lib/apiError";
-import { isWasteCategory } from "@/lib/wasteCategories";
+import { useMaterialName } from "@/lib/materials";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/Button";
 import { ErrorBanner } from "@/components/ErrorBanner";
@@ -64,7 +64,6 @@ function GovernmentReportsContent() {
   const searchParams = useSearchParams();
 
   const t = useTranslations("governmentReports");
-  const tWaste = useTranslations("wasteCategories");
   const tCommon = useTranslations("common");
   const tErrors = useTranslations("apiErrors");
   const tFields = useTranslations("apiErrorFields");
@@ -147,7 +146,8 @@ function GovernmentReportsContent() {
     [intlLocale],
   );
 
-  const formatCategory = (cat: string) => (isWasteCategory(cat) ? tWaste(`${cat}.label`) : cat);
+  // Families and sub-type keys alike (e.g. "PAPER_CARTON"), same as the dashboard.
+  const formatCategory = useMaterialName();
 
   const omittedLabels = React.useMemo(() => {
     if (!report) return [];
@@ -275,15 +275,16 @@ function GovernmentReportsContent() {
   };
 
   const sectionCard = "rounded-3xl border border-[#DFECE5] bg-white shadow-sm";
-  const pillGroup = "inline-flex rounded-full border border-[#DFECE5] bg-white p-1";
+  const pillGroup = "inline-flex max-w-full overflow-x-auto rounded-full border border-[#DFECE5] bg-white p-1";
   const pillBtn = (active: boolean) =>
     cn(
-      "min-h-[32px] rounded-full px-3 text-caption font-semibold transition-colors focus:outline-none focus-visible:shadow-focus",
+      "min-h-[32px] shrink-0 whitespace-nowrap rounded-full px-2.5 sm:px-3 text-caption font-semibold transition-colors focus:outline-none focus-visible:shadow-focus",
       active ? "bg-[#147D64] text-white" : "text-neutral-600 hover:bg-[#F4FBF7]",
     );
   const kg = (v: number) => t("units.kgValue", { weight: nf1.format(v) });
   const hotspotRows = report?.hotspots ?? [];
-  const shownHotspots = showAllHotspots ? hotspotRows : hotspotRows.slice(0, HOTSPOT_PREVIEW);
+  // All rows are rendered; rows past the preview are hidden on screen only, so the printed PDF stays complete.
+  const hiddenOnScreen = (i: number) => !showAllHotspots && i >= HOTSPOT_PREVIEW;
 
   return (
     <div className="space-y-6">
@@ -559,8 +560,8 @@ function GovernmentReportsContent() {
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-neutral-100">
-                          {shownHotspots.map((h) => (
-                            <tr key={h.area}>
+                          {hotspotRows.map((h, i) => (
+                            <tr key={h.area} className={hiddenOnScreen(i) ? "hidden print:table-row" : undefined}>
                               <td className="truncate px-5 py-2.5 text-neutral-900 sm:px-6">{h.area}</td>
                               <td className="px-3 py-2.5 text-right tabular-nums text-neutral-900">{nf.format(h.totalRequests)}</td>
                               <td className="px-3 py-2.5 text-right tabular-nums text-neutral-600">{nf1.format(h.completionRatePercent)}%</td>
@@ -642,7 +643,9 @@ function ReportHistory({ refreshKey }: { refreshKey: number }) {
         <h2 className={portalType.sectionTitle}>{L("রিপোর্ট নামানোর ইতিহাস", "Report history")}</h2>
         <p className={portalType.sectionIntro}>{L("প্রতিটি ডাউনলোড ও প্রিন্ট রেকর্ড রাখা হয়", "Every download and print is logged")}</p>
       </div>
-      {list.length === 0 ? (
+      {rows === null ? (
+        <p className="px-5 pb-5 pt-3 text-body-sm text-neutral-500 sm:px-6">{L("আনা হচ্ছে…", "Loading…")}</p>
+      ) : list.length === 0 ? (
         <p className="px-5 pb-5 pt-3 text-body-sm text-neutral-500 sm:px-6">{L("এখনো কোনো রিপোর্ট নামানো হয়নি।", "No reports exported yet.")}</p>
       ) : (
         <>

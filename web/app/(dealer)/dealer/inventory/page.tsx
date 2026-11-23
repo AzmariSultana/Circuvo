@@ -22,8 +22,9 @@ export default function DealerInventoryPage() {
   const [showAll, setShowAll] = React.useState(false);
 
   const load = React.useCallback(() => {
+    setError(null);
     getDealerInventory()
-      .then((r) => setItems(r.inventory))
+      .then((r) => setItems(r.inventory ?? []))
       .catch((e) => setError(errorText(e, L)));
   }, [L]);
   React.useEffect(load, [load]);
@@ -61,7 +62,7 @@ export default function DealerInventoryPage() {
           <div key={k.key} className="px-5 py-5 sm:px-6">
             <p className={portalType.statLabel}>{k.label}</p>
             {items === null ? (
-              <div className="mt-2 h-7 w-24 animate-pulse rounded bg-neutral-200" />
+              error ? <p className={`${portalType.statValue} text-neutral-300`}>–</p> : <div className="mt-2 h-7 w-24 animate-pulse rounded bg-neutral-200" />
             ) : (
               <p className={`${portalType.statValue} text-neutral-900`}>{k.value}</p>
             )}
@@ -77,7 +78,7 @@ export default function DealerInventoryPage() {
         </div>
 
         {items === null ? (
-          <div className="flex flex-col gap-3 px-5 py-5 sm:px-6">
+          error ? <div className="h-4" /> : <div className="flex flex-col gap-3 px-5 py-5 sm:px-6">
             {[0, 1, 2].map((i) => (
               <div key={i} className="h-12 animate-pulse rounded-xl bg-neutral-100" />
             ))}
@@ -155,7 +156,9 @@ function AdjustModal({ item, onClose, onSaved }: { item: DealerInventoryItem; on
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const kg = Number(weight);
-  const valid = Number.isFinite(kg) && kg >= 0 && reason.trim().length >= 3;
+  // An empty box must not count as 0 kg (that would wipe the stock); the server caps it at 1,000,000 kg.
+  const weightValid = weight.trim() !== "" && Number.isFinite(kg) && kg >= 0 && kg <= 1_000_000;
+  const valid = weightValid && reason.trim().length >= 3;
 
   const save = async () => {
     setBusy(true);
@@ -187,7 +190,10 @@ function AdjustModal({ item, onClose, onSaved }: { item: DealerInventoryItem; on
       <Field label={L("কোথায় রাখা", "Storage location")}>
         <TextInput value={location} maxLength={160} onChange={(e) => setLocation(e.target.value)} placeholder={L("যেমন: গুদাম ২, তেজগাঁও", "e.g. Warehouse 2, Tejgaon")} />
       </Field>
-      <Field label={L("কারণ", "Reason")} hint={L("হিসাবের জন্য রেকর্ড রাখা হয়।", "Kept in the audit record.")}>
+      {!weightValid && weight.trim() !== "" && (
+        <p className="text-body-sm text-error-700">{L("পরিমাণ ০ থেকে ১০,০০,০০০ কেজির মধ্যে দিন।", "Enter a quantity between 0 and 1,000,000 kg.")}</p>
+      )}
+      <Field label={L("কারণ", "Reason")} hint={L("কমপক্ষে ৩ অক্ষর। হিসাবের জন্য রেকর্ড রাখা হয়।", "At least 3 characters. Kept in the audit record.")}>
         <TextInput value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} placeholder={L("যেমন: প্রক্রিয়াকরণে পাঠানো হয়েছে", "e.g. Sent to processing")} />
       </Field>
     </Modal>

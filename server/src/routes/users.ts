@@ -5,6 +5,7 @@ import { Prisma, type CollectorProfile, type DealerProfile, type User, type Coll
 import { releaseActiveWork } from "../lib/releaseActiveWork";
 import { changedSensitiveFields, countActiveCollectorJobs, sendCollectorChangesForReview, splitWorkAreaChange } from "../lib/collectorReview";
 import { dhakaDayKey, startOfTodayInDhaka } from "../lib/dhakaTime";
+import { categoryKgFromGroups, lastDhakaMonthKeys, monthlyKg, roundKg, startOfDhakaMonthsAgo } from "../lib/householdStats";
 import { prisma } from "../lib/prisma";
 import { requireAuth, requireRole, requireSession } from "../lib/rbac";
 import { requireCsrf } from "../lib/csrf";
@@ -806,6 +807,7 @@ usersRouter.get(
       prisma.payment.aggregate({
         where: { payerId: collectorId, status: "COMPLETED" },
         _sum: { amount: true },
+        _count: { _all: true },
       }),
       prisma.collectorStock.aggregate({
         where: { collectorId },
@@ -860,12 +862,80 @@ usersRouter.get(
         disputedPaymentsCount,
         pendingOffersCount,
         totalPaidBdt: Math.round((paidSummary._sum.amount ?? 0) * 100) / 100,
+        paidPaymentsCount: paidSummary._count._all,
         currentStockKg: Math.round((stockSummary._sum.weightKg ?? 0) * 100) / 100,
         pendingHandoverKg: Math.round((pendingHandoverSummary._sum.totalWeightKg ?? 0) * 100) / 100,
         pendingDealerSaleKg: Math.round((pendingDealerSaleSummary._sum.totalWeightKg ?? 0) * 100) / 100,
         dealerSalesKg: Math.round((acceptedDealerSaleSummary._sum.totalWeightKg ?? 0) * 100) / 100,
         dealerSalesRevenueBdt: Math.round((acceptedDealerSaleSummary._sum.totalAmountBdt ?? 0) * 100) / 100,
       },
+    });
+  }),
+);
+
+// Household headline totals over every record (the household screens only load one page of
+// pickups/payments). Kg uses the same rule as the screens: weighed kg, else the estimate midpoint.
+usersRouter.get(
+  "/me/household-stats",
+  requireAuth,
+  requireRole("USER"),
+  asyncHandler(async (req, res) => {
+    const userId = req.user!.id;
+    const MONTHS = 6;
+    const now = Date.now();
+    const monthKeys = lastDhakaMonthKeys(MONTHS, now);
+    const windowStart = startOfDhakaMonthsAgo(MONTHS - 1, now);
+    const completedMine = { pickupRequest: { requesterId: userId, status: "COMPLETED" as const } };
+
+    const [earned, pending, completedPickupsCount, exactGroups, estimatedGroups, recent] = await Promise.all([
+      prisma.payment.aggregate({
+        where: { customerId: userId, status: "COMPLETED" },
+        _sum: { amount: true },
+        _count: { _all: true },
+      }),
+      prisma.payment.aggregate({
+        where: { customerId: userId, status: "PENDING" },
+        _sum: { amount: true },
+        _count: { _all: true },
+      }),
+      prisma.pickupRequest.count({ where: { requesterId: userId, status: "COMPLETED" } }),
+      prisma.pickupRequestItem.groupBy({
+        by: ["category"],
+        where: { ...completedMine, exactWeightKg: { not: null }, NOT: { exactWeightKg: 0 } },
+        _sum: { exactWeightKg: true },
+      }),
+      prisma.pickupRequestItem.groupBy({
+        by: ["category", "quantityUnit"],
+        where: { ...completedMine, OR: [{ exactWeightKg: null }, { exactWeightKg: 0 }] },
+        _sum: { quantity: true },
+      }),
+      prisma.pickupRequest.findMany({
+        where: { requesterId: userId, status: "COMPLETED", pickupDate: { gte: windowStart } },
+        select: {
+          pickupDate: true,
+          items: { select: { category: true, exactWeightKg: true, quantity: true, quantityUnit: true } },
+        },
+      }),
+    ]);
+
+    const categoryTotals = categoryKgFromGroups(
+      exactGroups.map((g) => ({ category: g.category, exactKg: g._sum.exactWeightKg })),
+      estimatedGroups.map((g) => ({ category: g.category, quantityUnit: g.quantityUnit, quantity: g._sum.quantity })),
+    );
+    const totalKg = Object.values(categoryTotals).reduce((sum, kg) => sum + kg, 0);
+
+    sendData(res, 200, {
+      earnedBdt: Math.round((earned._sum.amount ?? 0) * 100) / 100,
+      paidPaymentsCount: earned._count._all,
+      pendingBdt: Math.round((pending._sum.amount ?? 0) * 100) / 100,
+      pendingCount: pending._count._all,
+      completedPickupsCount,
+      totalKg: roundKg(totalKg),
+      categoryKg: Object.entries(categoryTotals)
+        .map(([category, kg]) => ({ category, kg: roundKg(kg) }))
+        .filter((c) => c.kg > 0)
+        .sort((a, b) => b.kg - a.kg),
+      monthlyKg: monthlyKg(recent, monthKeys),
     });
   }),
 );

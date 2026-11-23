@@ -4,7 +4,7 @@ import * as React from "react";
 import { Handshake, Plus } from "lucide-react";
 import { portalType } from "@/components/portalType";
 import { ErrorBanner } from "@/components/ErrorBanner";
-import { Field, Modal, PrimaryButton, SecondaryButton, Select, TextArea, TextInput, errorText } from "@/components/staff/StaffUI";
+import { Field, Modal, PrimaryButton, SecondaryButton, Select, TextArea, TextInput, errorText, useFormat } from "@/components/staff/StaffUI";
 import { createGovPartner, getGovPartners, updateGovPartner, type GovPartner, type GovPartnerInput, type PartnerType } from "@/lib/api/launch";
 import { useL } from "@/lib/useL";
 
@@ -13,6 +13,7 @@ const LIST_PREVIEW = 10;
 /** Institutional partners (NGOs, contractors, recyclers, agencies) with their agreements and linked programmes. */
 export default function GovernmentPartnersPage() {
   const L = useL();
+  const f = useFormat();
   const [rows, setRows] = React.useState<GovPartner[] | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [editing, setEditing] = React.useState<GovPartner | "new" | null>(null);
@@ -59,10 +60,30 @@ export default function GovernmentPartnersPage() {
         <div className="px-5 pt-5 sm:px-6 sm:pt-6">
           <h2 className={portalType.sectionTitle}>{L("অংশীদারের তালিকা", "All partners")}</h2>
           <p className={portalType.sectionIntro}>
-            {rows === null ? L("আনা হচ্ছে…", "Loading…") : L(`${rows.length} জন অংশীদার · ${rows.filter((p) => p.status === "ACTIVE").length} জন সক্রিয়`, `${rows.length} ${rows.length === 1 ? "partner" : "partners"} · ${rows.filter((p) => p.status === "ACTIVE").length} active`)}
+            {rows === null
+              ? error
+                ? L("তালিকা আনা যায়নি", "Could not load the list")
+                : L("আনা হচ্ছে…", "Loading…")
+              : L(
+                  `${f.num(rows.length)} জন অংশীদার · ${f.num(rows.filter((p) => p.status === "ACTIVE").length)} জন সক্রিয়`,
+                  `${f.num(rows.length)} ${rows.length === 1 ? "partner" : "partners"} · ${f.num(rows.filter((p) => p.status === "ACTIVE").length)} active`,
+                )}
           </p>
         </div>
-        {rows === null ? (
+        {rows === null && error ? (
+          <div className="px-5 py-5 sm:px-6">
+            <button
+              type="button"
+              onClick={() => {
+                setError(null);
+                load();
+              }}
+              className="inline-flex min-h-[40px] items-center rounded-full border border-neutral-200 px-4 text-body-sm font-semibold text-neutral-700 hover:bg-neutral-50"
+            >
+              {L("আবার চেষ্টা করুন", "Try again")}
+            </button>
+          </div>
+        ) : rows === null ? (
           <div className="flex flex-col gap-3 px-5 py-5 sm:px-6">
             {[0, 1, 2].map((i) => (
               <div key={i} className="h-12 animate-pulse rounded-xl bg-neutral-100" />
@@ -167,14 +188,21 @@ function PartnerForm({
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const set = <K extends keyof GovPartnerInput>(k: K, val: GovPartnerInput[K]) => setV((x) => ({ ...x, [k]: val }));
-  const valid = v.name.trim().length >= 2 && (!v.agreementDocumentUrl || v.agreementDocumentUrl.startsWith("https://"));
+  // Same checks the server makes, so Save stays off instead of failing with a generic error.
+  const docUrl = v.agreementDocumentUrl?.trim() ?? "";
+  const email = v.contactEmail?.trim() ?? "";
+  const docOk = !docUrl || /^https:\/\/[^\s/]+\.[^\s]+$/.test(docUrl);
+  const emailOk = !email || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  const valid = v.name.trim().length >= 2 && docOk && emailOk;
 
   const save = async () => {
+    if (busy) return;
     setBusy(true);
     setError(null);
     const blank = (s: string | null) => (s?.trim() ? s.trim() : null);
     const body = {
       ...v,
+      name: v.name.trim(),
       contactName: blank(v.contactName),
       contactEmail: blank(v.contactEmail),
       contactPhone: blank(v.contactPhone),

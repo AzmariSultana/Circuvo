@@ -18,9 +18,11 @@ import {
   type GovernmentProgramItem,
 } from "@/lib/api/government";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/lib/auth/AuthContext";
 
 export default function GovernmentProgramsPage() {
   const L = useL();
+  const { user } = useAuth();
   const [programs, setPrograms] = React.useState<GovernmentProgramItem[]>([]);
   const [facilities, setFacilities] = React.useState<AuthorizedFacilityItem[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
@@ -28,9 +30,14 @@ export default function GovernmentProgramsPage() {
   const [showCreateForm, setShowCreateForm] = React.useState(false);
 
   const [title, setTitle] = React.useState("");
-  const [agency, setAgency] = React.useState(L("ঢাকা উত্তর সিটি কর্পোরেশন (DNCC)", "Dhaka North City Corporation (DNCC)"));
+  // Prefill with the signed-in officer's own city corporation (DSCC officers were getting DNCC).
+  const [agency, setAgency] = React.useState(() =>
+    user?.cityCorporation === "DSCC"
+      ? L("ঢাকা দক্ষিণ সিটি কর্পোরেশন (DSCC)", "Dhaka South City Corporation (DSCC)")
+      : L("ঢাকা উত্তর সিটি কর্পোরেশন (DNCC)", "Dhaka North City Corporation (DNCC)"),
+  );
   const [targetArea, setTargetArea] = React.useState("");
-  const [targetWeightKg, setTargetWeightKg] = React.useState(500);
+  const [targetWeightKg, setTargetWeightKg] = React.useState("500");
   const [description, setDescription] = React.useState("");
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [categories, setCategories] = React.useState<WasteCategory[]>([]);
@@ -67,13 +74,14 @@ export default function GovernmentProgramsPage() {
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     setIsSubmitting(true);
     setError(null);
     try {
       await createGovernmentProgram({
-        title,
-        agency,
-        targetArea,
+        title: title.trim(),
+        agency: agency.trim(),
+        targetArea: targetArea.trim(),
         targetWeightKg: Number(targetWeightKg),
         description: description.trim() || undefined,
         categories,
@@ -150,14 +158,18 @@ export default function GovernmentProgramsPage() {
               <Input
                 label={L("কার্যক্রমের নাম", "Program name")}
                 required
+                minLength={3}
+                maxLength={160}
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder={L("যেমন: প্লাস্টিক সংগ্রহ অভিযান, উত্তরা সেক্টর ৭", "e.g. Plastic drive, Uttara Sector 7")}
               />
-              <Input label={L("পরিচালনাকারী সংস্থা", "Run by")} required value={agency} onChange={(e) => setAgency(e.target.value)} />
+              <Input label={L("পরিচালনাকারী সংস্থা", "Run by")} required minLength={2} maxLength={120} value={agency} onChange={(e) => setAgency(e.target.value)} />
               <Input
                 label={L("ওয়ার্ড / এলাকা", "Ward or area")}
                 required
+                minLength={2}
+                maxLength={120}
                 value={targetArea}
                 onChange={(e) => setTargetArea(e.target.value)}
                 placeholder={L("যেমন: মিরপুর / ওয়ার্ড ১১", "e.g. Mirpur / Ward 11")}
@@ -167,11 +179,14 @@ export default function GovernmentProgramsPage() {
                 type="number"
                 required
                 min={50}
-                value={String(targetWeightKg)}
-                onChange={(e) => setTargetWeightKg(Number(e.target.value))}
+                max={100000}
+                step="any"
+                value={targetWeightKg}
+                onChange={(e) => setTargetWeightKg(e.target.value)}
               />
               <Input
                 label={L("কী ও কীভাবে সংগ্রহ হবে", "What and how")}
+                maxLength={500}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder={L("কোন মাল ও কীভাবে সংগ্রহ হবে তার ছোট বিবরণ", "A short note on materials and how they are collected")}
@@ -374,14 +389,19 @@ function ProgramDetailModal({ id, partners, onClose, onSaved }: { id: string; pa
   }, [id, L]);
 
   const save = async () => {
+    if (busy) return;
     setBusy(true);
     setError(null);
+    // Only send partners when they changed: an already-linked partner that has since ended is not
+    // ACTIVE any more, and re-sending it would make the server reject an otherwise valid save.
+    const original = d?.program.partners.map((x) => x.id) ?? [];
+    const partnersChanged = original.length !== pIds.length || original.some((x) => !pIds.includes(x));
     try {
       await updateGovProgram(id, {
         status,
         targetWeightKg: Number(target),
         endDate: new Date(`${endDate}T23:59:00+06:00`).toISOString(),
-        partnerIds: pIds,
+        ...(partnersChanged ? { partnerIds: pIds } : {}),
       });
       onSaved();
       onClose();
@@ -392,6 +412,9 @@ function ProgramDetailModal({ id, partners, onClose, onSaved }: { id: string; pa
   };
 
   const p = d?.program;
+  const startDay = p?.startDate.slice(0, 10) ?? "";
+  const targetNum = Number(target);
+  const canSave = targetNum > 0 && targetNum <= 100000 && Boolean(endDate) && (!startDay || endDate >= startDay);
   return (
     <Modal
       title={p?.title ?? L("কার্যক্রম", "Program")}
@@ -399,13 +422,13 @@ function ProgramDetailModal({ id, partners, onClose, onSaved }: { id: string; pa
       footer={
         <>
           <SecondaryButton onClick={onClose}>{L("বন্ধ করুন", "Close")}</SecondaryButton>
-          {d?.editable && <PrimaryButton disabled={busy || !(Number(target) > 0) || !endDate} onClick={() => void save()}>{busy ? L("সংরক্ষণ হচ্ছে…", "Saving…") : L("সংরক্ষণ", "Save")}</PrimaryButton>}
+          {d?.editable && <PrimaryButton disabled={busy || !canSave} onClick={() => void save()}>{busy ? L("সংরক্ষণ হচ্ছে…", "Saving…") : L("সংরক্ষণ", "Save")}</PrimaryButton>}
         </>
       }
     >
       {error && <ErrorBanner>{error}</ErrorBanner>}
       {!p ? (
-        <p className="text-neutral-600">{L("আনা হচ্ছে…", "Loading…")}</p>
+        error ? null : <p className="text-neutral-600">{L("আনা হচ্ছে…", "Loading…")}</p>
       ) : (
         <>
           {p.description && <p className="text-body-sm text-neutral-600">{p.description}</p>}
@@ -435,10 +458,10 @@ function ProgramDetailModal({ id, partners, onClose, onSaved }: { id: string; pa
                   </Select>
                 </Field>
                 <Field label={L("লক্ষ্য (কেজি)", "Target (kg)")}>
-                  <TextInput type="number" min={1} value={target} onChange={(e) => setTarget(e.target.value)} />
+                  <TextInput type="number" min={1} max={100000} step="any" value={target} onChange={(e) => setTarget(e.target.value)} />
                 </Field>
                 <Field label={L("শেষ তারিখ", "End date")}>
-                  <TextInput type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
+                  <TextInput type="date" min={startDay || undefined} value={endDate} onChange={(e) => setEndDate(e.target.value)} />
                 </Field>
               </div>
               {partners.length > 0 && (

@@ -175,7 +175,8 @@ export default function GovernmentCollectorsPage() {
               <input
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
-                placeholder={L("নাম, এলাকা, গাড়ি বা লাইসেন্স", "Name, area, vehicle or licence")}
+                maxLength={200}
+                placeholder={L("নাম, এলাকা বা ফোন নম্বর", "Name, area or phone")}
                 aria-label={t("searchAria")}
                 className="h-10 w-full rounded-full border border-neutral-200 bg-white pl-9 pr-9 text-body-sm text-neutral-900 outline-none focus:border-[#147D64] focus:ring-2 focus:ring-[#147D64]/15"
               />
@@ -212,7 +213,8 @@ export default function GovernmentCollectorsPage() {
                 <span>{t("columns.serviceArea")}</span>
                 <span className="text-right">{t("columns.pickups")}</span>
                 <span className="text-right">{L("হাতে মাল", "Stock")}</span>
-                <span className="text-right">{handoversShared ? t("columns.handoversSub") : t("columns.status")}</span>
+                {/* Rows only have a fifth cell when handovers are shared (status sits next to the name). */}
+                <span className="text-right">{handoversShared ? t("columns.handoversSub") : null}</span>
               </div>
               <ul className="divide-y divide-neutral-100 border-t border-neutral-100 lg:border-t-0">
                 {collectors.map((c) => {

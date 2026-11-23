@@ -10,6 +10,7 @@ import { resolveAvatarUrl } from "@/lib/api/users";
 import { Avatar } from "@/components/Avatar";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { cn } from "@/lib/utils";
+import { resolveApiError } from "@/lib/apiError";
 import { formatAdminDateTime } from "../../_lib/format";
 
 /** Admin "Inspect" for a dealer: who they are, their business, what they bought and the admin history. */
@@ -17,6 +18,8 @@ export function DealerDetailPanel({ dealerId, onClose }: { dealerId: string; onC
   const L = useL();
   const locale = useLocale();
   const tAudit = useTranslations("adminAudit");
+  const tErrors = useTranslations("apiErrors");
+  const tFields = useTranslations("apiErrorFields");
   const materialName = useMaterialName();
   const [detail, setDetail] = React.useState<AdminDealerDetail | null>(null);
   const [error, setError] = React.useState<string | null>(null);
@@ -25,11 +28,11 @@ export function DealerDetailPanel({ dealerId, onClose }: { dealerId: string; onC
     let cancelled = false;
     getAdminDealerDetail(dealerId)
       .then((d) => !cancelled && setDetail(d))
-      .catch((err: unknown) => !cancelled && setError(err instanceof Error ? err.message : L("তথ্য আনা যায়নি।", "Could not load details.")));
+      .catch((err: unknown) => !cancelled && setError(resolveApiError(err, tErrors, tFields, L("তথ্য আনা যায়নি।", "Could not load details."))));
     return () => {
       cancelled = true;
     };
-  }, [dealerId, L]);
+  }, [dealerId, L, tErrors, tFields]);
 
   const nf = (v: number, d = 0) => new Intl.NumberFormat(locale === "bn" ? "bn-BD" : "en-US", { maximumFractionDigits: d }).format(v);
   const statusText: Record<string, string> = {

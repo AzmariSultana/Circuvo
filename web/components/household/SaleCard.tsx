@@ -1105,6 +1105,7 @@ function WeightsCheck({
 
 function Actions({ pickup, onChanged }: { pickup: PickupRequestSummary; onChanged: () => void }) {
   const t = useTranslations("sale.actions");
+  const tComplaintFields = useTranslations("complaints.newModal.fields");
   const tErrors = useTranslations("apiErrors");
   const tFields = useTranslations("apiErrorFields");
   const [mode, setMode] = React.useState<"none" | "reschedule" | "cancel" | "report">("none");
@@ -1190,6 +1191,8 @@ function Actions({ pickup, onChanged }: { pickup: PickupRequestSummary; onChange
               onChange={(e) => setText(e.target.value)}
               rows={3}
               maxLength={1000}
+              // Send stays disabled under 10 characters (the server's minimum); the hint says why.
+              placeholder={tComplaintFields("descriptionPlaceholder")}
               className="rounded-xl border border-neutral-300 bg-white p-3 text-body-sm"
             />
           </label>
@@ -1202,7 +1205,7 @@ function Actions({ pickup, onChanged }: { pickup: PickupRequestSummary; onChange
                 const fd = new FormData();
                 fd.append("requestId", pickup.id);
                 fd.append("description", text.trim());
-                return createComplaint(fd);
+                return createComplaint(fd).then(() => setText(""));
               }, t("reported"))
             }
             onBack={() => setMode("none")}
