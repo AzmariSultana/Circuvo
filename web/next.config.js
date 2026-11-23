@@ -87,6 +87,7 @@ const nextConfig = {
       ["/dashboard/payments", "/dashboard/money"],
       ["/dashboard/rewards", "/dashboard/money"],
       ["/referrals", "/dashboard/referrals"],
+      ["/for-businesses", "/for-dealers"],
       ["/dashboard/collectors", "/dashboard"],
       ["/dashboard/complaints", "/dashboard/pickups"],
       ["/collector/collection-history", "/collector/payment-history?tab=collections"],

@@ -5,12 +5,12 @@ import { localizedMetadata } from "@/lib/pageMeta";
 
 export const generateMetadata = localizedMetadata(
   {
-    en: { title: "For recycling businesses", description: "Buy sorted scrap from verified collectors with weighed, documented transactions." },
-    bn: { title: "রিসাইক্লিং ব্যবসার জন্য", description: "যাচাইকৃত কালেক্টরদের কাছ থেকে ওজন করা, নথিভুক্ত লেনদেনে বাছাই করা ভাঙারি কিনুন।" },
+    en: { title: "For dealers & recyclers", description: "Buy sorted scrap from verified collectors with weighed, documented transactions." },
+    bn: { title: "ডিলার ও রিসাইক্লারদের জন্য", description: "যাচাইকৃত কালেক্টরদের কাছ থেকে ওজন করা, নথিভুক্ত লেনদেনে বাছাই করা ভাঙারি কিনুন।" },
   },
 );
 
-export default async function ForBusinessesPage() {
+export default async function ForDealersPage() {
   const L = await getServerL();
   return (
     <AudiencePage

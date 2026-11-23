@@ -45,7 +45,7 @@ export function SiteFooter() {
           {(
             [
               ["/for-collectors", "collectors"],
-              ["/for-businesses", "businesses"],
+              ["/for-dealers", "dealers"],
               ["/partnerships", "government"],
               ["/contact", "contact"],
               ["/privacy", "privacy"],
