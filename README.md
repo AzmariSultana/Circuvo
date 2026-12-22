@@ -52,10 +52,10 @@ Circuvo is organized as an npm-workspaces monorepo for the web application and b
 
 ### Prerequisites
 
-- **Node.js `>= 24.22.1`** (pinned in [`.nvmrc`](.nvmrc); run `nvm use`)
+- **Node.js `>= 24.24.0`** (pinned in [`.nvmrc`](.nvmrc); run `nvm use`)
 - PostgreSQL database (local or [Neon](https://neon.tech))
 
-> **Note:** npm 11.19 (bundled with Node 24.22.1) only runs install scripts explicitly approved under `allowScripts` in `package.json`. Run `npm install-scripts ls` if npm flags new install scripts after changing dependencies.
+> **Note:** npm 11.19 (bundled with Node 24 LTS) only runs install scripts explicitly approved under `allowScripts` in `package.json`. Run `npm install-scripts ls` if npm flags new install scripts after changing dependencies.
 
 ### 1. Install Dependencies
 
@@ -91,7 +91,6 @@ Run from the repository root:
 | `npm run typecheck` | Run TypeScript type checks across both workspaces |
 | `npm run lint` | Run ESLint across both workspaces |
 | `npm test` | Run unit tests across both workspaces |
-| `npm run loadtest` | Run the load testing script (`scripts/loadtest.mjs`) |
 
 ---
 
