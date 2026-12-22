@@ -14,6 +14,7 @@ import {
 export { KNOWN_DEVICES_COOKIE };
 
 export const OAUTH_STATE_COOKIE = "oauth_state";
+export const OAUTH_CODE_VERIFIER_COOKIE = "oauth_code_verifier";
 
 /**
  * Each web portal keeps its own session so a household, a collector, an

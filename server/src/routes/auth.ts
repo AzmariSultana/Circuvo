@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { randomBytes, timingSafeEqual } from "node:crypto";
 import { hashSync } from "bcrypt";
 import { Router } from "express";
 import { Prisma, type User } from "@prisma/client";
@@ -19,6 +19,7 @@ import {
   clearAuthCookies,
   recordKnownDeviceCookie,
   OAUTH_STATE_COOKIE,
+  OAUTH_CODE_VERIFIER_COOKIE,
   cookieNames,
   loginPortal,
   wrongSignInPortal,
@@ -62,6 +63,7 @@ import { sendEmail, buildPasswordResetCodeEmail } from "../lib/mailer";
 import {
   buildGoogleAuthorizationUrl,
   exchangeGoogleCode,
+  generatePkcePair,
   isGoogleOAuthConfigured,
 } from "../lib/oauth/google";
 import type { OAuthProfile } from "../lib/oauth/types";
@@ -72,6 +74,13 @@ const FRONTEND_ORIGIN = env.CLIENT_ORIGIN[0];
 const POST_LOGIN_REDIRECT_PATH = "/";
 const OAUTH_STATE_COOKIE_MAX_AGE_MS = 10 * 60 * 1000;
 const OAUTH_LOCALE_COOKIE = "oauth_locale";
+const OAUTH_ALLOWED_ROLES = new Set(["USER", "COLLECTOR", "DEALER"]);
+
+function constantTimeEqual(a: string, b: string): boolean {
+  const bufA = Buffer.from(a);
+  const bufB = Buffer.from(b);
+  return bufA.length === bufB.length && timingSafeEqual(bufA, bufB);
+}
 
 function loginErrorRedirect(reason: string): string {
   return `${FRONTEND_ORIGIN}/login?error=${encodeURIComponent(reason)}`;
@@ -593,6 +602,7 @@ authRouter.post(
 
 authRouter.post(
   "/refresh",
+  requireCsrf,
   asyncHandler(async (req, res) => {
     const portal = requestPortal(req);
     const rawToken = req.cookies?.[cookieNames(portal).refresh];
@@ -626,6 +636,21 @@ authRouter.post(
       await revokeRefreshToken(rawToken);
     }
     clearAuthCookies(res, portal);
+    sendData(res, 200, { success: true });
+  }),
+);
+
+/** Revokes every active refresh token for the signed-in user across all devices/portals. */
+authRouter.post(
+  "/logout-all",
+  requireSession,
+  requireCsrf,
+  asyncHandler(async (req, res) => {
+    await prisma.refreshToken.updateMany({
+      where: { userId: req.user!.id, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+    clearAuthCookies(res, requestPortal(req));
     sendData(res, 200, { success: true });
   }),
 );
@@ -717,6 +742,13 @@ async function findOrCreateOAuthUser(
 
   const existingUserByEmail = await prisma.user.findUnique({ where: { email: profile.email } });
   if (existingUserByEmail) {
+    // Reject banned or staff accounts before mutating/linking OAuth identities.
+    if (existingUserByEmail.isBanned) {
+      return { error: "account_banned" };
+    }
+    if (existingUserByEmail.role === "ADMIN" || existingUserByEmail.role === "GOVERNMENT") {
+      return { error: "oauth_failed" };
+    }
     // Only link Google identity if the address on record was already verified.
     if (!existingUserByEmail.isEmailVerified) {
       return { error: "oauth_email_unverified" };
@@ -855,11 +887,16 @@ authRouter.get("/google", authRateLimiter, (req, res) => {
     return;
   }
   const state = randomBytes(16).toString("hex");
+  const { codeVerifier, codeChallenge } = generatePkcePair();
   res.cookie(OAUTH_STATE_COOKIE, state, {
     ...secureCookieOptions,
     maxAge: OAUTH_STATE_COOKIE_MAX_AGE_MS,
   });
-  if (roleChoice && typeof roleChoice === "string") {
+  res.cookie(OAUTH_CODE_VERIFIER_COOKIE, codeVerifier, {
+    ...secureCookieOptions,
+    maxAge: OAUTH_STATE_COOKIE_MAX_AGE_MS,
+  });
+  if (typeof roleChoice === "string" && OAUTH_ALLOWED_ROLES.has(roleChoice)) {
     res.cookie("oauth_role_choice", roleChoice, {
       ...secureCookieOptions,
       maxAge: OAUTH_STATE_COOKIE_MAX_AGE_MS,
@@ -871,7 +908,7 @@ authRouter.get("/google", authRateLimiter, (req, res) => {
       maxAge: OAUTH_STATE_COOKIE_MAX_AGE_MS,
     });
   }
-  res.redirect(buildGoogleAuthorizationUrl(state));
+  res.redirect(buildGoogleAuthorizationUrl(state, codeChallenge));
 });
 
 authRouter.get(
@@ -880,13 +917,22 @@ authRouter.get(
   asyncHandler(async (req, res) => {
     const { code, state, error } = req.query;
     const expectedState = req.cookies?.[OAUTH_STATE_COOKIE];
+    const codeVerifier = req.cookies?.[OAUTH_CODE_VERIFIER_COOKIE];
     res.clearCookie(OAUTH_STATE_COOKIE, secureCookieOptions);
+    res.clearCookie(OAUTH_CODE_VERIFIER_COOKIE, secureCookieOptions);
 
     if (error) {
       res.redirect(loginErrorRedirect("oauth_denied"));
       return;
     }
-    if (!expectedState || state !== expectedState || typeof code !== "string") {
+    if (
+      typeof expectedState !== "string" ||
+      typeof state !== "string" ||
+      !constantTimeEqual(state, expectedState) ||
+      typeof codeVerifier !== "string" ||
+      codeVerifier.length === 0 ||
+      typeof code !== "string"
+    ) {
       res.redirect(loginErrorRedirect("oauth_state_mismatch"));
       return;
     }
@@ -898,7 +944,7 @@ authRouter.get(
 
     let profile: OAuthProfile;
     try {
-      profile = await exchangeGoogleCode(code);
+      profile = await exchangeGoogleCode(code, codeVerifier);
     } catch {
       res.redirect(loginErrorRedirect("oauth_exchange_failed"));
       return;
