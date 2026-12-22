@@ -1,7 +1,7 @@
 {
   "name": "web",
   "private": true,
-  "license": "MIT",
+  "license": "UNLICENSED",
   "version": "0.1.0",
   "scripts": {
     "predev": "node scripts/copy-map-worker.mjs",

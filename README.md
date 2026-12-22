@@ -109,4 +109,6 @@ Please follow [`CONTRIBUTING.md`](CONTRIBUTING.md) for branching, commit naming,
 
 ## License
 
-Licensed under the [MIT License](LICENSE). See [`SECURITY.md`](SECURITY.md) for responsible vulnerability disclosure.
+**Proprietary — All Rights Reserved.** Copyright (c) 2026 Azmari Sultana and B M Rauf.
+
+This repository is shared for viewing and portfolio evaluation only. Copying, modifying, redistributing, or using this software for any commercial or derivative product is not permitted without prior written permission. See [`LICENSE`](LICENSE) for details and [`SECURITY.md`](SECURITY.md) for responsible vulnerability disclosure.
