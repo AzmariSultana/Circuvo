@@ -9,7 +9,7 @@ import { env } from "@/lib/env";
 import { useTheme } from "@/theme/ThemeProvider";
 import { iconStroke, radius, space } from "@/theme/tokens";
 
-/** Admin and government accounts use the desktop dashboards (MOBILE_APP_PLAN.md §0). */
+/** Admin and government accounts use the desktop web dashboards. */
 export default function WebOnly() {
   const t = useT();
   const { user, signOut } = useAuth();

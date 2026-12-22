@@ -7,7 +7,7 @@ type BroadcastState = "idle" | "active" | "denied" | "unavailable";
 
 /**
  * While `enabled`, streams this device's position to the pickup room so the
- * household sees the collector approach. Foreground only (MOBILE_APP_PLAN.md §12.7).
+ * household sees the collector approach. Foreground only.
  */
 export function useLocationBroadcast(pickupId: string | undefined, enabled: boolean): BroadcastState {
   const [state, setState] = useState<BroadcastState>("idle");

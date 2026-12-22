@@ -1,6 +1,6 @@
 /**
  * Design tokens for the mobile app. Brand ramps mirror `web/lib/tokens.ts`;
- * the surfaces are the mobile "field ledger" direction from MOBILE_APP_PLAN.md §10.
+ * the surfaces follow the mobile "field ledger" visual direction.
  */
 
 export const brand = {
