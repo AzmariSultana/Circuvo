@@ -1,6 +1,7 @@
 {
   "name": "circuvo",
   "private": true,
+  "license": "MIT",
   "workspaces": [
     "web",
     "server"
