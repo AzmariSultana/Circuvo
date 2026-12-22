@@ -104,3 +104,9 @@ Please follow [`CONTRIBUTING.md`](CONTRIBUTING.md) for branching, commit naming,
 
 - **Azmari Sultana** ([@AzmariSultana](https://github.com/AzmariSultana))
 - **B M Rauf** ([@mebmrauf](https://github.com/mebmrauf))
+
+---
+
+## License
+
+Licensed under the [MIT License](LICENSE). See [`SECURITY.md`](SECURITY.md) for responsible vulnerability disclosure.
