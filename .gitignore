@@ -48,15 +48,9 @@ pnpm-debug.log*
 .gemini/
 /mobile/package-lock.json
 /server/node_modules
-# Next.js build output
-.next
-web/AGENTS.md
 /web/node_modules
 web/web.env.local.example
-web/CLAUDE.md
-web/CLAUDE.md
-web/CLAUDE.md
-web/CLAUDE.md
+web/AGENTS.md
 web/CLAUDE.md
 /business-planning
 /feedback

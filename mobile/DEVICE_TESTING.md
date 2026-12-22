@@ -90,7 +90,7 @@ Every check that creates a pickup notifies real collectors near the address. Can
 
 Not yet tested on a device:
 
-- Location sharing with the collector's screen off. Expo Go can't do this; it needs a development build and a background-location permission review (`MOBILE_APP_PLAN.md` §12.7).
+- Location sharing with the collector's screen off. Expo Go can't do this; it needs a development build and a background-location permission review.
 - Push notifications and Google sign-in, which are still on the roadmap.
 
 ## 5. Bugs found and fixed

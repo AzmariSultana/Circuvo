@@ -1,6 +1,6 @@
 # Circuvo Mobile
 
-React Native + Expo (SDK 58) app for Circuvo households and collectors. It reuses the existing API in [`../server`](../server) without changes. Architecture, scope and roadmap live in [`../MOBILE_APP_PLAN.md`](../MOBILE_APP_PLAN.md).
+React Native + Expo (SDK 58) app for Circuvo households and collectors. It reuses the existing API in [`../server`](../server) without changes.
 
 ## Prerequisites
 

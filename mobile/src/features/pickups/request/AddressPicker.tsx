@@ -29,7 +29,7 @@ function formatGeocode(place: Location.LocationGeocodedAddress): string {
 /**
  * Saved profile address, the device's GPS fix, or an address the household types.
  * The server trusts formattedAddress + lat/lng, so GPS and typed addresses use a
- * synthetic `geo:` placeId (MOBILE_APP_PLAN.md §12.5). Typed addresses are placed
+ * synthetic `geo:` placeId. Typed addresses are placed
  * on the map with the phone's geocoder.
  */
 export function AddressPicker({ onChange, onError }: { onChange: (address: PickupAddress | null) => void; onError: (message: string) => void }) {
