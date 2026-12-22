@@ -65,7 +65,7 @@ complaintsRouter.post(
   writeRateLimiter,
   photoDailyQuota,
   requireCsrf,
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     try {
       await runPhotoUpload(req, res);
     } catch (err) {
@@ -197,7 +197,7 @@ complaintsRouter.post(
 complaintsRouter.get(
   "/",
   requireAuth,
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const parsedQuery = paginationQuerySchema.safeParse(req.query);
     if (!parsedQuery.success) {
       sendValidationError(res, parsedQuery.error);
@@ -237,7 +237,7 @@ complaintsRouter.post(
   requireAuth,
   writeRateLimiter,
   requireCsrf,
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const parsed = replyToComplaintSchema.safeParse(req.body);
     if (!parsed.success) {
       sendValidationError(res, parsed.error);

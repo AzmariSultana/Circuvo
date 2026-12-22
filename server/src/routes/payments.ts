@@ -5,7 +5,7 @@ import { z } from "zod";
 import { prisma } from "../lib/prisma";
 import { requireAuth, requireRole } from "../lib/rbac";
 import { requireCsrf } from "../lib/csrf";
-import { asyncHandler } from "../lib/asyncHandler";
+import { asyncHandler, type StringParams } from "../lib/asyncHandler";
 import { processGreenPointsForPickup } from "../lib/paymentRewards";
 import { sendData, sendPaginated, sendError } from "../lib/apiResponse";
 import { sendValidationError } from "../lib/validationError";
@@ -197,7 +197,7 @@ router.post(
 );
 
 /** Household answers a collector's cash claim: received (completes) or not received (reopens). */
-async function loadCashClaim(req: Request, res: Response) {
+async function loadCashClaim(req: Request<StringParams>, res: Response) {
   const payment = await prisma.payment.findUnique({ where: { pickupId: req.params.pickupId } });
   if (!payment || payment.customerId !== req.user!.id) {
     sendError(res, 404, "NOT_FOUND", "Payment not found.");

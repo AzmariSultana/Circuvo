@@ -4,7 +4,7 @@ React Native + Expo (SDK 58) app for Circuvo households and collectors. It reuse
 
 ## Prerequisites
 
-- Node.js 24.22.1 or newer (pinned in the repo's `.nvmrc`; `nvm use` picks it up)
+- Node.js 24.24.0 or newer (pinned in the repo's `.nvmrc`; `nvm use` picks it up)
 - The API running locally (`npm run dev -w server` from the repo root) with a valid `server/.env`
 - One of:
   - **Expo Go** on a phone (Android / iOS), on the same Wi-Fi as your computer

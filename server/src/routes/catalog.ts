@@ -63,7 +63,7 @@ adminCatalogRouter.get(
 adminCatalogRouter.put(
   "/categories/:category",
   requireCsrf,
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const category = req.params.category as WasteCategory;
     if (!Object.values(WasteCategory).includes(category)) {
       sendError(res, 400, "VALIDATION_INVALID_VALUE", "Unknown category.", { field: "category" });
@@ -102,7 +102,7 @@ adminCatalogRouter.get("/fees", asyncHandler(async (_req, res) => sendData(res, 
 adminCatalogRouter.put(
   "/fees",
   requireCsrf,
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const parsed = feesSchema.safeParse(req.body);
     if (!parsed.success) {
       sendValidationError(res, parsed.error);
@@ -240,7 +240,7 @@ adminCatalogRouter.get(
 adminCatalogRouter.post(
   "/materials",
   requireCsrf,
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const parsed = createMaterialSchema.safeParse(req.body);
     if (!parsed.success) {
       sendValidationError(res, parsed.error);
@@ -276,7 +276,7 @@ adminCatalogRouter.post(
 adminCatalogRouter.patch(
   "/materials/:key",
   requireCsrf,
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const parsed = updateMaterialSchema.safeParse(req.body);
     if (!parsed.success) {
       sendValidationError(res, parsed.error);
@@ -323,7 +323,7 @@ const inboundListSchema = z.object({
 
 adminCatalogRouter.get(
   "/inbound",
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const parsed = inboundListSchema.safeParse(req.query);
     if (!parsed.success) {
       sendValidationError(res, parsed.error);
@@ -341,7 +341,7 @@ adminCatalogRouter.get(
 adminCatalogRouter.patch(
   "/inbound/:id",
   requireCsrf,
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const parsed = z.object({ status: z.enum(["NEW", "IN_PROGRESS", "CLOSED"]) }).safeParse(req.body);
     if (!parsed.success) {
       sendValidationError(res, parsed.error);
@@ -395,7 +395,7 @@ const inboundSchema = z
 inboundRouter.post(
   "/",
   publicRateLimiter,
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const parsed = inboundSchema.safeParse(req.body);
     if (!parsed.success) {
       sendValidationError(res, parsed.error);
