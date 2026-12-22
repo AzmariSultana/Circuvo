@@ -1,35 +1,106 @@
 # Circuvo
 
-| Package | What it is |
-|---|---|
-| [`web/`](web) | Next.js web app, household, collector, admin and government dashboards |
-| [`server/`](server) | Express + Prisma API (`/api/v1`) and Socket.IO realtime server |
-| [`mobile/`](mobile) | React Native + Expo app for households and collectors, see [`MOBILE_APP_PLAN.md`](MOBILE_APP_PLAN.md) |
+[![CI](https://github.com/AzmariSultana/Circuvo/actions/workflows/ci.yml/badge.svg)](https://github.com/AzmariSultana/Circuvo/actions/workflows/ci.yml)
 
-## Requirements:
+**Circuvo** is a bilingual (English & বাংলা) full-stack recycling and waste-collection platform for Dhaka. It connects households, collectors, dealers, platform administrators, and municipal officers through five role-based web portals backed by a real-time Express + Prisma API.
 
-Node.js **24.22.1** or newer (the current LTS security release), pinned in [`.nvmrc`](.nvmrc), run `nvm use` if you use nvm. Every `package.json` declares it under `engines`.
+---
 
-npm 11.19 (bundled with Node 24.22.1) only runs dependency install scripts that are approved under `allowScripts` in `package.json` (Prisma, bcrypt, esbuild and a few build tools are). If `npm install` warns about unreviewed install scripts after a dependency change, review them with `npm install-scripts ls`.
+## Architecture
 
-## Web + API
+Circuvo is organized as an npm-workspaces monorepo for the web application and backend API (with a separate companion mobile app):
+
+| Package | Stack | Description |
+|---|---|---|
+| [`web/`](web) | Next.js 16, React 18, TypeScript, Tailwind CSS | Public site and 5 role-based portals (Household, Collector, Dealer, Admin, Government) |
+| [`server/`](server) | Node.js 24, Express 4, Prisma, PostgreSQL, Socket.IO | REST API (`/api/v1`), realtime tracking/chat events, payments, AI waste analysis |
+| [`mobile/`](mobile) | Expo / React Native | Companion mobile app sharing the same API (see [`mobile/README.md`](mobile/README.md)) |
+
+---
+
+## Web Portals
+
+| Portal | Route | Key Capabilities |
+|---|---|---|
+| **Household** | `/dashboard` | Request pickups, compare collector offers, Vision AI photo estimates, payments, referrals, impact tracking |
+| **Collector** | `/collector` | Job board, route planning, live location sharing, stock management, buyer directory, payment history, complaints |
+| **Dealer** | `/dealer` | Inventory, supply tracking, suppliers, transactions, reports |
+| **Admin** | `/admin` | Call center & phone orders, pickups & requests, people & dealer approvals, finance, inbox, analytics, audit logs |
+| **Government** | `/government` | Material categories, collectors, facilities, city handovers, hotspots, partners, programs, reports |
+
+---
+
+## Tech Stack
+
+- **Frontend:** Next.js 16 (App Router), React 18, TypeScript, Tailwind CSS, `next-intl` (EN / BN), MapLibre GL, Recharts, Framer Motion, Socket.IO Client, Lucide icons
+- **Backend:** Express 4, TypeScript, Prisma ORM, PostgreSQL (Neon), Socket.IO (optional Redis adapter), Zod validation, Helmet, rate limiting, Pino structured logging
+- **Integrations:** Gemini Vision AI (waste photo analysis), Cloudinary (media storage), SSLCommerz (payments), Web Push, Nodemailer / Resend (verification emails), Cloudflare Turnstile
+- **Quality & CI:** TypeScript (`tsc --noEmit`), ESLint, unit tests (`tsx --test`), GitHub Actions CI with additive migration checks
+
+---
+
+## Key Engineering Highlights
+
+- **Security:** httpOnly JWT access/refresh cookie auth, CSRF protection (`x-csrf-token` / origin allowlist), separate portal sessions, rate limiting, Turnstile verification, Helmet headers
+- **Realtime:** Socket.IO rooms for live pickup status updates, collector location tracking, and in-app chat (with Redis adapter support for horizontal scaling)
+- **Health & Observability:** Liveness (`GET /health`) and readiness (`GET /health/ready`) endpoints checking database and Redis connectivity, plus structured JSON logs via Pino
+- **Localization:** Full English and বাংলা support across public pages and all five portals
+
+---
+
+## Getting Started
+
+### Prerequisites
+
+- **Node.js `>= 24.24.0`** (pinned in [`.nvmrc`](.nvmrc); run `nvm use`)
+- PostgreSQL database (local or [Neon](https://neon.tech))
+
+> **Note:** npm 11.19 (bundled with Node 24 LTS) only runs install scripts explicitly approved under `allowScripts` in `package.json`. Run `npm install-scripts ls` if npm flags new install scripts after changing dependencies.
+
+### 1. Install Dependencies
 
 ```bash
 npm install
+```
+
+### 2. Configure Environment
+
+Copy [`server/server.env.example`](server/server.env.example) to `server/.env` and fill in your local values (database URL, JWT secrets, `CLIENT_ORIGIN`, and any optional integrations such as Gemini, Cloudinary, SSLCommerz, or Redis).
+
+### 3. Generate Prisma Client & Run
+
+```bash
+npx prisma generate --schema server/prisma/schema.prisma
 npm run dev
 ```
 
-Web runs on http://localhost:3000, the API on http://localhost:4000.
+- Web app: `http://localhost:3000`
+- API server: `http://localhost:4000` (`/api/v1`)
+- Health checks: `GET /health` and `GET /health/ready`
 
-## Mobile
+---
 
-The mobile app is a standalone Expo project (not an npm workspace) that talks to the same API.
+## Available Scripts
 
-```bash
-cd mobile
-npm install
-cp .env.example .env
-npm start
-```
+Run from the repository root:
 
-Full setup, device networking, the server `CLIENT_ORIGIN` entries it needs, and how to run on Android, iOS and the web preview, is in [`mobile/README.md`](mobile/README.md).
+| Command | Description |
+|---|---|
+| `npm run dev` | Start both `web` and `server` in development mode |
+| `npm run build` | Build both `web` and `server` for production |
+| `npm run typecheck` | Run TypeScript type checks across both workspaces |
+| `npm run lint` | Run ESLint across both workspaces |
+| `npm test` | Run unit tests across both workspaces |
+
+---
+
+## Contributing
+
+Please follow [`CONTRIBUTING.md`](CONTRIBUTING.md) for branching, commit naming, and pull request guidelines. All changes to `main` should go through a pull request with passing CI checks.
+
+---
+
+## Contributors
+
+- **Azmari Sultana** ([@AzmariSultana](https://github.com/AzmariSultana))
+- **B M Rauf** ([@mebmrauf](https://github.com/mebmrauf))
