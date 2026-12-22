@@ -121,7 +121,7 @@ notificationsRouter.delete(
 
 notificationsRouter.patch("/:id/read", requireCsrf, async (req, res, next) => {
   try {
-    const notificationId = req.params.id;
+    const notificationId = String(req.params.id);
 
     const notification = await prisma.notification.findUnique({
       where: { id: notificationId },

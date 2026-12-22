@@ -4,7 +4,7 @@ import { OPEN_HANDOVER_STATUSES, canMoveHandover, isOpenHandover } from "../lib/
 import { z } from "zod";
 import { prisma } from "../lib/prisma";
 import { materialKeySchema } from "../lib/materials";
-import { asyncHandler } from "../lib/asyncHandler";
+import { asyncHandler, type StringParams } from "../lib/asyncHandler";
 import { requireAuth, requireGovernmentCity } from "../lib/rbac";
 import { requireRole } from "../lib/rbac";
 import { requireCsrf } from "../lib/csrf";
@@ -34,7 +34,7 @@ handoversRouter.get(
   "/stock",
   requireAuth,
   requireRole("COLLECTOR"),
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const collectorId = req.user!.id;
 
     const pendingHandover = await prisma.handoverRequest.findFirst({
@@ -85,7 +85,7 @@ handoversRouter.get(
 handoversRouter.get(
   "/",
   requireAuth,
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const role = req.user!.role;
 
     if (role !== "COLLECTOR" && role !== "GOVERNMENT") {
@@ -181,7 +181,7 @@ handoversRouter.post(
   requireAuth,
   requireRole("COLLECTOR"),
   requireCsrf,
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const collectorId = req.user!.id;
 
     const collector = await prisma.user.findUnique({
@@ -262,7 +262,7 @@ handoversRouter.post(
   requireRole("GOVERNMENT"),
   requireGovernmentCity,
   requireCsrf,
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const { id } = req.params;
 
     const settings = await getDataSharingSettings();
@@ -381,7 +381,7 @@ handoversRouter.post(
   requireRole("GOVERNMENT"),
   requireGovernmentCity,
   requireCsrf,
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const { id } = req.params;
     const reason = typeof req.body?.reason === "string" ? req.body.reason.trim().slice(0, 500) : "";
 
@@ -469,7 +469,7 @@ const verifyReceiptSchema = z.object({
   documentUrls: z.array(z.string().trim().url().startsWith("https://").max(500)).max(5).optional(),
 });
 
-async function loadGovHandover(req: Request, res: Response) {
+async function loadGovHandover(req: Request<StringParams>, res: Response) {
   const settings = await getDataSharingSettings();
   if (!settings.showHandovers) {
     sendError(res, 403, "HANDOVERS_DISABLED", "Material handover monitoring is currently disabled.");
@@ -497,7 +497,7 @@ handoversRouter.get(
   requireAuth,
   requireRole("GOVERNMENT"),
   requireGovernmentCity,
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const handover = await loadGovHandover(req, res);
     if (!handover) return;
     // Same rule as the list: no collector name or phone unless the admin shares collector details.
@@ -527,7 +527,7 @@ handoversRouter.patch(
   requireRole("GOVERNMENT"),
   requireGovernmentCity,
   requireCsrf,
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const parsed = statusUpdateSchema.safeParse(req.body);
     if (!parsed.success) {
       sendValidationError(res, parsed.error);

@@ -1,9 +1,12 @@
 import type { NextFunction, Request, RequestHandler, Response } from "express";
 
+/** Express 5 types `req.params` as `string | string[]`; this app uses named `:param` segments only. */
+export type StringParams = Record<string, string>;
+
 export function asyncHandler(
-  handler: (req: Request, res: Response, next: NextFunction) => Promise<unknown>,
+  handler: (req: Request<StringParams>, res: Response, next: NextFunction) => Promise<unknown>,
 ): RequestHandler {
   return (req, res, next) => {
-    handler(req, res, next).catch(next);
+    handler(req as Request<StringParams>, res, next).catch(next);
   };
 }

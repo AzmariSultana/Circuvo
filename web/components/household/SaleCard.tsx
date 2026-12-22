@@ -1000,7 +1000,7 @@ function WeightsCheck({
             width={1200}
             height={1200}
             unoptimized
-            onClick={(event) => event.stopPropagation()}
+            onClick={(event: React.MouseEvent<HTMLImageElement>) => event.stopPropagation()}
             className="h-auto w-auto max-h-[85vh] max-w-full rounded-lg object-contain"
           />
         </div>

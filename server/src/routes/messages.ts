@@ -24,7 +24,7 @@ messagesRouter.get("/unread-senders", requireAuth, async (req, res, next) => {
 messagesRouter.patch("/chat/:userId/read", requireAuth, requireCsrf, async (req, res, next) => {
   try {
     await prisma.message.updateMany({
-      where: { senderId: req.params.userId, receiverId: req.user!.id, isRead: false },
+      where: { senderId: String(req.params.userId), receiverId: req.user!.id, isRead: false },
       data: { isRead: true },
     });
 
@@ -37,7 +37,7 @@ messagesRouter.patch("/chat/:userId/read", requireAuth, requireCsrf, async (req,
 messagesRouter.get("/chat/:userId", requireAuth, async (req, res) => {
   try {
     const currentUserId = req.user!.id;
-    const targetUserId = req.params.userId;
+    const targetUserId = String(req.params.userId);
     const query = getMessagesQuerySchema.parse(req.query);
 
     const messages = await prisma.message.findMany({

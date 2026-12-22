@@ -247,7 +247,7 @@ export function DashboardNav({
                     <li key={item.href}>
                       <Link
                         href={item.href}
-                        onClick={(e) => {
+                        onClick={(e: React.MouseEvent<HTMLAnchorElement>) => {
                           if (isActive && pathname === item.href) {
                             e.preventDefault();
                             window.location.reload();
@@ -338,7 +338,7 @@ export function DashboardNav({
                     href={item.href}
                     title={item.label}
                     aria-label={item.label}
-                    onClick={(e) => {
+                    onClick={(e: React.MouseEvent<HTMLAnchorElement>) => {
                       if (isActive && pathname === item.href) {
                         e.preventDefault();
                         window.location.reload();
@@ -546,7 +546,7 @@ export function DashboardNav({
                 <li key={item.href} className="flex-1 overflow-hidden">
                   <Link
                     href={item.href}
-                    onClick={(e) => {
+                    onClick={(e: React.MouseEvent<HTMLAnchorElement>) => {
                       if (isActive && pathname === item.href) {
                         e.preventDefault();
                         window.location.reload();

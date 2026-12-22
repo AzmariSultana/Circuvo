@@ -100,7 +100,7 @@ adminRouter.get(
   "/overview",
   requireAuth,
   requireRole("ADMIN"),
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const parsed = adminOverviewQuerySchema.safeParse(req.query);
     if (!parsed.success) {
       sendValidationError(res, parsed.error);
@@ -118,7 +118,7 @@ adminRouter.get(
   "/analytics",
   requireAuth,
   requireRole("ADMIN"),
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const parsed = municipalAnalyticsQuerySchema.safeParse(req.query);
     if (!parsed.success) {
       sendValidationError(res, parsed.error);
@@ -144,7 +144,7 @@ adminRouter.get(
   "/handovers",
   requireAuth,
   requireRole("ADMIN"),
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const parsed = adminHandoversQuerySchema.safeParse(req.query);
     if (!parsed.success) {
       sendValidationError(res, parsed.error);
@@ -165,7 +165,7 @@ adminRouter.post(
   requireAuth,
   requireRole("ADMIN"),
   requireCsrf,
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const result = await reviewHandoverAsAdmin({
       adminId: req.user!.id,
       handoverId: req.params.id,
@@ -184,7 +184,7 @@ adminRouter.post(
   requireAuth,
   requireRole("ADMIN"),
   requireCsrf,
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const parsed = adminRejectHandoverSchema.safeParse(req.body);
     if (!parsed.success) {
       sendValidationError(res, parsed.error);
@@ -248,7 +248,7 @@ adminRouter.patch(
   requireAuth,
   requireRole("ADMIN"),
   requireCsrf,
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const parsed = updateMarketPriceSchema.safeParse(req.body);
     if (!parsed.success) {
       sendValidationError(res, parsed.error);
@@ -295,7 +295,7 @@ adminRouter.get(
   "/collectors",
   requireAuth,
   requireRole("ADMIN"),
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const query = adminCollectorsQuerySchema.parse(req.query);
 
     const userFilter: Prisma.UserWhereInput = {};
@@ -389,7 +389,7 @@ adminRouter.get(
   "/collectors/:id",
   requireAuth,
   requireRole("ADMIN"),
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const detail = await getAdminPersonDetail("COLLECTOR", req.params.id);
     if (!detail) {
       sendError(res, 404, "NOT_FOUND", "Collector not found.");
@@ -406,7 +406,7 @@ for (const [kind, role] of [["collectors", "COLLECTOR"], ["dealers", "DEALER"]] 
     requireAuth,
     requireRole("ADMIN"),
     requireCsrf,
-    asyncHandler(async (req: Request, res: Response) => {
+    asyncHandler(async (req, res) => {
       const parsed = adminBanActionSchema.safeParse(req.body);
       if (!parsed.success) {
         sendValidationError(res, parsed.error);
@@ -427,7 +427,7 @@ adminRouter.patch(
   requireAuth,
   requireRole("ADMIN"),
   requireCsrf,
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const parsed = verifySchema.safeParse(req.body);
     if (!parsed.success) {
       sendValidationError(res, parsed.error);
@@ -543,7 +543,7 @@ adminRouter.post(
   requireAuth,
   requireRole("ADMIN"),
   requireCsrf,
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const parsed = profileUpdateActionSchema.safeParse(req.body);
     if (!parsed.success) {
       sendValidationError(res, parsed.error);
@@ -694,7 +694,7 @@ adminRouter.get(
   "/households",
   requireAuth,
   requireRole("ADMIN"),
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const parsed = adminHouseholdsQuerySchema.safeParse(req.query);
     if (!parsed.success) {
       sendValidationError(res, parsed.error);
@@ -710,7 +710,7 @@ adminRouter.get(
   "/households/:id",
   requireAuth,
   requireRole("ADMIN"),
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const detail = await getAdminPersonDetail("USER", req.params.id);
     if (!detail) {
       sendError(res, 404, "NOT_FOUND", "Household not found.");
@@ -736,7 +736,7 @@ adminRouter.get(
   "/call-center/pickups/:id/collectors",
   requireAuth,
   requireRole("ADMIN"),
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const result = await getNearbyCollectorsForPickup(req.params.id);
     if (!result) {
       sendError(res, 404, "NOT_FOUND", "Pickup not found.");
@@ -751,7 +751,7 @@ adminRouter.post(
   requireAuth,
   requireRole("ADMIN"),
   requireCsrf,
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const parsed = callCenterAssignSchema.safeParse(req.body);
     if (!parsed.success) {
       sendValidationError(res, parsed.error);
@@ -770,7 +770,7 @@ adminRouter.get(
   "/call-center/caller",
   requireAuth,
   requireRole("ADMIN"),
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const phone = typeof req.query.phone === "string" ? req.query.phone : "";
     const result = await lookupCaller(phone);
     if (!result.ok) {
@@ -788,7 +788,7 @@ adminRouter.post(
   requireAuth,
   requireRole("ADMIN"),
   requireCsrf,
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const parsed = phoneOrderSchema.safeParse(req.body);
     if (!parsed.success) {
       sendValidationError(res, parsed.error);
@@ -808,7 +808,7 @@ adminRouter.post(
   requireAuth,
   requireRole("ADMIN"),
   requireCsrf,
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const parsed = confirmWeightsForCallerSchema.safeParse(req.body);
     if (!parsed.success) {
       sendValidationError(res, parsed.error);
@@ -828,7 +828,7 @@ adminRouter.patch(
   requireAuth,
   requireRole("ADMIN"),
   requireCsrf,
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const parsed = adminHouseholdCitySchema.safeParse(req.body);
     if (!parsed.success) {
       sendValidationError(res, parsed.error);
@@ -849,7 +849,7 @@ adminRouter.post(
   requireAuth,
   requireRole("ADMIN"),
   requireCsrf,
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const parsed = adminBanActionSchema.safeParse(req.body);
     if (!parsed.success) {
       sendValidationError(res, parsed.error);
@@ -870,7 +870,7 @@ adminRouter.get(
   "/pickups",
   requireAuth,
   requireRole("ADMIN"),
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const parsed = adminPickupsQuerySchema.safeParse(req.query);
     if (!parsed.success) {
       sendValidationError(res, parsed.error);
@@ -891,7 +891,7 @@ adminRouter.get(
   "/pickups/:id",
   requireAuth,
   requireRole("ADMIN"),
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const pickup = await getAdminPickupDetail(req.params.id);
     if (!pickup) {
       sendError(res, 404, "NOT_FOUND", "Pickup not found.");
@@ -906,7 +906,7 @@ adminRouter.post(
   requireAuth,
   requireRole("ADMIN"),
   requireCsrf,
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const parsed = adminPickupActionSchema.safeParse(req.body);
     if (!parsed.success) {
       sendValidationError(res, parsed.error);
@@ -927,7 +927,7 @@ adminRouter.get(
   "/payments",
   requireAuth,
   requireRole("ADMIN"),
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const parsed = adminPaymentsQuerySchema.safeParse(req.query);
     if (!parsed.success) {
       sendValidationError(res, parsed.error);
@@ -952,7 +952,7 @@ adminRouter.get(
   "/payments/export",
   requireAuth,
   requireRole("ADMIN"),
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const parsed = adminPaymentsExportQuerySchema.safeParse(req.query);
     if (!parsed.success) {
       sendValidationError(res, parsed.error);
@@ -971,7 +971,7 @@ adminRouter.post(
   requireAuth,
   requireRole("ADMIN"),
   requireCsrf,
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const parsed = resolveCashDisputeSchema.safeParse(req.body);
     if (!parsed.success) {
       sendValidationError(res, parsed.error);
@@ -1002,7 +1002,7 @@ adminRouter.get(
   "/inbox",
   requireAuth,
   requireRole("ADMIN"),
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const parsed = adminInboxQuerySchema.safeParse(req.query);
     if (!parsed.success) {
       sendValidationError(res, parsed.error);
@@ -1032,7 +1032,7 @@ adminRouter.get(
   "/complaints",
   requireAuth,
   requireRole("ADMIN"),
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const query = adminComplaintsQuerySchema.parse(req.query);
     let searchWhere: Prisma.ComplaintWhereInput | undefined;
     if (query.search) {
@@ -1092,7 +1092,7 @@ adminRouter.patch(
   requireAuth,
   requireRole("ADMIN"),
   requireCsrf,
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const parsed = updateComplaintStatusSchema.safeParse(req.body);
     if (!parsed.success) {
       sendValidationError(res, parsed.error);
@@ -1196,7 +1196,7 @@ adminRouter.patch(
   requireAuth,
   requireRole("ADMIN"),
   requireCsrf,
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const parsed = updateWasteAnalysisReviewSchema.safeParse(req.body);
     if (!parsed.success) {
       sendValidationError(res, parsed.error);
@@ -1313,7 +1313,7 @@ adminRouter.post(
   requireAuth,
   requireRole("ADMIN"),
   requireCsrf,
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const parsed = createGovernmentAccountSchema.safeParse(req.body);
     if (!parsed.success) {
       sendValidationError(res, parsed.error);
@@ -1360,7 +1360,7 @@ adminRouter.post(
   requireAuth,
   requireRole("ADMIN"),
   requireCsrf,
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const account = await prisma.user.findUnique({ where: { id: req.params.id } });
     if (!account || account.role !== "GOVERNMENT") {
       sendError(res, 404, "NOT_FOUND", "Government account not found.");
@@ -1395,7 +1395,7 @@ adminRouter.delete(
   requireAuth,
   requireRole("ADMIN"),
   requireCsrf,
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const account = await prisma.user.findUnique({ where: { id: req.params.id } });
     if (!account || account.role !== "GOVERNMENT") {
       sendError(res, 404, "NOT_FOUND", "Government account not found.");
@@ -1449,7 +1449,7 @@ adminRouter.patch(
   requireAuth,
   requireRole("ADMIN"),
   requireCsrf,
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const parsed = dataSharingSettingsSchema.safeParse(req.body);
     if (!parsed.success) {
       sendValidationError(res, parsed.error);
@@ -1474,7 +1474,7 @@ adminRouter.get(
   "/support/threads",
   requireAuth,
   requireRole("ADMIN"),
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const parsed = adminSupportThreadsQuerySchema.safeParse(req.query);
     if (!parsed.success) {
       sendValidationError(res, parsed.error);
@@ -1489,7 +1489,7 @@ adminRouter.get(
   "/support/threads/:threadId/messages",
   requireAuth,
   requireRole("ADMIN"),
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const parsed = supportMessagesQuerySchema.safeParse(req.query);
     if (!parsed.success) {
       sendValidationError(res, parsed.error);
@@ -1510,7 +1510,7 @@ adminRouter.post(
   requireRole("ADMIN"),
   writeRateLimiter,
   requireCsrf,
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const parsed = sendSupportMessageSchema.safeParse(req.body);
     if (!parsed.success) {
       sendValidationError(res, parsed.error);
@@ -1534,7 +1534,7 @@ adminRouter.post(
   requireAuth,
   requireRole("ADMIN"),
   requireCsrf,
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const thread = await markSupportThreadReadByAdmin(req.params.threadId);
     if (!thread) {
       sendError(res, 404, "NOT_FOUND", "Support conversation not found.");
@@ -1549,7 +1549,7 @@ adminRouter.patch(
   requireAuth,
   requireRole("ADMIN"),
   requireCsrf,
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const parsed = updateSupportThreadStatusSchema.safeParse(req.body);
     if (!parsed.success) {
       sendValidationError(res, parsed.error);
@@ -1642,7 +1642,7 @@ adminRouter.get(
   "/dealers/:id",
   requireAuth,
   requireRole("ADMIN"),
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const id = req.params.id;
     const dealer = await prisma.user.findFirst({
       where: { id, role: "DEALER" },
@@ -1705,7 +1705,7 @@ adminRouter.post(
   requireAuth,
   requireRole("ADMIN"),
   requireCsrf,
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const parsed = verifySchema.safeParse(req.body);
     if (!parsed.success) {
       sendValidationError(res, parsed.error);
@@ -1779,7 +1779,7 @@ adminRouter.patch(
   requireAuth,
   requireRole("ADMIN"),
   requireCsrf,
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const statusSchema = z.object({
       status: z.enum(["PLANNED", "ONGOING", "COMPLETED"]),
     });
@@ -1804,7 +1804,7 @@ adminRouter.get(
   "/audit-logs",
   requireAuth,
   requireRole("ADMIN"),
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const limit = Math.min(Number(req.query.limit) || 50, 100);
     const logs = await prisma.adminAuditLog.findMany({
       orderBy: { createdAt: "desc" },

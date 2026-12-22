@@ -67,7 +67,7 @@ mobileUploadsRouter.post(
   requireAuth,
   photoDailyQuota,
   requireCsrf,
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     // Generate a secure 32-byte token
     const token = crypto.randomBytes(32).toString("hex");
     const tokenHash = hashToken(token);
@@ -92,7 +92,7 @@ mobileUploadsRouter.post(
 mobileUploadsRouter.get(
   "/:id/status",
   requireAuth,
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const session = await prisma.mobileUploadSession.findUnique({
       where: { id: req.params.id },
     });
@@ -121,7 +121,7 @@ mobileUploadsRouter.get(
 // Verify token validity from mobile device
 mobileUploadsRouter.get(
   "/session/:token",
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const tokenHash = hashToken(req.params.token);
     const session = await prisma.mobileUploadSession.findUnique({
       where: { tokenHash },
@@ -151,7 +151,7 @@ mobileUploadsRouter.get(
 mobileUploadsRouter.post(
   "/session/:token/submit",
   uploadRateLimiter,
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const tokenHash = hashToken(req.params.token);
     const session = await prisma.mobileUploadSession.findUnique({
       where: { tokenHash },

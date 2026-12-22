@@ -1,4 +1,4 @@
-import { Router, type Request, type Response } from "express";
+import { Router, type Request } from "express";
 import { requireCsrf } from "../lib/csrf";
 import { recordActorAudit } from "../lib/adminAudit";
 import { z } from "zod";
@@ -35,7 +35,7 @@ function getGovCityScope(req: Request): AnalyticsCity {
 // adapts cleanly to granted capabilities without trial-and-error 403s.
 governmentRouter.get(
   "/sharing-status",
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const settings = await getDataSharingSettings();
     sendData(res, 200, {
       cityCorporation: req.user?.cityCorporation ?? null,
@@ -48,7 +48,7 @@ governmentRouter.get(
 // Municipal overview metrics, scoped strictly to jurisdiction & sharing policy
 governmentRouter.get(
   "/overview",
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const parsed = governmentAnalyticsRangeQuerySchema.safeParse(req.query);
     if (!parsed.success) {
       sendValidationError(res, parsed.error);
@@ -135,7 +135,7 @@ governmentRouter.get(
 // Daily Dhaka-calendar pickup & tonnage trends
 governmentRouter.get(
   "/trends",
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const parsed = governmentAnalyticsRangeQuerySchema.safeParse(req.query);
     if (!parsed.success) {
       sendValidationError(res, parsed.error);
@@ -173,7 +173,7 @@ governmentRouter.get(
 // Unified Waste Stream Breakdown & Environmental Impact
 governmentRouter.get(
   "/categories",
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const parsed = governmentAnalyticsRangeQuerySchema.safeParse(req.query);
     if (!parsed.success) {
       sendValidationError(res, parsed.error);
@@ -213,7 +213,7 @@ governmentRouter.get(
 // Neighborhood Demand & Recovery Hotspots
 governmentRouter.get(
   "/hotspots",
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const parsed = governmentAnalyticsRangeQuerySchema.safeParse(req.query);
     if (!parsed.success) {
       sendValidationError(res, parsed.error);
@@ -286,7 +286,7 @@ governmentRouter.get(
 // Automated Insights filtered strictly against active permissions
 governmentRouter.get(
   "/insights",
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const parsed = governmentAnalyticsRangeQuerySchema.safeParse(req.query);
     if (!parsed.success) {
       sendValidationError(res, parsed.error);
@@ -334,7 +334,7 @@ governmentRouter.get(
 // Structured Official Municipal Report (strictly respects timeframe & every sharing flag)
 governmentRouter.get(
   "/reports",
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const parsed = governmentAnalyticsRangeQuerySchema.safeParse(req.query);
     if (!parsed.success) {
       sendValidationError(res, parsed.error);
@@ -455,7 +455,7 @@ const govCollectorsQuerySchema = paginationQuerySchema.extend({
 // Verified collector fleet directory (cursor-paginated, strictly gated by showCollectorDetails)
 governmentRouter.get(
   "/collectors",
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const settings = await getDataSharingSettings();
     if (!settings.showCollectorDetails) {
       sendError(
@@ -554,7 +554,7 @@ governmentRouter.get(
 
 governmentRouter.get(
   "/programs",
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const cityCorporation = req.user?.cityCorporation ?? undefined;
 
     const programs = await prisma.governmentProgram.findMany({
@@ -595,7 +595,7 @@ async function cityPartnerIds(ids: string[] | undefined, city: CityCorporation):
 governmentRouter.post(
   "/programs",
   requireCsrf,
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const parsed = createProgramSchema.safeParse(req.body);
     if (!parsed.success) {
       sendValidationError(res, parsed.error);
@@ -637,7 +637,7 @@ governmentRouter.post(
 
 governmentRouter.get(
   "/facilities",
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const cityCorporation = req.user?.cityCorporation ?? undefined;
 
     const dealers = await prisma.user.findMany({
@@ -680,7 +680,7 @@ governmentRouter.get(
 
 governmentRouter.get(
   "/programs/:id",
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const city = req.user!.cityCorporation!;
     const program = await prisma.governmentProgram.findFirst({
       where: { id: req.params.id, OR: [{ cityCorporation: city }, { cityCorporation: null }] },
@@ -718,7 +718,7 @@ const updateProgramSchema = z.object({
 governmentRouter.patch(
   "/programs/:id",
   requireCsrf,
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const parsed = updateProgramSchema.safeParse(req.body);
     if (!parsed.success) {
       sendValidationError(res, parsed.error);
@@ -778,7 +778,7 @@ const facilitySchema = z.object({
 
 governmentRouter.get(
   "/authorized-facilities",
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const facilities = await prisma.governmentFacility.findMany({
       where: { cityCorporation: req.user!.cityCorporation! },
       orderBy: [{ isActive: "desc" }, { name: "asc" }],
@@ -791,7 +791,7 @@ governmentRouter.get(
 governmentRouter.post(
   "/authorized-facilities",
   requireCsrf,
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const parsed = facilitySchema.safeParse(req.body);
     if (!parsed.success) {
       sendValidationError(res, parsed.error);
@@ -808,7 +808,7 @@ governmentRouter.post(
 governmentRouter.patch(
   "/authorized-facilities/:id",
   requireCsrf,
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const parsed = facilitySchema.partial().safeParse(req.body);
     if (!parsed.success) {
       sendValidationError(res, parsed.error);
@@ -843,7 +843,7 @@ const partnerSchema = z.object({
 
 governmentRouter.get(
   "/partners",
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const partners = await prisma.institutionalPartner.findMany({
       where: { OR: [{ cityCorporation: req.user!.cityCorporation! }, { cityCorporation: null }] },
       orderBy: [{ status: "asc" }, { name: "asc" }],
@@ -856,7 +856,7 @@ governmentRouter.get(
 governmentRouter.post(
   "/partners",
   requireCsrf,
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const parsed = partnerSchema.safeParse(req.body);
     if (!parsed.success) {
       sendValidationError(res, parsed.error);
@@ -873,7 +873,7 @@ governmentRouter.post(
 governmentRouter.patch(
   "/partners/:id",
   requireCsrf,
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const parsed = partnerSchema.partial().safeParse(req.body);
     if (!parsed.success) {
       sendValidationError(res, parsed.error);
@@ -897,7 +897,7 @@ governmentRouter.patch(
 governmentRouter.post(
   "/reports/exports",
   requireCsrf,
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const parsed = z
       .object({ format: z.enum(["CSV", "PDF"]), range: z.string().trim().max(20), category: z.nativeEnum(WasteCategory).optional() })
       .safeParse(req.body);
@@ -917,7 +917,7 @@ governmentRouter.post(
 
 governmentRouter.get(
   "/reports/exports",
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const rows = await prisma.adminAuditLog.findMany({
       where: { action: "REPORT_EXPORT", entityType: "REPORT", entityId: req.user!.cityCorporation! },
       orderBy: { createdAt: "desc" },

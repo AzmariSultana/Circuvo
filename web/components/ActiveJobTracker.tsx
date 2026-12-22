@@ -899,7 +899,7 @@ function ActiveJobCard({
         height={1200}
         unoptimized
         className="h-auto max-h-[85vh] w-auto max-w-full rounded-xl object-contain shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
+        onClick={(e: React.MouseEvent<HTMLImageElement>) => e.stopPropagation()}
       />
     </div>
   );

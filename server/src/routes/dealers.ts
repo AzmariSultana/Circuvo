@@ -3,7 +3,7 @@ import { z } from "zod";
 import { HandoverStatus, MaterialGrade, PaymentMethod, WasteCategory } from "@prisma/client";
 import { familyOf, getMaterials, materialKeySchema } from "../lib/materials";
 import { prisma } from "../lib/prisma";
-import { asyncHandler } from "../lib/asyncHandler";
+import { asyncHandler, type StringParams } from "../lib/asyncHandler";
 import { requireAuth, requireRole } from "../lib/rbac";
 import { requireCsrf } from "../lib/csrf";
 import { sendData, sendError } from "../lib/apiResponse";
@@ -77,7 +77,7 @@ dealersRouter.get(
   "/",
   requireAuth,
   requireRole("COLLECTOR", "ADMIN"),
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
 
     const categoryFilter = Object.values(WasteCategory).includes(req.query.category as WasteCategory)
       ? (req.query.category as WasteCategory)
@@ -144,7 +144,7 @@ dealersRouter.get(
   "/me",
   requireAuth,
   requireRole("DEALER"),
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const userId = req.user!.id;
 
     let profile = await prisma.dealerProfile.findUnique({
@@ -247,7 +247,7 @@ dealersRouter.patch(
   requireAuth,
   requireRole("DEALER"),
   requireCsrf,
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const parsed = updateDealerProfileSchema.safeParse(req.body);
     if (!parsed.success) {
       sendValidationError(res, parsed.error);
@@ -337,7 +337,7 @@ dealersRouter.get(
   "/supply",
   requireAuth,
   requireRole("DEALER", "ADMIN"),
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const stocks = await prisma.collectorStock.findMany({
       // Only approved, active collectors are shown to buyers.
       where: {
@@ -424,7 +424,7 @@ dealersRouter.get(
   "/transactions",
   requireAuth,
   requireRole("COLLECTOR", "DEALER", "ADMIN", "GOVERNMENT"),
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const { id: userId, role } = req.user!;
     const statusFilter = Object.values(HandoverStatus).includes(req.query.status as HandoverStatus)
       ? (req.query.status as HandoverStatus)
@@ -470,7 +470,7 @@ dealersRouter.post(
   requireAuth,
   requireRole("COLLECTOR"),
   requireCsrf,
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const parsed = createDealerTransactionSchema.safeParse(req.body);
     if (!parsed.success) {
       sendValidationError(res, parsed.error);
@@ -595,7 +595,7 @@ dealersRouter.post(
   requireAuth,
   requireRole("DEALER", "ADMIN"),
   requireCsrf,
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const { id } = req.params;
     const parsed = acceptDealerTransactionSchema.safeParse(req.body ?? {});
     if (!parsed.success) {
@@ -725,7 +725,7 @@ dealersRouter.post(
   requireAuth,
   requireRole("DEALER", "ADMIN"),
   requireCsrf,
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const { id } = req.params;
     const reason =
       typeof req.body?.reason === "string" && req.body.reason.trim()
@@ -801,7 +801,7 @@ dealersRouter.post(
   requireAuth,
   requireRole("DEALER"),
   requireCsrf,
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const parsed = dealerOfferSchema.safeParse(req.body);
     if (!parsed.success) {
       sendValidationError(res, parsed.error);
@@ -887,7 +887,7 @@ dealersRouter.post(
 );
 
 // 10. Collector answers a dealer's offer.
-async function loadOfferForCollector(req: Request, res: Response) {
+async function loadOfferForCollector(req: Request<StringParams>, res: Response) {
   const tx = await prisma.dealerTransaction.findUnique({ where: { id: req.params.id } });
   if (!tx || tx.collectorId !== req.user!.id) {
     sendError(res, 404, "NOT_FOUND", "Offer not found.");
@@ -905,7 +905,7 @@ dealersRouter.post(
   requireAuth,
   requireRole("COLLECTOR"),
   requireCsrf,
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const tx = await loadOfferForCollector(req, res);
     if (!tx) return;
     const updated = await prisma.dealerTransaction.update({ where: { id: tx.id }, data: { collectorAgreedAt: new Date() } });
@@ -925,7 +925,7 @@ dealersRouter.post(
   requireAuth,
   requireRole("COLLECTOR"),
   requireCsrf,
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const tx = await loadOfferForCollector(req, res);
     if (!tx) return;
     const reason =
@@ -950,7 +950,7 @@ dealersRouter.get(
   "/inventory",
   requireAuth,
   requireRole("DEALER"),
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const inventory = await prisma.dealerInventory.findMany({
       where: { dealerId: req.user!.id },
       orderBy: { material: "asc" },
@@ -970,7 +970,7 @@ dealersRouter.patch(
   requireAuth,
   requireRole("DEALER"),
   requireCsrf,
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const material = req.params.material;
     if (!materialKeySchema.safeParse(material).success) {
       sendError(res, 400, "VALIDATION_INVALID_VALUE", "Unknown material.", { field: "material" });
@@ -1013,7 +1013,7 @@ dealersRouter.get(
   "/suppliers",
   requireAuth,
   requireRole("DEALER"),
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const rows = await prisma.dealerTransaction.groupBy({
       by: ["collectorId"],
       where: { dealerId: req.user!.id, status: HandoverStatus.ACCEPTED },
@@ -1058,7 +1058,7 @@ dealersRouter.get(
   "/reports",
   requireAuth,
   requireRole("DEALER"),
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req, res) => {
     const since = new Date();
     since.setUTCMonth(since.getUTCMonth() - 5, 1);
     since.setUTCHours(0, 0, 0, 0);
