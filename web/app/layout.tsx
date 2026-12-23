@@ -72,9 +72,7 @@ const baseMetadata: Metadata = {
 /** Default title, title template, description, and social share metadata follow the visitor's language. */
 export async function generateMetadata(): Promise<Metadata> {
   const bn = (await getLocale()) === "bn";
-  const defaultTitle = bn
-    ? "সার্কুভো - বাংলাদেশে রিসাইক্লিং পিকআপ"
-    : "Circuvo - Recycling pickups in Bangladesh";
+  const defaultTitle = "Circuvo";
   const description = bn
     ? "বাংলাদেশের ডিজিটাল রিসাইক্লিং লজিস্টিকস প্ল্যাটফর্ম"
     : "Digital recycling logistics platform for Bangladesh";
@@ -83,16 +81,12 @@ export async function generateMetadata(): Promise<Metadata> {
     width: 1200,
     height: 630,
     type: "image/png",
-    alt: bn
-      ? "সার্কুভো - আজকের দরে বাসা থেকেই ভাঙারি বিক্রি করুন"
-      : "Circuvo - Sell scrap from your place, at today's price",
+    alt: "Circuvo",
   };
 
   return {
     ...baseMetadata,
-    title: bn
-      ? { default: defaultTitle, template: "%s · সার্কুভো" }
-      : { default: defaultTitle, template: "%s · Circuvo" },
+    title: { default: defaultTitle, template: "%s · Circuvo" },
     description,
     openGraph: {
       type: "website",
