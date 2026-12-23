@@ -21,4 +21,10 @@ export default defineConfig(
       "prefer-const": "warn",
     },
   },
+  {
+    files: ["src/scripts/**/*.ts"],
+    rules: {
+      "no-console": "off",
+    },
+  },
 );

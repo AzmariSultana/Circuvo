@@ -1,9 +1,9 @@
 import { Worker } from "node:worker_threads";
 import path from "node:path";
-import type { RouteStopCandidate } from "./routeOptimization";
+import type { OptimizedStop, RouteStopCandidate } from "./routeOptimization";
 import type { RoutingMatrix } from "./osrmClient";
 
-export function optimizeRouteAsync(stops: RouteStopCandidate[], matrix: RoutingMatrix): Promise<any[]> {
+export function optimizeRouteAsync(stops: RouteStopCandidate[], matrix: RoutingMatrix): Promise<OptimizedStop[]> {
   return new Promise((resolve, reject) => {
     // In development with `tsx`, we must use .ts and the tsx loader.
     // In production with compiled code, we use .js.

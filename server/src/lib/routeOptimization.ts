@@ -1,5 +1,4 @@
 import type { RoutingMatrix } from "./osrmClient";
-import type { LatLng } from "./geoDistance";
 
 export interface RouteStopCandidate {
   pickupRequestId: string;

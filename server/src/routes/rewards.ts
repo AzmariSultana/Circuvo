@@ -1,5 +1,4 @@
 import { Router } from "express";
-import { GreenPointsTransactionType } from "@prisma/client";
 import type { GreenPointsTransaction } from "@prisma/client";
 import { requireAuth, requireRole } from "../lib/rbac";
 import { requireCsrf } from "../lib/csrf";

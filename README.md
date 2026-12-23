@@ -6,6 +6,8 @@
 
 **Live site:** [circuvo-azrova.vercel.app](https://circuvo-azrova.vercel.app)
 
+![Circuvo — Sell scrap from your place, at today's price](web/public/images/og-preview.png)
+
 ---
 
 ## Architecture

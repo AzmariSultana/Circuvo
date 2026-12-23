@@ -1,7 +1,7 @@
 import { aiDailyQuota } from "../middleware/security";
 import { Router, type Request, type Response } from "express";
 import multer, { MulterError } from "multer";
-import { Prisma, WasteCategory } from "@prisma/client";
+import { WasteCategory } from "@prisma/client";
 import { prisma } from "../lib/prisma";
 import { requireAuth } from "../lib/rbac";
 import { requireCsrf } from "../lib/csrf";

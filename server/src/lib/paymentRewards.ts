@@ -1,6 +1,6 @@
 import { prisma } from "./prisma";
 import { calculateGreenPointsForPickup, calculateMembershipLevel } from "./rewards";
-import { GreenPointsTransactionType, Prisma, TransactionCategory } from "@prisma/client";
+import { GreenPointsTransactionType, TransactionCategory } from "@prisma/client";
 import { createNotification } from "./notifications";
 
 export async function processGreenPointsForPickup(pickupRequestId: string) {
@@ -25,10 +25,10 @@ export async function processGreenPointsForPickup(pickupRequestId: string) {
     });
     if (claim.count === 0) return null;
 
-    const { totalPoints, basePoints, bonusPoints, rewardReason } = await calculateGreenPointsForPickup(
+    const { totalPoints, basePoints, rewardReason } = await calculateGreenPointsForPickup(
       pickup.requesterId,
       validItems,
-      tx as any
+      tx
     );
 
     const userToUpdate = await tx.user.findUniqueOrThrow({
@@ -77,7 +77,7 @@ export async function processGreenPointsForPickup(pickupRequestId: string) {
     });
 
     for (const bonus of rewardReason.bonuses) {
-      let category: TransactionCategory = "BONUS";
+      const category: TransactionCategory = "BONUS";
 
 
       await tx.greenPointsTransaction.create({
