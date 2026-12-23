@@ -4,6 +4,8 @@
 
 **Circuvo** is a bilingual (English & বাংলা) full-stack recycling and waste-collection platform for Dhaka. It connects households, collectors, dealers, platform administrators, and municipal officers through five role-based web portals backed by a real-time Express + Prisma API.
 
+**Live site:** [circuvo-azrova.vercel.app](https://circuvo-azrova.vercel.app)
+
 ---
 
 ## Architecture
@@ -44,7 +46,7 @@ Households without a smartphone or internet connection can still sell recyclable
 ## Tech Stack
 
 - **Frontend:** Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS, `next-intl` (EN / BN), MapLibre GL, Recharts, Framer Motion, Socket.IO Client, Lucide icons
-- **Backend:** Express 5, TypeScript, Prisma ORM, PostgreSQL (Neon), Socket.IO (optional Redis adapter), Zod validation, Helmet, rate limiting, Pino structured logging
+- **Backend:** Express 5, TypeScript, Prisma ORM, PostgreSQL (Neon), Socket.IO, Redis (shared rate limits and multi-instance Socket.IO; required in production), Zod validation, Helmet, rate limiting, Pino structured logging
 - **Integrations:** Gemini Vision AI (waste photo analysis), Cloudinary (media storage), SSLCommerz (payments), Web Push, Nodemailer / Resend (verification emails), Cloudflare Turnstile
 - **Quality & CI:** TypeScript (`tsc --noEmit`), ESLint, unit tests (`tsx --test`), GitHub Actions CI with additive migration checks
 
@@ -76,18 +78,41 @@ npm install
 
 ### 2. Configure Environment
 
-Copy [`server/server.env.example`](server/server.env.example) to `server/.env` and fill in your local values (database URL, JWT secrets, `CLIENT_ORIGIN`, and any optional integrations such as Gemini, Cloudinary, SSLCommerz, or Redis).
+**API:** copy [`server/server.env.example`](server/server.env.example) to `server/.env` and set:
 
-### 3. Generate Prisma Client & Run
+| Variable | Notes |
+|---|---|
+| `DATABASE_URL` | PostgreSQL connection string |
+| `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` | Two different random strings, at least 16 characters (32 in production) |
+| `CLIENT_ORIGIN` | `http://localhost:3000` for local development |
+| `ADMIN_EMAIL` | Email for the first admin account. There is no default |
+| `ADMIN_PASSWORD` | At least 8 characters (12 in production) |
+
+The first admin account is created from `ADMIN_EMAIL` and `ADMIN_PASSWORD` when the API first starts. Integrations such as Gemini, Cloudinary, email, SSLCommerz, and Redis can stay blank for local development.
+
+**Web:** create `web/.env.local` with:
 
 ```bash
-npx prisma generate --schema server/prisma/schema.prisma
+NEXT_PUBLIC_API_URL="http://localhost:4000/api/v1"
+NEXT_PUBLIC_APP_URL="http://localhost:3000"
+```
+
+### 3. Create the Database Tables & Run
+
+```bash
+npm exec -w server -- prisma migrate deploy
 npm run dev
 ```
+
+Run the migrate command again whenever you pull new migrations. The Prisma client is generated automatically on install.
 
 - Web app: `http://localhost:3000`
 - API server: `http://localhost:4000` (`/api/v1`)
 - Health checks: `GET /health` and `GET /health/ready`
+
+### Mobile App
+
+The mobile app is not part of the npm workspaces, so it is installed and run separately. See [`mobile/README.md`](mobile/README.md), which also covers a mock mode that needs no backend.
 
 ---
 
@@ -105,9 +130,17 @@ Run from the repository root:
 
 ---
 
+## Deployment
+
+- **Web:** Vercel, production deployments only (preview builds are skipped in [`web/vercel.json`](web/vercel.json)).
+- **API:** Render, with PostgreSQL on Neon. `npm start` applies pending migrations before the server starts, and the server stays down if a migration fails.
+- **Production requirements:** the API refuses to start without `REDIS_URL`, SSLCommerz credentials, and `https` values for `API_URL` and `APP_URL`.
+
+---
+
 ## Contributing
 
-Please follow [`CONTRIBUTING.md`](CONTRIBUTING.md) for branching, commit naming, and pull request guidelines. All changes to `main` should go through a pull request with passing CI checks.
+Please follow [`CONTRIBUTING.md`](CONTRIBUTING.md) for branching, commit naming, and pull request guidelines. Changes to `main` require a pull request with one approving review and a passing CI check.
 
 ---
 

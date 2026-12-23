@@ -21,6 +21,7 @@ jobs:
       JWT_ACCESS_SECRET: ci-access-secret-not-used-anywhere-000
       JWT_REFRESH_SECRET: ci-refresh-secret-not-used-anywhere-00
       CLIENT_ORIGIN: http://localhost:3000
+      ADMIN_EMAIL: ci-admin@example.com
       ADMIN_PASSWORD: ci-admin-password-unused
     steps:
       - uses: actions/checkout@v4

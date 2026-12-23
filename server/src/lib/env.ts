@@ -52,7 +52,7 @@ const envSchema = z.object({
     .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])
     .default("info"),
 
-  ADMIN_EMAIL: z.string().email("must be a valid email for the admin user").default("admin@circuvo.com"),
+  ADMIN_EMAIL: z.string({ error: "is required" }).email("must be a valid email for the admin user"),
   ADMIN_PASSWORD: z.string().min(8, "admin password must be at least 8 characters"),
 
   // --- Redis (scheduler leader-election locking + Socket.IO cross-instance
