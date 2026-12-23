@@ -3243,6 +3243,7 @@
       "COLLECTOR_PROFILE_UPDATE_REJECT": "প্রোফাইল পরিবর্তন প্রত্যাখ্যাত",
       "HOUSEHOLD_BAN": "গৃহস্থ নিষিদ্ধ",
       "HOUSEHOLD_UNBAN": "গৃহস্থের নিষেধাজ্ঞা প্রত্যাহৃত",
+      "ADMIN_BAN": "অ্যাডমিন ব্লক করা হয়েছে",
       "COMPLAINT_STATUS_UPDATE": "অভিযোগের অবস্থা আপডেট করা হয়েছে",
       "PAYMENT_DISPUTE_MARK_PAID": "নগদ আপত্তি পরিশোধিত হিসেবে চিহ্নিত",
       "PAYMENT_DISPUTE_REOPEN": "নগদ আপত্তি পুনরায় চালু করা হয়েছে",

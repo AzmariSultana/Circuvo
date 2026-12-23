@@ -16,6 +16,7 @@
     "generate": "prisma generate",
     "test": "tsx --test \"src/**/*.test.ts\"",
     "admin:reset-password": "tsx src/scripts/resetAdminPassword.ts",
+    "admin:retire-old": "tsx src/scripts/retireOldAdmins.ts",
     "backfill:city-corporation": "tsx src/scripts/backfillCityCorporation.ts"
   },
   "dependencies": {

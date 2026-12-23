@@ -3243,6 +3243,7 @@
       "COLLECTOR_PROFILE_UPDATE_REJECT": "Profile update rejected",
       "HOUSEHOLD_BAN": "Household banned",
       "HOUSEHOLD_UNBAN": "Household unbanned",
+      "ADMIN_BAN": "Admin blocked",
       "COMPLAINT_STATUS_UPDATE": "Complaint status updated",
       "PAYMENT_DISPUTE_MARK_PAID": "Cash dispute marked paid",
       "PAYMENT_DISPUTE_REOPEN": "Cash dispute reopened",

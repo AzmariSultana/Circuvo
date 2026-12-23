@@ -90,6 +90,8 @@ npm install
 
 The first admin account is created from `ADMIN_EMAIL` and `ADMIN_PASSWORD` when the API first starts. Integrations such as Gemini, Cloudinary, email, SSLCommerz, and Redis can stay blank for local development.
 
+Changing `ADMIN_EMAIL` later creates a new admin but leaves the old one active. Log in with the new email, then run `npm run admin:retire-old -w server` to list the old admins, and again with `-- --yes` to block them.
+
 **Web:** create `web/.env.local` with:
 
 ```bash
