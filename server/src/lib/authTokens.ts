@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { User } from "@prisma/client";
+import { isAuthorizedAdminAccount } from "./adminEmail";
 import { prisma } from "./prisma";
 import { signAccessToken, signRefreshToken, verifyRefreshToken, decodeExpiry } from "./jwt";
 import { sha256Hex } from "./hash";
@@ -81,7 +82,9 @@ export async function rotateRefreshToken(rawToken: string): Promise<TokenPair> {
       existing.replacedByTokenId !== null && Date.now() - existing.revokedAt.getTime() < REFRESH_REUSE_GRACE_MS;
     if (isConcurrentRefresh) {
       const user = await prisma.user.findUnique({ where: { id: existing.userId } });
-      if (!user || user.isBanned) throw new RefreshTokenError("Session no longer valid");
+      if (!user || user.isBanned || !isAuthorizedAdminAccount(user)) {
+        throw new RefreshTokenError("Session no longer valid");
+      }
       return issueTokenPair(user);
     }
     // Genuine reuse of an old token = likely stolen: revoke the whole family.
@@ -102,6 +105,9 @@ export async function rotateRefreshToken(rawToken: string): Promise<TokenPair> {
   }
   if (user.isBanned) {
     throw new RefreshTokenError("This account has been banned");
+  }
+  if (!isAuthorizedAdminAccount(user)) {
+    throw new RefreshTokenError("Session no longer valid");
   }
 
   const newPair = await issueTokenPair(user);
