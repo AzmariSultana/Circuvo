@@ -12,8 +12,8 @@ Circuvo is organized as an npm-workspaces monorepo for the web application and b
 
 | Package | Stack | Description |
 |---|---|---|
-| [`web/`](web) | Next.js 16, React 18, TypeScript, Tailwind CSS | Public site and 5 role-based portals (Household, Collector, Dealer, Admin, Government) |
-| [`server/`](server) | Node.js 24, Express 4, Prisma, PostgreSQL, Socket.IO | REST API (`/api/v1`), realtime tracking/chat events, payments, AI waste analysis |
+| [`web/`](web) | Next.js 16, React 19, TypeScript, Tailwind CSS | Public site and 5 role-based portals (Household, Collector, Dealer, Admin, Government) |
+| [`server/`](server) | Node.js 24, Express 5, Prisma, PostgreSQL, Socket.IO | REST API (`/api/v1`), realtime tracking/chat events, payments, AI waste analysis |
 | [`mobile/`](mobile) | Expo / React Native | Companion mobile app sharing the same API (see [`mobile/README.md`](mobile/README.md)) |
 
 ---
@@ -25,15 +25,26 @@ Circuvo is organized as an npm-workspaces monorepo for the web application and b
 | **Household** | `/dashboard` | Request pickups, compare collector offers, Vision AI photo estimates, payments, referrals, impact tracking |
 | **Collector** | `/collector` | Job board, route planning, live location sharing, stock management, buyer directory, payment history, complaints |
 | **Dealer** | `/dealer` | Inventory, supply tracking, suppliers, transactions, reports |
-| **Admin** | `/admin` | Call center & phone orders, pickups & requests, people & dealer approvals, finance, inbox, analytics, audit logs |
-| **Government** | `/government` | Material categories, collectors, facilities, city handovers, hotspots, partners, programs, reports |
+| **Admin** | *Restricted (direct link only)* | Call center & phone orders, pickups & requests, people & dealer approvals, finance, inbox, analytics, audit logs |
+| **Government** | *Restricted (direct link only)* | Material categories, collectors, facilities, city handovers, hotspots, partners, programs, reports |
+
+---
+
+## Call Center (Phone Orders)
+
+Households without a smartphone or internet connection can still sell recyclables by calling the Circuvo helpline (`SUPPORT_HOTLINE`).
+
+- **Caller lookup & intake:** Staff look up returning callers by phone and book pickup orders on their behalf using the shared pickup creation flow (`pickupCreate.service.ts`).
+- **Dispatch queue:** Call-center staff monitor unassigned phone orders, inspect nearby verified collectors, and manually assign a collector.
+- **Weight confirmation:** Staff can confirm final weighed amounts on behalf of callers who do not use the web or mobile app.
+- **Portal isolation:** Staff sign in through dedicated, unlinked portals protected by `noindex, nofollow, noarchive, nosnippet` headers and `Referrer-Policy: no-referrer` so they stay out of search engines.
 
 ---
 
 ## Tech Stack
 
-- **Frontend:** Next.js 16 (App Router), React 18, TypeScript, Tailwind CSS, `next-intl` (EN / BN), MapLibre GL, Recharts, Framer Motion, Socket.IO Client, Lucide icons
-- **Backend:** Express 4, TypeScript, Prisma ORM, PostgreSQL (Neon), Socket.IO (optional Redis adapter), Zod validation, Helmet, rate limiting, Pino structured logging
+- **Frontend:** Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS, `next-intl` (EN / BN), MapLibre GL, Recharts, Framer Motion, Socket.IO Client, Lucide icons
+- **Backend:** Express 5, TypeScript, Prisma ORM, PostgreSQL (Neon), Socket.IO (optional Redis adapter), Zod validation, Helmet, rate limiting, Pino structured logging
 - **Integrations:** Gemini Vision AI (waste photo analysis), Cloudinary (media storage), SSLCommerz (payments), Web Push, Nodemailer / Resend (verification emails), Cloudflare Turnstile
 - **Quality & CI:** TypeScript (`tsc --noEmit`), ESLint, unit tests (`tsx --test`), GitHub Actions CI with additive migration checks
 
@@ -41,7 +52,7 @@ Circuvo is organized as an npm-workspaces monorepo for the web application and b
 
 ## Key Engineering Highlights
 
-- **Security:** httpOnly JWT access/refresh cookie auth, CSRF protection (`x-csrf-token` / origin allowlist), separate portal sessions, rate limiting, Turnstile verification, Helmet headers
+- **Security:** httpOnly JWT access/refresh cookie auth, Google OAuth with PKCE (`S256`), CSRF protection (`x-csrf-token` / origin allowlist) including `/auth/refresh`, global sign-out (`logout-all`), separate portal sessions, rate limiting, Turnstile verification, Helmet headers, `noindex`/`no-referrer` on staff portals
 - **Realtime:** Socket.IO rooms for live pickup status updates, collector location tracking, and in-app chat (with Redis adapter support for horizontal scaling)
 - **Health & Observability:** Liveness (`GET /health`) and readiness (`GET /health/ready`) endpoints checking database and Redis connectivity, plus structured JSON logs via Pino
 - **Localization:** Full English and বাংলা support across public pages and all five portals
