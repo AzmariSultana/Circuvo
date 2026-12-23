@@ -35,6 +35,7 @@ import {
   normalizeDigits,
   normalizePin,
 } from "../lib/pinAuth";
+import { isAuthorizedAdminAccount } from "../lib/adminEmail";
 import { createNotification } from "../lib/notifications";
 import { normalizeLocale } from "../lib/serverI18n";
 
@@ -464,7 +465,7 @@ authRouter.post(
 
     // Wrong sign-in page (staff on the main login, anyone else on a staff page): answer exactly
     // like a wrong password, so the main login never hints that staff pages exist.
-    if (wrongSignInPortal(req, user.role)) {
+    if (wrongSignInPortal(req, user.role) || !isAuthorizedAdminAccount(user)) {
       sendError(res, 401, "INVALID_CREDENTIALS", "Incorrect email/phone or password.");
       return;
     }
@@ -660,7 +661,7 @@ authRouter.get(
   requireSession,
   asyncHandler(async (req, res) => {
     const user = await prisma.user.findUnique({ where: { id: req.user!.id } });
-    if (!user || user.isBanned) {
+    if (!user || user.isBanned || !isAuthorizedAdminAccount(user)) {
       clearAuthCookies(res, requestPortal(req));
       sendError(res, 401, "UNAUTHENTICATED", "Sign in to continue.");
       return;
