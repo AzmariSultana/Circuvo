@@ -69,17 +69,47 @@ const baseMetadata: Metadata = {
   },
 };
 
-/** Default title, title template and description follow the visitor's language (Bangla in Bangla mode). */
+/** Default title, title template, description, and social share metadata follow the visitor's language. */
 export async function generateMetadata(): Promise<Metadata> {
   const bn = (await getLocale()) === "bn";
+  const defaultTitle = bn
+    ? "সার্কুভো - বাংলাদেশে রিসাইক্লিং পিকআপ"
+    : "Circuvo - Recycling pickups in Bangladesh";
+  const description = bn
+    ? "বাংলাদেশের ডিজিটাল রিসাইক্লিং লজিস্টিকস প্ল্যাটফর্ম"
+    : "Digital recycling logistics platform for Bangladesh";
+  const ogImage = {
+    url: "/images/og-preview.png",
+    width: 1200,
+    height: 630,
+    type: "image/png",
+    alt: bn
+      ? "সার্কুভো - আজকের দরে বাসা থেকেই ভাঙারি বিক্রি করুন"
+      : "Circuvo - Sell scrap from your place, at today's price",
+  };
+
   return {
     ...baseMetadata,
     title: bn
-      ? { default: "সার্কুভো - বাংলাদেশে রিসাইক্লিং পিকআপ", template: "%s · সার্কুভো" }
-      : { default: "Circuvo - Recycling pickups in Bangladesh", template: "%s · Circuvo" },
-    description: bn
-      ? "বাংলাদেশের ডিজিটাল রিসাইক্লিং লজিস্টিকস প্ল্যাটফর্ম"
-      : "Digital recycling logistics platform for Bangladesh",
+      ? { default: defaultTitle, template: "%s · সার্কুভো" }
+      : { default: defaultTitle, template: "%s · Circuvo" },
+    description,
+    openGraph: {
+      type: "website",
+      siteName: "Circuvo",
+      locale: bn ? "bn_BD" : "en_US",
+      alternateLocale: bn ? ["en_US"] : ["bn_BD"],
+      url: "/",
+      title: defaultTitle,
+      description,
+      images: [ogImage],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: defaultTitle,
+      description,
+      images: [ogImage],
+    },
   };
 }
 
