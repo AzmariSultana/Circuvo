@@ -823,26 +823,28 @@ adminRouter.post(
   }),
 );
 
-adminRouter.patch(
-  "/:kind(households|collectors)/:id/city",
-  requireAuth,
-  requireRole("ADMIN"),
-  requireCsrf,
-  asyncHandler(async (req, res) => {
-    const parsed = adminHouseholdCitySchema.safeParse(req.body);
-    if (!parsed.success) {
-      sendValidationError(res, parsed.error);
-      return;
-    }
-    const role = req.params.kind === "collectors" ? "COLLECTOR" : "USER";
-    const updated = await setPersonCityCorporation(req.user!.id, req.params.id, role, parsed.data.cityCorporation);
-    if (!updated) {
-      sendError(res, 404, "NOT_FOUND", "Person not found.");
-      return;
-    }
-    sendData(res, 200, { user: updated });
-  }),
-);
+// Express 5 rejects inline regex params, so each path is registered explicitly.
+for (const [kind, role] of [["households", "USER"], ["collectors", "COLLECTOR"]] as const) {
+  adminRouter.patch(
+    `/${kind}/:id/city`,
+    requireAuth,
+    requireRole("ADMIN"),
+    requireCsrf,
+    asyncHandler(async (req, res) => {
+      const parsed = adminHouseholdCitySchema.safeParse(req.body);
+      if (!parsed.success) {
+        sendValidationError(res, parsed.error);
+        return;
+      }
+      const updated = await setPersonCityCorporation(req.user!.id, req.params.id, role, parsed.data.cityCorporation);
+      if (!updated) {
+        sendError(res, 404, "NOT_FOUND", "Person not found.");
+        return;
+      }
+      sendData(res, 200, { user: updated });
+    }),
+  );
+}
 
 adminRouter.post(
   "/households/:id/ban",
