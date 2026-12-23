@@ -25,6 +25,7 @@ export default function AdminAuditLogsPage() {
       COLLECTOR: L("কালেক্টর", "Collector"),
       DEALER: L("ডিলার", "Dealer"),
       HOUSEHOLD: L("পরিবার", "Household"),
+      ADMIN: L("অ্যাডমিন", "Admin"),
       COMPLAINT: L("অভিযোগ", "Complaint"),
       PAYMENT: L("পেমেন্ট", "Payment"),
       WASTE_REVIEW: L("ছবি যাচাই", "Photo review"),
