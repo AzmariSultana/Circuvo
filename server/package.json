@@ -1,7 +1,7 @@
 {
   "name": "server",
   "private": true,
-  "license": "MIT",
+  "license": "UNLICENSED",
   "version": "0.1.0",
   "main": "dist/index.js",
   "scripts": {
