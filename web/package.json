@@ -15,10 +15,10 @@
   },
   "dependencies": {
     "framer-motion": "^15.0.3",
-    "lucide-react": "^1.94.0",
-    "maplibre-gl": "6.23.0",
+    "lucide-react": "^1.96.0",
+    "maplibre-gl": "6.23.1",
     "next": "^16.5.3",
-    "next-intl": "^4.17.4",
+    "next-intl": "^4.17.5",
     "qrcode.react": "^4.2.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -27,7 +27,7 @@
   },
   "devDependencies": {
     "@types/google.maps": "^3.67.1",
-    "@types/node": "^24.0.0",
+    "@types/node": "^24.19.5",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "autoprefixer": "^10.7.1",
